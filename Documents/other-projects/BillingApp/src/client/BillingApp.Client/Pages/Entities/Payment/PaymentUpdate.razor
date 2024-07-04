@@ -1,0 +1,74 @@
+@page "/payment/new"
+@page "/payment/{Id:long}/edit"
+@using Microsoft.AspNetCore.Authorization
+@namespace BillingApp.Client.Pages.Entities.Payment
+
+@attribute [Authorize(Roles = "ROLE_USER")]
+
+<div class="row justify-content-center">
+    <div class="col-8">
+        <EditForm Model="@PaymentModel" OnValidSubmit="@Save">
+            <h2 id="jhi-payment-heading">Create or edit a Payment</h2>
+            <div>
+                @*
+                    TODO ADD ERROR
+                    <jhi-alert-error></jhi-alert-error>
+                *@
+
+
+                @if (Id != 0 && Id.ToString().Length > 0)
+                {
+                    <div class="form-group">
+                        <label for="id">ID</label>
+                        <input type="text" class="form-control" id="id" name="id" readonly @bind-value="@PaymentModel.Id" />
+                    </div>
+                }
+
+                <div class="form-group">
+                    <label class="form-control-label" for="field_paymentDate">Payment Date</label>
+                    <input type="text" class="form-control" name="paymentDate" id="field_paymentDate"
+                            @bind-value="@PaymentModel.PaymentDate" />
+                </div>
+                <div class="form-group">
+                    <label class="form-control-label" for="field_amount">Amount</label>
+                    <input type="text" class="form-control" name="amount" id="field_amount"
+                            @bind-value="@PaymentModel.Amount" />
+                </div>
+                <Select class="form-control" name="paymentMethod" formControlName="paymentMethod" @bind-SelectedValue="@PaymentModel.PaymentMethod">
+                        <SelectItem TValue="string" value="CREDIT_CARD">CREDIT_CARD</SelectItem>
+                        <SelectItem TValue="string" value="DEBIT_CARD">DEBIT_CARD</SelectItem>
+                        <SelectItem TValue="string" value="BANK_TRANSFER">BANK_TRANSFER</SelectItem>
+                        <SelectItem TValue="string" value="PAYPAL">PAYPAL</SelectItem>
+                </Select>
+
+                <div class="form-group">
+                    <label class="form-control-label" for="field_invoice">Invoices</label>
+                    <select class="form-control" id="field_invoice" name="invoice" @bind="@InvoiceId">
+                        <option value="0"></option>
+                        @foreach (var invoice in InvoiceIds)
+                        {
+                            if (Id  != 0&& invoice == PaymentModel?.InvoiceId)
+                            {
+                                <option selected="selected">@invoice</option>
+                            }
+                            else
+                            {
+                                <option>@invoice</option>
+                            }
+                        }
+                    </select>
+                </div>
+            </div>
+
+            <div>
+                <button type="button" id="cancel-save" class="btn btn-secondary" @onclick="Back">
+                    <Icon Name='"fa-ban"' />&nbsp;<span>Cancel</span>
+                </button>
+
+                <button type="submit" id="save-entity" class="btn btn-primary">
+                    <Icon Name='"fa-save"' />&nbsp;<span>Save</span>
+                </button>
+            </div>
+        </EditForm>
+    </div>
+</div>

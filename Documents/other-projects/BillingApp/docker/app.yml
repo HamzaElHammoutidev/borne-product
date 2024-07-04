@@ -1,0 +1,24 @@
+# This configuration is intended for development purpose, it's **your** responsibility to harden it for production
+name: billingapp
+services:
+  app:
+    build:
+      context: ../
+      dockerfile: Dockerfile-Back
+    ports:
+      - 127.0.0.1:5000:8080
+    depends_on:
+      postgresql:
+        condition: service_healthy
+  front:
+    build:
+      context: ../
+      dockerfile: Dockerfile-Front
+    ports:
+      - 8081:80
+    environment:
+      - ServerUrl=http://localhost:8080
+  postgresql:
+    extends:
+      file: ./postgresql.yml
+      service: postgresql

@@ -1,0 +1,108 @@
+@page "/invoice"
+@using Microsoft.AspNetCore.Authorization
+@using BillingApp.Client.Shared.Components
+@namespace BillingApp.Client.Pages.Entities.Invoice
+
+@attribute [Authorize(Roles = "ROLE_USER")]
+
+<div>
+    <h2 id="page-heading">
+        <span>Invoices</span>
+
+        <a id="jh-create-entity" class="btn btn-primary float-right jh-create-entity create-invoice" href="/invoice/new">
+            <Icon Name='"fa-plus"' />
+            <span class="hidden-sm-down">
+                Create a new Invoice
+            </span>
+        </a>
+    </h2>
+
+    @*<jhi-alert-error></jhi-alert-error>
+            TODO ADD ALERT
+        <jhi-alert></jhi-alert>*@
+        <AlertError></AlertError>
+
+
+    @* TODO ADD QUERY SEARCH BAR
+            <div class="row">
+            <div class="col-sm-12">
+                <form name="searchForm" class="form-inline">
+                    <div class="input-group w-100 mt-3">
+                        <input type="text" class="form-control" [(ngModel)]="currentSearch" id="currentSearch" name="currentSearch" placeholder="Query">
+                        <button class="input-group-append btn btn-info" (click)="search(currentSearch)">
+                            <fa-icon icon="search"></fa-icon>
+                        </button>
+                        <button class="input-group-append btn btn-danger" (click)="search('')" *ngIf="currentSearch">
+                            <fa-icon icon="trash-alt"></fa-icon>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>*@
+
+
+    @if (Invoices.Count == 0)
+    {
+        <div class="alert alert-warning" id="no-result">
+            <span>No Invoices found</span>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive" id="entities">
+            <table class="table table-striped" aria-describedby="page-heading">
+                <thead>
+                    <tr>
+                        <th scope="col"><span>ID</span></th>
+                        <th scope="col"><span>Invoice Number</span></th>
+                        <th scope="col"><span>Invoice Date</span></th>
+                        <th scope="col"><span>Due Date</span></th>
+                        <th scope="col"><span>Total Amount</span></th>
+                        <th scope="col"><span>Status</span></th>
+                        <th scope="col"><span>Customer</span></th>
+                        <th scope="col"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var invoice in Invoices)
+                    {
+                        <tr>
+                            <td><a href="/invoice/@invoice.Id/view">@invoice.Id</a></td>
+                            <td>@invoice.InvoiceNumber</td>
+                            <td>@invoice.InvoiceDate</td>
+                            <td>@invoice.DueDate</td>
+                            <td>@invoice.TotalAmount</td>
+                            <td>@invoice.Status</td>
+                            <td>
+                                @if (invoice.CustomerId != 0)
+                                {
+                                    <div>
+                                        <a href="/customer/@invoice.CustomerId/view">@invoice.CustomerId</a>
+                                    </div>
+                                }
+                            </td>
+                            <td class="text-right">
+                                <div class="btn-group">
+                                    <a href="/invoice/@invoice.Id/view" class="btn btn-info btn-sm">
+                                        <Icon Name='"fa-eye"'/>
+                                        <span class="d-none d-md-inline">View</span>
+                                    </a>
+
+                                    <a href="/invoice/@invoice.Id/edit" class="btn btn-primary btn-sm">
+                                        <Icon Name='"fa-pencil-alt"'/>
+                                        <span class="d-none d-md-inline">Edit</span>
+                                    </a>
+
+                                    <button @onclick="() => Delete(invoice.Id)" class="btn btn-danger btn-sm">
+                                        <Icon Name='"fa-times"'/>
+                                        <span class="d-none d-md-inline">Delete</span>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

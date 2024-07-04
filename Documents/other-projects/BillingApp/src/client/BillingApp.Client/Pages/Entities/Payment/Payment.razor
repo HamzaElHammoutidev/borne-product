@@ -1,0 +1,104 @@
+@page "/payment"
+@using Microsoft.AspNetCore.Authorization
+@using BillingApp.Client.Shared.Components
+@namespace BillingApp.Client.Pages.Entities.Payment
+
+@attribute [Authorize(Roles = "ROLE_USER")]
+
+<div>
+    <h2 id="page-heading">
+        <span>Payments</span>
+
+        <a id="jh-create-entity" class="btn btn-primary float-right jh-create-entity create-payment" href="/payment/new">
+            <Icon Name='"fa-plus"' />
+            <span class="hidden-sm-down">
+                Create a new Payment
+            </span>
+        </a>
+    </h2>
+
+    @*<jhi-alert-error></jhi-alert-error>
+            TODO ADD ALERT
+        <jhi-alert></jhi-alert>*@
+        <AlertError></AlertError>
+
+
+    @* TODO ADD QUERY SEARCH BAR
+            <div class="row">
+            <div class="col-sm-12">
+                <form name="searchForm" class="form-inline">
+                    <div class="input-group w-100 mt-3">
+                        <input type="text" class="form-control" [(ngModel)]="currentSearch" id="currentSearch" name="currentSearch" placeholder="Query">
+                        <button class="input-group-append btn btn-info" (click)="search(currentSearch)">
+                            <fa-icon icon="search"></fa-icon>
+                        </button>
+                        <button class="input-group-append btn btn-danger" (click)="search('')" *ngIf="currentSearch">
+                            <fa-icon icon="trash-alt"></fa-icon>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>*@
+
+
+    @if (Payments.Count == 0)
+    {
+        <div class="alert alert-warning" id="no-result">
+            <span>No Payments found</span>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive" id="entities">
+            <table class="table table-striped" aria-describedby="page-heading">
+                <thead>
+                    <tr>
+                        <th scope="col"><span>ID</span></th>
+                        <th scope="col"><span>Payment Date</span></th>
+                        <th scope="col"><span>Amount</span></th>
+                        <th scope="col"><span>Payment Method</span></th>
+                        <th scope="col"><span>Invoice</span></th>
+                        <th scope="col"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var payment in Payments)
+                    {
+                        <tr>
+                            <td><a href="/payment/@payment.Id/view">@payment.Id</a></td>
+                            <td>@payment.PaymentDate</td>
+                            <td>@payment.Amount</td>
+                            <td>@payment.PaymentMethod</td>
+                            <td>
+                                @if (payment.InvoiceId != 0)
+                                {
+                                    <div>
+                                        <a href="/invoice/@payment.InvoiceId/view">@payment.InvoiceId</a>
+                                    </div>
+                                }
+                            </td>
+                            <td class="text-right">
+                                <div class="btn-group">
+                                    <a href="/payment/@payment.Id/view" class="btn btn-info btn-sm">
+                                        <Icon Name='"fa-eye"'/>
+                                        <span class="d-none d-md-inline">View</span>
+                                    </a>
+
+                                    <a href="/payment/@payment.Id/edit" class="btn btn-primary btn-sm">
+                                        <Icon Name='"fa-pencil-alt"'/>
+                                        <span class="d-none d-md-inline">Edit</span>
+                                    </a>
+
+                                    <button @onclick="() => Delete(payment.Id)" class="btn btn-danger btn-sm">
+                                        <Icon Name='"fa-times"'/>
+                                        <span class="d-none d-md-inline">Delete</span>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

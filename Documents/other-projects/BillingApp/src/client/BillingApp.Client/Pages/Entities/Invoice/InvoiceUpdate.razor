@@ -1,0 +1,84 @@
+@page "/invoice/new"
+@page "/invoice/{Id:long}/edit"
+@using Microsoft.AspNetCore.Authorization
+@namespace BillingApp.Client.Pages.Entities.Invoice
+
+@attribute [Authorize(Roles = "ROLE_USER")]
+
+<div class="row justify-content-center">
+    <div class="col-8">
+        <EditForm Model="@InvoiceModel" OnValidSubmit="@Save">
+            <h2 id="jhi-invoice-heading">Create or edit a Invoice</h2>
+            <div>
+                @*
+                    TODO ADD ERROR
+                    <jhi-alert-error></jhi-alert-error>
+                *@
+
+
+                @if (Id != 0 && Id.ToString().Length > 0)
+                {
+                    <div class="form-group">
+                        <label for="id">ID</label>
+                        <input type="text" class="form-control" id="id" name="id" readonly @bind-value="@InvoiceModel.Id" />
+                    </div>
+                }
+
+                <div class="form-group">
+                    <label class="form-control-label" for="field_invoiceNumber">Invoice Number</label>
+                    <input type="text" class="form-control" name="invoiceNumber" id="field_invoiceNumber"
+                            @bind-value="@InvoiceModel.InvoiceNumber" />
+                </div>
+                <div class="form-group">
+                    <label class="form-control-label" for="field_invoiceDate">Invoice Date</label>
+                    <input type="text" class="form-control" name="invoiceDate" id="field_invoiceDate"
+                            @bind-value="@InvoiceModel.InvoiceDate" />
+                </div>
+                <div class="form-group">
+                    <label class="form-control-label" for="field_dueDate">Due Date</label>
+                    <input type="text" class="form-control" name="dueDate" id="field_dueDate"
+                            @bind-value="@InvoiceModel.DueDate" />
+                </div>
+                <div class="form-group">
+                    <label class="form-control-label" for="field_totalAmount">Total Amount</label>
+                    <input type="text" class="form-control" name="totalAmount" id="field_totalAmount"
+                            @bind-value="@InvoiceModel.TotalAmount" />
+                </div>
+                <Select class="form-control" name="status" formControlName="status" @bind-SelectedValue="@InvoiceModel.Status">
+                        <SelectItem TValue="string" value="PAID">PAID</SelectItem>
+                        <SelectItem TValue="string" value="UNPAID">UNPAID</SelectItem>
+                        <SelectItem TValue="string" value="PENDING">PENDING</SelectItem>
+                        <SelectItem TValue="string" value="CANCELLED">CANCELLED</SelectItem>
+                </Select>
+
+                <div class="form-group">
+                    <label class="form-control-label" for="field_customer">Customers</label>
+                    <select class="form-control" id="field_customer" name="customer" @bind="@CustomerId">
+                        <option value="0"></option>
+                        @foreach (var customer in CustomerIds)
+                        {
+                            if (Id  != 0&& customer == InvoiceModel?.CustomerId)
+                            {
+                                <option selected="selected">@customer</option>
+                            }
+                            else
+                            {
+                                <option>@customer</option>
+                            }
+                        }
+                    </select>
+                </div>
+            </div>
+
+            <div>
+                <button type="button" id="cancel-save" class="btn btn-secondary" @onclick="Back">
+                    <Icon Name='"fa-ban"' />&nbsp;<span>Cancel</span>
+                </button>
+
+                <button type="submit" id="save-entity" class="btn btn-primary">
+                    <Icon Name='"fa-save"' />&nbsp;<span>Save</span>
+                </button>
+            </div>
+        </EditForm>
+    </div>
+</div>

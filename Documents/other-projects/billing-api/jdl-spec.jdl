@@ -1,0 +1,52 @@
+
+
+entity Customer {
+  name String required,
+  email String required,
+  phoneNumber String,
+  address String
+}
+
+entity Invoice {
+  invoiceNumber String required,
+  invoiceDate Instant required,
+  dueDate Instant,
+  totalAmount BigDecimal required,
+  status InvoiceStatus required
+}
+
+entity Payment {
+  paymentDate Instant required,
+  amount BigDecimal required,
+  paymentMethod PaymentMethod required
+}
+
+entity Product {
+  name String required,
+  description String,
+  price BigDecimal required
+}
+
+enum InvoiceStatus {
+  PAID,
+  UNPAID,
+  PENDING,
+  CANCELLED
+}
+
+enum PaymentMethod {
+  CREDIT_CARD,
+  DEBIT_CARD,
+  BANK_TRANSFER,
+  PAYPAL
+}
+
+relationship OneToMany {
+  Customer{invoice} to Invoice{customer(email)},
+  Invoice{payment} to Payment{invoice(invoiceNumber)},
+  Invoice{product} to Product{invoice}
+}
+
+service all with serviceClass
+paginate all with pagination
+dto * with mapstruct

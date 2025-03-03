@@ -21,7 +21,11 @@ import Dashboard from "./pages/Dashboard";
 import SequentialNumbering from "./pages/SequentialNumbering";
 import ClientManagement from "./pages/ClientManagement";
 import Quotes from "./pages/Quotes";
+import NewQuote from "./pages/NewQuote";
+import EditQuote from "./pages/EditQuote";
 import Invoices from "./pages/Invoices";
+import NewInvoice from "./pages/NewInvoice";
+import EditInvoice from "./pages/EditInvoice";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -48,7 +52,11 @@ const App = () => (
                     <Route path="/sequential-numbering" element={<SequentialNumbering />} />
                     <Route path="/clients" element={<ClientManagement />} />
                     <Route path="/quotes" element={<Quotes />} />
+                    <Route path="/quotes/new" element={<NewQuote />} />
+                    <Route path="/quotes/:id" element={<EditQuote />} />
                     <Route path="/invoices" element={<Invoices />} />
+                    <Route path="/invoices/new" element={<NewInvoice />} />
+                    <Route path="/invoices/:id" element={<EditInvoice />} />
                     <Route path="*" element={<NotFound />} />
                   </Routes>
                 </InvoiceProvider>

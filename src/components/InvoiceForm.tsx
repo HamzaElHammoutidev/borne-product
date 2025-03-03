@@ -1,7 +1,7 @@
-
 import React, { useState, useEffect } from 'react';
-import { useNavigate, useParams, useLocation } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { format } from 'date-fns';
+import { fr } from 'date-fns/locale';
 import { PlusCircle, Trash2 } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
@@ -35,20 +35,19 @@ import {
 } from '@/components/ui/table';
 import { useToast } from '@/hooks/use-toast';
 import { useClient } from '@/context/ClientContext';
-import { useInvoice, InvoiceItem } from '@/context/InvoiceContext';
+import { useInvoice, Invoice, InvoiceItem } from '@/context/InvoiceContext';
 import { useQuote } from '@/context/QuoteContext';
 
 // Schema for form validation
 const formSchema = z.object({
   clientId: z.string().min(1, { message: "Sélectionnez un client" }),
+  quoteId: z.string().optional(),
   date: z.string().min(1, { message: "La date est requise" }),
   dueDate: z.string().min(1, { message: "La date d'échéance est requise" }),
   notes: z.string().optional(),
   status: z.enum(["draft", "sent", "paid", "overdue", "cancelled"], {
     required_error: "Sélectionnez un statut",
   }),
-  paymentMethod: z.string().optional(),
-  paymentDate: z.string().optional(),
 });
 
 type InvoiceFormValues = z.infer<typeof formSchema>;
@@ -61,55 +60,26 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ isEditing = false }) => {
   const { toast } = useToast();
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
-  const location = useLocation();
   const { clients } = useClient();
-  const { addInvoice, updateInvoice, getInvoiceById, createInvoiceFromQuote } = useInvoice();
-  const { getQuoteById } = useQuote();
+  const { addInvoice, updateInvoice, getInvoiceById } = useInvoice();
+  const { quotes } = useQuote();
   
   const [items, setItems] = useState<InvoiceItem[]>([]);
   const [totalHT, setTotalHT] = useState(0);
   const [totalTTC, setTotalTTC] = useState(0);
-  const [quoteId, setQuoteId] = useState<string | null>(null);
-
-  // Parse query parameters
-  const queryParams = new URLSearchParams(location.search);
-  const quoteIdFromUrl = queryParams.get('quoteId');
 
   // Initialize form with default values or existing invoice data
   const form = useForm<InvoiceFormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
       clientId: "",
+      quoteId: "",
       date: format(new Date(), 'yyyy-MM-dd'),
       dueDate: format(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), 'yyyy-MM-dd'), // 30 days from now
       notes: "",
       status: "draft",
-      paymentMethod: "",
-      paymentDate: "",
     },
   });
-
-  // Load quote data if creating from quote
-  useEffect(() => {
-    if (quoteIdFromUrl && !isEditing) {
-      const quote = getQuoteById(quoteIdFromUrl);
-      if (quote) {
-        setQuoteId(quote.id);
-        form.reset({
-          clientId: quote.clientId,
-          date: format(new Date(), 'yyyy-MM-dd'),
-          dueDate: format(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), 'yyyy-MM-dd'),
-          notes: quote.notes,
-          status: "draft",
-          paymentMethod: "",
-          paymentDate: "",
-        });
-        setItems([...quote.items]);
-        setTotalHT(quote.totalHT);
-        setTotalTTC(quote.totalTTC);
-      }
-    }
-  }, [quoteIdFromUrl, getQuoteById, form, isEditing]);
 
   // Load existing invoice data if editing
   useEffect(() => {
@@ -118,15 +88,13 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ isEditing = false }) => {
       if (invoice) {
         form.reset({
           clientId: invoice.clientId,
+          quoteId: invoice.quoteId,
           date: invoice.date,
           dueDate: invoice.dueDate,
           notes: invoice.notes,
           status: invoice.status,
-          paymentMethod: invoice.paymentMethod || "",
-          paymentDate: invoice.paymentDate || "",
         });
         setItems([...invoice.items]);
-        setQuoteId(invoice.quoteId || null);
       } else {
         toast({
           variant: "destructive",
@@ -197,7 +165,8 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ isEditing = false }) => {
         items,
         totalHT,
         totalTTC,
-        quoteId: quoteId || undefined,
+        quoteId: values.quoteId || "",
+        status: values.status || "draft", // Ensure status is always provided
       };
 
       if (isEditing && id) {
@@ -205,13 +174,6 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ isEditing = false }) => {
         toast({
           title: "Facture mise à jour",
           description: "La facture a été modifiée avec succès",
-        });
-      } else if (quoteId) {
-        // Create invoice from quote
-        await createInvoiceFromQuote(quoteId, values.dueDate);
-        toast({
-          title: "Facture créée",
-          description: "La facture a été créée à partir du devis avec succès",
         });
       } else {
         await addInvoice(invoiceData);
@@ -260,6 +222,32 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ isEditing = false }) => {
                       {clients.map((client) => (
                         <SelectItem key={client.id} value={client.id}>
                           {client.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="quoteId"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Devis (optionnel)</FormLabel>
+                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Sélectionnez un devis" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="">Aucun devis</SelectItem>
+                      {quotes.map((quote) => (
+                        <SelectItem key={quote.id} value={quote.id}>
+                          {quote.id} - {clients.find(client => client.id === quote.clientId)?.name}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -321,48 +309,6 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ isEditing = false }) => {
                 </FormItem>
               )}
             />
-
-            {form.watch('status') === 'paid' && (
-              <>
-                <FormField
-                  control={form.control}
-                  name="paymentMethod"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Méthode de paiement</FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value}>
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Sélectionnez une méthode" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          <SelectItem value="cash">Espèces</SelectItem>
-                          <SelectItem value="bank_transfer">Virement bancaire</SelectItem>
-                          <SelectItem value="check">Chèque</SelectItem>
-                          <SelectItem value="card">Carte bancaire</SelectItem>
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="paymentDate"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Date de paiement</FormLabel>
-                      <FormControl>
-                        <Input type="date" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </>
-            )}
           </div>
 
           <div>

@@ -1,4 +1,3 @@
-
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -26,6 +25,7 @@ import EditQuote from "./pages/EditQuote";
 import Invoices from "./pages/Invoices";
 import NewInvoice from "./pages/NewInvoice";
 import EditInvoice from "./pages/EditInvoice";
+import Settings from "./pages/Settings";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -57,6 +57,7 @@ const App = () => (
                     <Route path="/invoices" element={<Invoices />} />
                     <Route path="/invoices/new" element={<NewInvoice />} />
                     <Route path="/invoices/:id" element={<EditInvoice />} />
+                    <Route path="/settings" element={<Settings />} />
                     <Route path="*" element={<NotFound />} />
                   </Routes>
                 </InvoiceProvider>

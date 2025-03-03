@@ -161,6 +161,7 @@ const QuoteForm: React.FC<QuoteFormProps> = ({ isEditing = false }) => {
         items,
         totalHT,
         totalTTC,
+        status: values.status || "draft", // Ensure status is always provided
       };
 
       if (isEditing && id) {

@@ -1,9 +1,9 @@
-
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useToast } from "@/hooks/use-toast";
+import { authAPI } from '@/services/api';
 
-// Mock user type
+// User type
 type User = {
   id: string;
   email: string;
@@ -45,23 +45,12 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     setIsLoading(true);
     
     try {
-      // Mock API call
-      // In a real implementation, this would be an API call to your backend
-      console.log(`Logging in with ${email} and ${password}`);
-      
-      // Simulate API delay
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      
-      // For demo purposes, we'll accept any login
-      const mockUser = {
-        id: '123',
-        email,
-        name: email.split('@')[0]
-      };
+      const response = await authAPI.login(email, password);
+      const { user: userData } = response.data;
       
       // Store user in localStorage
-      localStorage.setItem('user', JSON.stringify(mockUser));
-      setUser(mockUser);
+      localStorage.setItem('user', JSON.stringify(userData));
+      setUser(userData);
       
       toast({
         title: "Connexion réussie",
@@ -85,18 +74,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     setIsLoading(true);
     
     try {
-      // Mock API call
-      console.log(`Registering with ${email}, ${password}, and ${name}`);
-      
-      // Simulate API delay
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      
-      // For demo purposes, we'll accept any registration
-      const mockUser = {
-        id: '123',
-        email,
-        name
-      };
+      await authAPI.register(email, password, name);
       
       toast({
         title: "Compte créé avec succès",

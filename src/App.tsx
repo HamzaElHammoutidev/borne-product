@@ -28,46 +28,55 @@ import EditInvoice from "./pages/EditInvoice";
 import Settings from "./pages/Settings";
 import NotFound from "./pages/NotFound";
 
-const queryClient = new QueryClient();
+const App = () => {
+  const queryClient = new QueryClient({
+    defaultOptions: {
+      queries: {
+        retry: 1,
+        refetchOnWindowFocus: false,
+      },
+    },
+  });
 
-const App = () => (
-  <QueryClientProvider client={queryClient}>
-    <TooltipProvider>
-      <Toaster />
-      <Sonner />
-      <BrowserRouter>
-        <AuthProvider>
-          <NumberingProvider>
-            <ClientProvider>
-              <QuoteProvider>
-                <InvoiceProvider>
-                  <Routes>
-                    <Route path="/" element={<Index />} />
-                    <Route path="/login" element={<Login />} />
-                    <Route path="/register" element={<Register />} />
-                    <Route path="/business-registration" element={<BusinessRegistration />} />
-                    <Route path="/forgot-password" element={<ForgotPassword />} />
-                    <Route path="/reset-password/:token" element={<ResetPassword />} />
-                    <Route path="/dashboard" element={<Dashboard />} />
-                    <Route path="/sequential-numbering" element={<SequentialNumbering />} />
-                    <Route path="/clients" element={<ClientManagement />} />
-                    <Route path="/quotes" element={<Quotes />} />
-                    <Route path="/quotes/new" element={<NewQuote />} />
-                    <Route path="/quotes/:id" element={<EditQuote />} />
-                    <Route path="/invoices" element={<Invoices />} />
-                    <Route path="/invoices/new" element={<NewInvoice />} />
-                    <Route path="/invoices/:id" element={<EditInvoice />} />
-                    <Route path="/settings" element={<Settings />} />
-                    <Route path="*" element={<NotFound />} />
-                  </Routes>
-                </InvoiceProvider>
-              </QuoteProvider>
-            </ClientProvider>
-          </NumberingProvider>
-        </AuthProvider>
-      </BrowserRouter>
-    </TooltipProvider>
-  </QueryClientProvider>
-);
+  return (
+    <QueryClientProvider client={queryClient}>
+      <TooltipProvider>
+        <Toaster />
+        <Sonner />
+        <BrowserRouter>
+          <AuthProvider>
+            <NumberingProvider>
+              <ClientProvider>
+                <QuoteProvider>
+                  <InvoiceProvider>
+                    <Routes>
+                      <Route path="/" element={<Index />} />
+                      <Route path="/login" element={<Login />} />
+                      <Route path="/register" element={<Register />} />
+                      <Route path="/business-registration" element={<BusinessRegistration />} />
+                      <Route path="/forgot-password" element={<ForgotPassword />} />
+                      <Route path="/reset-password/:token" element={<ResetPassword />} />
+                      <Route path="/dashboard" element={<Dashboard />} />
+                      <Route path="/sequential-numbering" element={<SequentialNumbering />} />
+                      <Route path="/clients" element={<ClientManagement />} />
+                      <Route path="/quotes" element={<Quotes />} />
+                      <Route path="/quotes/new" element={<NewQuote />} />
+                      <Route path="/quotes/:id" element={<EditQuote />} />
+                      <Route path="/invoices" element={<Invoices />} />
+                      <Route path="/invoices/new" element={<NewInvoice />} />
+                      <Route path="/invoices/:id" element={<EditInvoice />} />
+                      <Route path="/settings" element={<Settings />} />
+                      <Route path="*" element={<NotFound />} />
+                    </Routes>
+                  </InvoiceProvider>
+                </QuoteProvider>
+              </ClientProvider>
+            </NumberingProvider>
+          </AuthProvider>
+        </BrowserRouter>
+      </TooltipProvider>
+    </QueryClientProvider>
+  );
+};
 
 export default App;

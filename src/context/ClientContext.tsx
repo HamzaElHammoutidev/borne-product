@@ -44,7 +44,9 @@ export const ClientProvider = ({ children }: { children: React.ReactNode }) => {
       setIsLoading(true);
       
       try {
+        console.log('Fetching clients for user ID:', user.id);
         const response = await clientAPI.getClients(user.id);
+        console.log('Client API response:', response);
         
         // Convert created_at strings to Date objects
         const clientsWithDates = response.data.map((client: any) => ({

@@ -137,12 +137,37 @@ const SequentialNumbering = () => {
   };
 
   const handleGenerateExample = (format: any) => {
-    const number = generateNumber(format.docType);
+    // Don't call generateNumber here as it modifies state which causes re-renders
+    // Instead, preview what the number would look like without incrementing
+    const previewNumber = previewFormattedNumber(format);
     
     toast({
       title: "Exemple de numérotation",
-      description: `${number}`
+      description: `${previewNumber}`
     });
+  };
+  
+  // New function to preview a number without incrementing the counter
+  const previewFormattedNumber = (format: any): string => {
+    let result = format.format;
+    
+    // Replace year
+    result = result.replace("{year}", format.year.toString());
+    
+    // Replace prefix
+    result = result.replace("{prefix}", format.prefix);
+    
+    // Replace number with padding
+    const numberMatch = result.match(/{number:(\d+)}/);
+    if (numberMatch) {
+      const padding = parseInt(numberMatch[1], 10);
+      const numberStr = format.currentNumber.toString().padStart(padding, "0");
+      result = result.replace(numberMatch[0], numberStr);
+    } else {
+      result = result.replace("{number}", format.currentNumber.toString());
+    }
+    
+    return result;
   };
 
   return (
@@ -296,7 +321,7 @@ const SequentialNumbering = () => {
                             </TableCell>
                             <TableCell>
                               {format.currentNumber - 1 > 0 
-                                ? generateNumber(format.docType)
+                                ? previewFormattedNumber(format)
                                 : '-'
                               }
                             </TableCell>

@@ -1,33 +1,33 @@
 
-# Use Node.js as the base image
+# Use Node.js as the build environment
 FROM node:20-alpine as build
 
 # Set working directory
 WORKDIR /app
 
-# Copy package.json and package-lock.json
+# Copy package files
 COPY package*.json ./
 
 # Install dependencies
 RUN npm ci
 
-# Copy all files
+# Copy project files
 COPY . .
 
 # Build the application
 RUN npm run build
 
-# Production stage
+# Production stage using Nginx
 FROM nginx:alpine
 
-# Copy built assets from the build stage
+# Copy built files from build stage
 COPY --from=build /app/dist /usr/share/nginx/html
 
-# Copy custom nginx config
+# Copy nginx configuration
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 
-# Expose port 80
+# Expose port
 EXPOSE 80
 
-# Start Nginx server
+# Start Nginx
 CMD ["nginx", "-g", "daemon off;"]

@@ -123,14 +123,14 @@ const Invoices = () => {
                   />
                 </div>
                 <Select
-                  value={statusFilter || ""}
-                  onValueChange={(value) => setStatusFilter(value || null)}
+                  value={statusFilter || "all"}
+                  onValueChange={(value) => setStatusFilter(value === "all" ? null : value)}
                 >
                   <SelectTrigger className="w-[180px]">
                     <SelectValue placeholder="Tous les statuts" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">Tous les statuts</SelectItem>
+                    <SelectItem value="all">Tous les statuts</SelectItem>
                     <SelectItem value="draft">Brouillon</SelectItem>
                     <SelectItem value="sent">Envoyée</SelectItem>
                     <SelectItem value="paid">Payée</SelectItem>

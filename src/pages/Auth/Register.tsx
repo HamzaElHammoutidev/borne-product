@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Eye, EyeOff, Loader2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
 
 import { useAuth } from '@/context/AuthContext';
 import AuthLayout from '@/components/AuthLayout';
@@ -181,6 +182,15 @@ const Register = () => {
               'Créer mon compte'
             )}
           </Button>
+
+          <div className="mt-4 text-center">
+            <p className="text-sm text-muted-foreground">
+              Vous êtes une entreprise ?{' '}
+              <Link to="/business-registration" className="text-primary hover:underline">
+                Inscrivez votre entreprise
+              </Link>
+            </p>
+          </div>
         </form>
       </Form>
     </AuthLayout>

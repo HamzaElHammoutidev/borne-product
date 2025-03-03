@@ -26,11 +26,8 @@ COPY --from=build /app/dist /usr/share/nginx/html
 # Copy custom nginx config
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 
-# Expose port 8080 instead of 80
+# Expose port 8080
 EXPOSE 8080
-
-# Update nginx to listen on port 8080
-RUN sed -i.bak 's/listen\s*80/listen 8080/g' /etc/nginx/conf.d/default.conf
 
 # Start Nginx server
 CMD ["nginx", "-g", "daemon off;"]

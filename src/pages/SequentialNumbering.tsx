@@ -37,7 +37,8 @@ const SequentialNumbering = () => {
     docType: '',
     year: new Date().getFullYear(),
     prefix: '',
-    startNumber: 1
+    startNumber: 1,
+    format: '{year}-{prefix}-{number:00000}'
   });
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -58,22 +59,21 @@ const SequentialNumbering = () => {
       return;
     }
 
-    const newFormat = {
+    addFormat({
       docType: formData.docType,
       year: formData.year,
       prefix: formData.prefix,
       startNumber: formData.startNumber,
-      currentNumber: formData.startNumber
-    };
-
-    addFormat(newFormat);
+      format: formData.format
+    });
     
     // Reset form
     setFormData({
       docType: '',
       year: new Date().getFullYear(),
       prefix: '',
-      startNumber: 1
+      startNumber: 1,
+      format: '{year}-{prefix}-{number:00000}'
     });
     
     toast({
@@ -89,7 +89,8 @@ const SequentialNumbering = () => {
         docType: format.docType,
         year: format.year,
         prefix: format.prefix,
-        startNumber: format.startNumber
+        startNumber: format.startNumber,
+        format: format.format
       });
       setSelectedFormat(id);
       setIsEditing(true);
@@ -101,7 +102,8 @@ const SequentialNumbering = () => {
       docType: '',
       year: new Date().getFullYear(),
       prefix: '',
-      startNumber: 1
+      startNumber: 1,
+      format: '{year}-{prefix}-{number:00000}'
     });
     setSelectedFormat(null);
     setIsEditing(false);
@@ -113,14 +115,16 @@ const SequentialNumbering = () => {
         docType: formData.docType,
         year: formData.year,
         prefix: formData.prefix,
-        startNumber: formData.startNumber
+        startNumber: formData.startNumber,
+        format: formData.format
       });
       
       setFormData({
         docType: '',
         year: new Date().getFullYear(),
         prefix: '',
-        startNumber: 1
+        startNumber: 1,
+        format: '{year}-{prefix}-{number:00000}'
       });
       setSelectedFormat(null);
       setIsEditing(false);
@@ -132,14 +136,7 @@ const SequentialNumbering = () => {
     }
   };
 
-  const handleGenerateExample = (format: {
-    docType: string;
-    year: number;
-    prefix: string;
-    startNumber: number;
-    currentNumber: number;
-    id: string;
-  }) => {
+  const handleGenerateExample = (format: any) => {
     const number = generateNumber(format.docType);
     
     toast({
@@ -225,6 +222,20 @@ const SequentialNumbering = () => {
                   />
                 </div>
                 
+                <div>
+                  <Label htmlFor="format">Format</Label>
+                  <Input
+                    id="format"
+                    name="format"
+                    placeholder="ex: {year}-{prefix}-{number:00000}"
+                    value={formData.format}
+                    onChange={handleInputChange}
+                  />
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Variables: {"{year}"}, {"{prefix}"}, {"{number:00000}"}
+                  </p>
+                </div>
+                
                 <div className="flex pt-4 space-x-2">
                   {isEditing ? (
                     <>
@@ -264,14 +275,13 @@ const SequentialNumbering = () => {
                         <TableHead>Type de Document</TableHead>
                         <TableHead>Format</TableHead>
                         <TableHead>Dernier Numéro</TableHead>
-                        <TableHead>Créé le</TableHead>
                         <TableHead className="text-right">Actions</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {formats.length === 0 ? (
                         <TableRow>
-                          <TableCell colSpan={5} className="text-center py-6">
+                          <TableCell colSpan={4} className="text-center py-6">
                             Aucun format de numérotation configuré
                           </TableCell>
                         </TableRow>
@@ -282,17 +292,11 @@ const SequentialNumbering = () => {
                               {format.docType}
                             </TableCell>
                             <TableCell>
-                              {format.year}-{format.prefix ? `${format.prefix}-` : ''}####
+                              {format.format}
                             </TableCell>
                             <TableCell>
                               {format.currentNumber - 1 > 0 
-                                ? `${format.year}-${format.prefix ? `${format.prefix}-` : ''}${String(format.currentNumber - 1).padStart(5, '0')}` 
-                                : '-'
-                              }
-                            </TableCell>
-                            <TableCell>
-                              {format.createdAt && format.createdAt instanceof Date
-                                ? format(format.createdAt, 'dd MMM yyyy', { locale: fr })
+                                ? generateNumber(format.docType)
                                 : '-'
                               }
                             </TableCell>

@@ -76,13 +76,13 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) => {
             icon={<FileText className="h-4 w-4" />} 
             label="Devis" 
             href="/quotes" 
-            active={path === '/quotes'} 
+            active={path.startsWith('/quotes')} 
           />
           <SidebarItem 
             icon={<Receipt className="h-4 w-4" />} 
             label="Factures" 
             href="/invoices" 
-            active={path === '/invoices'} 
+            active={path.startsWith('/invoices')} 
           />
           <SidebarItem 
             icon={<Users className="h-4 w-4" />} 

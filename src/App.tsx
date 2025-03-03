@@ -7,6 +7,8 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "./context/AuthContext";
 import { NumberingProvider } from "./context/NumberingContext";
 import { ClientProvider } from "./context/ClientContext";
+import { QuoteProvider } from "./context/QuoteContext";
+import { InvoiceProvider } from "./context/InvoiceContext";
 
 // Pages
 import Index from "./pages/Index";
@@ -18,6 +20,8 @@ import ResetPassword from "./pages/Auth/ResetPassword";
 import Dashboard from "./pages/Dashboard";
 import SequentialNumbering from "./pages/SequentialNumbering";
 import ClientManagement from "./pages/ClientManagement";
+import Quotes from "./pages/Quotes";
+import Invoices from "./pages/Invoices";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -31,18 +35,24 @@ const App = () => (
         <AuthProvider>
           <NumberingProvider>
             <ClientProvider>
-              <Routes>
-                <Route path="/" element={<Index />} />
-                <Route path="/login" element={<Login />} />
-                <Route path="/register" element={<Register />} />
-                <Route path="/business-registration" element={<BusinessRegistration />} />
-                <Route path="/forgot-password" element={<ForgotPassword />} />
-                <Route path="/reset-password/:token" element={<ResetPassword />} />
-                <Route path="/dashboard" element={<Dashboard />} />
-                <Route path="/sequential-numbering" element={<SequentialNumbering />} />
-                <Route path="/clients" element={<ClientManagement />} />
-                <Route path="*" element={<NotFound />} />
-              </Routes>
+              <QuoteProvider>
+                <InvoiceProvider>
+                  <Routes>
+                    <Route path="/" element={<Index />} />
+                    <Route path="/login" element={<Login />} />
+                    <Route path="/register" element={<Register />} />
+                    <Route path="/business-registration" element={<BusinessRegistration />} />
+                    <Route path="/forgot-password" element={<ForgotPassword />} />
+                    <Route path="/reset-password/:token" element={<ResetPassword />} />
+                    <Route path="/dashboard" element={<Dashboard />} />
+                    <Route path="/sequential-numbering" element={<SequentialNumbering />} />
+                    <Route path="/clients" element={<ClientManagement />} />
+                    <Route path="/quotes" element={<Quotes />} />
+                    <Route path="/invoices" element={<Invoices />} />
+                    <Route path="*" element={<NotFound />} />
+                  </Routes>
+                </InvoiceProvider>
+              </QuoteProvider>
             </ClientProvider>
           </NumberingProvider>
         </AuthProvider>

@@ -58,10 +58,17 @@ const ClientForm: React.FC<ClientFormProps> = ({ client, onClose }) => {
     try {
       if (client) {
         // Update existing client
-        await updateClient(client.id, data);
+        await updateClient(client.id, data as Client);
       } else {
         // Add new client
-        await addClient(data);
+        await addClient({
+          name: data.name,
+          ice: data.ice || '',
+          rc: data.rc || '',
+          address: data.address || '',
+          email: data.email || '',
+          phone: data.phone || '',
+        });
       }
       onClose();
     } catch (error) {

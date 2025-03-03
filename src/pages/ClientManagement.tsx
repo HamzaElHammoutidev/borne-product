@@ -1,3 +1,4 @@
+
 import React from 'react';
 import {
   Table,
@@ -8,7 +9,7 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { Button } from "@/components/ui/button"
-import { PlusIcon } from "@radix-ui/react-icons"
+import { PlusIcon } from "lucide-react"
 import { useClient } from '@/context/ClientContext';
 import { Link } from 'react-router-dom';
 
@@ -33,7 +34,7 @@ const ClientManagement = () => {
         <h1 className="text-2xl font-bold">Gestion des Clients</h1>
         <Button asChild>
           <Link to="/clients/new" className="flex items-center">
-            <PlusIcon className="mr-2" />
+            <PlusIcon className="mr-2 h-4 w-4" />
             Ajouter un Client
           </Link>
         </Button>

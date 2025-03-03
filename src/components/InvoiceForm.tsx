@@ -118,7 +118,7 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ isEditing = false }) => {
       if (invoice) {
         form.reset({
           clientId: invoice.clientId,
-          quoteId: invoice.quoteId,
+          quoteId: invoice.quoteId || "",
           date: invoice.date,
           dueDate: invoice.dueDate,
           notes: invoice.notes,
@@ -224,12 +224,15 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ isEditing = false }) => {
 
     try {
       const invoiceData = {
-        ...values,
+        clientId: values.clientId,
+        date: values.date,
+        dueDate: values.dueDate,
+        notes: values.notes || "",
         items,
         totalHT,
         totalTTC,
         quoteId: values.quoteId || "",
-        status: values.status || "draft", // Ensure status is always provided
+        status: values.status, 
       };
 
       if (isEditing && id) {
@@ -388,7 +391,7 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ isEditing = false }) => {
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      <SelectItem value="">Aucun devis</SelectItem>
+                      <SelectItem value="no-quote">Aucun devis</SelectItem>
                       {quotes.map((quote) => (
                         <SelectItem key={quote.id} value={quote.id}>
                           {quote.number} - {clients.find(client => client.id === quote.clientId)?.name || 'Client inconnu'}

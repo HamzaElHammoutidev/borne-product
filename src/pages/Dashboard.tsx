@@ -9,6 +9,7 @@ import {
   BarChart4
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
+import { useClient } from '@/context/ClientContext';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import DashboardLayout from '@/components/DashboardLayout';
@@ -51,17 +52,18 @@ const DashboardCard = ({
 
 const Dashboard = () => {
   const { user } = useAuth();
+  const { clients } = useClient();
   const navigate = useNavigate();
 
   if (!user) {
     return null; // DashboardLayout will handle redirect
   }
 
-  // Mock data for dashboard
+  // Dashboard data including clients count
   const dashboardData = {
     quotes: 12,
     invoices: 8,
-    clients: 5,
+    clients: clients.length,
     numbering: 2,
   };
 

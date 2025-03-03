@@ -108,8 +108,10 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     setIsLoading(true);
     
     try {
-      // Mock API call for now - will be implemented with real API later
+      // Mock API call
       console.log(`Sending password reset email to ${email}`);
+      
+      // Simulate API delay
       await new Promise(resolve => setTimeout(resolve, 1000));
       
       toast({
@@ -134,8 +136,10 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     setIsLoading(true);
     
     try {
-      // Mock API call for now - will be implemented with real API later
+      // Mock API call
       console.log(`Resetting password with token ${token} and new password ${password}`);
+      
+      // Simulate API delay
       await new Promise(resolve => setTimeout(resolve, 1000));
       
       toast({

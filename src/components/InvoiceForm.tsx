@@ -1,320 +1,450 @@
-
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { format } from 'date-fns';
+import { fr } from 'date-fns/locale';
+import { PlusCircle, Trash2 } from 'lucide-react';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { useToast } from '@/hooks/use-toast';
+import { zodResolver } from '@hookform/resolvers/zod';
+
 import { Button } from '@/components/ui/button';
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { useClient } from '@/context/ClientContext';
-import { 
+import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
-  SelectValue 
+  SelectValue,
 } from '@/components/ui/select';
-import { 
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger 
-} from '@/components/ui/dialog';
-import { PlusCircle } from 'lucide-react';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { useToast } from '@/hooks/use-toast';
+import { useClient } from '@/context/ClientContext';
+import { useInvoice, Invoice, InvoiceItem } from '@/context/InvoiceContext';
+import { useQuote } from '@/context/QuoteContext';
 
-export interface InvoiceItem {
-  id?: string;
-  description: string;
-  quantity: number;
-  unitPrice: number;
-  taxRate: number;
-}
-
-const invoiceFormSchema = z.object({
-  clientId: z.string().min(1, 'Client requis'),
-  date: z.string().min(1, 'Date requise'),
-  dueDate: z.string().optional(),
+// Schema for form validation
+const formSchema = z.object({
+  clientId: z.string().min(1, { message: "Sélectionnez un client" }),
+  quoteId: z.string().optional(),
+  date: z.string().min(1, { message: "La date est requise" }),
+  dueDate: z.string().min(1, { message: "La date d'échéance est requise" }),
   notes: z.string().optional(),
-  items: z.array(z.object({
-    description: z.string().min(1, 'Description requise'),
-    quantity: z.number().min(1, 'Quantité requise'),
-    unitPrice: z.number().min(0, 'Prix unitaire requis'),
-    taxRate: z.number().min(0, 'Taux de taxe requis'),
-  })).min(1, 'Au moins un article requis'),
+  status: z.enum(["draft", "sent", "paid", "overdue", "cancelled"], {
+    required_error: "Sélectionnez un statut",
+  }),
 });
 
-export type InvoiceFormProps = {
-  initialData?: {
-    clientId: string;
-    date: string;
-    dueDate?: string;
-    notes?: string;
-    items: InvoiceItem[];
-  };
-  onSubmit: (data: any) => void;
-  isLoading: boolean;
-  mode: 'create' | 'edit';
-  selectedClientId?: string;
-  selectedQuoteId?: string;
-};
+type InvoiceFormValues = z.infer<typeof formSchema>;
 
-const InvoiceForm: React.FC<InvoiceFormProps> = ({ 
-  initialData, 
-  onSubmit: handleSubmitData, 
-  isLoading, 
-  mode,
-  selectedClientId, 
-  selectedQuoteId,
-}) => {
+interface InvoiceFormProps {
+  isEditing?: boolean;
+}
+
+const InvoiceForm: React.FC<InvoiceFormProps> = ({ isEditing = false }) => {
   const { toast } = useToast();
-  const { clients, addClient } = useClient();
+  const navigate = useNavigate();
+  const { id } = useParams<{ id: string }>();
+  const { clients } = useClient();
+  const { addInvoice, updateInvoice, getInvoiceById } = useInvoice();
+  const { quotes } = useQuote();
   
-  const { register, handleSubmit, setValue, watch, formState: { errors } } = useForm({
-    resolver: zodResolver(invoiceFormSchema),
-    defaultValues: initialData || {
-      clientId: selectedClientId || '',
-      date: new Date().toISOString().split('T')[0],
-      dueDate: '',
-      notes: '',
-      items: [{ description: '', quantity: 1, unitPrice: 0, taxRate: 0 }],
+  const [items, setItems] = useState<InvoiceItem[]>([]);
+  const [totalHT, setTotalHT] = useState(0);
+  const [totalTTC, setTotalTTC] = useState(0);
+
+  // Initialize form with default values or existing invoice data
+  const form = useForm<InvoiceFormValues>({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
+      clientId: "",
+      quoteId: "",
+      date: format(new Date(), 'yyyy-MM-dd'),
+      dueDate: format(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), 'yyyy-MM-dd'), // 30 days from now
+      notes: "",
+      status: "draft",
     },
   });
-  
-  const items = watch('items');
-  const watchedClientId = watch('clientId');
-  
-  const [isAddingClient, setIsAddingClient] = useState(false);
-  const [newClientName, setNewClientName] = useState('');
-  const [newClientIce, setNewClientIce] = useState('');
-  const [newClientRc, setNewClientRc] = useState('');
 
-  const handleAddNewClient = async () => {
-    if (!newClientName.trim()) {
+  // Load existing invoice data if editing
+  useEffect(() => {
+    if (isEditing && id) {
+      const invoice = getInvoiceById(id);
+      if (invoice) {
+        form.reset({
+          clientId: invoice.clientId,
+          quoteId: invoice.quoteId,
+          date: invoice.date,
+          dueDate: invoice.dueDate,
+          notes: invoice.notes,
+          status: invoice.status,
+        });
+        setItems([...invoice.items]);
+      } else {
+        toast({
+          variant: "destructive",
+          title: "Erreur",
+          description: "Facture non trouvée",
+        });
+        navigate("/invoices");
+      }
+    }
+  }, [isEditing, id, getInvoiceById, form, navigate, toast]);
+
+  // Recalculate totals when items change
+  useEffect(() => {
+    let sumHT = 0;
+    let sumTTC = 0;
+
+    items.forEach(item => {
+      const lineTotal = item.quantity * item.unitPrice;
+      sumHT += lineTotal;
+      sumTTC += lineTotal * (1 + item.taxRate / 100);
+    });
+
+    setTotalHT(sumHT);
+    setTotalTTC(sumTTC);
+  }, [items]);
+
+  // Handle adding a new item
+  const handleAddItem = () => {
+    const newItem: InvoiceItem = {
+      id: Date.now().toString(),
+      description: "",
+      quantity: 1,
+      unitPrice: 0,
+      taxRate: 20, // Default tax rate of 20%
+    };
+    setItems([...items, newItem]);
+  };
+
+  // Handle removing an item
+  const handleRemoveItem = (id: string) => {
+    setItems(items.filter(item => item.id !== id));
+  };
+
+  // Handle changes to an item
+  const handleItemChange = (id: string, field: keyof InvoiceItem, value: string | number) => {
+    setItems(items.map(item => {
+      if (item.id === id) {
+        return { ...item, [field]: value };
+      }
+      return item;
+    }));
+  };
+
+  // Handle form submission
+  const onSubmit = async (values: InvoiceFormValues) => {
+    if (items.length === 0) {
       toast({
         variant: "destructive",
         title: "Erreur",
-        description: "Le nom du client est requis",
+        description: "Ajoutez au moins un article à la facture",
       });
       return;
     }
 
     try {
-      const newClient = await addClient({
-        name: newClientName,
-        ice: newClientIce,
-        rc: newClientRc
-      });
-      
-      setValue('clientId', newClient.id);
-      setIsAddingClient(false);
-      setNewClientName('');
-      setNewClientIce('');
-      setNewClientRc('');
-      
-      toast({
-        title: "Client ajouté",
-        description: `${newClientName} a été ajouté avec succès.`,
-      });
+      const invoiceData = {
+        ...values,
+        items,
+        totalHT,
+        totalTTC,
+        quoteId: values.quoteId || "",
+        status: values.status || "draft", // Ensure status is always provided
+      };
+
+      if (isEditing && id) {
+        await updateInvoice(id, invoiceData);
+        toast({
+          title: "Facture mise à jour",
+          description: "La facture a été modifiée avec succès",
+        });
+      } else {
+        await addInvoice(invoiceData);
+        toast({
+          title: "Facture créée",
+          description: "La facture a été créée avec succès",
+        });
+      }
+      navigate("/invoices");
     } catch (error) {
+      console.error('Error saving invoice:', error);
       toast({
         variant: "destructive",
         title: "Erreur",
-        description: "Impossible d'ajouter le client. Veuillez réessayer.",
+        description: "Une erreur est survenue",
       });
     }
   };
 
-  const handleAddItem = () => {
-    const currentItems = watch('items') || [];
-    setValue('items', [...currentItems, { description: '', quantity: 1, unitPrice: 0, taxRate: 0 }]);
-  };
-
-  const handleRemoveItem = (index: number) => {
-    const currentItems = watch('items');
-    if (currentItems.length > 1) {
-      setValue('items', currentItems.filter((_, i) => i !== index));
-    }
-  };
-
-  const onSubmit = (data: any) => {
-    // Calculate totals
-    const totalHT = items.reduce((sum, item) => 
-      sum + (item.quantity * item.unitPrice), 0);
-    
-    const totalTTC = items.reduce((sum, item) => 
-      sum + (item.quantity * item.unitPrice * (1 + item.taxRate / 100)), 0);
-    
-    const invoiceData = {
-      ...data,
-      items,
-      totalHT,
-      totalTTC,
-      quoteId: selectedQuoteId,
-      status: 'draft'
-    };
-    
-    handleSubmitData(invoiceData);
+  // Format currency
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat('fr-MA', {
+      style: 'currency',
+      currency: 'MAD',
+    }).format(amount);
   };
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-      <div>
-        <label htmlFor="clientId" className="block text-sm font-medium text-gray-700 mb-1">Client</label>
-        <div className="flex gap-2">
-          <div className="flex-grow">
-            <Select 
-              value={watchedClientId} 
-              onValueChange={(value) => setValue('clientId', value)}
-              disabled={isLoading}
-            >
-              <SelectTrigger className="w-full">
-                <SelectValue placeholder="Sélectionnez un client" />
-              </SelectTrigger>
-              <SelectContent>
-                {clients.map((client) => (
-                  <SelectItem key={client.id} value={client.id}>
-                    {client.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          
-          <Dialog open={isAddingClient} onOpenChange={setIsAddingClient}>
-            <DialogTrigger asChild>
-              <Button 
-                type="button" 
-                variant="outline" 
-                className="flex items-center gap-1"
-                disabled={isLoading}
-              >
-                <PlusCircle className="h-4 w-4" />
-                Nouveau
-              </Button>
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>Ajouter un nouveau client</DialogTitle>
-                <DialogDescription>
-                  Remplissez les informations du nouveau client.
-                </DialogDescription>
-              </DialogHeader>
-              <div className="grid gap-4 py-4">
-                <div className="grid grid-cols-4 items-center gap-4">
-                  <label htmlFor="name" className="text-right">
-                    Nom*
-                  </label>
-                  <Input
-                    id="name"
-                    className="col-span-3"
-                    value={newClientName}
-                    onChange={(e) => setNewClientName(e.target.value)}
-                  />
-                </div>
-                <div className="grid grid-cols-4 items-center gap-4">
-                  <label htmlFor="ice" className="text-right">
-                    ICE
-                  </label>
-                  <Input
-                    id="ice"
-                    className="col-span-3"
-                    value={newClientIce}
-                    onChange={(e) => setNewClientIce(e.target.value)}
-                  />
-                </div>
-                <div className="grid grid-cols-4 items-center gap-4">
-                  <label htmlFor="rc" className="text-right">
-                    RC
-                  </label>
-                  <Input
-                    id="rc"
-                    className="col-span-3"
-                    value={newClientRc}
-                    onChange={(e) => setNewClientRc(e.target.value)}
-                  />
-                </div>
-              </div>
-              <DialogFooter>
-                <Button type="button" variant="outline" onClick={() => setIsAddingClient(false)}>
-                  Annuler
-                </Button>
-                <Button type="button" onClick={handleAddNewClient}>
-                  Ajouter
-                </Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
-        </div>
-        {errors.clientId && <p className="text-red-500 text-sm mt-1">{errors.clientId.message as React.ReactNode}</p>}
-      </div>
-      
-      <div>
-        <label htmlFor="date" className="block text-sm font-medium text-gray-700">Date</label>
-        <Input type="date" id="date" {...register('date')} />
-        {errors.date && <p className="text-red-500 text-sm mt-1">{errors.date.message as React.ReactNode}</p>}
-      </div>
-      <div>
-        <label htmlFor="dueDate" className="block text-sm font-medium text-gray-700">Date d'échéance</label>
-        <Input type="date" id="dueDate" {...register('dueDate')} />
-      </div>
-      <div>
-        <label htmlFor="notes" className="block text-sm font-medium text-gray-700">Notes</label>
-        <Textarea id="notes" {...register('notes')} />
-      </div>
-      
-      <div>
-        <div className="flex justify-between items-center mb-2">
-          <h3 className="text-lg font-medium">Articles</h3>
-          <Button type="button" variant="outline" size="sm" onClick={handleAddItem}>
-            Ajouter un article
-          </Button>
-        </div>
-        
-        {items.map((item, index) => (
-          <div key={index} className="mb-3 p-3 border rounded-md">
-            <div className="flex justify-between items-center mb-2">
-              <h4 className="font-medium">Article {index + 1}</h4>
-              {items.length > 1 && (
-                <Button 
-                  type="button" 
-                  variant="destructive" 
-                  size="sm"
-                  onClick={() => handleRemoveItem(index)}
-                >
-                  Supprimer
-                </Button>
+    <div className="space-y-6">
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <FormField
+              control={form.control}
+              name="clientId"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Client</FormLabel>
+                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Sélectionnez un client" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {clients.map((client) => (
+                        <SelectItem key={client.id} value={client.id}>
+                          {client.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
               )}
+            />
+
+            <FormField
+              control={form.control}
+              name="quoteId"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Devis (optionnel)</FormLabel>
+                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Sélectionnez un devis" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="">Aucun devis</SelectItem>
+                      {quotes.map((quote) => (
+                        <SelectItem key={quote.id} value={quote.id}>
+                          {quote.id} - {clients.find(client => client.id === quote.clientId)?.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="status"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Statut</FormLabel>
+                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Sélectionnez un statut" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="draft">Brouillon</SelectItem>
+                      <SelectItem value="sent">Envoyée</SelectItem>
+                      <SelectItem value="paid">Payée</SelectItem>
+                      <SelectItem value="overdue">En retard</SelectItem>
+                      <SelectItem value="cancelled">Annulée</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="date"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Date</FormLabel>
+                  <FormControl>
+                    <Input type="date" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="dueDate"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Date d'échéance</FormLabel>
+                  <FormControl>
+                    <Input type="date" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+
+          <div>
+            <h3 className="text-lg font-medium mb-2">Articles</h3>
+            <div className="rounded-md border mb-4">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="w-[40%]">Description</TableHead>
+                    <TableHead>Quantité</TableHead>
+                    <TableHead>Prix unitaire</TableHead>
+                    <TableHead>TVA (%)</TableHead>
+                    <TableHead>Total HT</TableHead>
+                    <TableHead>Total TTC</TableHead>
+                    <TableHead></TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {items.length === 0 && (
+                    <TableRow>
+                      <TableCell colSpan={7} className="h-24 text-center">
+                        Aucun article ajouté
+                      </TableCell>
+                    </TableRow>
+                  )}
+                  {items.map((item) => {
+                    const lineTotal = item.quantity * item.unitPrice;
+                    const lineTotalTTC = lineTotal * (1 + item.taxRate / 100);
+                    return (
+                      <TableRow key={item.id}>
+                        <TableCell>
+                          <Input
+                            value={item.description}
+                            onChange={(e) => handleItemChange(item.id, 'description', e.target.value)}
+                            placeholder="Description"
+                          />
+                        </TableCell>
+                        <TableCell>
+                          <Input
+                            type="number"
+                            min="1"
+                            value={item.quantity}
+                            onChange={(e) => handleItemChange(item.id, 'quantity', parseInt(e.target.value) || 0)}
+                            className="w-20"
+                          />
+                        </TableCell>
+                        <TableCell>
+                          <Input
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            value={item.unitPrice}
+                            onChange={(e) => handleItemChange(item.id, 'unitPrice', parseFloat(e.target.value) || 0)}
+                            className="w-24"
+                          />
+                        </TableCell>
+                        <TableCell>
+                          <Input
+                            type="number"
+                            min="0"
+                            max="100"
+                            value={item.taxRate}
+                            onChange={(e) => handleItemChange(item.id, 'taxRate', parseFloat(e.target.value) || 0)}
+                            className="w-20"
+                          />
+                        </TableCell>
+                        <TableCell>{formatCurrency(lineTotal)}</TableCell>
+                        <TableCell>{formatCurrency(lineTotalTTC)}</TableCell>
+                        <TableCell>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => handleRemoveItem(item.id)}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="mb-6"
+              onClick={handleAddItem}
+            >
+              <PlusCircle className="mr-2 h-4 w-4" />
+              Ajouter un article
+            </Button>
+
+            <div className="flex justify-end space-x-4 text-right">
               <div>
-                <label className="block text-sm mb-1">Description</label>
-                <Input placeholder="Description" {...register(`items.${index}.description`)} />
+                <p className="text-sm text-muted-foreground">Total HT</p>
+                <p className="text-xl font-semibold">{formatCurrency(totalHT)}</p>
               </div>
               <div>
-                <label className="block text-sm mb-1">Quantité</label>
-                <Input type="number" placeholder="Quantité" {...register(`items.${index}.quantity`, { valueAsNumber: true })} />
-              </div>
-              <div>
-                <label className="block text-sm mb-1">Prix unitaire</label>
-                <Input type="number" placeholder="Prix unitaire" {...register(`items.${index}.unitPrice`, { valueAsNumber: true })} />
-              </div>
-              <div>
-                <label className="block text-sm mb-1">Taux de taxe (%)</label>
-                <Input type="number" placeholder="Taux de taxe" {...register(`items.${index}.taxRate`, { valueAsNumber: true })} />
+                <p className="text-sm text-muted-foreground">Total TTC</p>
+                <p className="text-xl font-semibold">{formatCurrency(totalTTC)}</p>
               </div>
             </div>
           </div>
-        ))}
-      </div>
-      
-      <Button type="submit" disabled={isLoading}>
-        {isLoading ? 'Enregistrement...' : mode === 'create' ? 'Créer la facture' : 'Mettre à jour la facture'}
-      </Button>
-    </form>
+
+          <FormField
+            control={form.control}
+            name="notes"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Notes</FormLabel>
+                <FormControl>
+                  <Textarea
+                    placeholder="Notes ou commentaires à ajouter à la facture..."
+                    className="h-32"
+                    {...field}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+
+          <div className="flex justify-end space-x-4">
+            <Button type="button" variant="outline" onClick={() => navigate("/invoices")}>
+              Annuler
+            </Button>
+            <Button type="submit">
+              {isEditing ? "Mettre à jour" : "Créer"} la facture
+            </Button>
+          </div>
+        </form>
+      </Form>
+    </div>
   );
 };
 

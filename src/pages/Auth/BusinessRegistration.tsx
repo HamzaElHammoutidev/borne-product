@@ -19,8 +19,6 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form';
-import { useAuth } from '@/context/AuthContext';
-import { businessAPI } from '@/services/api';
 
 const MAX_FILE_SIZE = 5000000; // 5MB
 const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/jpg", "image/png"];
@@ -48,7 +46,6 @@ type BusinessFormValues = z.infer<typeof businessFormSchema>;
 const BusinessRegistration = () => {
   const { toast } = useToast();
   const navigate = useNavigate();
-  const { user } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
   
@@ -86,57 +83,28 @@ const BusinessRegistration = () => {
   };
 
   const onSubmit = async (data: BusinessFormValues) => {
-    if (!user) {
-      toast({
-        variant: "destructive",
-        title: "Erreur",
-        description: "Vous devez être connecté pour créer une entreprise.",
-      });
-      navigate('/login');
-      return;
-    }
-    
     setIsLoading(true);
     
     try {
-      // Convert logo to base64 if provided
-      let logoBase64 = null;
-      if (data.logo && data.logo.length > 0) {
-        const file = data.logo[0];
-        logoBase64 = await new Promise<string>((resolve) => {
-          const reader = new FileReader();
-          reader.onloadend = () => resolve(reader.result as string);
-          reader.readAsDataURL(file);
-        });
-      }
+      // Mock API call
+      // In a real implementation, this would be an API call to your backend
+      console.log('Creating business account with:', data);
       
-      const businessData = {
-        user_id: user.id,
-        name: data.companyName,
-        email: data.email,
-        address: data.address,
-        ice: data.ice,
-        rc: data.rc,
-        cnss: data.cnss,
-        if_number: data.if,
-        patent: data.patent,
-        logo_url: logoBase64
-      };
-      
-      await businessAPI.updateBusiness(businessData);
+      // Simulate API delay
+      await new Promise(resolve => setTimeout(resolve, 1500));
       
       toast({
-        title: "Entreprise créée",
-        description: "Vos informations ont été enregistrées.",
+        title: "Compte entreprise créé",
+        description: "Vos informations ont été enregistrées. Vous recevrez un email de confirmation avec vos identifiants.",
       });
       
-      navigate('/dashboard');
+      navigate('/login');
     } catch (error) {
       console.error('Business registration error:', error);
       toast({
         variant: "destructive",
         title: "Erreur",
-        description: "Impossible de créer l'entreprise. Veuillez réessayer.",
+        description: "Impossible de créer le compte entreprise. Veuillez réessayer.",
       });
     } finally {
       setIsLoading(false);

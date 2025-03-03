@@ -1,8 +1,8 @@
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { useToast } from '@/hooks/use-toast';
-import { useAuth } from './AuthContext';
-import { quoteAPI } from '@/services/api';
+import { useClient } from './ClientContext';
+import { useNumbering } from './NumberingContext';
 
 export interface QuoteItem {
   id: string;
@@ -38,107 +38,49 @@ const QuoteContext = createContext<QuoteContextType | undefined>(undefined);
 
 export const QuoteProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { toast } = useToast();
-  const { user } = useAuth();
+  const { generateNumber } = useNumbering();
   const [quotes, setQuotes] = useState<Quote[]>([]);
   
-  // Load quotes from API when user is available
+  // Load quotes from localStorage on initial render
   useEffect(() => {
-    const loadQuotes = async () => {
-      if (!user) {
-        setQuotes([]);
-        return;
-      }
-      
+    const storedQuotes = localStorage.getItem('quotes');
+    if (storedQuotes) {
       try {
-        const response = await quoteAPI.getQuotes(user.id);
-        
-        // Transform the data to match our frontend model
-        const transformedQuotes = response.data.map((quote: any) => ({
-          id: quote.id,
-          number: quote.number,
-          date: quote.date,
-          clientId: quote.client_id,
-          notes: quote.notes || '',
-          status: quote.status,
-          totalHT: quote.total_ht,
-          totalTTC: quote.total_ttc,
-          createdAt: new Date(quote.created_at),
-          validUntil: quote.valid_until || '',
-          items: quote.items.map((item: any) => ({
-            id: item.id,
-            description: item.description,
-            quantity: item.quantity,
-            unitPrice: item.unit_price,
-            taxRate: item.tax_rate
-          }))
-        }));
-        
-        setQuotes(transformedQuotes);
-      } catch (error) {
-        console.error('Error loading quotes:', error);
-        toast({
-          variant: "destructive",
-          title: "Erreur",
-          description: "Impossible de charger les devis. Veuillez réessayer.",
+        // Parse dates properly
+        const parsedQuotes = JSON.parse(storedQuotes, (key, value) => {
+          if (key === 'createdAt') return new Date(value);
+          return value;
         });
+        setQuotes(parsedQuotes);
+      } catch (error) {
+        console.error('Error parsing quotes from localStorage:', error);
+        setQuotes([]);
       }
-    };
-
-    loadQuotes();
-  }, [user, toast]);
+    }
+  }, []);
+  
+  // Save quotes to localStorage whenever they change
+  useEffect(() => {
+    localStorage.setItem('quotes', JSON.stringify(quotes));
+  }, [quotes]);
 
   const addQuote = async (quoteData: Omit<Quote, 'id' | 'number' | 'createdAt'>): Promise<Quote> => {
     try {
-      if (!user) {
-        throw new Error('User not authenticated');
-      }
+      // Generate a unique quote number using the numbering system
+      const quoteNumber = generateNumber('Quote');
       
-      // Transform data to match API expectations
-      const apiData = {
-        user_id: user.id,
-        client_id: quoteData.clientId,
-        date: quoteData.date,
-        valid_until: quoteData.validUntil,
-        notes: quoteData.notes,
-        status: quoteData.status,
-        total_ht: quoteData.totalHT,
-        total_ttc: quoteData.totalTTC,
-        items: quoteData.items.map(item => ({
-          description: item.description,
-          quantity: item.quantity,
-          unitPrice: item.unitPrice,
-          taxRate: item.taxRate
-        }))
-      };
-      
-      const response = await quoteAPI.addQuote(apiData);
-      
-      // Transform response back to our frontend model
       const newQuote: Quote = {
-        id: response.data.id,
-        number: response.data.number,
-        date: response.data.date,
-        clientId: response.data.client_id,
-        notes: response.data.notes || '',
-        status: response.data.status,
-        totalHT: response.data.total_ht,
-        totalTTC: response.data.total_ttc,
-        createdAt: new Date(response.data.created_at),
-        validUntil: response.data.valid_until || '',
-        items: response.data.items.map((item: any) => ({
-          id: item.id,
-          description: item.description,
-          quantity: item.quantity,
-          unitPrice: item.unit_price,
-          taxRate: item.tax_rate
-        }))
+        id: Date.now().toString(),
+        number: quoteNumber,
+        createdAt: new Date(),
+        ...quoteData,
       };
       
       setQuotes(prev => [...prev, newQuote]);
       
       toast({
         title: "Devis créé",
-        description: `Le devis ${newQuote.number} a été créé avec succès.`,
+        description: `Le devis ${quoteNumber} a été créé avec succès.`,
       });
       
       return newQuote;
@@ -158,56 +100,21 @@ export const QuoteProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     quoteData: Partial<Omit<Quote, 'id' | 'number' | 'createdAt'>>
   ): Promise<Quote> => {
     try {
-      // Get current quote data to merge with updates
-      const currentQuote = quotes.find(q => q.id === id);
-      
-      if (!currentQuote) {
-        throw new Error('Quote not found');
-      }
-      
-      // Transform data to match API expectations
-      const apiData = {
-        client_id: quoteData.clientId || currentQuote.clientId,
-        date: quoteData.date || currentQuote.date,
-        valid_until: quoteData.validUntil || currentQuote.validUntil,
-        notes: quoteData.notes !== undefined ? quoteData.notes : currentQuote.notes,
-        status: quoteData.status || currentQuote.status,
-        total_ht: quoteData.totalHT || currentQuote.totalHT,
-        total_ttc: quoteData.totalTTC || currentQuote.totalTTC,
-        items: (quoteData.items || currentQuote.items).map(item => ({
-          description: item.description,
-          quantity: item.quantity,
-          unitPrice: item.unitPrice,
-          taxRate: item.taxRate
-        }))
-      };
-      
-      const response = await quoteAPI.updateQuote(id, apiData);
-      
-      // Transform response back to our frontend model
-      const updatedQuote: Quote = {
-        id: response.data.id,
-        number: response.data.number,
-        date: response.data.date,
-        clientId: response.data.client_id,
-        notes: response.data.notes || '',
-        status: response.data.status,
-        totalHT: response.data.total_ht,
-        totalTTC: response.data.total_ttc,
-        createdAt: new Date(response.data.created_at),
-        validUntil: response.data.valid_until || '',
-        items: response.data.items.map((item: any) => ({
-          id: item.id,
-          description: item.description,
-          quantity: item.quantity,
-          unitPrice: item.unit_price,
-          taxRate: item.tax_rate
-        }))
-      };
+      let updatedQuote: Quote | undefined;
       
       setQuotes(prev => 
-        prev.map(quote => quote.id === id ? updatedQuote : quote)
+        prev.map(quote => {
+          if (quote.id === id) {
+            updatedQuote = { ...quote, ...quoteData };
+            return updatedQuote;
+          }
+          return quote;
+        })
       );
+      
+      if (!updatedQuote) {
+        throw new Error('Quote not found');
+      }
       
       toast({
         title: "Devis mis à jour",
@@ -233,8 +140,6 @@ export const QuoteProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       if (!quoteToDelete) {
         throw new Error('Quote not found');
       }
-      
-      await quoteAPI.deleteQuote(id);
       
       setQuotes(prev => prev.filter(quote => quote.id !== id));
       

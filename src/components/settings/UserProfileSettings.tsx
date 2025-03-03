@@ -58,8 +58,7 @@ const UserProfileSettings = () => {
     setIsLoading(true);
     
     try {
-      // Note: We're still using a mock API call here since we haven't implemented user profile updates
-      // in our backend yet. This will be replaced with a real API call in the future.
+      // Mock API call
       await new Promise(resolve => setTimeout(resolve, 1000));
       
       toast({

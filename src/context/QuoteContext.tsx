@@ -4,6 +4,15 @@ import { useToast } from '@/hooks/use-toast';
 import { useClient } from './ClientContext';
 import { useNumbering } from './NumberingContext';
 
+// Function to generate a UUID
+const generateUUID = () => {
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+    const r = Math.random() * 16 | 0;
+    const v = c === 'x' ? r : (r & 0x3 | 0x8);
+    return v.toString(16);
+  });
+};
+
 export interface QuoteItem {
   id: string;
   description: string;
@@ -70,7 +79,7 @@ export const QuoteProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const quoteNumber = generateNumber('Quote');
       
       const newQuote: Quote = {
-        id: Date.now().toString(),
+        id: generateUUID(), // Using our custom UUID generator instead of crypto.randomUUID()
         number: quoteNumber,
         createdAt: new Date(),
         ...quoteData,

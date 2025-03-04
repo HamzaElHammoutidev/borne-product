@@ -1,4 +1,3 @@
-
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { useNumbering } from './NumberingContext';
@@ -46,12 +45,10 @@ export const InvoiceProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const { getQuoteById, updateQuote } = useQuote();
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   
-  // Load invoices from localStorage on initial render
   useEffect(() => {
     const storedInvoices = localStorage.getItem('invoices');
     if (storedInvoices) {
       try {
-        // Parse dates properly
         const parsedInvoices = JSON.parse(storedInvoices, (key, value) => {
           if (key === 'createdAt') return new Date(value);
           return value;
@@ -64,14 +61,12 @@ export const InvoiceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     }
   }, []);
   
-  // Save invoices to localStorage whenever they change
   useEffect(() => {
     localStorage.setItem('invoices', JSON.stringify(invoices));
   }, [invoices]);
 
   const addInvoice = async (invoiceData: Omit<Invoice, 'id' | 'number' | 'createdAt'>): Promise<Invoice> => {
     try {
-      // Generate a unique invoice number using the numbering system
       const invoiceNumber = generateNumber('Invoice');
       
       const newInvoice: Invoice = {
@@ -175,7 +170,6 @@ export const InvoiceProvider: React.FC<{ children: React.ReactNode }> = ({ child
         throw new Error('Quote not found');
       }
       
-      // Create new invoice from quote data
       const newInvoice = await addInvoice({
         clientId: quote.clientId,
         date: new Date().toISOString().split('T')[0],
@@ -188,7 +182,6 @@ export const InvoiceProvider: React.FC<{ children: React.ReactNode }> = ({ child
         quoteId: quote.id
       });
       
-      // Update quote status to accepted
       await updateQuote(quoteId, { status: 'accepted' });
       
       toast({

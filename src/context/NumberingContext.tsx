@@ -1,4 +1,3 @@
-
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { toast } from "sonner";
 import numberingService from '@/services/numberingService';
@@ -24,6 +23,8 @@ interface NumberingContextType {
   createDefaultFormats: (prefix: string) => Promise<void>;
   isLoading: boolean;
   error: string | null;
+  hasRequiredFormats: () => boolean;
+  getFormatByType: (docType: string) => NumberingFormat | undefined;
 }
 
 const NumberingContext = createContext<NumberingContextType | undefined>(undefined);
@@ -132,8 +133,20 @@ export const NumberingProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     localStorage.setItem('numberingFormats', JSON.stringify(formats));
   }, [formats]);
 
+  // Function to check if we have the required formats
+  const hasRequiredFormats = () => {
+    const invoiceFormat = formats.find(f => f.docType === "Invoice");
+    const quoteFormat = formats.find(f => f.docType === "Quote");
+    return !!invoiceFormat && !!quoteFormat;
+  };
+
+  // Function to get a format by document type
+  const getFormatByType = (docType: string): NumberingFormat | undefined => {
+    return formats.find(f => f.docType === docType);
+  };
+
   // Function to create default formats based on business name
-  const createDefaultFormats = async (businessPrefix: string) => {
+  const createDefaultFormats = async (businessPrefix: string): Promise<void> => {
     setIsLoading(true);
     setError(null);
     
@@ -168,8 +181,6 @@ export const NumberingProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       toast("Formats de numérotation créés", {
         description: "Les formats de numérotation par défaut ont été créés."
       });
-      
-      return defaultFormats;
     } catch (err) {
       console.error("Error creating default formats:", err);
       setError("Impossible de créer les formats de numérotation par défaut");
@@ -357,7 +368,9 @@ export const NumberingProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         generateNumber,
         createDefaultFormats,
         isLoading,
-        error
+        error,
+        hasRequiredFormats,
+        getFormatByType
       }}
     >
       {children}

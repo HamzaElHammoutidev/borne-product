@@ -17,7 +17,7 @@ interface QuoteContextType {
   getQuote: (id: string) => Promise<Quote | undefined>;
   getQuoteById: (id: string) => Quote | undefined;
   fetchQuotes: () => Promise<void>;
-  addQuote: (quote: any) => Promise<string>;
+  addQuote: (quote: CreateQuoteRequest) => Promise<string>;
 }
 
 const QuoteContext = createContext<QuoteContextType | undefined>(undefined);
@@ -65,7 +65,7 @@ export const QuoteProvider = ({ children }: { children: React.ReactNode }) => {
       const data = {
         ...quote,
         number: documentNumber,
-        status: 'draft',
+        status: 'draft' as 'draft', // Type assertion to ensure it's a valid status
         createdAt: new Date().toISOString()
       };
       
@@ -91,7 +91,7 @@ export const QuoteProvider = ({ children }: { children: React.ReactNode }) => {
   };
 
   // Legacy support for existing code
-  const addQuote = async (quote: any): Promise<string> => {
+  const addQuote = async (quote: CreateQuoteRequest): Promise<string> => {
     return createQuote(quote);
   };
 
@@ -103,7 +103,17 @@ export const QuoteProvider = ({ children }: { children: React.ReactNode }) => {
       
       // Update quotes list
       setQuotes(prev => {
-        const updatedQuotes = prev.map(q => q.id === id ? { ...q, ...quote } : q);
+        const updatedQuotes = prev.map(q => {
+          if (q.id === id) {
+            // Ensure status remains of the correct type
+            return { 
+              ...q, 
+              ...quote,
+              status: (quote.status as 'draft' | 'sent' | 'accepted' | 'rejected' | 'expired') || q.status
+            };
+          }
+          return q;
+        });
         return updatedQuotes;
       });
       

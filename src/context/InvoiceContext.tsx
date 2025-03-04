@@ -1,10 +1,14 @@
+
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { toast } from "sonner";
 import { useNavigate } from 'react-router-dom';
-import type { Quote } from '@/services/quoteService';
+import invoiceService, { Invoice, InvoiceItem, CreateInvoiceRequest, UpdateInvoiceRequest } from '@/services/invoiceService';
 import { useQuote } from './QuoteContext';
 
-// Update function calls to match the property names in QuoteContext
+// Export the types so they can be imported by other components
+export type { Invoice, InvoiceItem };
+
+// Function to create an invoice from a quote
 const createInvoiceFromQuote = async (quoteId: string, dueDate: string) => {
   const { getQuoteById } = useQuote();
   const quote = getQuoteById(quoteId);
@@ -26,29 +30,27 @@ const createInvoiceFromQuote = async (quoteId: string, dueDate: string) => {
     quoteRef: quote.number
   };
   
-  // Call the createInvoice function from the context
+  // Return invoice data
   return invoiceData;
 };
 
-// Fix the return type
-const someFunction = async (): Promise<string> => {
-  return "some value";
-};
 interface InvoiceContextType {
-  invoices: any[];
+  invoices: Invoice[];
   isLoading: boolean;
-  createInvoice: (invoice: any) => Promise<string>;
-  updateInvoice: (id: string, invoice: any) => Promise<void>;
+  createInvoice: (invoice: CreateInvoiceRequest) => Promise<string>;
+  updateInvoice: (id: string, invoice: UpdateInvoiceRequest) => Promise<void>;
   deleteInvoice: (id: string) => Promise<void>;
-  getInvoice: (id: string) => Promise<any | undefined>;
+  getInvoice: (id: string) => Promise<Invoice | undefined>;
+  getInvoiceById: (id: string) => Invoice | undefined;
   fetchInvoices: () => Promise<void>;
   createInvoiceFromQuote: (quoteId: string, dueDate: string) => Promise<any>;
+  addInvoice: (invoice: CreateInvoiceRequest) => Promise<string>; // For backward compatibility
 }
 
 const InvoiceContext = createContext<InvoiceContextType | undefined>(undefined);
 
 export const InvoiceProvider = ({ children }: { children: React.ReactNode }) => {
-  const [invoices, setInvoices] = useState<any[]>([]);
+  const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const navigate = useNavigate();
 
@@ -59,8 +61,8 @@ export const InvoiceProvider = ({ children }: { children: React.ReactNode }) => 
   const fetchInvoices = async () => {
     setIsLoading(true);
     try {
-      // const fetchedInvoices = await invoiceService.getAllInvoices();
-      // setInvoices(fetchedInvoices);
+      const fetchedInvoices = await invoiceService.getAllInvoices();
+      setInvoices(fetchedInvoices);
     } catch (error) {
       console.error("Error fetching invoices:", error);
       toast("Erreur", {
@@ -71,18 +73,18 @@ export const InvoiceProvider = ({ children }: { children: React.ReactNode }) => 
     }
   };
 
-  const createInvoice = async (invoice: any): Promise<string> => {
+  const createInvoice = async (invoice: CreateInvoiceRequest): Promise<string> => {
     setIsLoading(true);
     
     try {
-      // const newInvoice = await invoiceService.createInvoice(invoice);
-      // setInvoices(prev => [...prev, newInvoice]);
+      const newInvoice = await invoiceService.createInvoice(invoice);
+      setInvoices(prev => [...prev, newInvoice]);
       
       toast("Facture créée", {
-        description: `La facture  a été créée avec succès.`
+        description: `La facture ${newInvoice.number} a été créée avec succès.`
       });
       
-      return 'newInvoice.id';
+      return newInvoice.id;
     } catch (error) {
       console.error("Error creating invoice:", error);
       toast("Erreur", {
@@ -94,16 +96,21 @@ export const InvoiceProvider = ({ children }: { children: React.ReactNode }) => 
     }
   };
 
-  const updateInvoice = async (id: string, invoice: any) => {
+  // Legacy support for existing code
+  const addInvoice = async (invoice: CreateInvoiceRequest): Promise<string> => {
+    return createInvoice(invoice);
+  };
+
+  const updateInvoice = async (id: string, invoice: UpdateInvoiceRequest) => {
     setIsLoading(true);
     
     try {
-      // await invoiceService.updateInvoice(id, invoice);
+      await invoiceService.updateInvoice(id, invoice);
       
-      // setInvoices(prev => {
-      //   const updatedInvoices = prev.map(i => i.id === id ? { ...i, ...invoice } : i);
-      //   return updatedInvoices;
-      // });
+      setInvoices(prev => {
+        const updatedInvoices = prev.map(i => i.id === id ? { ...i, ...invoice } : i);
+        return updatedInvoices;
+      });
       
       toast("Facture mise à jour", {
         description: "La facture a été mise à jour avec succès."
@@ -124,9 +131,9 @@ export const InvoiceProvider = ({ children }: { children: React.ReactNode }) => 
     setIsLoading(true);
     
     try {
-      // await invoiceService.deleteInvoice(id);
+      await invoiceService.deleteInvoice(id);
       
-      // setInvoices(prev => prev.filter(invoice => invoice.id !== id));
+      setInvoices(prev => prev.filter(invoice => invoice.id !== id));
       
       toast("Facture supprimée", {
         description: "La facture a été supprimée avec succès."
@@ -141,12 +148,12 @@ export const InvoiceProvider = ({ children }: { children: React.ReactNode }) => 
     }
   };
 
-  const getInvoice = async (id: string): Promise<any | undefined> => {
+  const getInvoice = async (id: string): Promise<Invoice | undefined> => {
     setIsLoading(true);
     
     try {
-      // const invoice = await invoiceService.getInvoice(id);
-      return {};
+      const invoice = await invoiceService.getInvoice(id);
+      return invoice;
     } catch (error) {
       console.error("Error getting invoice:", error);
       toast("Erreur", {
@@ -158,6 +165,11 @@ export const InvoiceProvider = ({ children }: { children: React.ReactNode }) => 
     }
   };
 
+  // Synchronous method to get an invoice by id from the local state
+  const getInvoiceById = (id: string): Invoice | undefined => {
+    return invoices.find(invoice => invoice.id === id);
+  };
+
   return (
     <InvoiceContext.Provider
       value={{
@@ -167,8 +179,10 @@ export const InvoiceProvider = ({ children }: { children: React.ReactNode }) => 
         updateInvoice,
         deleteInvoice,
         getInvoice,
+        getInvoiceById,
         fetchInvoices,
-        createInvoiceFromQuote
+        createInvoiceFromQuote,
+        addInvoice
       }}
     >
       {children}

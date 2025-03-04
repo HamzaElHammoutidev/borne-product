@@ -20,7 +20,7 @@ import InvoiceForm from '@/components/InvoiceForm';
 
 const Invoices = () => {
   const navigate = useNavigate();
-  const { invoices, deleteInvoice } = useInvoice();
+  const { invoices, archiveInvoice } = useInvoice();
   const { clients } = useClient();
   const [searchTerm, setSearchTerm] = useState('');
   const [isNewInvoiceDialogOpen, setIsNewInvoiceDialogOpen] = useState(false);
@@ -68,7 +68,7 @@ const Invoices = () => {
             type="invoice"
             documents={filteredInvoices}
             onView={handleViewInvoice}
-            onDelete={deleteInvoice}
+            onArchive={archiveInvoice}
           />
         </div>
 

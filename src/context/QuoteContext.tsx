@@ -1,4 +1,3 @@
-
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from "sonner";
@@ -14,6 +13,7 @@ interface QuoteContextType {
   createQuote: (quote: CreateQuoteRequest) => Promise<string>;
   updateQuote: (id: string, quote: UpdateQuoteRequest) => Promise<void>;
   deleteQuote: (id: string) => Promise<void>;
+  archiveQuote: (id: string) => Promise<void>;
   getQuote: (id: string) => Promise<Quote | undefined>;
   getQuoteById: (id: string) => Quote | undefined;
   fetchQuotes: () => Promise<void>;
@@ -50,28 +50,24 @@ export const QuoteProvider = ({ children }: { children: React.ReactNode }) => {
     setIsLoading(true);
     
     try {
-      // First get a document number
       let documentNumber = '';
       try {
         const { number } = await numberingService.generateNumber('quote');
         documentNumber = number;
       } catch (error) {
         console.error("Error generating quote number:", error);
-        // Fallback to a default number format if the service fails
         documentNumber = `QT-${new Date().getFullYear()}-${Math.floor(Math.random() * 10000)}`;
       }
       
-      // Then create the quote with this number
       const data = {
         ...quote,
         number: documentNumber,
-        status: 'draft' as 'draft', // Type assertion to ensure it's a valid status
+        status: 'draft' as 'draft',
         createdAt: new Date().toISOString()
       };
       
       const newQuote = await quoteService.createQuote(data);
       
-      // Update quotes list
       setQuotes(prev => [...prev, newQuote]);
       
       toast("Devis créé", {
@@ -90,7 +86,6 @@ export const QuoteProvider = ({ children }: { children: React.ReactNode }) => {
     }
   };
 
-  // Legacy support for existing code
   const addQuote = async (quote: CreateQuoteRequest): Promise<string> => {
     return createQuote(quote);
   };
@@ -101,15 +96,13 @@ export const QuoteProvider = ({ children }: { children: React.ReactNode }) => {
     try {
       await quoteService.updateQuote(id, quote);
       
-      // Update quotes list
       setQuotes(prev => {
         const updatedQuotes = prev.map(q => {
           if (q.id === id) {
-            // Ensure status remains of the correct type
             return { 
               ...q, 
               ...quote,
-              status: (quote.status as 'draft' | 'sent' | 'accepted' | 'rejected' | 'expired') || q.status
+              status: (quote.status as 'draft' | 'sent' | 'accepted' | 'rejected' | 'expired' | 'archived') || q.status
             };
           }
           return q;
@@ -132,13 +125,41 @@ export const QuoteProvider = ({ children }: { children: React.ReactNode }) => {
     }
   };
 
+  const archiveQuote = async (id: string) => {
+    setIsLoading(true);
+    
+    try {
+      await quoteService.archiveQuote(id);
+      
+      setQuotes(prev => {
+        const updatedQuotes = prev.map(quote => {
+          if (quote.id === id) {
+            return { ...quote, archived: true, status: 'archived' as 'archived' };
+          }
+          return quote;
+        });
+        return updatedQuotes;
+      });
+      
+      toast("Devis archivé", {
+        description: "Le devis a été archivé avec succès."
+      });
+    } catch (error) {
+      console.error("Error archiving quote:", error);
+      toast("Erreur", {
+        description: error instanceof Error ? error.message : "Impossible d'archiver le devis."
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const deleteQuote = async (id: string) => {
     setIsLoading(true);
     
     try {
       await quoteService.deleteQuote(id);
       
-      // Update quotes list
       setQuotes(prev => prev.filter(quote => quote.id !== id));
       
       toast("Devis supprimé", {
@@ -171,7 +192,6 @@ export const QuoteProvider = ({ children }: { children: React.ReactNode }) => {
     }
   };
 
-  // Synchronous method to get a quote by id from the local state
   const getQuoteById = (id: string): Quote | undefined => {
     return quotes.find(quote => quote.id === id);
   };
@@ -184,6 +204,7 @@ export const QuoteProvider = ({ children }: { children: React.ReactNode }) => {
         createQuote,
         updateQuote,
         deleteQuote,
+        archiveQuote,
         getQuote,
         getQuoteById,
         fetchQuotes,

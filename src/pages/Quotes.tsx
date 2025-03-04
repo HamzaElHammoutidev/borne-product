@@ -25,7 +25,7 @@ import QuoteForm from '@/components/QuoteForm';
 
 const Quotes = () => {
   const navigate = useNavigate();
-  const { quotes, deleteQuote, updateQuote, createQuote } = useQuote();
+  const { quotes, archiveQuote, updateQuote, createQuote } = useQuote();
   const { clients } = useClient();
   const { createInvoiceFromQuote, createInvoice } = useInvoice();
   const [searchTerm, setSearchTerm] = useState('');
@@ -124,7 +124,7 @@ const Quotes = () => {
             type="quote"
             documents={filteredQuotes}
             onView={handleViewQuote}
-            onDelete={deleteQuote}
+            onArchive={archiveQuote}
             onAdditionalAction={handleAdditionalAction}
             additionalActionIcon={<FileText className="h-4 w-4" />}
             additionalActionTooltip="Créer une facture"

@@ -1,6 +1,6 @@
 
 import React from 'react';
-import { Edit, Eye, Trash2, MoreHorizontal } from 'lucide-react';
+import { Edit, Eye, Archive, MoreHorizontal } from 'lucide-react';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
 
@@ -39,16 +39,18 @@ export interface Document {
   number: string;
   date: string;
   clientId: string;
-  status: 'draft' | 'sent' | 'accepted' | 'rejected' | 'expired' | 'paid' | 'overdue' | 'cancelled';
+  status: 'draft' | 'sent' | 'accepted' | 'rejected' | 'expired' | 'paid' | 'overdue' | 'cancelled' | 'archived';
   totalHT: number;
   totalTTC: number;
+  archived?: boolean;
 }
 
 export interface DocumentTableProps {
   type: 'quote' | 'invoice';
   documents: Document[];
   onView: (id: string) => void;
-  onDelete: (id: string) => Promise<void>;
+  onDelete?: (id: string) => Promise<void>;
+  onArchive?: (id: string) => Promise<void>;
   onAdditionalAction?: (id: string) => void;
   additionalActionIcon?: React.ReactNode;
   additionalActionTooltip?: string;
@@ -59,11 +61,15 @@ const DocumentTable: React.FC<DocumentTableProps> = ({
   documents,
   onView,
   onDelete,
+  onArchive,
   onAdditionalAction,
   additionalActionIcon,
   additionalActionTooltip,
 }) => {
   const { clients } = useClient();
+
+  // Filter out archived documents
+  const activeDocuments = documents.filter(doc => !doc.archived && doc.status !== 'archived');
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('fr-MA', {
@@ -96,14 +102,14 @@ const DocumentTable: React.FC<DocumentTableProps> = ({
           </TableRow>
         </TableHeader>
         <TableBody>
-          {documents.length === 0 ? (
+          {activeDocuments.length === 0 ? (
             <TableRow>
               <TableCell colSpan={7} className="h-24 text-center">
                 Aucun {type === 'quote' ? 'devis' : 'facture'} trouvé
               </TableCell>
             </TableRow>
           ) : (
-            documents.map((doc) => (
+            activeDocuments.map((doc) => (
               <TableRow key={doc.id}>
                 <TableCell className="font-medium">{doc.number}</TableCell>
                 <TableCell>{formatDate(doc.date)}</TableCell>
@@ -151,42 +157,43 @@ const DocumentTable: React.FC<DocumentTableProps> = ({
                       </TooltipProvider>
                     )}
 
-                    <AlertDialog>
-                      <TooltipProvider>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <AlertDialogTrigger asChild>
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </Button>
-                            </AlertDialogTrigger>
-                          </TooltipTrigger>
-                          <TooltipContent>
-                            <p>Supprimer</p>
-                          </TooltipContent>
-                        </Tooltip>
-                      </TooltipProvider>
-                      <AlertDialogContent>
-                        <AlertDialogHeader>
-                          <AlertDialogTitle>Confirmation de suppression</AlertDialogTitle>
-                          <AlertDialogDescription>
-                            Êtes-vous sûr de vouloir supprimer {type === 'quote' ? 'ce devis' : 'cette facture'} ? Cette action ne peut pas être annulée.
-                          </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                          <AlertDialogCancel>Annuler</AlertDialogCancel>
-                          <AlertDialogAction 
-                            onClick={() => onDelete(doc.id)}
-                            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                          >
-                            Supprimer
-                          </AlertDialogAction>
-                        </AlertDialogFooter>
-                      </AlertDialogContent>
-                    </AlertDialog>
+                    {onArchive && (
+                      <AlertDialog>
+                        <TooltipProvider>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <AlertDialogTrigger asChild>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                >
+                                  <Archive className="h-4 w-4" />
+                                </Button>
+                              </AlertDialogTrigger>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                              <p>Archiver</p>
+                            </TooltipContent>
+                          </Tooltip>
+                        </TooltipProvider>
+                        <AlertDialogContent>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>Confirmation d'archivage</AlertDialogTitle>
+                            <AlertDialogDescription>
+                              Êtes-vous sûr de vouloir archiver {type === 'quote' ? 'ce devis' : 'cette facture'} ? Vous pourrez le retrouver dans les archives ultérieurement.
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel>Annuler</AlertDialogCancel>
+                            <AlertDialogAction 
+                              onClick={() => onArchive(doc.id)}
+                            >
+                              Archiver
+                            </AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
+                    )}
                   </div>
                 </TableCell>
               </TableRow>

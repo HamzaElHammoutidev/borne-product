@@ -1,4 +1,3 @@
-
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { toast } from "sonner";
 import { useNavigate } from 'react-router-dom';
@@ -14,6 +13,7 @@ interface InvoiceContextType {
   createInvoice: (invoice: CreateInvoiceRequest) => Promise<string>;
   updateInvoice: (id: string, invoice: UpdateInvoiceRequest) => Promise<void>;
   deleteInvoice: (id: string) => Promise<void>;
+  archiveInvoice: (id: string) => Promise<void>;
   getInvoice: (id: string) => Promise<Invoice | undefined>;
   getInvoiceById: (id: string) => Invoice | undefined;
   fetchInvoices: () => Promise<void>;
@@ -133,6 +133,35 @@ export const InvoiceProvider = ({ children }: { children: React.ReactNode }) => 
     }
   };
 
+  const archiveInvoice = async (id: string) => {
+    setIsLoading(true);
+    
+    try {
+      await invoiceService.archiveInvoice(id);
+      
+      setInvoices(prev => {
+        const updatedInvoices = prev.map(invoice => {
+          if (invoice.id === id) {
+            return { ...invoice, archived: true, status: 'archived' as const };
+          }
+          return invoice;
+        });
+        return updatedInvoices;
+      });
+      
+      toast("Facture archivée", {
+        description: "La facture a été archivée avec succès."
+      });
+    } catch (error) {
+      console.error("Error archiving invoice:", error);
+      toast("Erreur", {
+        description: error instanceof Error ? error.message : "Impossible d'archiver la facture."
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const deleteInvoice = async (id: string) => {
     setIsLoading(true);
     
@@ -184,6 +213,7 @@ export const InvoiceProvider = ({ children }: { children: React.ReactNode }) => 
         createInvoice,
         updateInvoice,
         deleteInvoice,
+        archiveInvoice,
         getInvoice,
         getInvoiceById,
         fetchInvoices,

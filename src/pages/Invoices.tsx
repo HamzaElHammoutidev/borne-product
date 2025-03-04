@@ -1,92 +1,32 @@
 
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { PlusCircle, Filter, Search } from 'lucide-react';
+import { Plus, Search } from 'lucide-react';
 
 import DashboardLayout from '@/components/DashboardLayout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
 import DocumentTable from '@/components/DocumentTable';
 import { useInvoice } from '@/context/InvoiceContext';
+import { useClient } from '@/context/ClientContext';
 
 const Invoices = () => {
-  const { invoices, deleteInvoice } = useInvoice();
   const navigate = useNavigate();
-  
-  const [searchQuery, setSearchQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState<string | null>(null);
-  const [sortOrder, setSortOrder] = useState<'newest' | 'oldest' | 'amount'>('newest');
-  const [invoiceToDelete, setInvoiceToDelete] = useState<string | null>(null);
+  const { invoices, deleteInvoice } = useInvoice();
+  const { clients } = useClient();
+  const [searchTerm, setSearchTerm] = useState('');
 
-  // Filter and sort invoices
   const filteredInvoices = invoices.filter(invoice => {
-    // Filter by search query (invoice number)
-    const matchesSearch = invoice.number.toLowerCase().includes(searchQuery.toLowerCase());
+    const client = clients.find(c => c.id === invoice.clientId);
+    const clientName = client ? client.name.toLowerCase() : '';
+    const invoiceNumber = invoice.number.toLowerCase();
+    const search = searchTerm.toLowerCase();
     
-    // Filter by status
-    const matchesStatus = !statusFilter || invoice.status === statusFilter;
-    
-    return matchesSearch && matchesStatus;
-  }).sort((a, b) => {
-    // Sort by selected order
-    switch (sortOrder) {
-      case 'newest':
-        return new Date(b.date).getTime() - new Date(a.date).getTime();
-      case 'oldest':
-        return new Date(a.date).getTime() - new Date(b.date).getTime();
-      case 'amount':
-        return b.totalTTC - a.totalTTC;
-      default:
-        return 0;
-    }
+    return clientName.includes(search) || invoiceNumber.includes(search);
   });
 
   const handleViewInvoice = (id: string) => {
     navigate(`/invoices/${id}`);
-  };
-
-  const handleDeleteInvoice = async () => {
-    if (invoiceToDelete) {
-      await deleteInvoice(invoiceToDelete);
-      setInvoiceToDelete(null);
-    }
-  };
-
-  const confirmDelete = (id: string) => {
-    setInvoiceToDelete(id);
   };
 
   return (
@@ -95,95 +35,32 @@ const Invoices = () => {
         <div className="flex justify-between items-center mb-6">
           <div>
             <h1 className="text-3xl font-bold">Factures</h1>
-            <p className="text-muted-foreground">Gérez vos factures et le suivi des paiements</p>
+            <p className="text-muted-foreground">Gérez vos factures</p>
           </div>
           <Button onClick={() => navigate('/invoices/new')}>
-            <PlusCircle className="mr-2 h-4 w-4" />
-            Nouvelle Facture
+            <Plus className="mr-2 h-4 w-4" />
+            Nouvelle facture
           </Button>
         </div>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Liste des Factures</CardTitle>
-            <CardDescription>
-              {filteredInvoices.length} factures au total
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="flex flex-col space-y-4">
-              <div className="flex flex-col sm:flex-row gap-4">
-                <div className="relative flex-1">
-                  <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    placeholder="Rechercher une facture..."
-                    className="pl-8"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                  />
-                </div>
-                <Select
-                  value={statusFilter || "all"}
-                  onValueChange={(value) => setStatusFilter(value === "all" ? null : value)}
-                >
-                  <SelectTrigger className="w-[180px]">
-                    <SelectValue placeholder="Tous les statuts" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">Tous les statuts</SelectItem>
-                    <SelectItem value="draft">Brouillon</SelectItem>
-                    <SelectItem value="sent">Envoyée</SelectItem>
-                    <SelectItem value="paid">Payée</SelectItem>
-                    <SelectItem value="overdue">En retard</SelectItem>
-                    <SelectItem value="cancelled">Annulée</SelectItem>
-                  </SelectContent>
-                </Select>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="outline" className="w-[160px]">
-                      <Filter className="mr-2 h-4 w-4" />
-                      Trier par
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent className="w-56">
-                    <DropdownMenuLabel>Trier par</DropdownMenuLabel>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuRadioGroup value={sortOrder} onValueChange={(value) => setSortOrder(value as any)}>
-                      <DropdownMenuRadioItem value="newest">Plus récentes</DropdownMenuRadioItem>
-                      <DropdownMenuRadioItem value="oldest">Plus anciennes</DropdownMenuRadioItem>
-                      <DropdownMenuRadioItem value="amount">Montant</DropdownMenuRadioItem>
-                    </DropdownMenuRadioGroup>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </div>
-
-              <DocumentTable
-                documents={filteredInvoices}
-                type="invoice"
-                onDelete={confirmDelete}
-                onView={handleViewInvoice}
-                emptyMessage="Aucune facture trouvée"
-              />
-            </div>
-          </CardContent>
-        </Card>
-
-        <AlertDialog open={!!invoiceToDelete} onOpenChange={(open) => !open && setInvoiceToDelete(null)}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Confirmation de suppression</AlertDialogTitle>
-              <AlertDialogDescription>
-                Êtes-vous sûr de vouloir supprimer cette facture ? Cette action est irréversible.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Annuler</AlertDialogCancel>
-              <AlertDialogAction onClick={handleDeleteInvoice} className="bg-destructive text-destructive-foreground">
-                Supprimer
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+        
+        <div className="relative mb-6">
+          <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+          <Input
+            type="search"
+            placeholder="Rechercher par client ou numéro de facture..."
+            className="pl-8"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
+        </div>
+        
+        <DocumentTable
+          type="invoice"
+          documents={filteredInvoices}
+          clients={clients}
+          onView={handleViewInvoice}
+          onDelete={deleteInvoice}
+        />
       </div>
     </DashboardLayout>
   );

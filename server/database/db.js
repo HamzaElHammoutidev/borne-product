@@ -3,20 +3,50 @@ const sqlite3 = require('sqlite3').verbose();
 const path = require('path');
 const fs = require('fs');
 
-const dbPath = path.resolve(__dirname, 'facturation.db');
-const db = new sqlite3.Database(dbPath);
+// Create database directory if it doesn't exist
+const dbDir = path.dirname(path.resolve(__dirname, 'facturation.db'));
+if (!fs.existsSync(dbDir)) {
+  fs.mkdirSync(dbDir, { recursive: true });
+}
+
+// Initialize database connection
+const db = new sqlite3.Database(path.resolve(__dirname, 'facturation.db'));
 
 function initializeDatabase() {
   console.log('Initializing database...');
   
-  // Create directory if it doesn't exist
-  const dir = path.dirname(dbPath);
-  if (!fs.existsSync(dir)) {
-    fs.mkdirSync(dir, { recursive: true });
-  }
-
   db.serialize(() => {
-    // Clients table
+    // Users table
+    db.run(`
+      CREATE TABLE IF NOT EXISTS users (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        email TEXT UNIQUE NOT NULL,
+        password TEXT NOT NULL,
+        createdAt TEXT NOT NULL,
+        enterpriseId TEXT,
+        FOREIGN KEY (enterpriseId) REFERENCES enterprises(id)
+      )
+    `);
+
+    // Enterprises table
+    db.run(`
+      CREATE TABLE IF NOT EXISTS enterprises (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        address TEXT,
+        phone TEXT,
+        email TEXT,
+        website TEXT,
+        taxId TEXT,
+        logo TEXT,
+        ice TEXT,
+        rc TEXT,
+        createdAt TEXT NOT NULL
+      )
+    `);
+
+    // Continue with other tables...
     db.run(`
       CREATE TABLE IF NOT EXISTS clients (
         id TEXT PRIMARY KEY,
@@ -30,20 +60,6 @@ function initializeDatabase() {
       )
     `);
 
-    // Quote items table
-    db.run(`
-      CREATE TABLE IF NOT EXISTS quote_items (
-        id TEXT PRIMARY KEY,
-        quoteId TEXT NOT NULL,
-        description TEXT NOT NULL,
-        quantity REAL NOT NULL,
-        unitPrice REAL NOT NULL,
-        taxRate REAL NOT NULL,
-        FOREIGN KEY (quoteId) REFERENCES quotes (id) ON DELETE CASCADE
-      )
-    `);
-
-    // Quotes table
     db.run(`
       CREATE TABLE IF NOT EXISTS quotes (
         id TEXT PRIMARY KEY,
@@ -60,20 +76,18 @@ function initializeDatabase() {
       )
     `);
 
-    // Invoice items table
     db.run(`
-      CREATE TABLE IF NOT EXISTS invoice_items (
+      CREATE TABLE IF NOT EXISTS quote_items (
         id TEXT PRIMARY KEY,
-        invoiceId TEXT NOT NULL,
+        quoteId TEXT NOT NULL,
         description TEXT NOT NULL,
         quantity REAL NOT NULL,
         unitPrice REAL NOT NULL,
         taxRate REAL NOT NULL,
-        FOREIGN KEY (invoiceId) REFERENCES invoices (id) ON DELETE CASCADE
+        FOREIGN KEY (quoteId) REFERENCES quotes (id) ON DELETE CASCADE
       )
     `);
 
-    // Invoices table
     db.run(`
       CREATE TABLE IF NOT EXISTS invoices (
         id TEXT PRIMARY KEY,
@@ -94,9 +108,24 @@ function initializeDatabase() {
       )
     `);
 
+    db.run(`
+      CREATE TABLE IF NOT EXISTS invoice_items (
+        id TEXT PRIMARY KEY,
+        invoiceId TEXT NOT NULL,
+        description TEXT NOT NULL,
+        quantity REAL NOT NULL,
+        unitPrice REAL NOT NULL,
+        taxRate REAL NOT NULL,
+        FOREIGN KEY (invoiceId) REFERENCES invoices (id) ON DELETE CASCADE
+      )
+    `);
+
     console.log('Database initialized successfully');
   });
 }
+
+// Run database initialization on module import
+initializeDatabase();
 
 module.exports = {
   db,

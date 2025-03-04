@@ -4,13 +4,9 @@ const cors = require('cors');
 const swaggerUi = require('swagger-ui-express');
 const YAML = require('yamljs');
 const path = require('path');
-const fs = require('fs');
 
-// Create database directory if it doesn't exist
-const dbDir = path.join(__dirname, 'database');
-if (!fs.existsSync(dbDir)) {
-  fs.mkdirSync(dbDir);
-}
+// Ensure database is initialized
+require('./database/db');
 
 // Load routes
 const clientsRouter = require('./routes/clients');
@@ -22,7 +18,7 @@ const enterprisesRouter = require('./routes/enterprises');
 const numberingRouter = require('./routes/numbering');
 
 // Load Swagger document
-const swaggerDocument = YAML.load('./server/swagger.yaml');
+const swaggerDocument = YAML.load('./swagger.yaml');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -48,6 +44,15 @@ app.get('/', (req, res) => {
   res.json({
     message: 'Welcome to the Facturation API',
     documentation: '/api-docs'
+  });
+});
+
+// Error handling middleware
+app.use((err, req, res, next) => {
+  console.error(err.stack);
+  res.status(500).json({
+    message: 'Internal Server Error',
+    error: process.env.NODE_ENV === 'development' ? err.message : undefined
   });
 });
 

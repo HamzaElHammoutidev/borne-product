@@ -8,7 +8,7 @@ interface AuthContextType {
   user: User | null;
   isLoading: boolean;
   login: (email: string, password: string) => Promise<void>;
-  register: (email: string, password: string, name: string, enterpriseId: string) => Promise<void>;
+  register: (email: string, password: string, name: string) => Promise<void>;
   logout: () => void;
   forgotPassword: (email: string) => Promise<void>;
   resetPassword: (token: string, password: string) => Promise<void>;
@@ -52,46 +52,38 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       localStorage.setItem('authToken', response.token);
       setUser(response.user);
       
-      toast({
-        title: "Connexion réussie",
+      toast("Connexion réussie", {
         description: "Bienvenue sur votre espace de gestion.",
       });
       
       navigate('/dashboard');
     } catch (error) {
       console.error('Login error:', error);
-      toast({
-        variant: "destructive",
-        title: "Erreur de connexion",
+      toast("Erreur de connexion", {
         description: error instanceof Error ? error.message : "Identifiants incorrects. Veuillez réessayer.",
+        variant: "destructive",
       });
     } finally {
       setIsLoading(false);
     }
   };
 
-  const register = async (email: string, password: string, name: string, enterpriseId: string) => {
+  const register = async (email: string, password: string, name: string) => {
     setIsLoading(true);
     
     try {
-      if (!enterpriseId) {
-        throw new Error("L'inscription nécessite une entreprise");
-      }
+      const response = await authService.register({ email, password, name });
       
-      await authService.register({ email, password, name });
-      
-      toast({
-        title: "Compte créé avec succès",
+      toast("Compte créé avec succès", {
         description: "Vous pouvez maintenant vous connecter.",
       });
       
       navigate('/login');
     } catch (error) {
       console.error('Registration error:', error);
-      toast({
-        variant: "destructive",
-        title: "Erreur d'inscription",
+      toast("Erreur d'inscription", {
         description: error instanceof Error ? error.message : "Impossible de créer le compte. Veuillez réessayer.",
+        variant: "destructive",
       });
     } finally {
       setIsLoading(false);
@@ -102,8 +94,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     localStorage.removeItem('authToken');
     setUser(null);
     navigate('/login');
-    toast({
-      title: "Déconnexion réussie",
+    toast("Déconnexion réussie", {
       description: "Vous avez été déconnecté avec succès.",
     });
   };
@@ -114,18 +105,16 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     try {
       await authService.forgotPassword(email);
       
-      toast({
-        title: "Email envoyé",
+      toast("Email envoyé", {
         description: "Un lien de réinitialisation a été envoyé à votre adresse email.",
       });
       
       navigate('/login');
     } catch (error) {
       console.error('Forgot password error:', error);
-      toast({
-        variant: "destructive",
-        title: "Erreur",
+      toast("Erreur", {
         description: error instanceof Error ? error.message : "Impossible d'envoyer l'email de réinitialisation.",
+        variant: "destructive",
       });
     } finally {
       setIsLoading(false);
@@ -138,18 +127,16 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     try {
       await authService.resetPassword(token, password);
       
-      toast({
-        title: "Mot de passe réinitialisé",
+      toast("Mot de passe réinitialisé", {
         description: "Votre mot de passe a été mis à jour avec succès.",
       });
       
       navigate('/login');
     } catch (error) {
       console.error('Reset password error:', error);
-      toast({
-        variant: "destructive",
-        title: "Erreur",
+      toast("Erreur", {
         description: error instanceof Error ? error.message : "Impossible de réinitialiser le mot de passe.",
+        variant: "destructive",
       });
     } finally {
       setIsLoading(false);

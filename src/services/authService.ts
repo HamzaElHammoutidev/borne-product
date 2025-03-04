@@ -15,7 +15,7 @@ export interface RegisterRequest {
 
 export interface EnterpriseRegisterRequest {
   name: string;
-  email: string;
+  email?: string;
   ice?: string;
   rc?: string;
   address?: string;
@@ -78,7 +78,7 @@ const authService = {
 
   // Get current user data
   getCurrentUser: async (): Promise<User> => {
-    return fetchApi('/users/me');
+    return fetchApi('/auth/me');
   },
 };
 

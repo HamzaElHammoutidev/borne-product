@@ -4,37 +4,55 @@ const cors = require('cors');
 const swaggerUi = require('swagger-ui-express');
 const YAML = require('yamljs');
 const path = require('path');
+const fs = require('fs');
 
+// Create database directory if it doesn't exist
+const dbDir = path.join(__dirname, 'database');
+if (!fs.existsSync(dbDir)) {
+  fs.mkdirSync(dbDir);
+}
+
+// Load routes
 const clientsRouter = require('./routes/clients');
 const quotesRouter = require('./routes/quotes');
 const invoicesRouter = require('./routes/invoices');
-const db = require('./database/db');
+const authRouter = require('./routes/auth');
+const usersRouter = require('./routes/users');
+const enterprisesRouter = require('./routes/enterprises');
+const numberingRouter = require('./routes/numbering');
+
+// Load Swagger document
+const swaggerDocument = YAML.load('./server/swagger.yaml');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
-
-// Initialize database
-db.initializeDatabase();
 
 // Middleware
 app.use(cors());
 app.use(express.json());
 
-// Routes
+// API documentation
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
+
+// API routes
 app.use('/api/clients', clientsRouter);
 app.use('/api/quotes', quotesRouter);
 app.use('/api/invoices', invoicesRouter);
+app.use('/api/auth', authRouter);
+app.use('/api/users', usersRouter);
+app.use('/api/enterprises', enterprisesRouter);
+app.use('/api/numbering', numberingRouter);
 
-// Swagger documentation
-const swaggerDocument = YAML.load(path.join(__dirname, 'swagger.yaml'));
-app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
-
-// Root route
+// Home route
 app.get('/', (req, res) => {
-  res.json({ message: 'Welcome to Facturation API' });
+  res.json({
+    message: 'Welcome to the Facturation API',
+    documentation: '/api-docs'
+  });
 });
 
 // Start server
 app.listen(PORT, () => {
-  console.log(`Server is running on port ${PORT}`);
+  console.log(`Server running on port ${PORT}`);
+  console.log(`API documentation available at http://localhost:${PORT}/api-docs`);
 });

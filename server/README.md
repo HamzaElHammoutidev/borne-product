@@ -43,6 +43,21 @@ This is a Node.js backend server for the Facturation application, using Express 
 
 ## API Endpoints
 
+### Authentication
+- POST /api/auth/login - User login
+- POST /api/auth/register - User registration
+- POST /api/auth/enterprises - Register a new enterprise
+- POST /api/auth/forgot-password - Request password reset
+- POST /api/auth/reset-password - Reset password with token
+
+### Users
+- GET /api/users/:id - Get user profile
+- PUT /api/users/:id - Update user profile
+
+### Enterprises
+- GET /api/enterprises/:id - Get enterprise details
+- PUT /api/enterprises/:id - Update enterprise details
+
 ### Clients
 - GET /api/clients - Get all clients
 - GET /api/clients/:id - Get a specific client
@@ -63,6 +78,14 @@ This is a Node.js backend server for the Facturation application, using Express 
 - PUT /api/invoices/:id - Update an invoice
 - DELETE /api/invoices/:id - Delete an invoice
 - POST /api/invoices/from-quote/:quoteId - Create an invoice from a quote
+
+### Sequential Numbering
+- GET /api/numbering - Get all numbering formats
+- GET /api/numbering/:id - Get a specific numbering format
+- POST /api/numbering - Create a new numbering format
+- PUT /api/numbering/:id - Update a numbering format
+- DELETE /api/numbering/:id - Delete a numbering format
+- POST /api/numbering/generate - Generate a number for a document
 
 ## Database
 

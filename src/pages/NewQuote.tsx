@@ -23,10 +23,16 @@ const NewQuote = () => {
     if (!quoteData.date) {
       quoteData.date = format(new Date(), 'yyyy-MM-dd');
     }
-    
+    const quoteWithId = {
+      ...quoteData,
+      id: generateUUID(),
+      createdAt: new Date().toISOString()
+    };
+
+
     // Use addQuote directly without generating IDs here
     // The addQuote function in QuoteContext will handle ID generation
-    addQuote(quoteData)
+    addQuote(quoteWithId)
       .then(() => navigate('/quotes'))
       .catch(error => console.error("Error creating quote:", error));
   };

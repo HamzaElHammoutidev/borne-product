@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { format } from 'date-fns';
-import { fr } from 'date-fns/locale';
 import { PlusCircle, Trash2 } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
@@ -35,7 +34,8 @@ import {
 } from '@/components/ui/table';
 import { useToast } from '@/hooks/use-toast';
 import { useClient } from '@/context/ClientContext';
-import { useQuote, Quote, QuoteItem } from '@/context/QuoteContext';
+import { useQuote } from '@/context/QuoteContext';
+import type { Quote, QuoteItem } from '@/services/quoteService';
 
 const formSchema = z.object({
   clientId: z.string().min(1, { message: "Sélectionnez un client" }),

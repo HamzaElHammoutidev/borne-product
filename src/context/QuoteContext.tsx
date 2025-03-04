@@ -1,8 +1,12 @@
+
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from "sonner";
-import quoteService, { Quote, CreateQuoteRequest, UpdateQuoteRequest } from '@/services/quoteService';
+import quoteService, { Quote, QuoteItem, CreateQuoteRequest, UpdateQuoteRequest } from '@/services/quoteService';
 import numberingService from '@/services/numberingService';
+
+// Export the types so they can be imported by other components
+export type { Quote, QuoteItem };
 
 interface QuoteContextType {
   quotes: Quote[];
@@ -11,7 +15,9 @@ interface QuoteContextType {
   updateQuote: (id: string, quote: UpdateQuoteRequest) => Promise<void>;
   deleteQuote: (id: string) => Promise<void>;
   getQuote: (id: string) => Promise<Quote | undefined>;
+  getQuoteById: (id: string) => Quote | undefined;
   fetchQuotes: () => Promise<void>;
+  addQuote: (quote: any) => Promise<string>;
 }
 
 const QuoteContext = createContext<QuoteContextType | undefined>(undefined);
@@ -84,6 +90,11 @@ export const QuoteProvider = ({ children }: { children: React.ReactNode }) => {
     }
   };
 
+  // Legacy support for existing code
+  const addQuote = async (quote: any): Promise<string> => {
+    return createQuote(quote);
+  };
+
   const updateQuote = async (id: string, quote: UpdateQuoteRequest) => {
     setIsLoading(true);
     
@@ -150,6 +161,11 @@ export const QuoteProvider = ({ children }: { children: React.ReactNode }) => {
     }
   };
 
+  // Synchronous method to get a quote by id from the local state
+  const getQuoteById = (id: string): Quote | undefined => {
+    return quotes.find(quote => quote.id === id);
+  };
+
   return (
     <QuoteContext.Provider
       value={{
@@ -159,7 +175,9 @@ export const QuoteProvider = ({ children }: { children: React.ReactNode }) => {
         updateQuote,
         deleteQuote,
         getQuote,
-        fetchQuotes
+        getQuoteById,
+        fetchQuotes,
+        addQuote
       }}
     >
       {children}

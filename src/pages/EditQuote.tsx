@@ -2,8 +2,8 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import QuoteForm from '@/components/QuoteForm';
-import { useQuote, Quote } from '@/context/QuoteContext';
-import { format } from 'date-fns';
+import { useQuote } from '@/context/QuoteContext';
+import type { Quote } from '@/services/quoteService';
 
 const EditQuote = () => {
   const { id } = useParams<{ id: string }>();
@@ -24,11 +24,6 @@ const EditQuote = () => {
 
   const handleSave = (quoteData: any) => {
     if (id && quote) {
-      // Ensure date is always present
-      if (!quoteData.date) {
-        quoteData.date = format(new Date(), 'yyyy-MM-dd');
-      }
-      
       updateQuote(id, quoteData)
         .then(() => navigate('/quotes'))
         .catch(error => console.error("Error updating quote:", error));

@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Plus, Search, FileText } from 'lucide-react';
@@ -8,7 +7,8 @@ import DashboardLayout from '@/components/DashboardLayout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import DocumentTable from '@/components/DocumentTable';
-import { useQuote, Quote } from '@/context/QuoteContext';
+import { useQuote } from '@/context/QuoteContext';
+import type { Quote } from '@/services/quoteService';
 import { useClient } from '@/context/ClientContext';
 import { useInvoice } from '@/context/InvoiceContext';
 import {
@@ -18,7 +18,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import { useToast } from '@/hooks/use-toast';
 

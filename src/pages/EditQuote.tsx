@@ -8,19 +8,19 @@ import { format } from 'date-fns';
 const EditQuote = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { quotes, updateQuote } = useQuote();
+  const { getQuoteById, updateQuote } = useQuote();
   const [quote, setQuote] = useState<Quote | null>(null);
 
   useEffect(() => {
     if (id) {
-      const foundQuote = quotes.find(q => q.id === id);
+      const foundQuote = getQuoteById(id);
       if (foundQuote) {
         setQuote(foundQuote);
       } else {
         navigate('/quotes');
       }
     }
-  }, [id, quotes, navigate]);
+  }, [id, getQuoteById, navigate]);
 
   const handleSave = (quoteData: any) => {
     if (id && quote) {
@@ -29,13 +29,9 @@ const EditQuote = () => {
         quoteData.date = format(new Date(), 'yyyy-MM-dd');
       }
       
-      const updatedQuote = {
-        ...quote,
-        ...quoteData,
-      };
-      
-      updateQuote(id, updatedQuote);
-      navigate('/quotes');
+      updateQuote(id, quoteData)
+        .then(() => navigate('/quotes'))
+        .catch(error => console.error("Error updating quote:", error));
     }
   };
 

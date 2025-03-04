@@ -3,7 +3,6 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import QuoteForm from '@/components/QuoteForm';
 import { useQuote } from '@/context/QuoteContext';
-import { useNumbering } from '@/context/NumberingContext';
 import { format } from 'date-fns';
 
 // Function to generate a UUID
@@ -18,7 +17,6 @@ const generateUUID = () => {
 const NewQuote = () => {
   const navigate = useNavigate();
   const { addQuote } = useQuote();
-  const { generateNumber } = useNumbering();
   
   const handleSave = (quoteData: any) => {
     // Ensure date is always present with current date if not provided
@@ -26,15 +24,11 @@ const NewQuote = () => {
       quoteData.date = format(new Date(), 'yyyy-MM-dd');
     }
     
-    const quote = {
-      ...quoteData,
-      id: generateUUID(),
-      number: generateNumber('Quote'),
-      createdAt: new Date().toISOString(),
-    };
-    
-    addQuote(quote);
-    navigate('/quotes');
+    // Use addQuote directly without generating IDs here
+    // The addQuote function in QuoteContext will handle ID generation
+    addQuote(quoteData)
+      .then(() => navigate('/quotes'))
+      .catch(error => console.error("Error creating quote:", error));
   };
   
   return (

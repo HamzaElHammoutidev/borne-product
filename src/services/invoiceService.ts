@@ -20,6 +20,7 @@ export interface Invoice {
   totalHT: number;
   totalTTC: number;
   notes?: string;
+  quoteId?: string;
   quoteRef?: string;
   createdAt: string;
 }
@@ -28,11 +29,12 @@ export interface CreateInvoiceRequest {
   clientId: string;
   date: string;
   dueDate: string;
-  status: string;
+  status: 'draft' | 'sent' | 'paid' | 'overdue' | 'cancelled';
   items: InvoiceItem[];
   totalHT: number;
   totalTTC: number;
   notes?: string;
+  quoteId?: string;
   quoteRef?: string;
 }
 
@@ -40,11 +42,12 @@ export interface UpdateInvoiceRequest {
   clientId?: string;
   date?: string;
   dueDate?: string;
-  status?: string;
+  status?: 'draft' | 'sent' | 'paid' | 'overdue' | 'cancelled';
   items?: InvoiceItem[];
   totalHT?: number;
   totalTTC?: number;
   notes?: string;
+  quoteId?: string;
 }
 
 // Invoice service functions

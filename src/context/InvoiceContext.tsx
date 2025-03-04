@@ -26,7 +26,8 @@ const createInvoiceFromQuote = async (quoteId: string, dueDate: string) => {
     totalHT: quote.totalHT,
     totalTTC: quote.totalTTC,
     notes: quote.notes,
-    status: 'draft',
+    status: 'draft' as const,
+    quoteId: quote.id,
     quoteRef: quote.number
   };
   
@@ -108,7 +109,12 @@ export const InvoiceProvider = ({ children }: { children: React.ReactNode }) => 
       await invoiceService.updateInvoice(id, invoice);
       
       setInvoices(prev => {
-        const updatedInvoices = prev.map(i => i.id === id ? { ...i, ...invoice } : i);
+        const updatedInvoices = prev.map(i => {
+          if (i.id === id) {
+            return { ...i, ...invoice } as Invoice;
+          }
+          return i;
+        });
         return updatedInvoices;
       });
       

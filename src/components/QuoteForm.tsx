@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { format } from 'date-fns';
@@ -53,9 +54,15 @@ interface QuoteFormProps {
   isEditing?: boolean;
   initialData?: Quote;
   onSave: (data: any) => void;
+  isDialogMode?: boolean;
 }
 
-const QuoteForm: React.FC<QuoteFormProps> = ({ isEditing = false, initialData, onSave }) => {
+const QuoteForm: React.FC<QuoteFormProps> = ({ 
+  isEditing = false, 
+  initialData, 
+  onSave,
+  isDialogMode = false
+}) => {
   const { toast } = useToast();
   const navigate = useNavigate();
   const { clients } = useClient();
@@ -372,7 +379,11 @@ const QuoteForm: React.FC<QuoteFormProps> = ({ isEditing = false, initialData, o
           />
 
           <div className="flex justify-end space-x-4">
-            <Button type="button" variant="outline" onClick={() => navigate("/quotes")}>
+            <Button 
+              type="button" 
+              variant="outline" 
+              onClick={() => isDialogMode ? onSave(null) : navigate("/quotes")}
+            >
               Annuler
             </Button>
             <Button type="submit">

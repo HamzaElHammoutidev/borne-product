@@ -1,3 +1,4 @@
+
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Plus, Search, FileText } from 'lucide-react';
@@ -20,16 +21,18 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useToast } from '@/hooks/use-toast';
+import QuoteForm from '@/components/QuoteForm';
 
 const Quotes = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
-  const { quotes, deleteQuote, updateQuote } = useQuote();
+  const { quotes, deleteQuote, updateQuote, createQuote } = useQuote();
   const { clients } = useClient();
   const { createInvoiceFromQuote } = useInvoice();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedQuote, setSelectedQuote] = useState<Quote | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isNewQuoteDialogOpen, setIsNewQuoteDialogOpen] = useState(false);
   const [dueDate, setDueDate] = useState(format(addDays(new Date(), 30), 'yyyy-MM-dd'));
 
   const filteredQuotes = quotes.filter(quote => {
@@ -57,9 +60,9 @@ const Quotes = () => {
       setIsDialogOpen(false);
       toast({
         title: "Facture créée",
-        description: `Facture ${invoice.number} créée avec succès à partir du devis ${selectedQuote.number}.`,
+        description: `Facture créée avec succès à partir du devis ${selectedQuote.number}.`,
       });
-      navigate(`/invoices/${invoice.id}`);
+      navigate(`/invoices`);
     } catch (error) {
       console.error('Error creating invoice:', error);
       toast({
@@ -78,6 +81,19 @@ const Quotes = () => {
     handleCreateInvoice(id);
   };
 
+  const handleSaveQuote = (quoteData: any) => {
+    // Ensure date is always present with current date if not provided
+    if (!quoteData.date) {
+      quoteData.date = format(new Date(), 'yyyy-MM-dd');
+    }
+    
+    createQuote(quoteData)
+      .then(() => {
+        setIsNewQuoteDialogOpen(false);
+      })
+      .catch(error => console.error("Error creating quote:", error));
+  };
+
   return (
     <DashboardLayout>
       <div className="container mx-auto py-6">
@@ -86,7 +102,7 @@ const Quotes = () => {
             <h1 className="text-3xl font-bold">Devis</h1>
             <p className="text-muted-foreground">Gérez vos devis</p>
           </div>
-          <Button onClick={() => navigate('/quotes/new')}>
+          <Button onClick={() => setIsNewQuoteDialogOpen(true)}>
             <Plus className="mr-2 h-4 w-4" />
             Nouveau devis
           </Button>
@@ -103,15 +119,17 @@ const Quotes = () => {
           />
         </div>
         
-        <DocumentTable
-          type="quote"
-          documents={filteredQuotes}
-          onView={handleViewQuote}
-          onDelete={deleteQuote}
-          onAdditionalAction={handleAdditionalAction}
-          additionalActionIcon={<FileText className="h-4 w-4" />}
-          additionalActionTooltip="Créer une facture"
-        />
+        <div className="bg-white rounded-md border shadow-sm">
+          <DocumentTable
+            type="quote"
+            documents={filteredQuotes}
+            onView={handleViewQuote}
+            onDelete={deleteQuote}
+            onAdditionalAction={handleAdditionalAction}
+            additionalActionIcon={<FileText className="h-4 w-4" />}
+            additionalActionTooltip="Créer une facture"
+          />
+        </div>
 
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogContent>
@@ -144,6 +162,18 @@ const Quotes = () => {
                 Créer la facture
               </Button>
             </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        <Dialog open={isNewQuoteDialogOpen} onOpenChange={setIsNewQuoteDialogOpen}>
+          <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>Nouveau Devis</DialogTitle>
+              <DialogDescription>
+                Créez un nouveau devis en remplissant le formulaire ci-dessous.
+              </DialogDescription>
+            </DialogHeader>
+            <QuoteForm onSave={handleSaveQuote} isDialogMode={true} />
           </DialogContent>
         </Dialog>
       </div>

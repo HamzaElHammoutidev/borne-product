@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { format } from 'date-fns';
@@ -72,9 +71,15 @@ type NewClientValues = z.infer<typeof newClientSchema>;
 
 interface InvoiceFormProps {
   isEditing?: boolean;
+  isDialogMode?: boolean;
+  onComplete?: () => void;
 }
 
-const InvoiceForm: React.FC<InvoiceFormProps> = ({ isEditing = false }) => {
+const InvoiceForm: React.FC<InvoiceFormProps> = ({ 
+  isEditing = false, 
+  isDialogMode = false,
+  onComplete
+}) => {
   const { toast } = useToast();
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
@@ -248,7 +253,12 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ isEditing = false }) => {
           description: "La facture a été créée avec succès",
         });
       }
-      navigate("/invoices");
+      
+      if (isDialogMode && onComplete) {
+        onComplete();
+      } else {
+        navigate("/invoices");
+      }
     } catch (error) {
       console.error('Error saving invoice:', error);
       toast({
@@ -582,7 +592,17 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ isEditing = false }) => {
           />
 
           <div className="flex justify-end space-x-4">
-            <Button type="button" variant="outline" onClick={() => navigate("/invoices")}>
+            <Button 
+              type="button" 
+              variant="outline" 
+              onClick={() => {
+                if (isDialogMode && onComplete) {
+                  onComplete();
+                } else {
+                  navigate("/invoices");
+                }
+              }}
+            >
               Annuler
             </Button>
             <Button type="submit">

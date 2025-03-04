@@ -11,6 +11,7 @@ export interface RegisterRequest {
   email: string;
   password: string;
   name: string;
+  enterpriseId?: string;
 }
 
 export interface EnterpriseRegisterRequest {

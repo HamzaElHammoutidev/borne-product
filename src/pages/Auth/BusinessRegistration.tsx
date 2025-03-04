@@ -1,3 +1,4 @@
+
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from "sonner";
@@ -71,7 +72,6 @@ const BusinessRegistration = () => {
       console.error("Error registering business:", error);
       toast("Erreur d'inscription", {
         description: error instanceof Error ? error.message : "Une erreur est survenue lors de l'inscription. Veuillez réessayer.",
-        variant: "destructive",
       });
       
       // Handle validation errors

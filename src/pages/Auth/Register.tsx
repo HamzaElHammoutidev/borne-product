@@ -4,7 +4,7 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Eye, EyeOff, Loader2, AlertCircle } from 'lucide-react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 
 import { useAuth } from '@/context/AuthContext';
 import AuthLayout from '@/components/AuthLayout';
@@ -35,16 +35,12 @@ const registerSchema = z.object({
 
 type RegisterFormValues = z.infer<typeof registerSchema>;
 
-type LocationState = {
-  enterpriseId?: string;
-};
-
 const Register = () => {
-  const { register, isLoading } = useAuth();
+  const { register: registerUser, isLoading } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const location = useLocation();
-  const state = location.state as LocationState;
+  const [searchParams] = useSearchParams();
+  const enterpriseId = searchParams.get('enterpriseId') || '';
   
   const form = useForm<RegisterFormValues>({
     resolver: zodResolver(registerSchema),
@@ -53,19 +49,19 @@ const Register = () => {
       email: '',
       password: '',
       confirmPassword: '',
-      enterpriseId: state?.enterpriseId || '',
+      enterpriseId: enterpriseId,
     },
   });
 
-  // If enterpriseId changes in location state, update the form
+  // If enterpriseId changes in URL params, update the form
   useEffect(() => {
-    if (state?.enterpriseId) {
-      form.setValue('enterpriseId', state.enterpriseId);
+    if (enterpriseId) {
+      form.setValue('enterpriseId', enterpriseId);
     }
-  }, [state?.enterpriseId, form]);
+  }, [enterpriseId, form]);
 
   const onSubmit = async (data: RegisterFormValues) => {
-    await register(data.email, data.password, data.name, data.enterpriseId);
+    await registerUser(data.email, data.password, data.name);
   };
 
   return (
@@ -132,7 +128,7 @@ const Register = () => {
                   <Input
                     placeholder="Entrez l'identifiant de votre entreprise"
                     {...field}
-                    disabled={isLoading || !!state?.enterpriseId}
+                    disabled={isLoading || !!enterpriseId}
                   />
                 </FormControl>
                 <FormMessage />

@@ -61,7 +61,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       console.error('Login error:', error);
       toast("Erreur de connexion", {
         description: error instanceof Error ? error.message : "Identifiants incorrects. Veuillez réessayer.",
-        variant: "destructive",
       });
     } finally {
       setIsLoading(false);
@@ -83,7 +82,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       console.error('Registration error:', error);
       toast("Erreur d'inscription", {
         description: error instanceof Error ? error.message : "Impossible de créer le compte. Veuillez réessayer.",
-        variant: "destructive",
       });
     } finally {
       setIsLoading(false);
@@ -114,7 +112,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       console.error('Forgot password error:', error);
       toast("Erreur", {
         description: error instanceof Error ? error.message : "Impossible d'envoyer l'email de réinitialisation.",
-        variant: "destructive",
       });
     } finally {
       setIsLoading(false);
@@ -136,7 +133,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       console.error('Reset password error:', error);
       toast("Erreur", {
         description: error instanceof Error ? error.message : "Impossible de réinitialiser le mot de passe.",
-        variant: "destructive",
       });
     } finally {
       setIsLoading(false);

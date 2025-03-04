@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
+import { Loader2 } from "lucide-react";
 import {
   Form,
   FormControl,
@@ -16,7 +17,9 @@ import {
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useToast } from "@/hooks/use-toast";
+import { toast } from "sonner";
 import { useAuth } from '@/context/AuthContext';
+import userService from '@/services/userService';
 
 const profileFormSchema = z.object({
   name: z.string().min(2, {
@@ -55,22 +58,48 @@ const UserProfileSettings = () => {
   });
 
   const onSubmit = async (data: ProfileFormValues) => {
+    if (!user?.id) {
+      toast({
+        variant: "destructive",
+        title: "Erreur",
+        description: "Vous devez être connecté pour mettre à jour votre profil.",
+      });
+      return;
+    }
+
     setIsLoading(true);
     
     try {
-      // Mock API call
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      const updateData: {
+        name?: string;
+        email?: string;
+        password?: string;
+      } = {
+        name: data.name,
+        email: data.email,
+      };
+      
+      // Only include password if it was provided
+      if (data.password) {
+        updateData.password = data.password;
+      }
+      
+      await userService.updateUserProfile(user.id, updateData);
       
       toast({
         title: "Profil mis à jour",
         description: "Vos informations personnelles ont été mises à jour.",
       });
+      
+      // Reset password fields
+      form.setValue('password', '');
+      form.setValue('confirmPassword', '');
     } catch (error) {
       console.error(error);
       toast({
         variant: "destructive",
         title: "Erreur",
-        description: "Impossible de mettre à jour votre profil.",
+        description: error instanceof Error ? error.message : "Impossible de mettre à jour votre profil.",
       });
     } finally {
       setIsLoading(false);
@@ -107,7 +136,7 @@ const UserProfileSettings = () => {
               <FormItem>
                 <FormLabel>Nom</FormLabel>
                 <FormControl>
-                  <Input {...field} />
+                  <Input {...field} disabled={isLoading} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -121,7 +150,7 @@ const UserProfileSettings = () => {
               <FormItem>
                 <FormLabel>Email</FormLabel>
                 <FormControl>
-                  <Input type="email" {...field} />
+                  <Input type="email" {...field} disabled={isLoading} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -136,7 +165,7 @@ const UserProfileSettings = () => {
                 <FormItem>
                   <FormLabel>Nouveau mot de passe</FormLabel>
                   <FormControl>
-                    <Input type="password" {...field} />
+                    <Input type="password" {...field} disabled={isLoading} />
                   </FormControl>
                   <FormDescription>
                     Laissez vide pour ne pas changer
@@ -153,7 +182,7 @@ const UserProfileSettings = () => {
                 <FormItem>
                   <FormLabel>Confirmer le mot de passe</FormLabel>
                   <FormControl>
-                    <Input type="password" {...field} />
+                    <Input type="password" {...field} disabled={isLoading} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -162,7 +191,14 @@ const UserProfileSettings = () => {
           </div>
           
           <Button type="submit" disabled={isLoading}>
-            {isLoading ? "Enregistrement..." : "Enregistrer les modifications"}
+            {isLoading ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Enregistrement...
+              </>
+            ) : (
+              "Enregistrer les modifications"
+            )}
           </Button>
         </form>
       </Form>

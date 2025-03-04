@@ -1,14 +1,8 @@
+
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useToast } from "@/hooks/use-toast";
-
-// Mock user type
-type User = {
-  id: string;
-  email: string;
-  name: string;
-  enterpriseId?: string;
-};
+import { toast } from "sonner";
+import authService, { User, LoginRequest, RegisterRequest } from '@/services/authService';
 
 interface AuthContextType {
   user: User | null;
@@ -26,15 +20,22 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const navigate = useNavigate();
-  const { toast } = useToast();
 
   // Check if user is logged in on initial render
   useEffect(() => {
-    const checkUserLoggedIn = () => {
-      const storedUser = localStorage.getItem('user');
-      if (storedUser) {
-        setUser(JSON.parse(storedUser));
+    const checkUserLoggedIn = async () => {
+      const token = localStorage.getItem('authToken');
+      
+      if (token) {
+        try {
+          const userData = await authService.getCurrentUser();
+          setUser(userData);
+        } catch (error) {
+          console.error('Session expired or invalid', error);
+          localStorage.removeItem('authToken');
+        }
       }
+      
       setIsLoading(false);
     };
 
@@ -45,23 +46,11 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     setIsLoading(true);
     
     try {
-      // Mock API call
-      console.log(`Logging in with ${email} and ${password}`);
+      const response = await authService.login({ email, password });
       
-      // Simulate API delay
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      
-      // For demo purposes, we'll accept any login
-      const mockUser = {
-        id: '123',
-        email,
-        name: email.split('@')[0],
-        enterpriseId: '456' // Mock enterprise ID
-      };
-      
-      // Store user in localStorage
-      localStorage.setItem('user', JSON.stringify(mockUser));
-      setUser(mockUser);
+      // Store token in localStorage
+      localStorage.setItem('authToken', response.token);
+      setUser(response.user);
       
       toast({
         title: "Connexion réussie",
@@ -74,7 +63,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       toast({
         variant: "destructive",
         title: "Erreur de connexion",
-        description: "Identifiants incorrects. Veuillez réessayer.",
+        description: error instanceof Error ? error.message : "Identifiants incorrects. Veuillez réessayer.",
       });
     } finally {
       setIsLoading(false);
@@ -85,24 +74,11 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     setIsLoading(true);
     
     try {
-      // Check if enterprise ID is provided
       if (!enterpriseId) {
         throw new Error("L'inscription nécessite une entreprise");
       }
       
-      // Mock API call
-      console.log(`Registering with ${email}, ${password}, ${name}, and enterprise ID: ${enterpriseId}`);
-      
-      // Simulate API delay
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      
-      // For demo purposes, we'll accept any registration with an enterprise ID
-      const mockUser = {
-        id: '123',
-        email,
-        name,
-        enterpriseId
-      };
+      await authService.register({ email, password, name });
       
       toast({
         title: "Compte créé avec succès",
@@ -123,7 +99,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   };
 
   const logout = () => {
-    localStorage.removeItem('user');
+    localStorage.removeItem('authToken');
     setUser(null);
     navigate('/login');
     toast({
@@ -136,11 +112,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     setIsLoading(true);
     
     try {
-      // Mock API call
-      console.log(`Sending password reset email to ${email}`);
-      
-      // Simulate API delay
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      await authService.forgotPassword(email);
       
       toast({
         title: "Email envoyé",
@@ -153,7 +125,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       toast({
         variant: "destructive",
         title: "Erreur",
-        description: "Impossible d'envoyer l'email de réinitialisation.",
+        description: error instanceof Error ? error.message : "Impossible d'envoyer l'email de réinitialisation.",
       });
     } finally {
       setIsLoading(false);
@@ -164,11 +136,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     setIsLoading(true);
     
     try {
-      // Mock API call
-      console.log(`Resetting password with token ${token} and new password ${password}`);
-      
-      // Simulate API delay
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      await authService.resetPassword(token, password);
       
       toast({
         title: "Mot de passe réinitialisé",
@@ -181,7 +149,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       toast({
         variant: "destructive",
         title: "Erreur",
-        description: "Impossible de réinitialiser le mot de passe.",
+        description: error instanceof Error ? error.message : "Impossible de réinitialiser le mot de passe.",
       });
     } finally {
       setIsLoading(false);

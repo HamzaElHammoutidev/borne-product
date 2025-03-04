@@ -1,17 +1,9 @@
 
 import React from 'react';
+import { Edit, Eye, Trash2, MoreHorizontal } from 'lucide-react';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
-import { Eye, FileText, MoreHorizontal, Trash } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
 
-import { Button } from '@/components/ui/button';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import {
   Table,
   TableBody,
@@ -20,40 +12,58 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import DocumentStatusBadge from './DocumentStatusBadge';
 import { useClient } from '@/context/ClientContext';
 
-interface Document {
+export interface Document {
   id: string;
   number: string;
   date: string;
   clientId: string;
   status: string;
+  totalHT: number;
   totalTTC: number;
 }
 
-interface DocumentTableProps {
-  documents: Document[];
+export interface DocumentTableProps {
   type: 'quote' | 'invoice';
-  onDelete: (id: string) => void;
+  documents: Document[];
   onView: (id: string) => void;
-  emptyMessage: string;
+  onDelete: (id: string) => Promise<void>;
+  onAdditionalAction?: (id: string) => void;
+  additionalActionIcon?: React.ReactNode;
+  additionalActionTooltip?: string;
 }
 
 const DocumentTable: React.FC<DocumentTableProps> = ({
-  documents,
   type,
-  onDelete,
+  documents,
   onView,
-  emptyMessage,
+  onDelete,
+  onAdditionalAction,
+  additionalActionIcon,
+  additionalActionTooltip,
 }) => {
   const { clients } = useClient();
-  const navigate = useNavigate();
-
-  const getClientName = (clientId: string) => {
-    const client = clients.find(c => c.id === clientId);
-    return client ? client.name : 'Client inconnu';
-  };
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('fr-MA', {
@@ -62,80 +72,122 @@ const DocumentTable: React.FC<DocumentTableProps> = ({
     }).format(amount);
   };
 
+  const formatDate = (dateString: string) => {
+    return format(new Date(dateString), 'dd MMMM yyyy', { locale: fr });
+  };
+
+  const getClientName = (clientId: string) => {
+    const client = clients.find(c => c.id === clientId);
+    return client ? client.name : 'Client inconnu';
+  };
+
   return (
     <div className="rounded-md border">
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>Numéro</TableHead>
+            <TableHead>N°</TableHead>
             <TableHead>Date</TableHead>
             <TableHead>Client</TableHead>
             <TableHead>Statut</TableHead>
-            <TableHead className="text-right">Montant</TableHead>
-            <TableHead className="w-[80px]"></TableHead>
+            <TableHead className="text-right">Montant HT</TableHead>
+            <TableHead className="text-right">Montant TTC</TableHead>
+            <TableHead className="text-right">Actions</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {documents.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={6} className="h-24 text-center">
-                {emptyMessage}
+              <TableCell colSpan={7} className="h-24 text-center">
+                Aucun {type === 'quote' ? 'devis' : 'facture'} trouvé
               </TableCell>
             </TableRow>
           ) : (
             documents.map((doc) => (
-              <TableRow key={doc.id} className="cursor-pointer hover:bg-muted/50" onClick={() => onView(doc.id)}>
+              <TableRow key={doc.id}>
                 <TableCell className="font-medium">{doc.number}</TableCell>
-                <TableCell>
-                  {format(new Date(doc.date), 'dd MMM yyyy', { locale: fr })}
-                </TableCell>
+                <TableCell>{formatDate(doc.date)}</TableCell>
                 <TableCell>{getClientName(doc.clientId)}</TableCell>
                 <TableCell>
-                  <DocumentStatusBadge
-                    status={doc.status as any}
-                    type={type}
-                  />
+                  <DocumentStatusBadge type={type} status={doc.status} />
                 </TableCell>
+                <TableCell className="text-right">{formatCurrency(doc.totalHT)}</TableCell>
+                <TableCell className="text-right">{formatCurrency(doc.totalTTC)}</TableCell>
                 <TableCell className="text-right">
-                  {formatCurrency(doc.totalTTC)}
-                </TableCell>
-                <TableCell>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
-                      <Button variant="ghost" className="h-8 w-8 p-0">
-                        <span className="sr-only">Menu</span>
-                        <MoreHorizontal className="h-4 w-4" />
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuItem onClick={(e) => {
-                        e.stopPropagation();
-                        onView(doc.id);
-                      }}>
-                        <Eye className="mr-2 h-4 w-4" />
-                        <span>Voir</span>
-                      </DropdownMenuItem>
-                      {type === 'quote' && (
-                        <DropdownMenuItem onClick={(e) => {
-                          e.stopPropagation();
-                          navigate(`/invoices/new?quoteId=${doc.id}`);
-                        }}>
-                          <FileText className="mr-2 h-4 w-4" />
-                          <span>Créer Facture</span>
-                        </DropdownMenuItem>
-                      )}
-                      <DropdownMenuItem
-                        className="text-destructive"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onDelete(doc.id);
-                        }}
-                      >
-                        <Trash className="mr-2 h-4 w-4" />
-                        <span>Supprimer</span>
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+                  <div className="flex justify-end space-x-2">
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => onView(doc.id)}
+                          >
+                            <Eye className="h-4 w-4" />
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          <p>Voir</p>
+                        </TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
+
+                    {onAdditionalAction && additionalActionIcon && (
+                      <TooltipProvider>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => onAdditionalAction(doc.id)}
+                            >
+                              {additionalActionIcon}
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            <p>{additionalActionTooltip || 'Action'}</p>
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                    )}
+
+                    <AlertDialog>
+                      <TooltipProvider>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <AlertDialogTrigger asChild>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </AlertDialogTrigger>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            <p>Supprimer</p>
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>Confirmation de suppression</AlertDialogTitle>
+                          <AlertDialogDescription>
+                            Êtes-vous sûr de vouloir supprimer {type === 'quote' ? 'ce devis' : 'cette facture'} ? Cette action ne peut pas être annulée.
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>Annuler</AlertDialogCancel>
+                          <AlertDialogAction 
+                            onClick={() => onDelete(doc.id)}
+                            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                          >
+                            Supprimer
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
+                  </div>
                 </TableCell>
               </TableRow>
             ))

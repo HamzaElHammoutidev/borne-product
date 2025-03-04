@@ -57,7 +57,6 @@ const Invoices = () => {
         <DocumentTable
           type="invoice"
           documents={filteredInvoices}
-          clients={clients}
           onView={handleViewInvoice}
           onDelete={deleteInvoice}
         />

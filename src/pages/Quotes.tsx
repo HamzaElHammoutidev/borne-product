@@ -1,92 +1,82 @@
 
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { PlusCircle, Filter, Search } from 'lucide-react';
+import { Plus, Search, FileText } from 'lucide-react';
+import { format, addDays } from 'date-fns';
 
 import DashboardLayout from '@/components/DashboardLayout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
 import DocumentTable from '@/components/DocumentTable';
-import { useQuote } from '@/context/QuoteContext';
+import { useQuote, Quote } from '@/context/QuoteContext';
+import { useClient } from '@/context/ClientContext';
+import { useInvoice } from '@/context/InvoiceContext';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { useToast } from '@/hooks/use-toast';
 
 const Quotes = () => {
-  const { quotes, deleteQuote } = useQuote();
   const navigate = useNavigate();
-  
-  const [searchQuery, setSearchQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState<string | null>(null);
-  const [sortOrder, setSortOrder] = useState<'newest' | 'oldest' | 'amount'>('newest');
-  const [quoteToDelete, setQuoteToDelete] = useState<string | null>(null);
+  const { toast } = useToast();
+  const { quotes, deleteQuote, updateQuote } = useQuote();
+  const { clients } = useClient();
+  const { createInvoiceFromQuote } = useInvoice();
+  const [searchTerm, setSearchTerm] = useState('');
+  const [selectedQuote, setSelectedQuote] = useState<Quote | null>(null);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [dueDate, setDueDate] = useState(format(addDays(new Date(), 30), 'yyyy-MM-dd'));
 
-  // Filter and sort quotes
   const filteredQuotes = quotes.filter(quote => {
-    // Filter by search query (quote number)
-    const matchesSearch = quote.number.toLowerCase().includes(searchQuery.toLowerCase());
+    const client = clients.find(c => c.id === quote.clientId);
+    const clientName = client ? client.name.toLowerCase() : '';
+    const quoteNumber = quote.number.toLowerCase();
+    const search = searchTerm.toLowerCase();
     
-    // Filter by status
-    const matchesStatus = !statusFilter || quote.status === statusFilter;
-    
-    return matchesSearch && matchesStatus;
-  }).sort((a, b) => {
-    // Sort by selected order
-    switch (sortOrder) {
-      case 'newest':
-        return new Date(b.date).getTime() - new Date(a.date).getTime();
-      case 'oldest':
-        return new Date(a.date).getTime() - new Date(b.date).getTime();
-      case 'amount':
-        return b.totalTTC - a.totalTTC;
-      default:
-        return 0;
-    }
+    return clientName.includes(search) || quoteNumber.includes(search);
   });
+
+  const handleCreateInvoice = async (quoteId: string) => {
+    const quote = quotes.find(q => q.id === quoteId);
+    if (quote) {
+      setSelectedQuote(quote);
+      setIsDialogOpen(true);
+    }
+  };
+
+  const handleConfirmCreateInvoice = async () => {
+    if (!selectedQuote) return;
+    
+    try {
+      const invoice = await createInvoiceFromQuote(selectedQuote.id, dueDate);
+      setIsDialogOpen(false);
+      toast({
+        title: "Facture créée",
+        description: `Facture ${invoice.number} créée avec succès à partir du devis ${selectedQuote.number}.`,
+      });
+      navigate(`/invoices/${invoice.id}`);
+    } catch (error) {
+      console.error('Error creating invoice:', error);
+      toast({
+        variant: "destructive",
+        title: "Erreur",
+        description: "Impossible de créer la facture à partir du devis.",
+      });
+    }
+  };
 
   const handleViewQuote = (id: string) => {
     navigate(`/quotes/${id}`);
   };
 
-  const handleDeleteQuote = async () => {
-    if (quoteToDelete) {
-      await deleteQuote(quoteToDelete);
-      setQuoteToDelete(null);
-    }
-  };
-
-  const confirmDelete = (id: string) => {
-    setQuoteToDelete(id);
+  const handleAdditionalAction = (id: string) => {
+    handleCreateInvoice(id);
   };
 
   return (
@@ -95,95 +85,68 @@ const Quotes = () => {
         <div className="flex justify-between items-center mb-6">
           <div>
             <h1 className="text-3xl font-bold">Devis</h1>
-            <p className="text-muted-foreground">Gérez vos devis et propositions commerciales</p>
+            <p className="text-muted-foreground">Gérez vos devis</p>
           </div>
           <Button onClick={() => navigate('/quotes/new')}>
-            <PlusCircle className="mr-2 h-4 w-4" />
-            Nouveau Devis
+            <Plus className="mr-2 h-4 w-4" />
+            Nouveau devis
           </Button>
         </div>
+        
+        <div className="relative mb-6">
+          <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+          <Input
+            type="search"
+            placeholder="Rechercher par client ou numéro de devis..."
+            className="pl-8"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+          />
+        </div>
+        
+        <DocumentTable
+          type="quote"
+          documents={filteredQuotes}
+          onView={handleViewQuote}
+          onDelete={deleteQuote}
+          onAdditionalAction={handleAdditionalAction}
+          additionalActionIcon={<FileText className="h-4 w-4" />}
+          additionalActionTooltip="Créer une facture"
+        />
 
-        <Card>
-          <CardHeader>
-            <CardTitle>Liste des Devis</CardTitle>
-            <CardDescription>
-              {filteredQuotes.length} devis au total
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="flex flex-col space-y-4">
-              <div className="flex flex-col sm:flex-row gap-4">
-                <div className="relative flex-1">
-                  <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    placeholder="Rechercher un devis..."
-                    className="pl-8"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                  />
-                </div>
-                <Select
-                  value={statusFilter || "all"}
-                  onValueChange={(value) => setStatusFilter(value === "all" ? null : value)}
-                >
-                  <SelectTrigger className="w-[180px]">
-                    <SelectValue placeholder="Tous les statuts" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">Tous les statuts</SelectItem>
-                    <SelectItem value="draft">Brouillon</SelectItem>
-                    <SelectItem value="sent">Envoyé</SelectItem>
-                    <SelectItem value="accepted">Accepté</SelectItem>
-                    <SelectItem value="rejected">Refusé</SelectItem>
-                    <SelectItem value="expired">Expiré</SelectItem>
-                  </SelectContent>
-                </Select>
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="outline" className="w-[160px]">
-                      <Filter className="mr-2 h-4 w-4" />
-                      Trier par
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent className="w-56">
-                    <DropdownMenuLabel>Trier par</DropdownMenuLabel>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuRadioGroup value={sortOrder} onValueChange={(value) => setSortOrder(value as any)}>
-                      <DropdownMenuRadioItem value="newest">Plus récents</DropdownMenuRadioItem>
-                      <DropdownMenuRadioItem value="oldest">Plus anciens</DropdownMenuRadioItem>
-                      <DropdownMenuRadioItem value="amount">Montant</DropdownMenuRadioItem>
-                    </DropdownMenuRadioGroup>
-                  </DropdownMenuContent>
-                </DropdownMenu>
+        <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Créer une facture à partir du devis</DialogTitle>
+              <DialogDescription>
+                Vous êtes sur le point de créer une facture à partir du devis {selectedQuote?.number}.
+                Veuillez spécifier la date d'échéance de la facture.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="grid gap-4 py-4">
+              <div className="grid grid-cols-4 items-center gap-4">
+                <label htmlFor="dueDate" className="text-right">
+                  Date d'échéance
+                </label>
+                <Input
+                  id="dueDate"
+                  type="date"
+                  value={dueDate}
+                  onChange={(e) => setDueDate(e.target.value)}
+                  className="col-span-3"
+                />
               </div>
-
-              <DocumentTable
-                documents={filteredQuotes}
-                type="quote"
-                onDelete={confirmDelete}
-                onView={handleViewQuote}
-                emptyMessage="Aucun devis trouvé"
-              />
             </div>
-          </CardContent>
-        </Card>
-
-        <AlertDialog open={!!quoteToDelete} onOpenChange={(open) => !open && setQuoteToDelete(null)}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Confirmation de suppression</AlertDialogTitle>
-              <AlertDialogDescription>
-                Êtes-vous sûr de vouloir supprimer ce devis ? Cette action est irréversible.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Annuler</AlertDialogCancel>
-              <AlertDialogAction onClick={handleDeleteQuote} className="bg-destructive text-destructive-foreground">
-                Supprimer
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setIsDialogOpen(false)}>
+                Annuler
+              </Button>
+              <Button onClick={handleConfirmCreateInvoice}>
+                Créer la facture
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
     </DashboardLayout>
   );

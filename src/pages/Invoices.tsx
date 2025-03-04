@@ -26,6 +26,9 @@ const Invoices = () => {
   const [isNewInvoiceDialogOpen, setIsNewInvoiceDialogOpen] = useState(false);
 
   const filteredInvoices = invoices.filter(invoice => {
+    // Don't show archived invoices in the main list
+    if (invoice.archived) return false;
+    
     const client = clients.find(c => c.id === invoice.clientId);
     const clientName = client ? client.name.toLowerCase() : '';
     const invoiceNumber = invoice.number.toLowerCase();

@@ -1,8 +1,9 @@
+
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from "sonner";
 import quoteService, { Quote, QuoteItem, CreateQuoteRequest, UpdateQuoteRequest } from '@/services/quoteService';
-import numberingService from '@/services/numberingService';
+import { useNumbering } from '@/context/NumberingContext';
 
 // Export the types so they can be imported by other components
 export type { Quote, QuoteItem };
@@ -26,6 +27,7 @@ export const QuoteProvider = ({ children }: { children: React.ReactNode }) => {
   const [quotes, setQuotes] = useState<Quote[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const navigate = useNavigate();
+  const { generateNumber } = useNumbering();
 
   useEffect(() => {
     fetchQuotes();
@@ -52,10 +54,11 @@ export const QuoteProvider = ({ children }: { children: React.ReactNode }) => {
     try {
       let documentNumber = '';
       try {
-        const { number } = await numberingService.generateNumber('quote');
-        documentNumber = number;
+        // Use the numbering service to generate a number (docType should match what's in the numbering config)
+        documentNumber = await generateNumber('Quote');
       } catch (error) {
         console.error("Error generating quote number:", error);
+        // Fallback in case numbering service fails
         documentNumber = `QT-${new Date().getFullYear()}-${Math.floor(Math.random() * 10000)}`;
       }
       

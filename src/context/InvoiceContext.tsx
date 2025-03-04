@@ -1,7 +1,9 @@
+
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { toast } from "sonner";
 import { useNavigate } from 'react-router-dom';
 import invoiceService, { Invoice, InvoiceItem, CreateInvoiceRequest, UpdateInvoiceRequest } from '@/services/invoiceService';
+import { useNumbering } from '@/context/NumberingContext';
 import { useQuote } from './QuoteContext';
 
 // Export the types so they can be imported by other components
@@ -27,7 +29,8 @@ export const InvoiceProvider = ({ children }: { children: React.ReactNode }) => 
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const navigate = useNavigate();
-  const { getQuoteById } = useQuote(); // Move useQuote inside the component
+  const { getQuoteById } = useQuote();
+  const { generateNumber } = useNumbering();
 
   useEffect(() => {
     fetchInvoices();
@@ -65,7 +68,7 @@ export const InvoiceProvider = ({ children }: { children: React.ReactNode }) => 
       totalHT: quote.totalHT,
       totalTTC: quote.totalTTC,
       notes: quote.notes,
-      status: 'draft' as const,
+      status: 'draft',
       quoteId: quote.id,
       quoteRef: quote.number
     };
@@ -78,7 +81,24 @@ export const InvoiceProvider = ({ children }: { children: React.ReactNode }) => 
     setIsLoading(true);
     
     try {
-      const newInvoice = await invoiceService.createInvoice(invoice);
+      // Use the numbering service to generate a number
+      let documentNumber = '';
+      try {
+        // docType should match what's configured in the numbering service
+        documentNumber = await generateNumber('Invoice');
+      } catch (error) {
+        console.error("Error generating invoice number:", error);
+        // Fallback in case numbering service fails
+        documentNumber = `FACT-${new Date().getFullYear()}-${Math.floor(Math.random() * 10000)}`;
+      }
+      
+      const invoiceWithNumber = {
+        ...invoice,
+        number: documentNumber,
+        createdAt: new Date().toISOString()
+      };
+      
+      const newInvoice = await invoiceService.createInvoice(invoiceWithNumber);
       setInvoices(prev => [...prev, newInvoice]);
       
       toast("Facture créée", {

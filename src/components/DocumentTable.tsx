@@ -39,7 +39,7 @@ export interface Document {
   number: string;
   date: string;
   clientId: string;
-  status: string;
+  status: 'draft' | 'sent' | 'accepted' | 'rejected' | 'expired' | 'paid' | 'overdue' | 'cancelled';
   totalHT: number;
   totalTTC: number;
 }

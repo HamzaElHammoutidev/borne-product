@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { format } from 'date-fns';
@@ -43,7 +42,7 @@ const formSchema = z.object({
   date: z.string().min(1, { message: "La date est requise" }),
   validUntil: z.string().min(1, { message: "La date d'expiration est requise" }),
   notes: z.string().optional(),
-  status: z.enum(["draft", "sent", "accepted", "rejected", "expired"], {
+  status: z.enum(["draft", "sent", "accepted", "rejected", "expired", "archived"], {
     required_error: "Sélectionnez un statut",
   }),
 });
@@ -219,6 +218,7 @@ const QuoteForm: React.FC<QuoteFormProps> = ({
                       <SelectItem value="accepted">Accepté</SelectItem>
                       <SelectItem value="rejected">Refusé</SelectItem>
                       <SelectItem value="expired">Expiré</SelectItem>
+                      <SelectItem value="archived">Archivé</SelectItem>
                     </SelectContent>
                   </Select>
                   <FormMessage />

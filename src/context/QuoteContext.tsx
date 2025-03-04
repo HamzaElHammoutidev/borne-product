@@ -97,7 +97,26 @@ export const QuoteProvider = ({ children }: { children: React.ReactNode }) => {
     setIsLoading(true);
     
     try {
-      await quoteService.updateQuote(id, quote);
+      // Get the current quote to ensure we have all required fields
+      const currentQuote = quotes.find(q => q.id === id);
+      if (!currentQuote) {
+        throw new Error("Quote not found");
+      }
+      
+      // Merge the current quote with the updates to ensure all required fields are present
+      const updatedQuote = {
+        clientId: quote.clientId || currentQuote.clientId,
+        date: quote.date || currentQuote.date,
+        validUntil: quote.validUntil || currentQuote.validUntil,
+        items: quote.items || currentQuote.items,
+        totalHT: quote.totalHT !== undefined ? quote.totalHT : currentQuote.totalHT,
+        totalTTC: quote.totalTTC !== undefined ? quote.totalTTC : currentQuote.totalTTC,
+        notes: quote.notes !== undefined ? quote.notes : currentQuote.notes,
+        status: quote.status || currentQuote.status,
+        archived: quote.archived !== undefined ? quote.archived : currentQuote.archived
+      };
+      
+      await quoteService.updateQuote(id, updatedQuote);
       
       setQuotes(prev => {
         const updatedQuotes = prev.map(q => {
@@ -132,7 +151,26 @@ export const QuoteProvider = ({ children }: { children: React.ReactNode }) => {
     setIsLoading(true);
     
     try {
-      await quoteService.archiveQuote(id);
+      // Get the current quote to ensure we have all required fields
+      const currentQuote = quotes.find(q => q.id === id);
+      if (!currentQuote) {
+        throw new Error("Quote not found");
+      }
+      
+      // Create a complete update request with all required fields
+      const updateData: UpdateQuoteRequest = {
+        clientId: currentQuote.clientId,
+        date: currentQuote.date,
+        validUntil: currentQuote.validUntil,
+        items: currentQuote.items,
+        totalHT: currentQuote.totalHT,
+        totalTTC: currentQuote.totalTTC,
+        notes: currentQuote.notes,
+        status: 'archived',
+        archived: true
+      };
+      
+      await quoteService.updateQuote(id, updateData);
       
       setQuotes(prev => {
         const updatedQuotes = prev.map(quote => {

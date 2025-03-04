@@ -45,9 +45,105 @@ interface QuoteContextType {
 
 const QuoteContext = createContext<QuoteContextType | undefined>(undefined);
 
+// Sample quote data for seeding
+const sampleQuotes: Quote[] = [
+  {
+    id: '1',
+    number: 'DEV-2023-001',
+    date: '2023-09-15',
+    clientId: '1', // Will use the first client from ClientContext
+    items: [
+      {
+        id: '1',
+        description: 'Développement site web vitrine',
+        quantity: 1,
+        unitPrice: 5000,
+        taxRate: 20
+      },
+      {
+        id: '2',
+        description: 'Configuration serveur et déploiement',
+        quantity: 1,
+        unitPrice: 1200,
+        taxRate: 20
+      }
+    ],
+    notes: 'Devis valable pour une durée de 30 jours.',
+    status: 'sent',
+    totalHT: 6200,
+    totalTTC: 7440,
+    createdAt: new Date('2023-09-15'),
+    validUntil: '2023-10-15'
+  },
+  {
+    id: '2',
+    number: 'DEV-2023-002',
+    date: '2023-10-05',
+    clientId: '2', // Will use the second client from ClientContext
+    items: [
+      {
+        id: '1',
+        description: 'Application mobile iOS',
+        quantity: 1,
+        unitPrice: 8000,
+        taxRate: 20
+      },
+      {
+        id: '2',
+        description: 'Application mobile Android',
+        quantity: 1,
+        unitPrice: 8000,
+        taxRate: 20
+      },
+      {
+        id: '3',
+        description: 'API Backend',
+        quantity: 1,
+        unitPrice: 4500,
+        taxRate: 20
+      }
+    ],
+    notes: 'Prix préférentiel pour le développement des deux plateformes.',
+    status: 'accepted',
+    totalHT: 20500,
+    totalTTC: 24600,
+    createdAt: new Date('2023-10-05'),
+    validUntil: '2023-11-05'
+  },
+  {
+    id: '3',
+    number: 'DEV-2023-003',
+    date: '2023-11-20',
+    clientId: '3', // Will use the third client from ClientContext if available, otherwise first client
+    items: [
+      {
+        id: '1',
+        description: 'Refonte graphique logo',
+        quantity: 1,
+        unitPrice: 1200,
+        taxRate: 20
+      },
+      {
+        id: '2',
+        description: 'Charte graphique complète',
+        quantity: 1,
+        unitPrice: 1800,
+        taxRate: 20
+      }
+    ],
+    notes: 'Inclut 3 propositions et 2 séries de révisions.',
+    status: 'draft',
+    totalHT: 3000,
+    totalTTC: 3600,
+    createdAt: new Date('2023-11-20'),
+    validUntil: '2023-12-20'
+  }
+];
+
 export const QuoteProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { toast } = useToast();
   const { generateNumber } = useNumbering();
+  const { clients } = useClient();
   const [quotes, setQuotes] = useState<Quote[]>([]);
   
   // Load quotes from localStorage on initial render
@@ -63,10 +159,33 @@ export const QuoteProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         setQuotes(parsedQuotes);
       } catch (error) {
         console.error('Error parsing quotes from localStorage:', error);
-        setQuotes([]);
+        // If there was an error parsing, use the sample quotes if no quotes in storage
+        if (!storedQuotes || storedQuotes === '[]') {
+          // Only set sample quotes if clients exist (to match clientIds)
+          if (clients.length > 0) {
+            const validSampleQuotes = sampleQuotes.map(quote => ({
+              ...quote,
+              // Ensure clientId exists by using the first client as fallback
+              clientId: clients.find(c => c.id === quote.clientId) ? quote.clientId : clients[0].id
+            }));
+            setQuotes(validSampleQuotes);
+          } else {
+            setQuotes([]);
+          }
+        } else {
+          setQuotes([]);
+        }
       }
+    } else if (clients.length > 0) {
+      // No quotes in storage, set sample quotes if clients exist
+      const validSampleQuotes = sampleQuotes.map(quote => ({
+        ...quote,
+        // Ensure clientId exists by using the first client as fallback
+        clientId: clients.find(c => c.id === quote.clientId) ? quote.clientId : clients[0].id
+      }));
+      setQuotes(validSampleQuotes);
     }
-  }, []);
+  }, [clients]);
   
   // Save quotes to localStorage whenever they change
   useEffect(() => {

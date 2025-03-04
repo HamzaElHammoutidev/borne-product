@@ -20,15 +20,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { useToast } from '@/hooks/use-toast';
+import { toast } from "sonner";
 import QuoteForm from '@/components/QuoteForm';
 
 const Quotes = () => {
   const navigate = useNavigate();
-  const { toast } = useToast();
   const { quotes, deleteQuote, updateQuote, createQuote } = useQuote();
   const { clients } = useClient();
-  const { createInvoiceFromQuote } = useInvoice();
+  const { createInvoiceFromQuote, createInvoice } = useInvoice();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedQuote, setSelectedQuote] = useState<Quote | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -56,19 +55,20 @@ const Quotes = () => {
     if (!selectedQuote) return;
     
     try {
-      const invoice = await createInvoiceFromQuote(selectedQuote.id, dueDate);
+      // Get invoice data from quote
+      const invoiceData = await createInvoiceFromQuote(selectedQuote.id, dueDate);
+      // Create the invoice
+      const invoiceId = await createInvoice(invoiceData);
+      
       setIsDialogOpen(false);
-      toast({
-        title: "Facture créée",
-        description: `Facture créée avec succès à partir du devis ${selectedQuote.number}.`,
+      toast("Facture créée", {
+        description: `Facture créée avec succès à partir du devis ${selectedQuote.number}.`
       });
       navigate(`/invoices`);
     } catch (error) {
       console.error('Error creating invoice:', error);
-      toast({
-        variant: "destructive",
-        title: "Erreur",
-        description: "Impossible de créer la facture à partir du devis.",
+      toast("Erreur", {
+        description: "Impossible de créer la facture à partir du devis."
       });
     }
   };

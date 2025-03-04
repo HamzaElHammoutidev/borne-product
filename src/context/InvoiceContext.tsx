@@ -8,33 +8,6 @@ import { useQuote } from './QuoteContext';
 // Export the types so they can be imported by other components
 export type { Invoice, InvoiceItem };
 
-// Function to create an invoice from a quote
-const createInvoiceFromQuote = async (quoteId: string, dueDate: string) => {
-  const { getQuoteById } = useQuote();
-  const quote = getQuoteById(quoteId);
-  
-  if (!quote) {
-    throw new Error("Quote not found");
-  }
-  
-  // Create invoice from quote data
-  const invoiceData = {
-    clientId: quote.clientId,
-    date: new Date().toISOString().slice(0, 10),
-    dueDate: dueDate,
-    items: quote.items,
-    totalHT: quote.totalHT,
-    totalTTC: quote.totalTTC,
-    notes: quote.notes,
-    status: 'draft' as const,
-    quoteId: quote.id,
-    quoteRef: quote.number
-  };
-  
-  // Return invoice data
-  return invoiceData;
-};
-
 interface InvoiceContextType {
   invoices: Invoice[];
   isLoading: boolean;
@@ -44,7 +17,7 @@ interface InvoiceContextType {
   getInvoice: (id: string) => Promise<Invoice | undefined>;
   getInvoiceById: (id: string) => Invoice | undefined;
   fetchInvoices: () => Promise<void>;
-  createInvoiceFromQuote: (quoteId: string, dueDate: string) => Promise<any>;
+  createInvoiceFromQuote: (quoteId: string, dueDate: string) => Promise<CreateInvoiceRequest>;
   addInvoice: (invoice: CreateInvoiceRequest) => Promise<string>; // For backward compatibility
 }
 
@@ -54,6 +27,7 @@ export const InvoiceProvider = ({ children }: { children: React.ReactNode }) => 
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const navigate = useNavigate();
+  const { getQuoteById } = useQuote(); // Move useQuote inside the component
 
   useEffect(() => {
     fetchInvoices();
@@ -72,6 +46,32 @@ export const InvoiceProvider = ({ children }: { children: React.ReactNode }) => 
     } finally {
       setIsLoading(false);
     }
+  };
+
+  // Function to create an invoice from a quote - moved inside the component
+  const createInvoiceFromQuote = async (quoteId: string, dueDate: string): Promise<CreateInvoiceRequest> => {
+    const quote = getQuoteById(quoteId);
+    
+    if (!quote) {
+      throw new Error("Quote not found");
+    }
+    
+    // Create invoice from quote data
+    const invoiceData: CreateInvoiceRequest = {
+      clientId: quote.clientId,
+      date: new Date().toISOString().slice(0, 10),
+      dueDate: dueDate,
+      items: quote.items,
+      totalHT: quote.totalHT,
+      totalTTC: quote.totalTTC,
+      notes: quote.notes,
+      status: 'draft' as const,
+      quoteId: quote.id,
+      quoteRef: quote.number
+    };
+    
+    // Return invoice data
+    return invoiceData;
   };
 
   const createInvoice = async (invoice: CreateInvoiceRequest): Promise<string> => {

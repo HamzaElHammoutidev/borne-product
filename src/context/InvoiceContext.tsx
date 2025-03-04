@@ -1,4 +1,3 @@
-
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { toast } from "sonner";
 import { useNavigate } from 'react-router-dom';
@@ -6,7 +5,6 @@ import invoiceService, { Invoice, InvoiceItem, CreateInvoiceRequest, UpdateInvoi
 import { useNumbering } from '@/context/NumberingContext';
 import { useQuote } from './QuoteContext';
 
-// Export the types so they can be imported by other components
 export type { Invoice, InvoiceItem };
 
 interface InvoiceContextType {
@@ -20,7 +18,7 @@ interface InvoiceContextType {
   getInvoiceById: (id: string) => Invoice | undefined;
   fetchInvoices: () => Promise<void>;
   createInvoiceFromQuote: (quoteId: string, dueDate: string) => Promise<CreateInvoiceRequest>;
-  addInvoice: (invoice: CreateInvoiceRequest) => Promise<string>; // For backward compatibility
+  addInvoice: (invoice: CreateInvoiceRequest) => Promise<string>;
 }
 
 const InvoiceContext = createContext<InvoiceContextType | undefined>(undefined);
@@ -51,7 +49,6 @@ export const InvoiceProvider = ({ children }: { children: React.ReactNode }) => 
     }
   };
 
-  // Function to create an invoice from a quote - moved inside the component
   const createInvoiceFromQuote = async (quoteId: string, dueDate: string): Promise<CreateInvoiceRequest> => {
     const quote = getQuoteById(quoteId);
     
@@ -59,7 +56,6 @@ export const InvoiceProvider = ({ children }: { children: React.ReactNode }) => 
       throw new Error("Quote not found");
     }
     
-    // Create invoice from quote data
     const invoiceData: CreateInvoiceRequest = {
       clientId: quote.clientId,
       date: new Date().toISOString().slice(0, 10),
@@ -73,7 +69,6 @@ export const InvoiceProvider = ({ children }: { children: React.ReactNode }) => 
       quoteRef: quote.number
     };
     
-    // Return invoice data
     return invoiceData;
   };
 
@@ -81,14 +76,11 @@ export const InvoiceProvider = ({ children }: { children: React.ReactNode }) => 
     setIsLoading(true);
     
     try {
-      // Use the numbering service to generate a number
       let documentNumber = '';
       try {
-        // docType should match what's configured in the numbering service
         documentNumber = await generateNumber('Invoice');
       } catch (error) {
         console.error("Error generating invoice number:", error);
-        // Fallback in case numbering service fails
         documentNumber = `FACT-${new Date().getFullYear()}-${Math.floor(Math.random() * 10000)}`;
       }
       
@@ -117,7 +109,6 @@ export const InvoiceProvider = ({ children }: { children: React.ReactNode }) => 
     }
   };
 
-  // Legacy support for existing code
   const addInvoice = async (invoice: CreateInvoiceRequest): Promise<string> => {
     return createInvoice(invoice);
   };
@@ -157,7 +148,25 @@ export const InvoiceProvider = ({ children }: { children: React.ReactNode }) => 
     setIsLoading(true);
     
     try {
-      await invoiceService.archiveInvoice(id);
+      const currentInvoice = invoices.find(i => i.id === id);
+      if (!currentInvoice) {
+        throw new Error("Invoice not found");
+      }
+      
+      const updateData: UpdateInvoiceRequest = {
+        clientId: currentInvoice.clientId,
+        date: currentInvoice.date,
+        dueDate: currentInvoice.dueDate,
+        items: currentInvoice.items,
+        totalHT: currentInvoice.totalHT,
+        totalTTC: currentInvoice.totalTTC,
+        notes: currentInvoice.notes,
+        quoteId: currentInvoice.quoteId,
+        status: 'archived',
+        archived: true
+      };
+      
+      await invoiceService.updateInvoice(id, updateData);
       
       setInvoices(prev => {
         const updatedInvoices = prev.map(invoice => {
@@ -220,7 +229,6 @@ export const InvoiceProvider = ({ children }: { children: React.ReactNode }) => 
     }
   };
 
-  // Synchronous method to get an invoice by id from the local state
   const getInvoiceById = (id: string): Invoice | undefined => {
     return invoices.find(invoice => invoice.id === id);
   };

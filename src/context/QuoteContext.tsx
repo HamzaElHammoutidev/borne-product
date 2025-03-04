@@ -1,11 +1,9 @@
-
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from "sonner";
 import quoteService, { Quote, QuoteItem, CreateQuoteRequest, UpdateQuoteRequest } from '@/services/quoteService';
 import { useNumbering } from '@/context/NumberingContext';
 
-// Export the types so they can be imported by other components
 export type { Quote, QuoteItem };
 
 interface QuoteContextType {
@@ -54,11 +52,9 @@ export const QuoteProvider = ({ children }: { children: React.ReactNode }) => {
     try {
       let documentNumber = '';
       try {
-        // Use the numbering service to generate a number (docType should match what's in the numbering config)
         documentNumber = await generateNumber('Quote');
       } catch (error) {
         console.error("Error generating quote number:", error);
-        // Fallback in case numbering service fails
         documentNumber = `QT-${new Date().getFullYear()}-${Math.floor(Math.random() * 10000)}`;
       }
       
@@ -97,13 +93,11 @@ export const QuoteProvider = ({ children }: { children: React.ReactNode }) => {
     setIsLoading(true);
     
     try {
-      // Get the current quote to ensure we have all required fields
       const currentQuote = quotes.find(q => q.id === id);
       if (!currentQuote) {
         throw new Error("Quote not found");
       }
       
-      // Merge the current quote with the updates to ensure all required fields are present
       const updatedQuote = {
         clientId: quote.clientId || currentQuote.clientId,
         date: quote.date || currentQuote.date,
@@ -151,13 +145,11 @@ export const QuoteProvider = ({ children }: { children: React.ReactNode }) => {
     setIsLoading(true);
     
     try {
-      // Get the current quote to ensure we have all required fields
       const currentQuote = quotes.find(q => q.id === id);
       if (!currentQuote) {
         throw new Error("Quote not found");
       }
       
-      // Create a complete update request with all required fields
       const updateData: UpdateQuoteRequest = {
         clientId: currentQuote.clientId,
         date: currentQuote.date,

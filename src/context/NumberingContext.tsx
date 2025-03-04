@@ -1,4 +1,3 @@
-
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { toast } from "sonner";
 import numberingService from '@/services/numberingService';
@@ -65,12 +64,41 @@ export const NumberingProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         if (apiFormats && apiFormats.length > 0) {
           setFormats(apiFormats);
         } else {
-          // If no formats exist in API, use the initial formats or localStorage
-          const storedFormats = localStorage.getItem('numberingFormats');
-          if (storedFormats) {
-            setFormats(JSON.parse(storedFormats));
-          } else {
-            setFormats(initialFormats);
+          // If no formats exist in API, create default formats
+          console.log("No numbering formats found, creating defaults");
+          const defaultFormats = [];
+          
+          try {
+            // Create default quote format
+            const quoteFormat = await numberingService.createFormat({
+              docType: "Quote",
+              year: new Date().getFullYear(),
+              prefix: "DVS",
+              startNumber: 1,
+              format: "{year}-{prefix}-{number:00000}"
+            });
+            defaultFormats.push(quoteFormat);
+            
+            // Create default invoice format
+            const invoiceFormat = await numberingService.createFormat({
+              docType: "Invoice",
+              year: new Date().getFullYear(),
+              prefix: "FACT",
+              startNumber: 1,
+              format: "{year}-{prefix}-{number:00000}"
+            });
+            defaultFormats.push(invoiceFormat);
+            
+            setFormats(defaultFormats);
+          } catch (err) {
+            console.error("Error creating default formats:", err);
+            // Fallback to initial formats or localStorage
+            const storedFormats = localStorage.getItem('numberingFormats');
+            if (storedFormats) {
+              setFormats(JSON.parse(storedFormats));
+            } else {
+              setFormats(initialFormats);
+            }
           }
         }
       } catch (err) {

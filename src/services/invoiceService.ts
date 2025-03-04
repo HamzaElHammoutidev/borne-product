@@ -30,7 +30,7 @@ export interface CreateInvoiceRequest {
   clientId: string;
   date: string;
   dueDate: string;
-  status: 'draft' | 'sent' | 'paid' | 'overdue' | 'cancelled';
+  status: 'draft' | 'sent' | 'paid' | 'overdue' | 'cancelled' | 'archived';
   items: InvoiceItem[];
   totalHT: number;
   totalTTC: number;

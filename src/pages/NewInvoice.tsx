@@ -55,7 +55,8 @@ const NewInvoice = () => {
             </Button>
           </div>
         ) : (
-          <InvoiceForm onBeforeSubmit={handleFormSubmit} />
+          // Correct the prop name to match what InvoiceForm is expecting
+          <InvoiceForm onSave={(data) => handleFormSubmit(data) ? data : null} />
         )}
       </div>
     </DashboardLayout>

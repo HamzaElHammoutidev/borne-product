@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { format } from 'date-fns';
@@ -38,7 +37,6 @@ import { useToast } from '@/hooks/use-toast';
 import { useClient } from '@/context/ClientContext';
 import { useQuote, Quote, QuoteItem } from '@/context/QuoteContext';
 
-// Schema for form validation
 const formSchema = z.object({
   clientId: z.string().min(1, { message: "Sélectionnez un client" }),
   date: z.string().min(1, { message: "La date est requise" }),
@@ -53,56 +51,43 @@ type QuoteFormValues = z.infer<typeof formSchema>;
 
 interface QuoteFormProps {
   isEditing?: boolean;
+  initialData?: Quote;
+  onSave: (data: any) => void;
 }
 
-const QuoteForm: React.FC<QuoteFormProps> = ({ isEditing = false }) => {
+const QuoteForm: React.FC<QuoteFormProps> = ({ isEditing = false, initialData, onSave }) => {
   const { toast } = useToast();
   const navigate = useNavigate();
-  const { id } = useParams<{ id: string }>();
   const { clients } = useClient();
-  const { addQuote, updateQuote, getQuoteById } = useQuote();
   
-  const [items, setItems] = useState<QuoteItem[]>([]);
-  const [totalHT, setTotalHT] = useState(0);
-  const [totalTTC, setTotalTTC] = useState(0);
+  const [items, setItems] = useState<QuoteItem[]>(initialData?.items || []);
+  const [totalHT, setTotalHT] = useState(initialData?.totalHT || 0);
+  const [totalTTC, setTotalTTC] = useState(initialData?.totalTTC || 0);
 
-  // Initialize form with default values or existing quote data
   const form = useForm<QuoteFormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      clientId: "",
-      date: format(new Date(), 'yyyy-MM-dd'),
-      validUntil: format(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), 'yyyy-MM-dd'), // 30 days from now
-      notes: "",
-      status: "draft",
+      clientId: initialData?.clientId || "",
+      date: initialData?.date || format(new Date(), 'yyyy-MM-dd'),
+      validUntil: initialData?.validUntil || format(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), 'yyyy-MM-dd'), // 30 days from now
+      notes: initialData?.notes || "",
+      status: initialData?.status || "draft",
     },
   });
 
-  // Load existing quote data if editing
   useEffect(() => {
-    if (isEditing && id) {
-      const quote = getQuoteById(id);
-      if (quote) {
-        form.reset({
-          clientId: quote.clientId,
-          date: quote.date,
-          validUntil: quote.validUntil,
-          notes: quote.notes,
-          status: quote.status,
-        });
-        setItems([...quote.items]);
-      } else {
-        toast({
-          variant: "destructive",
-          title: "Erreur",
-          description: "Devis non trouvé",
-        });
-        navigate("/quotes");
-      }
+    if (isEditing && initialData) {
+      form.reset({
+        clientId: initialData.clientId,
+        date: initialData.date,
+        validUntil: initialData.validUntil,
+        notes: initialData.notes,
+        status: initialData.status,
+      });
+      setItems([...initialData.items]);
     }
-  }, [isEditing, id, getQuoteById, form, navigate, toast]);
+  }, [isEditing, initialData, form]);
 
-  // Recalculate totals when items change
   useEffect(() => {
     let sumHT = 0;
     let sumTTC = 0;
@@ -117,7 +102,6 @@ const QuoteForm: React.FC<QuoteFormProps> = ({ isEditing = false }) => {
     setTotalTTC(sumTTC);
   }, [items]);
 
-  // Handle adding a new item
   const handleAddItem = () => {
     const newItem: QuoteItem = {
       id: Date.now().toString(),
@@ -129,12 +113,10 @@ const QuoteForm: React.FC<QuoteFormProps> = ({ isEditing = false }) => {
     setItems([...items, newItem]);
   };
 
-  // Handle removing an item
   const handleRemoveItem = (id: string) => {
     setItems(items.filter(item => item.id !== id));
   };
 
-  // Handle changes to an item
   const handleItemChange = (id: string, field: keyof QuoteItem, value: string | number) => {
     setItems(items.map(item => {
       if (item.id === id) {
@@ -144,7 +126,6 @@ const QuoteForm: React.FC<QuoteFormProps> = ({ isEditing = false }) => {
     }));
   };
 
-  // Handle form submission
   const onSubmit = async (values: QuoteFormValues) => {
     if (items.length === 0) {
       toast({
@@ -161,23 +142,11 @@ const QuoteForm: React.FC<QuoteFormProps> = ({ isEditing = false }) => {
         items,
         totalHT,
         totalTTC,
-        status: values.status || "draft", // Ensure status is always provided
+        date: values.date,
+        status: values.status || "draft",
       };
 
-      if (isEditing && id) {
-        await updateQuote(id, quoteData);
-        toast({
-          title: "Devis mis à jour",
-          description: "Le devis a été modifié avec succès",
-        });
-      } else {
-        await addQuote(quoteData);
-        toast({
-          title: "Devis créé",
-          description: "Le devis a été créé avec succès",
-        });
-      }
-      navigate("/quotes");
+      onSave(quoteData);
     } catch (error) {
       console.error('Error saving quote:', error);
       toast({
@@ -188,7 +157,6 @@ const QuoteForm: React.FC<QuoteFormProps> = ({ isEditing = false }) => {
     }
   };
 
-  // Format currency
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('fr-MA', {
       style: 'currency',

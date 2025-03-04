@@ -1,15 +1,14 @@
 
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { QuoteForm } from '@/components/QuoteForm';
-import { useQuotes } from '@/context/QuoteContext';
-import { Quote } from '@/types';
+import QuoteForm from '@/components/QuoteForm';
+import { useQuote, Quote } from '@/context/QuoteContext';
 import { format } from 'date-fns';
 
 const EditQuote = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { quotes, updateQuote } = useQuotes();
+  const { quotes, updateQuote } = useQuote();
   const [quote, setQuote] = useState<Quote | null>(null);
 
   useEffect(() => {

@@ -1,15 +1,15 @@
 
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { QuoteForm } from '@/components/QuoteForm';
-import { useQuotes } from '@/context/QuoteContext';
+import QuoteForm from '@/components/QuoteForm';
+import { useQuote } from '@/context/QuoteContext';
 import { useNumbering } from '@/context/NumberingContext';
 import { format } from 'date-fns';
 
 const NewQuote = () => {
   const navigate = useNavigate();
-  const { addQuote } = useQuotes();
-  const { getNextNumber } = useNumbering();
+  const { addQuote } = useQuote();
+  const { generateNumber } = useNumbering();
   
   const handleSave = (quoteData: any) => {
     // Ensure date is always present with current date if not provided
@@ -20,7 +20,7 @@ const NewQuote = () => {
     const quote = {
       ...quoteData,
       id: crypto.randomUUID(),
-      number: getNextNumber('quote'),
+      number: generateNumber('Quote'),
       createdAt: new Date().toISOString(),
     };
     

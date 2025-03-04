@@ -1,4 +1,3 @@
-
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useToast } from "@/hooks/use-toast";
@@ -8,13 +7,14 @@ type User = {
   id: string;
   email: string;
   name: string;
+  enterpriseId?: string;
 };
 
 interface AuthContextType {
   user: User | null;
   isLoading: boolean;
   login: (email: string, password: string) => Promise<void>;
-  register: (email: string, password: string, name: string) => Promise<void>;
+  register: (email: string, password: string, name: string, enterpriseId: string) => Promise<void>;
   logout: () => void;
   forgotPassword: (email: string) => Promise<void>;
   resetPassword: (token: string, password: string) => Promise<void>;
@@ -46,7 +46,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     
     try {
       // Mock API call
-      // In a real implementation, this would be an API call to your backend
       console.log(`Logging in with ${email} and ${password}`);
       
       // Simulate API delay
@@ -56,7 +55,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       const mockUser = {
         id: '123',
         email,
-        name: email.split('@')[0]
+        name: email.split('@')[0],
+        enterpriseId: '456' // Mock enterprise ID
       };
       
       // Store user in localStorage
@@ -81,21 +81,27 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     }
   };
 
-  const register = async (email: string, password: string, name: string) => {
+  const register = async (email: string, password: string, name: string, enterpriseId: string) => {
     setIsLoading(true);
     
     try {
+      // Check if enterprise ID is provided
+      if (!enterpriseId) {
+        throw new Error("L'inscription nécessite une entreprise");
+      }
+      
       // Mock API call
-      console.log(`Registering with ${email}, ${password}, and ${name}`);
+      console.log(`Registering with ${email}, ${password}, ${name}, and enterprise ID: ${enterpriseId}`);
       
       // Simulate API delay
       await new Promise(resolve => setTimeout(resolve, 1000));
       
-      // For demo purposes, we'll accept any registration
+      // For demo purposes, we'll accept any registration with an enterprise ID
       const mockUser = {
         id: '123',
         email,
-        name
+        name,
+        enterpriseId
       };
       
       toast({
@@ -109,7 +115,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       toast({
         variant: "destructive",
         title: "Erreur d'inscription",
-        description: "Impossible de créer le compte. Veuillez réessayer.",
+        description: error instanceof Error ? error.message : "Impossible de créer le compte. Veuillez réessayer.",
       });
     } finally {
       setIsLoading(false);

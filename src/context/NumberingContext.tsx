@@ -1,3 +1,4 @@
+
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { toast } from "sonner";
 import numberingService from '@/services/numberingService';
@@ -20,6 +21,7 @@ interface NumberingContextType {
   updateFormat: (id: string, format: Partial<Omit<NumberingFormat, 'id'>>) => Promise<void>;
   deleteFormat: (id: string) => Promise<void>;
   generateNumber: (docType: string) => Promise<string>;
+  createDefaultFormats: (prefix: string) => Promise<void>;
   isLoading: boolean;
   error: string | null;
 }
@@ -66,6 +68,11 @@ export const NumberingProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         } else {
           // If no formats exist in API, create default formats
           console.log("No numbering formats found, creating defaults");
+          
+          // Using company abbreviation or generic
+          const quotePrefix = "DVS";
+          const invoicePrefix = "FACT";
+          
           const defaultFormats = [];
           
           try {
@@ -73,7 +80,7 @@ export const NumberingProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             const quoteFormat = await numberingService.createFormat({
               docType: "Quote",
               year: new Date().getFullYear(),
-              prefix: "DVS",
+              prefix: quotePrefix,
               startNumber: 1,
               format: "{year}-{prefix}-{number:00000}"
             });
@@ -83,7 +90,7 @@ export const NumberingProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             const invoiceFormat = await numberingService.createFormat({
               docType: "Invoice",
               year: new Date().getFullYear(),
-              prefix: "FACT",
+              prefix: invoicePrefix,
               startNumber: 1,
               format: "{year}-{prefix}-{number:00000}"
             });
@@ -124,6 +131,60 @@ export const NumberingProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   useEffect(() => {
     localStorage.setItem('numberingFormats', JSON.stringify(formats));
   }, [formats]);
+
+  // Function to create default formats based on business name
+  const createDefaultFormats = async (businessPrefix: string) => {
+    setIsLoading(true);
+    setError(null);
+    
+    // Generate prefixes based on business name (use first 3-4 chars)
+    const prefix = businessPrefix.toUpperCase().substring(0, 3);
+    
+    try {
+      const defaultFormats = [];
+      
+      // Create default quote format
+      const quoteFormat = await numberingService.createFormat({
+        docType: "Quote",
+        year: new Date().getFullYear(),
+        prefix: `${prefix}-Q`,
+        startNumber: 1,
+        format: "{year}-{prefix}-{number:00000}"
+      });
+      defaultFormats.push(quoteFormat);
+      
+      // Create default invoice format
+      const invoiceFormat = await numberingService.createFormat({
+        docType: "Invoice",
+        year: new Date().getFullYear(),
+        prefix: `${prefix}-I`,
+        startNumber: 1,
+        format: "{year}-{prefix}-{number:00000}"
+      });
+      defaultFormats.push(invoiceFormat);
+      
+      setFormats(defaultFormats);
+      
+      toast("Formats de numérotation créés", {
+        description: "Les formats de numérotation par défaut ont été créés."
+      });
+      
+      return defaultFormats;
+    } catch (err) {
+      console.error("Error creating default formats:", err);
+      setError("Impossible de créer les formats de numérotation par défaut");
+      
+      toast("Erreur", {
+        description: "Impossible de créer les formats de numérotation. Utilisation des formats par défaut."
+      });
+      
+      // Use fallback formats
+      setFormats(initialFormats);
+      throw err;
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const addFormat = async (format: Omit<NumberingFormat, 'id' | 'currentNumber'>) => {
     setIsLoading(true);
@@ -215,6 +276,12 @@ export const NumberingProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setError(null);
     
     try {
+      // Check if we have any formats first
+      if (formats.length === 0) {
+        // Create default formats if none exist
+        await createDefaultFormats("DEFAULT");
+      }
+      
       // Try to get number from API
       const response = await numberingService.generateNumber(docType);
       
@@ -288,6 +355,7 @@ export const NumberingProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         updateFormat, 
         deleteFormat, 
         generateNumber,
+        createDefaultFormats,
         isLoading,
         error
       }}

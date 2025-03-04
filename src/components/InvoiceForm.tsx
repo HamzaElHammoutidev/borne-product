@@ -53,7 +53,7 @@ const formSchema = z.object({
   date: z.string().min(1, { message: "La date est requise" }),
   dueDate: z.string().min(1, { message: "La date d'échéance est requise" }),
   notes: z.string().optional(),
-  status: z.enum(["draft", "sent", "paid", "overdue", "cancelled"], {
+  status: z.enum(["draft", "sent", "paid", "overdue", "cancelled", "archived"], {
     required_error: "Sélectionnez un statut",
   }),
 });
@@ -432,6 +432,7 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
                       <SelectItem value="paid">Payée</SelectItem>
                       <SelectItem value="overdue">En retard</SelectItem>
                       <SelectItem value="cancelled">Annulée</SelectItem>
+                      <SelectItem value="archived">Archivée</SelectItem>
                     </SelectContent>
                   </Select>
                   <FormMessage />

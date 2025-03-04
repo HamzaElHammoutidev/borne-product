@@ -1,8 +1,8 @@
-
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from "sonner";
 import authService, { EnterpriseRegisterRequest } from '@/services/authService';
+import { useNumbering } from '@/context/NumberingContext';
 
 interface FormState {
   name: string;
@@ -35,6 +35,7 @@ const BusinessRegistration = () => {
   const [errors, setErrors] = useState<ErrorsState>({});
   const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
+  const { createDefaultFormats } = useNumbering();
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
@@ -61,6 +62,15 @@ const BusinessRegistration = () => {
       };
 
       const response = await authService.registerEnterprise(enterpriseData);
+      
+      // Create default numbering formats based on enterprise name
+      try {
+        await createDefaultFormats(formData.name);
+      } catch (error) {
+        console.error("Error creating numbering formats:", error);
+        // Continue with registration process even if format creation fails
+        // The formats will be created with defaults later when needed
+      }
       
       toast("Entreprise créée avec succès", {
         description: "Vous pouvez maintenant créer votre compte utilisateur.",

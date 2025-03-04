@@ -1,6 +1,7 @@
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { useToast } from '@/hooks/use-toast';
+import { toast } from "sonner";
+import numberingService from '@/services/numberingService';
 
 // Define the numbering format type
 export interface NumberingFormat {
@@ -16,15 +17,17 @@ export interface NumberingFormat {
 // Define the context type
 interface NumberingContextType {
   formats: NumberingFormat[];
-  addFormat: (format: Omit<NumberingFormat, 'id' | 'currentNumber'>) => void;
-  updateFormat: (id: string, format: Partial<Omit<NumberingFormat, 'id'>>) => void;
-  deleteFormat: (id: string) => void;
-  generateNumber: (docType: string) => string;
+  addFormat: (format: Omit<NumberingFormat, 'id' | 'currentNumber'>) => Promise<void>;
+  updateFormat: (id: string, format: Partial<Omit<NumberingFormat, 'id'>>) => Promise<void>;
+  deleteFormat: (id: string) => Promise<void>;
+  generateNumber: (docType: string) => Promise<string>;
+  isLoading: boolean;
+  error: string | null;
 }
 
 const NumberingContext = createContext<NumberingContextType | undefined>(undefined);
 
-// Initial example data
+// Initial example data (used as fallback if API fails)
 const initialFormats: NumberingFormat[] = [
   {
     id: "1",
@@ -47,105 +50,206 @@ const initialFormats: NumberingFormat[] = [
 ];
 
 export const NumberingProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { toast } = useToast();
   const [formats, setFormats] = useState<NumberingFormat[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   
-  // Load formats from localStorage on initial render
+  // Load formats from API on initial render
   useEffect(() => {
-    const storedFormats = localStorage.getItem('numberingFormats');
-    if (storedFormats) {
-      setFormats(JSON.parse(storedFormats));
-    } else {
-      setFormats(initialFormats);
-    }
+    const fetchFormats = async () => {
+      setIsLoading(true);
+      setError(null);
+      
+      try {
+        const apiFormats = await numberingService.getAllFormats();
+        if (apiFormats && apiFormats.length > 0) {
+          setFormats(apiFormats);
+        } else {
+          // If no formats exist in API, use the initial formats or localStorage
+          const storedFormats = localStorage.getItem('numberingFormats');
+          if (storedFormats) {
+            setFormats(JSON.parse(storedFormats));
+          } else {
+            setFormats(initialFormats);
+          }
+        }
+      } catch (err) {
+        console.error("Error fetching numbering formats:", err);
+        setError("Impossible de charger les formats de numérotation depuis le serveur");
+        
+        // Fallback to localStorage if API fails
+        const storedFormats = localStorage.getItem('numberingFormats');
+        if (storedFormats) {
+          setFormats(JSON.parse(storedFormats));
+        } else {
+          setFormats(initialFormats);
+        }
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchFormats();
   }, []);
   
-  // Save formats to localStorage whenever they change
+  // Save formats to localStorage whenever they change (as a backup)
   useEffect(() => {
     localStorage.setItem('numberingFormats', JSON.stringify(formats));
   }, [formats]);
 
-  const addFormat = (format: Omit<NumberingFormat, 'id' | 'currentNumber'>) => {
-    const newFormat: NumberingFormat = {
-      id: Date.now().toString(),
-      ...format,
-      currentNumber: format.startNumber,
-    };
+  const addFormat = async (format: Omit<NumberingFormat, 'id' | 'currentNumber'>) => {
+    setIsLoading(true);
+    setError(null);
     
-    setFormats(prev => [...prev, newFormat]);
-    toast({
-      title: "Format ajouté",
-      description: "Le nouveau format de numérotation a été ajouté avec succès.",
-    });
+    try {
+      const newFormat = await numberingService.createFormat({
+        docType: format.docType,
+        year: format.year,
+        prefix: format.prefix,
+        startNumber: format.startNumber,
+        format: format.format
+      });
+      
+      setFormats(prev => [...prev, newFormat]);
+      
+      toast("Format ajouté", {
+        description: "Le nouveau format de numérotation a été ajouté avec succès.",
+      });
+    } catch (err) {
+      console.error("Error adding format:", err);
+      setError("Impossible d'ajouter le format de numérotation");
+      
+      toast("Erreur", {
+        description: "Impossible d'ajouter le format de numérotation. Veuillez réessayer.",
+      });
+    } finally {
+      setIsLoading(false);
+    }
   };
 
-  const updateFormat = (id: string, format: Partial<Omit<NumberingFormat, 'id'>>) => {
-    setFormats(prev => 
-      prev.map(item => 
-        item.id === id 
-          ? { ...item, ...format } 
-          : item
-      )
-    );
+  const updateFormat = async (id: string, format: Partial<Omit<NumberingFormat, 'id'>>) => {
+    setIsLoading(true);
+    setError(null);
     
-    toast({
-      title: "Format mis à jour",
-      description: "Le format de numérotation a été mis à jour avec succès.",
-    });
+    try {
+      const updatedFormat = await numberingService.updateFormat(id, format);
+      
+      setFormats(prev => 
+        prev.map(item => 
+          item.id === id 
+            ? { ...item, ...updatedFormat } 
+            : item
+        )
+      );
+      
+      toast("Format mis à jour", {
+        description: "Le format de numérotation a été mis à jour avec succès.",
+      });
+    } catch (err) {
+      console.error("Error updating format:", err);
+      setError("Impossible de mettre à jour le format de numérotation");
+      
+      toast("Erreur", {
+        description: "Impossible de mettre à jour le format de numérotation. Veuillez réessayer.",
+      });
+    } finally {
+      setIsLoading(false);
+    }
   };
 
-  const deleteFormat = (id: string) => {
-    setFormats(prev => prev.filter(item => item.id !== id));
+  const deleteFormat = async (id: string) => {
+    setIsLoading(true);
+    setError(null);
     
-    toast({
-      title: "Format supprimé",
-      description: "Le format de numérotation a été supprimé avec succès.",
-    });
+    try {
+      await numberingService.deleteFormat(id);
+      
+      setFormats(prev => prev.filter(item => item.id !== id));
+      
+      toast("Format supprimé", {
+        description: "Le format de numérotation a été supprimé avec succès.",
+      });
+    } catch (err) {
+      console.error("Error deleting format:", err);
+      setError("Impossible de supprimer le format de numérotation");
+      
+      toast("Erreur", {
+        description: "Impossible de supprimer le format de numérotation. Veuillez réessayer.",
+      });
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   // Function to generate a number based on document type
-  const generateNumber = (docType: string): string => {
-    // Find the format for the given document type
-    const format = formats.find(f => f.docType === docType);
+  const generateNumber = async (docType: string): Promise<string> => {
+    setIsLoading(true);
+    setError(null);
     
-    if (!format) {
-      toast({
-        variant: "destructive",
-        title: "Erreur de numérotation",
-        description: `Aucun format trouvé pour le type de document ${docType}`,
+    try {
+      // Try to get number from API
+      const response = await numberingService.generateNumber(docType);
+      
+      // Update local state to match server
+      setFormats(prev => 
+        prev.map(item => 
+          item.id === response.format.id 
+            ? { ...item, currentNumber: response.format.currentNumber } 
+            : item
+        )
+      );
+      
+      return response.number;
+    } catch (err) {
+      console.error("Error generating number:", err);
+      setError("Impossible de générer un numéro");
+      
+      toast("Erreur", {
+        description: "Impossible de générer un numéro. Utilisation du système local de secours.",
       });
-      return "ERROR-NO-FORMAT";
+      
+      // Fallback to local generation if API fails
+      const format = formats.find(f => f.docType === docType);
+      
+      if (!format) {
+        toast("Erreur de numérotation", {
+          description: `Aucun format trouvé pour le type de document ${docType}`,
+        });
+        return "ERROR-NO-FORMAT";
+      }
+      
+      // Generate the number using the format
+      let result = format.format;
+      
+      // Replace year
+      result = result.replace("{year}", format.year.toString());
+      
+      // Replace prefix
+      result = result.replace("{prefix}", format.prefix);
+      
+      // Replace number with padding
+      const numberMatch = result.match(/{number:(\d+)}/);
+      if (numberMatch) {
+        const padding = parseInt(numberMatch[1], 10);
+        const numberStr = format.currentNumber.toString().padStart(padding, "0");
+        result = result.replace(numberMatch[0], numberStr);
+      } else {
+        result = result.replace("{number}", format.currentNumber.toString());
+      }
+      
+      // Increment the current number for next time
+      setFormats(prev => 
+        prev.map(item => 
+          item.id === format.id 
+            ? { ...item, currentNumber: item.currentNumber + 1 } 
+            : item
+        )
+      );
+      
+      return result;
+    } finally {
+      setIsLoading(false);
     }
-    
-    // Generate the number using the format
-    let result = format.format;
-    
-    // Replace year
-    result = result.replace("{year}", format.year.toString());
-    
-    // Replace prefix
-    result = result.replace("{prefix}", format.prefix);
-    
-    // Replace number with padding
-    const numberMatch = result.match(/{number:(\d+)}/);
-    if (numberMatch) {
-      const padding = parseInt(numberMatch[1], 10);
-      const numberStr = format.currentNumber.toString().padStart(padding, "0");
-      result = result.replace(numberMatch[0], numberStr);
-    } else {
-      result = result.replace("{number}", format.currentNumber.toString());
-    }
-    
-    // Increment the current number for next time
-    setFormats(prev => 
-      prev.map(item => 
-        item.id === format.id 
-          ? { ...item, currentNumber: item.currentNumber + 1 } 
-          : item
-      )
-    );
-    
-    return result;
   };
 
   return (
@@ -155,7 +259,9 @@ export const NumberingProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         addFormat, 
         updateFormat, 
         deleteFormat, 
-        generateNumber 
+        generateNumber,
+        isLoading,
+        error
       }}
     >
       {children}

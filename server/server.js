@@ -1,25 +1,14 @@
 
 const express = require('express');
 const cors = require('cors');
+const path = require('path');
 const swaggerUi = require('swagger-ui-express');
 const YAML = require('yamljs');
-const path = require('path');
 
-// Ensure database is initialized
-require('./database/db');
+// Initialize the database
+const { initializeDatabase } = require('./database/db');
 
-// Load routes
-const clientsRouter = require('./routes/clients');
-const quotesRouter = require('./routes/quotes');
-const invoicesRouter = require('./routes/invoices');
-const authRouter = require('./routes/auth');
-const usersRouter = require('./routes/users');
-const enterprisesRouter = require('./routes/enterprises');
-const numberingRouter = require('./routes/numbering');
-
-// Load Swagger document
-const swaggerDocument = YAML.load('./swagger.yaml');
-
+// Initialize Express app
 const app = express();
 const PORT = process.env.PORT || 5000;
 
@@ -27,37 +16,37 @@ const PORT = process.env.PORT || 5000;
 app.use(cors());
 app.use(express.json());
 
-// API documentation
-app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
+// Load API routes
+const authRoutes = require('./routes/auth');
+const usersRoutes = require('./routes/users');
+const clientsRoutes = require('./routes/clients');
+const enterprisesRoutes = require('./routes/enterprises');
+const quotesRoutes = require('./routes/quotes');
+const invoicesRoutes = require('./routes/invoices');
+const numberingRoutes = require('./routes/numbering');
+
+// Swagger documentation
+const swaggerDocument = YAML.load(path.join(__dirname, 'swagger.yaml'));
+app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
 
 // API routes
-app.use('/api/clients', clientsRouter);
-app.use('/api/quotes', quotesRouter);
-app.use('/api/invoices', invoicesRouter);
-app.use('/api/auth', authRouter);
-app.use('/api/users', usersRouter);
-app.use('/api/enterprises', enterprisesRouter);
-app.use('/api/numbering', numberingRouter);
+app.use('/api/auth', authRoutes);
+app.use('/api/users', usersRoutes);
+app.use('/api/clients', clientsRoutes);
+app.use('/api/enterprises', enterprisesRoutes);
+app.use('/api/quotes', quotesRoutes);
+app.use('/api/invoices', invoicesRoutes);
+app.use('/api/numbering', numberingRoutes);
 
-// Home route
-app.get('/', (req, res) => {
-  res.json({
-    message: 'Welcome to the Facturation API',
-    documentation: '/api-docs'
-  });
+// API health check
+app.get('/api/health', (req, res) => {
+  res.json({ status: 'ok', timestamp: new Date().toISOString() });
 });
 
-// Error handling middleware
-app.use((err, req, res, next) => {
-  console.error(err.stack);
-  res.status(500).json({
-    message: 'Internal Server Error',
-    error: process.env.NODE_ENV === 'development' ? err.message : undefined
-  });
-});
-
-// Start server
+// Start the server
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
-  console.log(`API documentation available at http://localhost:${PORT}/api-docs`);
+  console.log(`API documentation available at http://localhost:${PORT}/api/docs`);
 });
+
+module.exports = app;

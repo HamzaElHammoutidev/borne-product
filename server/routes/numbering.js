@@ -2,21 +2,28 @@
 const express = require('express');
 const router = express.Router();
 const { v4: uuidv4 } = require('uuid');
-const db = require('../database/db');
+const { db, initializeDatabase } = require('../database/db');
 
 // Initialize numbering table
-db.run(`
-  CREATE TABLE IF NOT EXISTS numbering_formats (
-    id TEXT PRIMARY KEY,
-    docType TEXT NOT NULL,
-    year INTEGER NOT NULL,
-    prefix TEXT,
-    startNumber INTEGER NOT NULL,
-    currentNumber INTEGER NOT NULL,
-    format TEXT NOT NULL,
-    createdAt TEXT NOT NULL
-  )
-`);
+function initializeNumberingTable() {
+  db.serialize(() => {
+    db.run(`
+      CREATE TABLE IF NOT EXISTS numbering_formats (
+        id TEXT PRIMARY KEY,
+        docType TEXT NOT NULL,
+        year INTEGER NOT NULL,
+        prefix TEXT,
+        startNumber INTEGER NOT NULL,
+        currentNumber INTEGER NOT NULL,
+        format TEXT NOT NULL,
+        createdAt TEXT NOT NULL
+      )
+    `);
+  });
+}
+
+// Initialize the numbering table
+initializeNumberingTable();
 
 // Get all numbering formats
 router.get('/', (req, res) => {

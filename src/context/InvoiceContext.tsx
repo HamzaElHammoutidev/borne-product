@@ -96,10 +96,13 @@ export const InvoiceProvider = ({ children }: { children: React.ReactNode }) => 
 
       let documentNumber = '';
       try {
+        console.log("Generating invoice number using numbering service");
         documentNumber = await generateNumber('Invoice');
+        console.log("Generated invoice number:", documentNumber);
       } catch (error) {
         console.error("Error generating invoice number:", error);
         documentNumber = `FACT-${new Date().getFullYear()}-${Math.floor(Math.random() * 10000)}`;
+        console.log("Using fallback invoice number:", documentNumber);
       }
       
       const invoiceWithNumber = {
@@ -108,7 +111,10 @@ export const InvoiceProvider = ({ children }: { children: React.ReactNode }) => 
         createdAt: new Date().toISOString()
       };
       
+      console.log("Creating invoice with data:", invoiceWithNumber);
       const newInvoice = await invoiceService.createInvoice(invoiceWithNumber);
+      console.log("Received new invoice from server:", newInvoice);
+      
       setInvoices(prev => [...prev, newInvoice]);
       
       toast("Facture créée", {

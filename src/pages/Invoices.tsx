@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Search, Download, Eye, Archive } from 'lucide-react';
+import { Plus, Search, Download, Eye, Archive, CreditCard, Check } from 'lucide-react';
 import JSZip from 'jszip';
 import { saveAs } from 'file-saver';
 import { pdf } from '@react-pdf/renderer';
@@ -12,23 +12,14 @@ import { Checkbox } from "@/components/ui/checkbox";
 import DocumentStatusBadge from '@/components/DocumentStatusBadge';
 import { useInvoice } from '@/context/InvoiceContext';
 import { useClient } from '@/context/ClientContext';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import InvoiceForm from '@/components/InvoiceForm';
 import InvoicePDF from '@/components/pdf/InvoicePDF';
 import { toast } from 'sonner';
 
 const Invoices = () => {
   const navigate = useNavigate();
-  const { invoices, archiveInvoice } = useInvoice();
+  const { invoices, archiveInvoice, updateInvoiceStatus } = useInvoice();
   const { clients } = useClient();
   const [searchTerm, setSearchTerm] = useState('');
-  const [isNewInvoiceDialogOpen, setIsNewInvoiceDialogOpen] = useState(false);
   const [selectedInvoices, setSelectedInvoices] = useState<string[]>([]);
   const [isGeneratingPdfs, setIsGeneratingPdfs] = useState(false);
 
@@ -79,7 +70,7 @@ const Invoices = () => {
 
     try {
       for (const invoiceId of selectedInvoices) {
-        const invoice = invoices.find(inv => inv.id === invoiceId);
+        const invoice = invoices.find(i => i.id === invoiceId);
         if (!invoice) continue;
         
         const client = clients.find(c => c.id === invoice.clientId);
@@ -99,7 +90,7 @@ const Invoices = () => {
       saveAs(zipContent, `Factures_${new Date().toISOString().slice(0, 10)}.zip`);
 
       toast("Téléchargement réussi", {
-        description: `${selectedInvoices.length} facture(s) ont été téléchargées.`,
+        description: `${selectedInvoices.length} factures ont été téléchargées.`,
       });
       
       // Clear selection after successful download
@@ -111,6 +102,25 @@ const Invoices = () => {
       });
     } finally {
       setIsGeneratingPdfs(false);
+    }
+  };
+
+  const togglePaidStatus = async (invoiceId: string) => {
+    const invoice = invoices.find(i => i.id === invoiceId);
+    if (!invoice) return;
+
+    const newStatus = invoice.status === 'paid' ? 'sent' : 'paid';
+
+    try {
+      await updateInvoiceStatus(invoiceId, newStatus);
+      toast("Statut mis à jour", {
+        description: `La facture ${invoice.number} a été marquée comme ${newStatus === 'paid' ? 'payée' : 'non payée'}.`,
+      });
+    } catch (error) {
+      console.error("Error updating invoice status:", error);
+      toast("Erreur", {
+        description: "Impossible de mettre à jour le statut de la facture.",
+      });
     }
   };
 
@@ -133,7 +143,7 @@ const Invoices = () => {
                 {isGeneratingPdfs ? 'Génération...' : `Télécharger ${selectedInvoices.length} PDF(s)`}
               </Button>
             )}
-            <Button onClick={() => setIsNewInvoiceDialogOpen(true)}>
+            <Button onClick={() => navigate('/invoices/new')}>
               <Plus className="mr-2 h-4 w-4" />
               Nouvelle facture
             </Button>
@@ -195,6 +205,8 @@ const Invoices = () => {
                   filteredInvoices.map((invoice) => {
                     const client = clients.find(c => c.id === invoice.clientId);
                     const clientName = client ? client.name : 'Client inconnu';
+                    const isPaid = invoice.status === 'paid';
+                    const isOverdue = invoice.status === 'overdue';
                     
                     return (
                       <tr key={invoice.id} className="border-b hover:bg-muted/50">
@@ -229,6 +241,14 @@ const Invoices = () => {
                             </Button>
                             <Button
                               variant="ghost"
+                              size="icon" 
+                              onClick={() => togglePaidStatus(invoice.id)}
+                              className={isPaid ? 'text-green-500' : ''}
+                            >
+                              {isPaid ? <Check className="h-4 w-4" /> : <CreditCard className="h-4 w-4" />}
+                            </Button>
+                            <Button
+                              variant="ghost"
                               size="icon"
                               onClick={() => archiveInvoice(invoice.id)}
                             >
@@ -244,18 +264,6 @@ const Invoices = () => {
             </table>
           </div>
         </div>
-
-        <Dialog open={isNewInvoiceDialogOpen} onOpenChange={setIsNewInvoiceDialogOpen}>
-          <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-            <DialogHeader>
-              <DialogTitle>Nouvelle Facture</DialogTitle>
-              <DialogDescription>
-                Créez une nouvelle facture en remplissant le formulaire ci-dessous.
-              </DialogDescription>
-            </DialogHeader>
-            <InvoiceForm isDialogMode={true} onComplete={() => setIsNewInvoiceDialogOpen(false)} />
-          </DialogContent>
-        </Dialog>
       </div>
     </DashboardLayout>
   );

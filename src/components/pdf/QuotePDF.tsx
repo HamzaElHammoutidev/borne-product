@@ -210,7 +210,7 @@ const QuotePDF: React.FC<QuotePDFProps> = ({ quote, client, businessInfo }) => {
         )}
 
         <View style={styles.footer}>
-          <Text>Devis généré le {format(new Date(), 'dd/MM/yyyy')}</Text>
+          <Text>{`Devis généré le ${format(new Date(), 'dd/MM/yyyy')}`}</Text>
         </View>
       </Page>
     </Document>

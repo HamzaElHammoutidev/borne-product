@@ -235,7 +235,7 @@ const InvoicePDF: React.FC<InvoicePDFProps> = ({ invoice, client, businessInfo }
         )}
 
         <View style={styles.footer}>
-          <Text>Facture générée le {format(new Date(), 'dd/MM/yyyy')}</Text>
+          <Text>{`Facture générée le ${format(new Date(), 'dd/MM/yyyy')}`}</Text>
         </View>
       </Page>
     </Document>

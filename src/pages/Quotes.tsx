@@ -1,6 +1,7 @@
+
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Search, Download, Eye, Archive } from 'lucide-react';
+import { Plus, Search, Download, Eye, Archive, FileText } from 'lucide-react';
 import JSZip from 'jszip';
 import { saveAs } from 'file-saver';
 import { pdf } from '@react-pdf/renderer';
@@ -11,17 +12,31 @@ import { Input } from '@/components/ui/input';
 import { Checkbox } from "@/components/ui/checkbox";
 import DocumentStatusBadge from '@/components/DocumentStatusBadge';
 import { useQuote } from '@/context/QuoteContext';
+import { useInvoice } from '@/context/InvoiceContext';
 import { useClient } from '@/context/ClientContext';
 import QuotePDF from '@/components/pdf/QuotePDF';
 import { toast } from 'sonner';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
 
 const Quotes = () => {
   const navigate = useNavigate();
   const { quotes, archiveQuote } = useQuote();
+  const { createInvoiceFromQuote, addInvoice } = useInvoice();
   const { clients } = useClient();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedQuotes, setSelectedQuotes] = useState<string[]>([]);
   const [isGeneratingPdfs, setIsGeneratingPdfs] = useState(false);
+  const [showCreateInvoiceDialog, setShowCreateInvoiceDialog] = useState(false);
+  const [selectedQuoteForInvoice, setSelectedQuoteForInvoice] = useState<string | null>(null);
+  const [invoiceDueDate, setInvoiceDueDate] = useState('');
 
   const filteredQuotes = quotes.filter(quote => {
     // Don't show archived quotes in the main list
@@ -102,6 +117,45 @@ const Quotes = () => {
       });
     } finally {
       setIsGeneratingPdfs(false);
+    }
+  };
+
+  const handleCreateInvoice = (quoteId: string) => {
+    setSelectedQuoteForInvoice(quoteId);
+    
+    // Set default due date to 30 days from now
+    const thirtyDaysFromNow = new Date();
+    thirtyDaysFromNow.setDate(thirtyDaysFromNow.getDate() + 30);
+    setInvoiceDueDate(thirtyDaysFromNow.toISOString().slice(0, 10));
+    
+    setShowCreateInvoiceDialog(true);
+  };
+
+  const confirmCreateInvoice = async () => {
+    if (!selectedQuoteForInvoice || !invoiceDueDate) {
+      toast("Erreur", {
+        description: "Informations manquantes pour créer la facture.",
+      });
+      return;
+    }
+
+    try {
+      const invoiceData = await createInvoiceFromQuote(selectedQuoteForInvoice, invoiceDueDate);
+      const invoiceId = await addInvoice(invoiceData);
+      
+      if (invoiceId) {
+        toast("Facture créée", {
+          description: "La facture a été créée avec succès.",
+        });
+        setShowCreateInvoiceDialog(false);
+        setSelectedQuoteForInvoice(null);
+        navigate(`/invoices/${invoiceId}`);
+      }
+    } catch (error) {
+      console.error("Error creating invoice:", error);
+      toast("Erreur", {
+        description: error instanceof Error ? error.message : "Impossible de créer la facture.",
+      });
     }
   };
 
@@ -221,6 +275,13 @@ const Quotes = () => {
                             <Button
                               variant="ghost"
                               size="icon"
+                              onClick={() => handleCreateInvoice(quote.id)}
+                            >
+                              <FileText className="h-4 w-4" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="icon"
                               onClick={() => archiveQuote(quote.id)}
                             >
                               <Archive className="h-4 w-4" />
@@ -236,6 +297,38 @@ const Quotes = () => {
           </div>
         </div>
       </div>
+
+      <Dialog open={showCreateInvoiceDialog} onOpenChange={setShowCreateInvoiceDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Créer une facture à partir du devis</DialogTitle>
+            <DialogDescription>
+              Choisissez la date d'échéance pour la nouvelle facture.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="py-4">
+            <div className="space-y-4">
+              <div className="grid w-full items-center gap-1.5">
+                <Label htmlFor="invoiceDueDate">Date d'échéance</Label>
+                <Input
+                  id="invoiceDueDate"
+                  type="date"
+                  value={invoiceDueDate}
+                  onChange={(e) => setInvoiceDueDate(e.target.value)}
+                />
+              </div>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowCreateInvoiceDialog(false)}>
+              Annuler
+            </Button>
+            <Button onClick={confirmCreateInvoice}>
+              Créer la facture
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </DashboardLayout>
   );
 };

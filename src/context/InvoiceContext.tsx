@@ -70,11 +70,9 @@ export const InvoiceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setError(null);
     
     try {
-      // Get a new invoice number from the numbering service
       const invoiceNumber = await numberingService.generateNumber("Invoice");
       console.log("Generated invoice number:", invoiceNumber);
       
-      // Create the invoice with the generated number
       const newInvoice = await invoiceService.createInvoice({
         clientId: invoice.clientId,
         date: invoice.date,
@@ -86,7 +84,7 @@ export const InvoiceProvider: React.FC<{ children: React.ReactNode }> = ({ child
         status: invoice.status || 'draft',
         quoteId: invoice.quoteId || '',
         quoteRef: invoice.quoteRef || '',
-        number: invoiceNumber, // Add the generated number
+        number: invoiceNumber,
       });
       
       console.log("Created invoice:", newInvoice);
@@ -230,5 +228,4 @@ export const useInvoices = () => {
   return context;
 };
 
-// Export a renamed alias for backward compatibility during refactoring
 export const useInvoice = useInvoices;

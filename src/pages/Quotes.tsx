@@ -35,6 +35,9 @@ const Quotes = () => {
   const [dueDate, setDueDate] = useState(format(addDays(new Date(), 30), 'yyyy-MM-dd'));
 
   const filteredQuotes = quotes.filter(quote => {
+    // Don't show archived quotes in the main list
+    if (quote.archived) return false;
+    
     const client = clients.find(c => c.id === quote.clientId);
     const clientName = client ? client.name.toLowerCase() : '';
     const quoteNumber = quote.number.toLowerCase();
@@ -66,7 +69,7 @@ const Quotes = () => {
         notes: selectedQuote.notes,
         quoteId: selectedQuote.id,
         quoteRef: selectedQuote.number,
-        status: 'draft'
+        status: 'draft' as 'draft' | 'sent' | 'paid' | 'overdue' | 'cancelled' | 'archived',
       };
       
       await createInvoice(invoiceData);

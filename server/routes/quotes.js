@@ -73,8 +73,7 @@ router.get('/:id', (req, res) => {
 router.post('/', (req, res) => {
   const { 
     date, 
-    clientId,
-    number,
+    clientId, 
     items, 
     notes, 
     status, 
@@ -94,7 +93,7 @@ router.post('/', (req, res) => {
   }
   
   // Generate a quote number (simplified)
-  //const quoteNumber = `DEV-${new Date().getFullYear()}-${Math.floor(Math.random() * 10000).toString().padStart(4, '0')}`;
+  const quoteNumber = `DEV-${new Date().getFullYear()}-${Math.floor(Math.random() * 10000).toString().padStart(4, '0')}`;
   
   const id = uuidv4();
   const createdAt = new Date().toISOString();
@@ -105,7 +104,7 @@ router.post('/', (req, res) => {
     
     db.run(
       'INSERT INTO quotes (id, number, date, clientId, notes, status, totalHT, totalTTC, createdAt, validUntil) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-      [id, number, date, clientId, notes || '', status, totalHT, totalTTC, createdAt, validUntil],
+      [id, quoteNumber, date, clientId, notes || '', status, totalHT, totalTTC, createdAt, validUntil],
       function(err) {
         if (err) {
           console.error('Error adding quote:', err);
@@ -143,7 +142,7 @@ router.post('/', (req, res) => {
                   
                   const newQuote = {
                     id,
-                    number: number,
+                    number: quoteNumber,
                     date,
                     clientId,
                     items: items.map((item, index) => ({

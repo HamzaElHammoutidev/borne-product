@@ -1,3 +1,4 @@
+
 import fetchApi from './api';
 import { NumberingFormat, DocumentType } from '@/context/NumberingContext';
 
@@ -114,8 +115,6 @@ const numberingService = {
         method: 'POST',
         body: JSON.stringify({ docType })
       });
-      
-      console.log("Received response from server:", response);
       
       // Ensure the formatted number follows the pattern
       if (response && response.format) {

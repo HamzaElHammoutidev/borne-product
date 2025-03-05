@@ -30,7 +30,6 @@ export interface CreateInvoiceRequest {
   clientId: string;
   date: string;
   dueDate: string;
-  number: string;
   status: 'draft' | 'sent' | 'paid' | 'overdue' | 'cancelled' | 'archived';
   items: InvoiceItem[];
   totalHT: number;
@@ -63,7 +62,6 @@ const getInvoice = async (id: string): Promise<Invoice> => {
 };
 
 const createInvoice = async (invoice: CreateInvoiceRequest): Promise<Invoice> => {
-  console.log("Creating invoice with number:", invoice.number);
   return fetchApi('/invoices', {
     method: 'POST',
     body: JSON.stringify(invoice),

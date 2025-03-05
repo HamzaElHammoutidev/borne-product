@@ -28,7 +28,7 @@ export interface CreateQuoteRequest {
   clientId: string;
   date: string;
   validUntil: string;
-  number:string;
+  number: string;
   status: string;
   items: QuoteItem[];
   totalHT: number;
@@ -58,6 +58,7 @@ const getQuote = async (id: string): Promise<Quote> => {
 };
 
 const createQuote = async (quote: CreateQuoteRequest): Promise<Quote> => {
+  console.log("Creating quote with number:", quote.number);
   return fetchApi('/quotes', {
     method: 'POST',
     body: JSON.stringify(quote),

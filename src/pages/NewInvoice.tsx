@@ -1,7 +1,6 @@
 
 import React, { useState } from 'react';
 import DashboardLayout from '@/components/DashboardLayout';
-import InvoiceForm from '@/components/InvoiceForm';
 import { useNumbering } from '@/context/NumberingContext';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -22,9 +21,7 @@ const NewInvoice = () => {
     // Check if Invoice format is available specifically
     const invoiceFormat = getFormatByType("Invoice");
     if (!invoiceFormat) {
-      toast("Configuration requise", {
-        description: "Vous devez configurer la numérotation séquentielle pour les factures avant d'en créer une."
-      });
+      toast("Vous devez configurer la numérotation séquentielle pour les factures avant d'en créer une.");
       setShowError(true);
       return false;
     }
@@ -57,7 +54,7 @@ const NewInvoice = () => {
             </Button>
           </div>
         ) : (
-          <InvoiceForm onComplete={handleFormSubmit} />
+          <div>To be implemented</div>
         )}
       </div>
     </DashboardLayout>

@@ -1,7 +1,9 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { toast } from "sonner";
-import invoiceService, { Invoice, CreateInvoiceRequest, UpdateInvoiceRequest } from '@/services/invoiceService';
+import invoiceService, { Invoice as InvoiceType, CreateInvoiceRequest, UpdateInvoiceRequest } from '@/services/invoiceService';
 import numberingService from '@/services/numberingService';
+
+export type Invoice = InvoiceType;
 
 interface InvoiceContextType {
   invoices: Invoice[];
@@ -13,6 +15,7 @@ interface InvoiceContextType {
   deleteInvoice: (id: string) => Promise<void>;
   archiveInvoice: (id: string) => Promise<void>;
   createInvoiceFromQuote: (quoteId: string, dueDate: string) => Promise<Omit<Invoice, 'id' | 'createdAt' | 'number'>>;
+  getInvoiceById: (id: string) => Invoice | undefined;
 }
 
 const InvoiceContext = createContext<InvoiceContextType | undefined>(undefined);
@@ -66,12 +69,17 @@ export const InvoiceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     }
   };
 
+  const getInvoiceById = (id: string): Invoice | undefined => {
+    return invoices.find(invoice => invoice.id === id);
+  };
+
   const createInvoice = async (invoice: Omit<Invoice, 'id' | 'createdAt' | 'number'>, quoteRef?: string): Promise<Invoice> => {
     setIsLoading(true);
     setError(null);
     
     try {
-      const invoiceNumber = await numberingService.generateNumber("Invoice");
+      const response = await numberingService.generateNumber("Invoice");
+      const invoiceNumber = response.number;
       console.log("Generated invoice number:", invoiceNumber);
       
       const newInvoice = await invoiceService.createInvoice({
@@ -241,7 +249,8 @@ export const InvoiceProvider: React.FC<{ children: React.ReactNode }> = ({ child
         updateInvoice, 
         deleteInvoice,
         archiveInvoice,
-        createInvoiceFromQuote
+        createInvoiceFromQuote,
+        getInvoiceById
       }}
     >
       {children}

@@ -1,4 +1,3 @@
-
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { format } from 'date-fns';
@@ -13,12 +12,11 @@ import DocumentStatusBadge from '@/components/DocumentStatusBadge';
 import { useInvoice } from '@/context/InvoiceContext';
 import { useClient } from '@/context/ClientContext';
 import InvoicePDF from '@/components/pdf/InvoicePDF';
-import { useToast } from '@/hooks/use-toast';
+import { toast } from "sonner";
 
 const InvoiceDetails = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { toast } = useToast();
   const { getInvoiceById } = useInvoice();
   const { clients } = useClient();
   const [invoice, setInvoice] = useState<any>(null);
@@ -33,16 +31,12 @@ const InvoiceDetails = () => {
         const clientData = clients.find(c => c.id === invoiceData.clientId);
         setClient(clientData);
       } else {
-        toast({
-          variant: "destructive",
-          title: "Erreur",
-          description: "Facture non trouvée",
-        });
+        toast("Erreur - Facture non trouvée");
         navigate('/invoices');
       }
     }
     setIsLoading(false);
-  }, [id, getInvoiceById, clients, toast, navigate]);
+  }, [id, getInvoiceById, clients, navigate]);
 
   if (isLoading || !invoice) {
     return (

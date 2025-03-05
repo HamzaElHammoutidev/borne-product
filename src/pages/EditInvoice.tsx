@@ -1,7 +1,6 @@
 
 import React from 'react';
 import DashboardLayout from '@/components/DashboardLayout';
-import InvoiceForm from '@/components/InvoiceForm';
 
 const EditInvoice = () => {
   return (
@@ -12,7 +11,7 @@ const EditInvoice = () => {
           <p className="text-muted-foreground">Modifiez les détails de la facture</p>
         </div>
         
-        <InvoiceForm isEditing />
+        <div>To be implemented</div>
       </div>
     </DashboardLayout>
   );

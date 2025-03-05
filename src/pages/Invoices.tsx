@@ -16,7 +16,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import InvoiceForm from '@/components/InvoiceForm';
 
 const Invoices = () => {
   const navigate = useNavigate();
@@ -83,7 +82,7 @@ const Invoices = () => {
                 Créez une nouvelle facture en remplissant le formulaire ci-dessous.
               </DialogDescription>
             </DialogHeader>
-            <InvoiceForm isDialogMode={true} onComplete={() => setIsNewInvoiceDialogOpen(false)} />
+            <div>To be implemented</div>
           </DialogContent>
         </Dialog>
       </div>

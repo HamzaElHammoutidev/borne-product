@@ -7,6 +7,7 @@ import { useNumbering } from '@/context/NumberingContext';
 import { useQuote } from './QuoteContext';
 import clientService from '@/services/clientService';
 
+// Export these types so they can be used elsewhere
 export type { Invoice, InvoiceItem };
 
 interface InvoiceContextType {

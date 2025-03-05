@@ -28,6 +28,7 @@ export interface CreateQuoteRequest {
   clientId: string;
   date: string;
   validUntil: string;
+  number:string;
   status: string;
   items: QuoteItem[];
   totalHT: number;

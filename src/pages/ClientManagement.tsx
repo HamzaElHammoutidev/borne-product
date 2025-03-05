@@ -117,7 +117,7 @@ const ClientManagement = () => {
                     <TableRow key={client.id}>
                       <TableCell className="font-medium">{client.name}</TableCell>
                       <TableCell>
-                        {format(client.createdAt, 'dd MMMM yyyy', { locale: fr })}
+                        {format(new Date(client.createdAt), 'dd MMMM yyyy', { locale: fr })}
                       </TableCell>
                       <TableCell>{client.ice || '-'}</TableCell>
                       <TableCell>{client.rc || '-'}</TableCell>

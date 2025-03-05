@@ -1,6 +1,8 @@
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { useToast } from "@/hooks/use-toast";
+import fetchApi from '@/services/api';
+import { toast } from "sonner";
 
 // Define the Client type
 export type Client = {
@@ -27,17 +29,35 @@ const ClientContext = createContext<ClientContextType | undefined>(undefined);
 export const ClientProvider = ({ children }: { children: React.ReactNode }) => {
   const [clients, setClients] = useState<Client[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const { toast } = useToast();
 
-  // Initialize with sample clients or from localStorage
+  // Fetch clients from API
   useEffect(() => {
-    const loadClients = () => {
+    const fetchClients = async () => {
       setIsLoading(true);
+      try {
+        const data = await fetchApi('/clients');
+        // Convert createdAt strings to Date objects
+        const clientsWithDates = data.map((client: any) => ({
+          ...client,
+          createdAt: new Date(client.createdAt)
+        }));
+        setClients(clientsWithDates);
+      } catch (error) {
+        console.error('Error fetching clients:', error);
+        toast("Erreur", {
+          description: "Impossible de charger les clients. Utilisation des données locales.",
+        });
+        // Fallback to localStorage if API fails
+        loadFromLocalStorage();
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    const loadFromLocalStorage = () => {
       const storedClients = localStorage.getItem('clients');
-      
       if (storedClients) {
         try {
-          // Parse dates back to Date objects
           const parsed = JSON.parse(storedClients);
           const clientsWithDates = parsed.map((client: any) => ({
             ...client,
@@ -45,16 +65,12 @@ export const ClientProvider = ({ children }: { children: React.ReactNode }) => {
           }));
           setClients(clientsWithDates);
         } catch (error) {
-          console.error('Error parsing clients:', error);
-          // Initialize with sample data if parsing fails
+          console.error('Error parsing clients from localStorage:', error);
           initializeSampleClients();
         }
       } else {
-        // No stored clients, initialize with sample data
         initializeSampleClients();
       }
-      
-      setIsLoading(false);
     };
 
     const initializeSampleClients = () => {
@@ -95,37 +111,35 @@ export const ClientProvider = ({ children }: { children: React.ReactNode }) => {
       localStorage.setItem('clients', JSON.stringify(sampleClients));
     };
 
-    loadClients();
+    fetchClients();
   }, []);
-
-  // Save clients to localStorage whenever the state changes
-  useEffect(() => {
-    if (clients.length > 0) {
-      localStorage.setItem('clients', JSON.stringify(clients));
-    }
-  }, [clients]);
 
   const addClient = async (clientData: Omit<Client, 'id' | 'createdAt'>): Promise<Client> => {
     setIsLoading(true);
     
     try {
-      // Simulate API delay
-      await new Promise(resolve => setTimeout(resolve, 500));
-      
-      const newClient: Client = {
-        ...clientData,
-        id: Date.now().toString(),
-        createdAt: new Date()
+      // Try API first
+      const newClient = await fetchApi('/clients', {
+        method: 'POST',
+        body: JSON.stringify(clientData)
+      });
+
+      // Convert createdAt to Date object
+      const formattedClient = {
+        ...newClient,
+        createdAt: new Date(newClient.createdAt)
       };
       
-      setClients(prev => [...prev, newClient]);
+      setClients(prev => [...prev, formattedClient]);
       
-      toast({
-        title: "Client ajouté",
-        description: `${newClient.name} a été ajouté avec succès.`,
+      // Update localStorage as backup
+      localStorage.setItem('clients', JSON.stringify([...clients, formattedClient]));
+      
+      toast("Client ajouté", {
+        description: `${formattedClient.name} a été ajouté avec succès.`,
       });
       
-      return newClient;
+      return formattedClient;
     } catch (error) {
       console.error('Error adding client:', error);
       toast({
@@ -146,30 +160,32 @@ export const ClientProvider = ({ children }: { children: React.ReactNode }) => {
     setIsLoading(true);
     
     try {
-      // Simulate API delay
-      await new Promise(resolve => setTimeout(resolve, 500));
-      
-      const existingClient = clients.find(client => client.id === id);
-      
-      if (!existingClient) {
-        throw new Error('Client not found');
-      }
-      
-      const updatedClient: Client = {
-        ...existingClient,
-        ...clientData,
+      // Try API first
+      const updatedClient = await fetchApi(`/clients/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify(clientData)
+      });
+
+      // Convert createdAt to Date object
+      const formattedClient = {
+        ...updatedClient,
+        createdAt: new Date(updatedClient.createdAt)
       };
       
       setClients(prev => 
-        prev.map(client => client.id === id ? updatedClient : client)
+        prev.map(client => client.id === id ? formattedClient : client)
       );
       
-      toast({
-        title: "Client mis à jour",
-        description: `${updatedClient.name} a été mis à jour avec succès.`,
+      // Update localStorage as backup
+      localStorage.setItem('clients', JSON.stringify(
+        clients.map(client => client.id === id ? formattedClient : client)
+      ));
+      
+      toast("Client mis à jour", {
+        description: `${formattedClient.name} a été mis à jour avec succès.`,
       });
       
-      return updatedClient;
+      return formattedClient;
     } catch (error) {
       console.error('Error updating client:', error);
       toast({

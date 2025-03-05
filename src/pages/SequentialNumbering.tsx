@@ -316,16 +316,7 @@ const SequentialNumbering = () => {
                         Mettre à jour
                       </Button>
                     </>
-                  ) : (
-                    <Button onClick={handleAddFormat} disabled={isLoading}>
-                      {isLoading ? (
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      ) : (
-                        <PlusCircle className="mr-2 h-4 w-4" />
-                      )}
-                      Ajouter
-                    </Button>
-                  )}
+                  ) : <></>}
                 </div>
               </CardContent>
             </Card>
@@ -399,15 +390,7 @@ const SequentialNumbering = () => {
                                     <Edit className="h-4 w-4" />
                                     <span className="sr-only">Modifier</span>
                                   </Button>
-                                  <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    onClick={() => handleDelete(format.id)}
-                                    disabled={isLoading}
-                                  >
-                                    <Trash className="h-4 w-4 text-red-500" />
-                                    <span className="sr-only">Supprimer</span>
-                                  </Button>
+                                  
                                 </div>
                               </TableCell>
                             </TableRow>

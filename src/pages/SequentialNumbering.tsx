@@ -1,8 +1,6 @@
 
 import React, { useState } from 'react';
 import { PlusCircle, Save, X, Edit, Trash, Loader2 } from 'lucide-react';
-import { format } from 'date-fns';
-import { fr } from 'date-fns/locale';
 
 import DashboardLayout from '@/components/DashboardLayout';
 import { Button } from '@/components/ui/button';
@@ -23,9 +21,16 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { useNumbering } from '@/context/NumberingContext';
+import { useNumbering, DocumentType } from '@/context/NumberingContext';
 import { toast } from "sonner";
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 
 const SequentialNumbering = () => {
   const { formats, addFormat, updateFormat, deleteFormat, generateNumber, isLoading, error } = useNumbering();
@@ -34,7 +39,7 @@ const SequentialNumbering = () => {
   const [selectedFormat, setSelectedFormat] = useState<string | null>(null);
   
   const [formData, setFormData] = useState({
-    docType: '',
+    docType: 'Quote' as DocumentType,
     year: new Date().getFullYear(),
     prefix: '',
     startNumber: 1,
@@ -46,6 +51,13 @@ const SequentialNumbering = () => {
     setFormData(prev => ({
       ...prev,
       [name]: name === 'year' || name === 'startNumber' ? Number(value) : value
+    }));
+  };
+
+  const handleSelectChange = (value: string) => {
+    setFormData(prev => ({
+      ...prev,
+      docType: value as DocumentType
     }));
   };
 
@@ -67,7 +79,7 @@ const SequentialNumbering = () => {
     
     // Reset form
     setFormData({
-      docType: '',
+      docType: 'Quote',
       year: new Date().getFullYear(),
       prefix: '',
       startNumber: 1,
@@ -92,7 +104,7 @@ const SequentialNumbering = () => {
 
   const handleCancelEdit = () => {
     setFormData({
-      docType: '',
+      docType: 'Quote',
       year: new Date().getFullYear(),
       prefix: '',
       startNumber: 1,
@@ -113,7 +125,7 @@ const SequentialNumbering = () => {
       });
       
       setFormData({
-        docType: '',
+        docType: 'Quote',
         year: new Date().getFullYear(),
         prefix: '',
         startNumber: 1,
@@ -146,7 +158,7 @@ const SequentialNumbering = () => {
     }
   };
   
-  // New function to preview a number without incrementing the counter
+  // Preview a number without incrementing the counter
   const previewFormattedNumber = (format: any): string => {
     let result = format.format;
     
@@ -167,6 +179,18 @@ const SequentialNumbering = () => {
     }
     
     return result;
+  };
+
+  // Get user-friendly document type label
+  const getDocTypeLabel = (docType: DocumentType): string => {
+    switch (docType) {
+      case 'Quote':
+        return 'Devis';
+      case 'Invoice':
+        return 'Facture';
+      default:
+        return docType;
+    }
   };
 
   return (
@@ -203,16 +227,21 @@ const SequentialNumbering = () => {
               <CardContent className="space-y-4">
                 <div>
                   <Label htmlFor="docType">Type de Document *</Label>
-                  <Input
-                    id="docType"
-                    name="docType"
-                    placeholder="ex: Devis, Facture"
-                    value={formData.docType}
-                    onChange={handleInputChange}
+                  <Select 
+                    value={formData.docType} 
+                    onValueChange={handleSelectChange}
                     disabled={isLoading}
-                  />
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Sélectionnez un type de document" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Quote">Devis</SelectItem>
+                      <SelectItem value="Invoice">Facture</SelectItem>
+                    </SelectContent>
+                  </Select>
                   <p className="text-xs text-muted-foreground mt-1">
-                    Identifiant unique pour ce type de document
+                    Type de document pour cette séquence de numérotation
                   </p>
                 </div>
                 
@@ -233,7 +262,7 @@ const SequentialNumbering = () => {
                   <Input
                     id="prefix"
                     name="prefix"
-                    placeholder="ex: DVS, FACT"
+                    placeholder="ex: DEVIS, FACT"
                     value={formData.prefix}
                     onChange={handleInputChange}
                     disabled={isLoading}
@@ -339,7 +368,7 @@ const SequentialNumbering = () => {
                           formats.map((format) => (
                             <TableRow key={format.id}>
                               <TableCell className="font-medium">
-                                {format.docType}
+                                {getDocTypeLabel(format.docType)}
                               </TableCell>
                               <TableCell>
                                 {format.format}

@@ -1,10 +1,10 @@
 
 import fetchApi from './api';
-import { NumberingFormat } from '@/context/NumberingContext';
+import { NumberingFormat, DocumentType } from '@/context/NumberingContext';
 
 // Types for numbering requests/responses
 export interface CreateNumberingFormatRequest {
-  docType: string;
+  docType: DocumentType;
   year: number;
   prefix?: string;
   startNumber: number;
@@ -12,7 +12,7 @@ export interface CreateNumberingFormatRequest {
 }
 
 export interface UpdateNumberingFormatRequest {
-  docType?: string;
+  docType?: DocumentType;
   year?: number;
   prefix?: string;
   startNumber?: number;
@@ -55,7 +55,7 @@ const numberingService = {
   },
 
   // Generate number for document
-  generateNumber: async (docType: string): Promise<{ number: string, format: NumberingFormat }> => {
+  generateNumber: async (docType: DocumentType): Promise<{ number: string, format: NumberingFormat }> => {
     return fetchApi('/numbering/generate', {
       method: 'POST',
       body: JSON.stringify({ docType })

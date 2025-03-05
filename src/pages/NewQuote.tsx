@@ -13,14 +13,18 @@ import { toast } from "sonner";
 const NewQuote = () => {
   const navigate = useNavigate();
   const { createQuote } = useQuote();
-  const { hasRequiredFormats, getFormatByType } = useNumbering();
+  const { getFormatByType } = useNumbering();
 
-  const [showError, setShowError] = useState<boolean>(!hasRequiredFormats());
+  // Check specifically for Quote format
+  const quoteFormat = getFormatByType("Quote");
+  const [showError, setShowError] = useState<boolean>(!quoteFormat);
   
   const handleSave = (quoteData: any) => {
-    if (!hasRequiredFormats()) {
+    // Check again in case the context updated since component mount
+    const quoteFormat = getFormatByType("Quote");
+    if (!quoteFormat) {
       toast("Configuration requise", {
-        description: "Vous devez configurer la numérotation séquentielle avant de créer un devis."
+        description: "Vous devez configurer la numérotation séquentielle pour les devis avant d'en créer un."
       });
       setShowError(true);
       return;

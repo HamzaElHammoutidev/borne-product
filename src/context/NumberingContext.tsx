@@ -2,9 +2,11 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import { toast } from "sonner";
 import numberingService from '@/services/numberingService';
 
+export type DocumentType = "Quote" | "Invoice";
+
 export interface NumberingFormat {
   id: string;
-  docType: string;
+  docType: DocumentType;
   year: number;
   prefix: string;
   startNumber: number;
@@ -17,12 +19,12 @@ interface NumberingContextType {
   addFormat: (format: Omit<NumberingFormat, 'id' | 'currentNumber'>) => Promise<void>;
   updateFormat: (id: string, format: Partial<Omit<NumberingFormat, 'id'>>) => Promise<void>;
   deleteFormat: (id: string) => Promise<void>;
-  generateNumber: (docType: string) => Promise<string>;
+  generateNumber: (docType: DocumentType) => Promise<string>;
   createDefaultFormats: (prefix: string) => Promise<void>;
   isLoading: boolean;
   error: string | null;
   hasRequiredFormats: () => boolean;
-  getFormatByType: (docType: string) => NumberingFormat | undefined;
+  getFormatByType: (docType: DocumentType) => NumberingFormat | undefined;
 }
 
 const NumberingContext = createContext<NumberingContextType | undefined>(undefined);
@@ -32,7 +34,7 @@ const initialFormats: NumberingFormat[] = [
     id: "1",
     docType: "Quote",
     year: new Date().getFullYear(),
-    prefix: "DVS",
+    prefix: "DEVIS",
     startNumber: 1,
     currentNumber: 1,
     format: "{year}-{prefix}-{number:00000}",
@@ -65,7 +67,7 @@ export const NumberingProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         } else {
           console.log("No numbering formats found, creating defaults");
           
-          const quotePrefix = "DVS";
+          const quotePrefix = "DEVIS";
           const invoicePrefix = "FACT";
           
           const defaultFormats = [];
@@ -128,7 +130,7 @@ export const NumberingProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     return !!invoiceFormat && !!quoteFormat;
   };
 
-  const getFormatByType = (docType: string): NumberingFormat | undefined => {
+  const getFormatByType = (docType: DocumentType): NumberingFormat | undefined => {
     return formats.find(f => f.docType === docType);
   };
 
@@ -144,7 +146,7 @@ export const NumberingProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       const quoteFormat = await numberingService.createFormat({
         docType: "Quote",
         year: new Date().getFullYear(),
-        prefix: `${prefix}-Q`,
+        prefix: `${prefix}-DEVIS`,
         startNumber: 1,
         format: "{year}-{prefix}-{number:00000}"
       });
@@ -153,7 +155,7 @@ export const NumberingProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       const invoiceFormat = await numberingService.createFormat({
         docType: "Invoice",
         year: new Date().getFullYear(),
-        prefix: `${prefix}-I`,
+        prefix: `${prefix}-FACT`,
         startNumber: 1,
         format: "{year}-{prefix}-{number:00000}"
       });
@@ -263,7 +265,7 @@ export const NumberingProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     }
   };
 
-  const generateNumber = async (docType: string): Promise<string> => {
+  const generateNumber = async (docType: DocumentType): Promise<string> => {
     setIsLoading(true);
     setError(null);
     

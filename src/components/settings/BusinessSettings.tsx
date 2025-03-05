@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
@@ -25,7 +24,7 @@ import {
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
-import { useNumbering } from "@/context/NumberingContext";
+import { useNumbering, DocumentType } from "@/context/NumberingContext";
 
 const businessFormSchema = z.object({
   businessName: z.string().min(2, {

@@ -19,9 +19,11 @@ const NewInvoice = () => {
   };
 
   const handleFormSubmit = (data: any) => {
-    if (!hasRequiredFormats()) {
+    // Check if Invoice format is available specifically
+    const invoiceFormat = getFormatByType("Invoice");
+    if (!invoiceFormat) {
       toast("Configuration requise", {
-        description: "Vous devez configurer la numérotation séquentielle avant de créer une facture."
+        description: "Vous devez configurer la numérotation séquentielle pour les factures avant d'en créer une."
       });
       setShowError(true);
       return false;

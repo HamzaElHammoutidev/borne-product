@@ -1,10 +1,10 @@
+
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { toast } from "sonner";
 import { useNavigate } from 'react-router-dom';
-import invoiceService, { Invoice, InvoiceItem, CreateInvoiceRequest, UpdateInvoiceRequest } from '@/services/invoiceService';
+import { Invoice, InvoiceItem, CreateInvoiceRequest, UpdateInvoiceRequest } from '@/services/invoiceService';
 import { useNumbering } from '@/context/NumberingContext';
 import { useQuote } from './QuoteContext';
-import clientService from '@/services/clientService';
 
 // Export these types so they can be used elsewhere
 export type { Invoice, InvoiceItem };
@@ -39,13 +39,21 @@ export const InvoiceProvider = ({ children }: { children: React.ReactNode }) => 
   const fetchInvoices = async () => {
     setIsLoading(true);
     try {
-      const fetchedInvoices = await invoiceService.getAllInvoices();
-      setInvoices(fetchedInvoices);
+      // Load from localStorage if available
+      const storedInvoices = localStorage.getItem('invoices');
+      if (storedInvoices) {
+        setInvoices(JSON.parse(storedInvoices));
+      } else {
+        // Initialize with empty array
+        localStorage.setItem('invoices', JSON.stringify([]));
+        setInvoices([]);
+      }
     } catch (error) {
       console.error("Error fetching invoices:", error);
       toast("Erreur", {
         description: error instanceof Error ? error.message : "Impossible de charger les factures."
       });
+      setInvoices([]);
     } finally {
       setIsLoading(false);
     }
@@ -57,17 +65,9 @@ export const InvoiceProvider = ({ children }: { children: React.ReactNode }) => 
     if (!quote) {
       throw new Error("Quote not found");
     }
-
-    // Validate that the client exists
-    try {
-      await clientService.getClient(quote.clientId);
-    } catch (error) {
-      console.error("Error verifying client:", error);
-      throw new Error("Client not found for this quote");
-    }
     
-    // Generate a default number that will be replaced on server-side
-    const tempNumber = `TEMP-${new Date().getTime()}`;
+    // Generate a default number
+    const invoiceNumber = `FACT-${new Date().getFullYear()}-${Math.floor(Math.random() * 10000)}`;
     
     const invoiceData: CreateInvoiceRequest = {
       clientId: quote.clientId,
@@ -80,7 +80,7 @@ export const InvoiceProvider = ({ children }: { children: React.ReactNode }) => 
       status: 'draft',
       quoteId: quote.id,
       quoteRef: quote.number,
-      number: tempNumber // Adding required number property with temporary value
+      number: invoiceNumber
     };
     
     return invoiceData;
@@ -90,36 +90,17 @@ export const InvoiceProvider = ({ children }: { children: React.ReactNode }) => 
     setIsLoading(true);
     
     try {
-      // Validate that the client exists
-      try {
-        await clientService.getClient(invoice.clientId);
-      } catch (error) {
-        console.error("Error verifying client:", error);
-        throw new Error("Client not found");
-      }
-
-      let documentNumber = '';
-      try {
-        console.log("Generating invoice number using numbering service");
-        documentNumber = await generateNumber('Invoice');
-        console.log("Generated invoice number:", documentNumber);
-      } catch (error) {
-        console.error("Error generating invoice number:", error);
-        documentNumber = `FACT-${new Date().getFullYear()}-${Math.floor(Math.random() * 10000)}`;
-        console.log("Using fallback invoice number:", documentNumber);
-      }
-      
-      const invoiceWithNumber = {
+      // Create a new invoice with ID and createdAt
+      const newInvoice: Invoice = {
         ...invoice,
-        number: documentNumber, // Ensure number is set
-        createdAt: new Date().toISOString()
+        id: `invoice-${Date.now()}`,
+        createdAt: new Date().toISOString(),
       };
       
-      console.log("Creating invoice with data:", invoiceWithNumber);
-      const newInvoice = await invoiceService.createInvoice(invoiceWithNumber);
-      console.log("Received new invoice from server:", newInvoice);
-      
-      setInvoices(prev => [...prev, newInvoice]);
+      // Update state and localStorage
+      const updatedInvoices = [...invoices, newInvoice];
+      setInvoices(updatedInvoices);
+      localStorage.setItem('invoices', JSON.stringify(updatedInvoices));
       
       toast("Facture créée", {
         description: `La facture ${newInvoice.number} a été créée avec succès.`,
@@ -145,23 +126,24 @@ export const InvoiceProvider = ({ children }: { children: React.ReactNode }) => 
     setIsLoading(true);
     
     try {
-      await invoiceService.updateInvoice(id, invoice);
+      const currentInvoice = invoices.find(i => i.id === id);
+      if (!currentInvoice) {
+        throw new Error("Invoice not found");
+      }
       
-      setInvoices(prev => {
-        const updatedInvoices = prev.map(i => {
-          if (i.id === id) {
-            return { ...i, ...invoice } as Invoice;
-          }
-          return i;
-        });
-        return updatedInvoices;
-      });
+      const updatedInvoice = {
+        ...currentInvoice,
+        ...invoice,
+      };
+      
+      // Update state and localStorage
+      const updatedInvoices = invoices.map(i => i.id === id ? updatedInvoice : i);
+      setInvoices(updatedInvoices);
+      localStorage.setItem('invoices', JSON.stringify(updatedInvoices));
       
       toast("Facture mise à jour", {
         description: "La facture a été mise à jour avec succès."
       });
-      
-      navigate('/invoices');
     } catch (error) {
       console.error("Error updating invoice:", error);
       toast("Erreur", {
@@ -181,30 +163,16 @@ export const InvoiceProvider = ({ children }: { children: React.ReactNode }) => 
         throw new Error("Invoice not found");
       }
       
-      const updateData: UpdateInvoiceRequest = {
-        clientId: currentInvoice.clientId,
-        date: currentInvoice.date,
-        dueDate: currentInvoice.dueDate,
-        items: currentInvoice.items,
-        totalHT: currentInvoice.totalHT,
-        totalTTC: currentInvoice.totalTTC,
-        notes: currentInvoice.notes,
-        quoteId: currentInvoice.quoteId,
-        status: 'archived',
+      const archivedInvoice = {
+        ...currentInvoice,
+        status: 'archived' as const,
         archived: true
       };
       
-      await invoiceService.updateInvoice(id, updateData);
-      
-      setInvoices(prev => {
-        const updatedInvoices = prev.map(invoice => {
-          if (invoice.id === id) {
-            return { ...invoice, archived: true, status: 'archived' as const };
-          }
-          return invoice;
-        });
-        return updatedInvoices;
-      });
+      // Update state and localStorage
+      const updatedInvoices = invoices.map(i => i.id === id ? archivedInvoice : i);
+      setInvoices(updatedInvoices);
+      localStorage.setItem('invoices', JSON.stringify(updatedInvoices));
       
       toast("Facture archivée", {
         description: "La facture a été archivée avec succès."
@@ -223,9 +191,10 @@ export const InvoiceProvider = ({ children }: { children: React.ReactNode }) => 
     setIsLoading(true);
     
     try {
-      await invoiceService.deleteInvoice(id);
-      
-      setInvoices(prev => prev.filter(invoice => invoice.id !== id));
+      // Update state and localStorage
+      const updatedInvoices = invoices.filter(i => i.id !== id);
+      setInvoices(updatedInvoices);
+      localStorage.setItem('invoices', JSON.stringify(updatedInvoices));
       
       toast("Facture supprimée", {
         description: "La facture a été supprimée avec succès."
@@ -241,20 +210,7 @@ export const InvoiceProvider = ({ children }: { children: React.ReactNode }) => 
   };
 
   const getInvoice = async (id: string): Promise<Invoice | undefined> => {
-    setIsLoading(true);
-    
-    try {
-      const invoice = await invoiceService.getInvoice(id);
-      return invoice;
-    } catch (error) {
-      console.error("Error getting invoice:", error);
-      toast("Erreur", {
-        description: error instanceof Error ? error.message : "Impossible de charger la facture."
-      });
-      return undefined;
-    } finally {
-      setIsLoading(false);
-    }
+    return getInvoiceById(id);
   };
 
   const getInvoiceById = (id: string): Invoice | undefined => {

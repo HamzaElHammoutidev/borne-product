@@ -2,7 +2,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from "sonner";
-import authService, { User, LoginRequest, RegisterRequest } from '@/services/authService';
+import { User } from '@/services/authService';
 
 interface AuthContextType {
   user: User | null;
@@ -18,39 +18,43 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
 
   // Check if user is logged in on initial render
   useEffect(() => {
-    const checkUserLoggedIn = async () => {
-      const token = localStorage.getItem('authToken');
-      
-      if (token) {
-        try {
-          const userData = await authService.getCurrentUser();
-          setUser(userData);
-        } catch (error) {
-          console.error('Session expired or invalid', error);
-          localStorage.removeItem('authToken');
-        }
+    const storedUser = localStorage.getItem('user');
+    if (storedUser) {
+      try {
+        setUser(JSON.parse(storedUser));
+      } catch (error) {
+        console.error('Error parsing user from localStorage:', error);
       }
-      
-      setIsLoading(false);
-    };
-
-    checkUserLoggedIn();
+    }
   }, []);
 
   const login = async (email: string, password: string) => {
     setIsLoading(true);
     
     try {
-      const response = await authService.login({ email, password });
+      // Simple validation
+      if (email.trim() === '' || password.trim() === '') {
+        throw new Error('Email and password are required');
+      }
       
-      // Store token in localStorage
-      localStorage.setItem('authToken', response.token);
-      setUser(response.user);
+      // Create a mock user
+      const mockUser: User = {
+        id: 'user-1',
+        email,
+        name: email.split('@')[0],
+        enterpriseId: 'enterprise-1'
+      };
+      
+      // Store user in localStorage
+      localStorage.setItem('user', JSON.stringify(mockUser));
+      localStorage.setItem('authToken', 'mock-token-12345');
+      
+      setUser(mockUser);
       
       toast("Connexion réussie", {
         description: "Bienvenue sur votre espace de gestion.",
@@ -71,7 +75,23 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     setIsLoading(true);
     
     try {
-      const response = await authService.register({ email, password, name });
+      // Simple validation
+      if (email.trim() === '' || password.trim() === '' || name.trim() === '') {
+        throw new Error('All fields are required');
+      }
+      
+      // Create a mock user but don't log them in
+      const mockUser: User = {
+        id: `user-${Date.now()}`,
+        email,
+        name,
+        enterpriseId: 'enterprise-1'
+      };
+      
+      // Store registered users in localStorage (just for tracking)
+      const registeredUsers = JSON.parse(localStorage.getItem('registeredUsers') || '[]');
+      registeredUsers.push(mockUser);
+      localStorage.setItem('registeredUsers', JSON.stringify(registeredUsers));
       
       toast("Compte créé avec succès", {
         description: "Vous pouvez maintenant vous connecter.",
@@ -90,6 +110,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   const logout = () => {
     localStorage.removeItem('authToken');
+    localStorage.removeItem('user');
     setUser(null);
     navigate('/login');
     toast("Déconnexion réussie", {
@@ -101,7 +122,10 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     setIsLoading(true);
     
     try {
-      await authService.forgotPassword(email);
+      // In a real app, this would send a reset link
+      if (email.trim() === '') {
+        throw new Error('Email is required');
+      }
       
       toast("Email envoyé", {
         description: "Un lien de réinitialisation a été envoyé à votre adresse email.",
@@ -122,7 +146,10 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     setIsLoading(true);
     
     try {
-      await authService.resetPassword(token, password);
+      // In a real app, this would verify the token and update the password
+      if (password.trim() === '') {
+        throw new Error('Password is required');
+      }
       
       toast("Mot de passe réinitialisé", {
         description: "Votre mot de passe a été mis à jour avec succès.",

@@ -2,9 +2,8 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from "sonner";
-import quoteService, { Quote, QuoteItem, CreateQuoteRequest, UpdateQuoteRequest } from '@/services/quoteService';
+import { Quote, QuoteItem, CreateQuoteRequest, UpdateQuoteRequest } from '@/services/quoteService';
 import { useNumbering } from '@/context/NumberingContext';
-import clientService from '@/services/clientService';
 
 export type { Quote, QuoteItem };
 
@@ -29,6 +28,7 @@ export const QuoteProvider = ({ children }: { children: React.ReactNode }) => {
   const navigate = useNavigate();
   const { generateNumber } = useNumbering();
 
+  // Initialize with sample quotes or from localStorage
   useEffect(() => {
     fetchQuotes();
   }, []);
@@ -36,13 +36,21 @@ export const QuoteProvider = ({ children }: { children: React.ReactNode }) => {
   const fetchQuotes = async () => {
     setIsLoading(true);
     try {
-      const fetchedQuotes = await quoteService.getAllQuotes();
-      setQuotes(fetchedQuotes);
+      // Load from localStorage if available
+      const storedQuotes = localStorage.getItem('quotes');
+      if (storedQuotes) {
+        setQuotes(JSON.parse(storedQuotes));
+      } else {
+        // Initialize with empty array
+        localStorage.setItem('quotes', JSON.stringify([]));
+        setQuotes([]);
+      }
     } catch (error) {
       console.error("Error fetching quotes:", error);
       toast("Erreur", {
         description: error instanceof Error ? error.message : "Impossible de charger les devis."
       });
+      setQuotes([]);
     } finally {
       setIsLoading(false);
     }
@@ -52,37 +60,21 @@ export const QuoteProvider = ({ children }: { children: React.ReactNode }) => {
     setIsLoading(true);
     
     try {
-      // Validate that the client exists
-      try {
-        await clientService.getClient(quote.clientId);
-      } catch (error) {
-        console.error("Error verifying client:", error);
-        throw new Error("Client not found");
-      }
-
-      let documentNumber = '';
-      try {
-        // Generate the document number using the numbering service
-        documentNumber = await generateNumber('Quote');
-        console.log("Generated quote number:", documentNumber);
-      } catch (error) {
-        console.error("Error generating quote number:", error);
-        // Fallback format if generation fails
-        documentNumber = `QT-${new Date().getFullYear()}-${Math.floor(Math.random() * 10000)}`;
-        console.log("Using fallback quote number:", documentNumber);
-      }
+      // Generate a document number
+      const documentNumber = `QT-${new Date().getFullYear()}-${Math.floor(Math.random() * 10000)}`;
       
-      const data = {
+      const newQuote: Quote = {
         ...quote,
+        id: `quote-${Date.now()}`,
         number: documentNumber,
-        status: 'draft' as 'draft',
-        createdAt: new Date().toISOString()
+        status: 'draft',
+        createdAt: new Date().toISOString(),
       };
       
-      console.log("Creating quote with number:", documentNumber);
-      const newQuote = await quoteService.createQuote(data);
-      
-      setQuotes(prev => [...prev, newQuote]);
+      // Update state and localStorage
+      const updatedQuotes = [...quotes, newQuote];
+      setQuotes(updatedQuotes);
+      localStorage.setItem('quotes', JSON.stringify(updatedQuotes));
       
       toast("Devis créé", {
         description: `Le devis ${newQuote.number} a été créé avec succès.`
@@ -108,54 +100,25 @@ export const QuoteProvider = ({ children }: { children: React.ReactNode }) => {
     setIsLoading(true);
     
     try {
-      // If clientId is changing, verify the new client exists
-      if (quote.clientId) {
-        try {
-          await clientService.getClient(quote.clientId);
-        } catch (error) {
-          console.error("Error verifying client:", error);
-          throw new Error("New client not found");
-        }
-      }
-
       const currentQuote = quotes.find(q => q.id === id);
       if (!currentQuote) {
         throw new Error("Quote not found");
       }
       
       const updatedQuote = {
-        clientId: quote.clientId || currentQuote.clientId,
-        date: quote.date || currentQuote.date,
-        validUntil: quote.validUntil || currentQuote.validUntil,
-        items: quote.items || currentQuote.items,
-        totalHT: quote.totalHT !== undefined ? quote.totalHT : currentQuote.totalHT,
-        totalTTC: quote.totalTTC !== undefined ? quote.totalTTC : currentQuote.totalTTC,
-        notes: quote.notes !== undefined ? quote.notes : currentQuote.notes,
+        ...currentQuote,
+        ...quote,
         status: quote.status || currentQuote.status,
-        archived: quote.archived !== undefined ? quote.archived : currentQuote.archived
       };
       
-      await quoteService.updateQuote(id, updatedQuote);
-      
-      setQuotes(prev => {
-        const updatedQuotes = prev.map(q => {
-          if (q.id === id) {
-            return { 
-              ...q, 
-              ...quote,
-              status: (quote.status as 'draft' | 'sent' | 'accepted' | 'rejected' | 'expired' | 'archived') || q.status
-            };
-          }
-          return q;
-        });
-        return updatedQuotes;
-      });
+      // Update state and localStorage
+      const updatedQuotes = quotes.map(q => q.id === id ? updatedQuote : q);
+      setQuotes(updatedQuotes);
+      localStorage.setItem('quotes', JSON.stringify(updatedQuotes));
       
       toast("Devis mis à jour", {
         description: "Le devis a été mis à jour avec succès."
       });
-      
-      navigate('/quotes');
     } catch (error) {
       console.error("Error updating quote:", error);
       toast("Erreur", {
@@ -175,29 +138,16 @@ export const QuoteProvider = ({ children }: { children: React.ReactNode }) => {
         throw new Error("Quote not found");
       }
       
-      const updateData: UpdateQuoteRequest = {
-        clientId: currentQuote.clientId,
-        date: currentQuote.date,
-        validUntil: currentQuote.validUntil,
-        items: currentQuote.items,
-        totalHT: currentQuote.totalHT,
-        totalTTC: currentQuote.totalTTC,
-        notes: currentQuote.notes,
-        status: 'archived',
+      const archivedQuote = {
+        ...currentQuote,
+        status: 'archived' as 'archived',
         archived: true
       };
       
-      await quoteService.updateQuote(id, updateData);
-      
-      setQuotes(prev => {
-        const updatedQuotes = prev.map(quote => {
-          if (quote.id === id) {
-            return { ...quote, archived: true, status: 'archived' as 'archived' };
-          }
-          return quote;
-        });
-        return updatedQuotes;
-      });
+      // Update state and localStorage
+      const updatedQuotes = quotes.map(q => q.id === id ? archivedQuote : q);
+      setQuotes(updatedQuotes);
+      localStorage.setItem('quotes', JSON.stringify(updatedQuotes));
       
       toast("Devis archivé", {
         description: "Le devis a été archivé avec succès."
@@ -216,9 +166,10 @@ export const QuoteProvider = ({ children }: { children: React.ReactNode }) => {
     setIsLoading(true);
     
     try {
-      await quoteService.deleteQuote(id);
-      
-      setQuotes(prev => prev.filter(quote => quote.id !== id));
+      // Update state and localStorage
+      const updatedQuotes = quotes.filter(q => q.id !== id);
+      setQuotes(updatedQuotes);
+      localStorage.setItem('quotes', JSON.stringify(updatedQuotes));
       
       toast("Devis supprimé", {
         description: "Le devis a été supprimé avec succès."
@@ -234,20 +185,7 @@ export const QuoteProvider = ({ children }: { children: React.ReactNode }) => {
   };
 
   const getQuote = async (id: string): Promise<Quote | undefined> => {
-    setIsLoading(true);
-    
-    try {
-      const quote = await quoteService.getQuote(id);
-      return quote;
-    } catch (error) {
-      console.error("Error getting quote:", error);
-      toast("Erreur", {
-        description: error instanceof Error ? error.message : "Impossible de charger le devis."
-      });
-      return undefined;
-    } finally {
-      setIsLoading(false);
-    }
+    return getQuoteById(id);
   };
 
   const getQuoteById = (id: string): Quote | undefined => {

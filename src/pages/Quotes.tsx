@@ -1,12 +1,16 @@
 
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Search, FileText } from 'lucide-react';
+import { Plus, Search, FileText, Download, Check } from 'lucide-react';
 import { format, addDays } from 'date-fns';
+import { PDFDownloadLink, BlobProvider } from '@react-pdf/renderer';
+import JSZip from 'jszip';
+import { saveAs } from 'file-saver';
 
 import DashboardLayout from '@/components/DashboardLayout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
 import DocumentTable from '@/components/DocumentTable';
 import { useQuote } from '@/context/QuoteContext';
 import type { Quote } from '@/services/quoteService';
@@ -22,10 +26,11 @@ import {
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import QuoteForm from '@/components/QuoteForm';
+import QuotePDF from '@/components/pdf/QuotePDF';
 
 const Quotes = () => {
   const navigate = useNavigate();
-  const { quotes, archiveQuote, updateQuote, createQuote } = useQuote();
+  const { quotes, archiveQuote, createQuote } = useQuote();
   const { clients } = useClient();
   const { createInvoiceFromQuote, createInvoice } = useInvoice();
   const [searchTerm, setSearchTerm] = useState('');
@@ -33,6 +38,9 @@ const Quotes = () => {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isNewQuoteDialogOpen, setIsNewQuoteDialogOpen] = useState(false);
   const [dueDate, setDueDate] = useState(format(addDays(new Date(), 30), 'yyyy-MM-dd'));
+  const [selectedQuotes, setSelectedQuotes] = useState<string[]>([]);
+  const [selectMode, setSelectMode] = useState(false);
+  const [isGeneratingPdfs, setIsGeneratingPdfs] = useState(false);
 
   const filteredQuotes = quotes.filter(quote => {
     const client = clients.find(c => c.id === quote.clientId);
@@ -78,7 +86,11 @@ const Quotes = () => {
   };
 
   const handleAdditionalAction = (id: string) => {
-    handleCreateInvoice(id);
+    if (selectMode) {
+      handleToggleSelect(id);
+    } else {
+      handleCreateInvoice(id);
+    }
   };
 
   const handleSaveQuote = (quoteData: any) => {
@@ -94,6 +106,85 @@ const Quotes = () => {
       .catch(error => console.error("Error creating quote:", error));
   };
 
+  const handleToggleSelect = (id: string) => {
+    setSelectedQuotes(prev => {
+      if (prev.includes(id)) {
+        return prev.filter(quoteId => quoteId !== id);
+      } else {
+        return [...prev, id];
+      }
+    });
+  };
+
+  const handleSelectAll = () => {
+    if (selectedQuotes.length === filteredQuotes.length) {
+      setSelectedQuotes([]);
+    } else {
+      setSelectedQuotes(filteredQuotes.map(quote => quote.id));
+    }
+  };
+
+  const toggleSelectMode = () => {
+    setSelectMode(!selectMode);
+    if (selectMode) {
+      setSelectedQuotes([]);
+    }
+  };
+
+  const generatePdfsAndZip = async () => {
+    if (selectedQuotes.length === 0) {
+      toast("Aucun devis sélectionné", {
+        description: "Veuillez sélectionner au moins un devis pour générer les PDFs."
+      });
+      return;
+    }
+
+    setIsGeneratingPdfs(true);
+    
+    try {
+      const zip = new JSZip();
+      const selectedQuotesData = filteredQuotes.filter(quote => selectedQuotes.includes(quote.id));
+      
+      // Create PDFs for each selected quote
+      for (const quote of selectedQuotesData) {
+        const client = clients.find(c => c.id === quote.clientId);
+        if (!client) {
+          console.error(`Client not found for quote ${quote.id}`);
+          continue;
+        }
+        
+        // Generate PDF blob
+        const pdfBlob = await new Promise<Blob>((resolve) => {
+          const QuotePDFDocument = <QuotePDF quote={quote} client={client} />;
+          const renderer = BlobProvider.render(QuotePDFDocument);
+          renderer.then((result: { blob: Blob }) => resolve(result.blob));
+        });
+        
+        // Add to zip
+        zip.file(`devis_${quote.number}.pdf`, pdfBlob);
+      }
+      
+      // Generate and download the zip file
+      const zipBlob = await zip.generateAsync({ type: 'blob' });
+      saveAs(zipBlob, `devis_selection_${format(new Date(), 'yyyyMMdd')}.zip`);
+      
+      toast("Téléchargement terminé", {
+        description: `${selectedQuotes.length} devis ont été téléchargés avec succès.`
+      });
+      
+      // Reset selection after download
+      setSelectMode(false);
+      setSelectedQuotes([]);
+    } catch (error) {
+      console.error('Error generating PDFs:', error);
+      toast("Erreur", {
+        description: "Impossible de générer les PDFs. Veuillez réessayer."
+      });
+    } finally {
+      setIsGeneratingPdfs(false);
+    }
+  };
+
   return (
     <DashboardLayout>
       <div className="container mx-auto py-6">
@@ -102,10 +193,44 @@ const Quotes = () => {
             <h1 className="text-3xl font-bold">Devis</h1>
             <p className="text-muted-foreground">Gérez vos devis</p>
           </div>
-          <Button onClick={() => setIsNewQuoteDialogOpen(true)}>
-            <Plus className="mr-2 h-4 w-4" />
-            Nouveau devis
-          </Button>
+          <div className="flex space-x-2">
+            {selectMode ? (
+              <>
+                <Button
+                  variant="outline"
+                  onClick={toggleSelectMode}
+                  className="mr-2"
+                >
+                  Annuler
+                </Button>
+                <Button
+                  variant="secondary"
+                  onClick={handleSelectAll}
+                  className="mr-2"
+                >
+                  {selectedQuotes.length === filteredQuotes.length ? "Désélectionner tout" : "Sélectionner tout"}
+                </Button>
+                <Button
+                  onClick={generatePdfsAndZip}
+                  disabled={selectedQuotes.length === 0 || isGeneratingPdfs}
+                >
+                  <Download className="mr-2 h-4 w-4" />
+                  {isGeneratingPdfs ? "Génération..." : `Télécharger (${selectedQuotes.length})`}
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button variant="outline" onClick={toggleSelectMode}>
+                  <Check className="mr-2 h-4 w-4" />
+                  Sélectionner
+                </Button>
+                <Button onClick={() => setIsNewQuoteDialogOpen(true)}>
+                  <Plus className="mr-2 h-4 w-4" />
+                  Nouveau devis
+                </Button>
+              </>
+            )}
+          </div>
         </div>
         
         <div className="relative mb-6">
@@ -126,8 +251,16 @@ const Quotes = () => {
             onView={handleViewQuote}
             onArchive={archiveQuote}
             onAdditionalAction={handleAdditionalAction}
-            additionalActionIcon={<FileText className="h-4 w-4" />}
-            additionalActionTooltip="Créer une facture"
+            additionalActionIcon={selectMode ? 
+              <Checkbox 
+                checked={selectedQuotes.some(id => filteredQuotes.some(quote => quote.id === id))}
+                onCheckedChange={() => {}}
+              /> : 
+              <FileText className="h-4 w-4" />
+            }
+            additionalActionTooltip={selectMode ? "Sélectionner" : "Créer une facture"}
+            selectedItems={selectedQuotes}
+            selectMode={selectMode}
           />
         </div>
 

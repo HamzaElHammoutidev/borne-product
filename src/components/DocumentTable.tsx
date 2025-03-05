@@ -13,6 +13,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -54,6 +55,8 @@ export interface DocumentTableProps {
   onAdditionalAction?: (id: string) => void;
   additionalActionIcon?: React.ReactNode;
   additionalActionTooltip?: string;
+  selectedItems?: string[];
+  selectMode?: boolean;
 }
 
 const DocumentTable: React.FC<DocumentTableProps> = ({
@@ -65,6 +68,8 @@ const DocumentTable: React.FC<DocumentTableProps> = ({
   onAdditionalAction,
   additionalActionIcon,
   additionalActionTooltip,
+  selectedItems = [],
+  selectMode = false,
 }) => {
   const { clients } = useClient();
 
@@ -87,11 +92,20 @@ const DocumentTable: React.FC<DocumentTableProps> = ({
     return client ? client.name : 'Client inconnu';
   };
 
+  const isSelected = (id: string) => {
+    return selectedItems.includes(id);
+  };
+
   return (
     <div className="rounded-md border">
       <Table>
         <TableHeader>
           <TableRow>
+            {selectMode && (
+              <TableHead className="w-12">
+                <span className="sr-only">Sélection</span>
+              </TableHead>
+            )}
             <TableHead>N°</TableHead>
             <TableHead>Date</TableHead>
             <TableHead>Client</TableHead>
@@ -104,13 +118,24 @@ const DocumentTable: React.FC<DocumentTableProps> = ({
         <TableBody>
           {activeDocuments.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={7} className="h-24 text-center">
+              <TableCell colSpan={selectMode ? 8 : 7} className="h-24 text-center">
                 Aucun {type === 'quote' ? 'devis' : 'facture'} trouvé
               </TableCell>
             </TableRow>
           ) : (
             activeDocuments.map((doc) => (
-              <TableRow key={doc.id}>
+              <TableRow 
+                key={doc.id} 
+                className={selectMode && isSelected(doc.id) ? "bg-muted" : ""}
+              >
+                {selectMode && (
+                  <TableCell>
+                    <Checkbox 
+                      checked={isSelected(doc.id)}
+                      onCheckedChange={() => onAdditionalAction && onAdditionalAction(doc.id)}
+                    />
+                  </TableCell>
+                )}
                 <TableCell className="font-medium">{doc.number}</TableCell>
                 <TableCell>{formatDate(doc.date)}</TableCell>
                 <TableCell>{getClientName(doc.clientId)}</TableCell>
@@ -138,7 +163,7 @@ const DocumentTable: React.FC<DocumentTableProps> = ({
                       </Tooltip>
                     </TooltipProvider>
 
-                    {onAdditionalAction && additionalActionIcon && (
+                    {onAdditionalAction && additionalActionIcon && !selectMode && (
                       <TooltipProvider>
                         <Tooltip>
                           <TooltipTrigger asChild>
@@ -157,7 +182,7 @@ const DocumentTable: React.FC<DocumentTableProps> = ({
                       </TooltipProvider>
                     )}
 
-                    {onArchive && (
+                    {onArchive && !selectMode && (
                       <AlertDialog>
                         <TooltipProvider>
                           <Tooltip>

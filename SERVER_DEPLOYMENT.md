@@ -1,12 +1,12 @@
-# Server Deployment Guide
+# Server Deployment Guide for ubermensch-staging.com
 
-This guide provides specific instructions for deploying the application on a remote server.
+This guide provides specific instructions for deploying the application on your server with the domain ubermensch-staging.com.
 
 ## Prerequisites
 
 - A server with Docker and Docker Compose installed
 - SSH access to the server
-- Domain name (optional but recommended)
+- Domain name: ubermensch-staging.com (already configured)
 
 ## Deployment Steps
 
@@ -16,36 +16,40 @@ This guide provides specific instructions for deploying the application on a rem
    cd <repository-directory>
    ```
 
-2. **Update the configuration for server deployment**:
+2. **Verify the configuration for server deployment**:
 
-   Edit `docker-compose.yml` to replace `your-server-ip` with your actual server IP or domain name:
+   The `docker-compose.yml` file should have these settings:
    
    ```yaml
    # In the frontend service:
    args:
-     - VITE_API_URL=http://your-actual-server-ip-or-domain:5000/api
+     - VITE_API_URL=http://ubermensch-staging.com:5000/api
    
    # And in the environment section:
    environment:
      - NODE_ENV=production
-     - VITE_API_URL=http://your-actual-server-ip-or-domain:5000/api
+     - VITE_API_URL=http://ubermensch-staging.com:5000/api
    ```
 
-3. **Update the CORS configuration**:
+3. **Verify the CORS configuration**:
 
-   Edit `server/server.js` to add your server's domain to the allowed origins:
+   The `server/server.js` file should include your domain in the allowed origins:
    
    ```javascript
    const allowedOrigins = [
      'http://localhost:8083',
      'http://localhost:8082',
-     'http://your-actual-server-ip-or-domain:8083',
-     // Add any other domains that need access to the API
+     'http://92.112.193.67:8083',
+     'http://ubermensch-staging.com:8083',
+     'https://ubermensch-staging.com:8083',
+     'http://ubermensch-staging.com',
+     'https://ubermensch-staging.com',
    ];
    ```
 
 4. **Build and start the containers**:
    ```bash
+   docker-compose down
    docker-compose up -d --build
    ```
 
@@ -69,11 +73,11 @@ sudo firewall-cmd --permanent --add-port=5000/tcp
 sudo firewall-cmd --reload
 ```
 
-## Using a Reverse Proxy (Recommended)
+## Using Nginx as a Reverse Proxy (Recommended)
 
-For production deployments, it's recommended to use a reverse proxy like Nginx:
+For better security and flexibility, set up Nginx as a reverse proxy:
 
-1. **Install Nginx**:
+1. **Install Nginx** (if not already installed):
    ```bash
    # Ubuntu
    sudo apt update
@@ -84,53 +88,27 @@ For production deployments, it's recommended to use a reverse proxy like Nginx:
    sudo yum install nginx
    ```
 
-2. **Create a Nginx configuration file**:
+2. **Use the provided Nginx configuration file**:
    ```bash
-   sudo nano /etc/nginx/sites-available/bizsecure
+   sudo cp nginx-ubermensch.conf /etc/nginx/sites-available/ubermensch
    ```
 
-3. **Add the following configuration**:
-   ```nginx
-   server {
-       listen 80;
-       server_name your-domain.com;
-   
-       location / {
-           proxy_pass http://localhost:8083;
-           proxy_http_version 1.1;
-           proxy_set_header Upgrade $http_upgrade;
-           proxy_set_header Connection 'upgrade';
-           proxy_set_header Host $host;
-           proxy_cache_bypass $http_upgrade;
-       }
-   
-       location /api {
-           proxy_pass http://localhost:5000;
-           proxy_http_version 1.1;
-           proxy_set_header Upgrade $http_upgrade;
-           proxy_set_header Connection 'upgrade';
-           proxy_set_header Host $host;
-           proxy_cache_bypass $http_upgrade;
-       }
-   }
-   ```
-
-4. **Enable the site and restart Nginx**:
+3. **Enable the site and restart Nginx**:
    ```bash
    # Ubuntu
-   sudo ln -s /etc/nginx/sites-available/bizsecure /etc/nginx/sites-enabled/
+   sudo ln -s /etc/nginx/sites-available/ubermensch /etc/nginx/sites-enabled/
    sudo nginx -t
    sudo systemctl restart nginx
    
    # CentOS
-   sudo ln -s /etc/nginx/sites-available/bizsecure /etc/nginx/conf.d/
+   sudo cp /etc/nginx/sites-available/ubermensch /etc/nginx/conf.d/
    sudo nginx -t
    sudo systemctl restart nginx
    ```
 
-5. **Update the VITE_API_URL in docker-compose.yml**:
+4. **Update the VITE_API_URL in docker-compose.yml** (if using Nginx):
    ```yaml
-   - VITE_API_URL=http://your-domain.com/api
+   - VITE_API_URL=http://ubermensch-staging.com/api
    ```
 
 ## SSL Configuration (Recommended)
@@ -140,17 +118,17 @@ For secure HTTPS connections, install Certbot to obtain a free SSL certificate:
 ```bash
 # Ubuntu
 sudo apt install certbot python3-certbot-nginx
-sudo certbot --nginx -d your-domain.com
+sudo certbot --nginx -d ubermensch-staging.com
 
 # CentOS
 sudo yum install certbot python3-certbot-nginx
-sudo certbot --nginx -d your-domain.com
+sudo certbot --nginx -d ubermensch-staging.com
 ```
 
 After installing the certificate, update the VITE_API_URL to use HTTPS:
 
 ```yaml
-- VITE_API_URL=https://your-domain.com/api
+- VITE_API_URL=https://ubermensch-staging.com/api
 ```
 
 ## Troubleshooting Server Deployment
@@ -171,7 +149,7 @@ After installing the certificate, update the VITE_API_URL to use HTTPS:
    curl http://localhost:5000/api/health
    
    # Test from another machine
-   curl http://your-server-ip:5000/api/health
+   curl http://ubermensch-staging.com:5000/api/health
    ```
 
 4. **Check the server's firewall status**:
@@ -193,7 +171,37 @@ After installing the certificate, update the VITE_API_URL to use HTTPS:
    sudo tail -f /var/log/nginx/error.log
    ```
 
-7. **Test CORS with a browser tool**:
+7. **Browser Issues**:
+   - The error "net::ERR_BLOCKED_BY_CLIENT" might be caused by browser extensions (like ad blockers)
+   - Try disabling browser extensions or using an incognito window
+   - Clear browser cache and cookies
+
+8. **Test CORS with a browser tool**:
    Use a browser extension like "CORS Unblock" to test if CORS issues are preventing API access.
 
-Remember to replace `your-domain.com` and `your-server-ip` with your actual domain name or server IP address throughout this guide. 
+## Specific Issues with ubermensch-staging.com
+
+If you're still having issues with the domain, try these additional steps:
+
+1. **DNS Verification**:
+   ```bash
+   nslookup ubermensch-staging.com
+   ```
+   Make sure it resolves to your server's IP address.
+
+2. **Test direct IP access**:
+   Try accessing the application using the IP address directly to rule out DNS issues:
+   ```
+   http://92.112.193.67:8083
+   ```
+
+3. **Check for domain restrictions**:
+   Some hosting providers or firewalls might have restrictions on domains. Check your hosting provider's documentation.
+
+4. **Update frontend build with correct domain**:
+   If you're still having issues, try rebuilding the frontend with the domain hardcoded:
+   ```bash
+   docker-compose down
+   docker-compose build --build-arg VITE_API_URL=http://ubermensch-staging.com:5000/api frontend
+   docker-compose up -d
+   ``` 

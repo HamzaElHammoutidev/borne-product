@@ -16,7 +16,11 @@ const PORT = process.env.PORT || 5000;
 const allowedOrigins = [
   'http://localhost:8083',
   'http://localhost:8082',
-  'http://92.112.193.67:8083',  // Replace with your actual server IP
+  'http://92.112.193.67:8083',
+  'http://ubermensch-staging.com:8083',
+  'https://ubermensch-staging.com:8083',
+  'http://ubermensch-staging.com',
+  'https://ubermensch-staging.com',
   // Add any other domains that need access to the API
 ];
 

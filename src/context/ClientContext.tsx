@@ -1,8 +1,7 @@
-
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { useToast } from "@/hooks/use-toast";
-import fetchApi from '@/services/api';
 import { toast } from "sonner";
+import fetchApi from '@/services/api';
+import clientService from '@/services/clientService';
 
 // Define the Client type
 export type Client = {
@@ -35,7 +34,7 @@ export const ClientProvider = ({ children }: { children: React.ReactNode }) => {
     const fetchClients = async () => {
       setIsLoading(true);
       try {
-        const data = await fetchApi('/clients');
+        const data = await clientService.getAllClients();
         // Convert createdAt strings to Date objects
         const clientsWithDates = data.map((client: any) => ({
           ...client,
@@ -119,10 +118,7 @@ export const ClientProvider = ({ children }: { children: React.ReactNode }) => {
     
     try {
       // Try API first
-      const newClient = await fetchApi('/clients', {
-        method: 'POST',
-        body: JSON.stringify(clientData)
-      });
+      const newClient = await clientService.createClient(clientData);
 
       // Convert createdAt to Date object
       const formattedClient = {
@@ -142,11 +138,7 @@ export const ClientProvider = ({ children }: { children: React.ReactNode }) => {
       return formattedClient;
     } catch (error) {
       console.error('Error adding client:', error);
-      toast({
-        variant: "destructive",
-        title: "Erreur",
-        description: "Impossible d'ajouter le client. Veuillez réessayer.",
-      });
+      toast.error("Impossible d'ajouter le client. Veuillez réessayer.");
       throw error;
     } finally {
       setIsLoading(false);
@@ -161,10 +153,7 @@ export const ClientProvider = ({ children }: { children: React.ReactNode }) => {
     
     try {
       // Try API first
-      const updatedClient = await fetchApi(`/clients/${id}`, {
-        method: 'PUT',
-        body: JSON.stringify(clientData)
-      });
+      const updatedClient = await clientService.updateClient(id, clientData);
 
       // Convert createdAt to Date object
       const formattedClient = {
@@ -188,11 +177,7 @@ export const ClientProvider = ({ children }: { children: React.ReactNode }) => {
       return formattedClient;
     } catch (error) {
       console.error('Error updating client:', error);
-      toast({
-        variant: "destructive",
-        title: "Erreur",
-        description: "Impossible de mettre à jour le client. Veuillez réessayer.",
-      });
+      toast.error("Impossible de mettre à jour le client. Veuillez réessayer.");
       throw error;
     } finally {
       setIsLoading(false);

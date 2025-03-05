@@ -1,9 +1,11 @@
+
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { toast } from "sonner";
 import { useNavigate } from 'react-router-dom';
 import invoiceService, { Invoice, InvoiceItem, CreateInvoiceRequest, UpdateInvoiceRequest } from '@/services/invoiceService';
 import { useNumbering } from '@/context/NumberingContext';
 import { useQuote } from './QuoteContext';
+import clientService from '@/services/clientService';
 
 export type { Invoice, InvoiceItem };
 
@@ -55,6 +57,14 @@ export const InvoiceProvider = ({ children }: { children: React.ReactNode }) => 
     if (!quote) {
       throw new Error("Quote not found");
     }
+
+    // Validate that the client exists
+    try {
+      await clientService.getClient(quote.clientId);
+    } catch (error) {
+      console.error("Error verifying client:", error);
+      throw new Error("Client not found for this quote");
+    }
     
     const invoiceData: CreateInvoiceRequest = {
       clientId: quote.clientId,
@@ -76,6 +86,14 @@ export const InvoiceProvider = ({ children }: { children: React.ReactNode }) => 
     setIsLoading(true);
     
     try {
+      // Validate that the client exists
+      try {
+        await clientService.getClient(invoice.clientId);
+      } catch (error) {
+        console.error("Error verifying client:", error);
+        throw new Error("Client not found");
+      }
+
       let documentNumber = '';
       try {
         documentNumber = await generateNumber('Invoice');
@@ -94,14 +112,14 @@ export const InvoiceProvider = ({ children }: { children: React.ReactNode }) => 
       setInvoices(prev => [...prev, newInvoice]);
       
       toast("Facture créée", {
-        description: `La facture ${newInvoice.number} a été créée avec succès.`
+        description: `La facture ${newInvoice.number} a été créée avec succès.`,
       });
       
       return newInvoice.id;
     } catch (error) {
       console.error("Error creating invoice:", error);
       toast("Erreur", {
-        description: error instanceof Error ? error.message : "Impossible de créer la facture."
+        description: error instanceof Error ? error.message : "Impossible de créer la facture.",
       });
       return '';
     } finally {

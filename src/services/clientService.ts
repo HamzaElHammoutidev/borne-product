@@ -1,28 +1,68 @@
 
 import fetchApi from './api';
-import { Client } from '@/context/ClientContext';
 
-export const fetchClients = async (): Promise<Client[]> => {
+export interface Client {
+  id: string;
+  name: string;
+  createdAt: string;
+  ice?: string;
+  rc?: string;
+  address?: string;
+  email?: string;
+  phone?: string;
+}
+
+export interface CreateClientRequest {
+  name: string;
+  ice?: string;
+  rc?: string;
+  address?: string;
+  email?: string;
+  phone?: string;
+}
+
+export interface UpdateClientRequest {
+  name?: string;
+  ice?: string;
+  rc?: string;
+  address?: string;
+  email?: string;
+  phone?: string;
+}
+
+// Client service functions
+const getAllClients = async (): Promise<Client[]> => {
   return fetchApi('/clients');
 };
 
-export const fetchClient = async (id: string): Promise<Client> => {
+const getClient = async (id: string): Promise<Client> => {
   return fetchApi(`/clients/${id}`);
 };
 
-export const createClient = async (clientData: Omit<Client, 'id' | 'createdAt'>): Promise<Client> => {
+const createClient = async (client: CreateClientRequest): Promise<Client> => {
   return fetchApi('/clients', {
     method: 'POST',
-    body: JSON.stringify(clientData),
+    body: JSON.stringify(client),
   });
 };
 
-export const updateClientData = async (
-  id: string,
-  clientData: Partial<Omit<Client, 'id' | 'createdAt'>>
-): Promise<Client> => {
+const updateClient = async (id: string, client: UpdateClientRequest): Promise<Client> => {
   return fetchApi(`/clients/${id}`, {
     method: 'PUT',
-    body: JSON.stringify(clientData),
+    body: JSON.stringify(client),
   });
+};
+
+const deleteClient = async (id: string): Promise<void> => {
+  return fetchApi(`/clients/${id}`, {
+    method: 'DELETE',
+  });
+};
+
+export default {
+  getAllClients,
+  getClient,
+  createClient,
+  updateClient,
+  deleteClient,
 };

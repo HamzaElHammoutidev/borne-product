@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { toast } from "sonner";
 import quoteService, { Quote, QuoteItem, CreateQuoteRequest, UpdateQuoteRequest } from '@/services/quoteService';
 import { useNumbering } from '@/context/NumberingContext';
+import clientService from '@/services/clientService';
 
 export type { Quote, QuoteItem };
 
@@ -50,6 +51,14 @@ export const QuoteProvider = ({ children }: { children: React.ReactNode }) => {
     setIsLoading(true);
     
     try {
+      // Validate that the client exists
+      try {
+        await clientService.getClient(quote.clientId);
+      } catch (error) {
+        console.error("Error verifying client:", error);
+        throw new Error("Client not found");
+      }
+
       let documentNumber = '';
       try {
         documentNumber = await generateNumber('Quote');
@@ -93,6 +102,16 @@ export const QuoteProvider = ({ children }: { children: React.ReactNode }) => {
     setIsLoading(true);
     
     try {
+      // If clientId is changing, verify the new client exists
+      if (quote.clientId) {
+        try {
+          await clientService.getClient(quote.clientId);
+        } catch (error) {
+          console.error("Error verifying client:", error);
+          throw new Error("New client not found");
+        }
+      }
+
       const currentQuote = quotes.find(q => q.id === id);
       if (!currentQuote) {
         throw new Error("Quote not found");

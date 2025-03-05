@@ -1,4 +1,3 @@
-
 # Use Node.js as the build environment
 FROM node:20-alpine as build
 
@@ -9,12 +8,15 @@ WORKDIR /app
 COPY package*.json ./
 
 # Install dependencies
-RUN npm ci
+# Using npm install instead of npm ci to handle package-lock.json inconsistencies
+RUN npm install
 
 # Copy project files
 COPY . .
 
-# Build the application
+# Build the application with environment variables
+ARG VITE_API_URL
+ENV VITE_API_URL=${VITE_API_URL}
 RUN npm run build
 
 # Production stage using Nginx

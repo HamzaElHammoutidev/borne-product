@@ -16,13 +16,16 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import InvoiceForm from '@/components/InvoiceForm';
+import { toast } from 'sonner';
 
 const Invoices = () => {
   const navigate = useNavigate();
-  const { invoices, archiveInvoice } = useInvoice();
+  const { invoices, archiveInvoice, createInvoice } = useInvoice();
   const { clients } = useClient();
   const [searchTerm, setSearchTerm] = useState('');
   const [isNewInvoiceDialogOpen, setIsNewInvoiceDialogOpen] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const filteredInvoices = invoices.filter(invoice => {
     // Don't show archived invoices in the main list
@@ -38,6 +41,25 @@ const Invoices = () => {
 
   const handleViewInvoice = (id: string) => {
     navigate(`/invoices/${id}`);
+  };
+
+  const handleCreateInvoice = async (formData) => {
+    try {
+      setIsSubmitting(true);
+      const newInvoice = await createInvoice(formData);
+      toast("Facture créée", {
+        description: "La facture a été créée avec succès.",
+      });
+      setIsNewInvoiceDialogOpen(false);
+      navigate(`/invoices/${newInvoice.id}`);
+    } catch (error) {
+      console.error("Error creating invoice:", error);
+      toast("Erreur", {
+        description: "Une erreur est survenue lors de la création de la facture.",
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -82,7 +104,11 @@ const Invoices = () => {
                 Créez une nouvelle facture en remplissant le formulaire ci-dessous.
               </DialogDescription>
             </DialogHeader>
-            <div>To be implemented</div>
+            <InvoiceForm 
+              onSubmit={handleCreateInvoice} 
+              isLoading={isSubmitting}
+              isEditing={false}
+            />
           </DialogContent>
         </Dialog>
       </div>

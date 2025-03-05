@@ -11,7 +11,7 @@ import DocumentTable from '@/components/DocumentTable';
 import { useQuote } from '@/context/QuoteContext';
 import type { Quote } from '@/services/quoteService';
 import { useClient } from '@/context/ClientContext';
-import { useInvoices } from '@/context/InvoiceContext';
+import { useInvoice } from '@/context/InvoiceContext';
 import {
   Dialog,
   DialogContent,
@@ -27,7 +27,7 @@ const Quotes = () => {
   const navigate = useNavigate();
   const { quotes, archiveQuote, updateQuote, createQuote } = useQuote();
   const { clients } = useClient();
-  const { createInvoice } = useInvoices();
+  const { createInvoiceFromQuote, createInvoice } = useInvoice();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedQuote, setSelectedQuote] = useState<Quote | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -35,9 +35,6 @@ const Quotes = () => {
   const [dueDate, setDueDate] = useState(format(addDays(new Date(), 30), 'yyyy-MM-dd'));
 
   const filteredQuotes = quotes.filter(quote => {
-    // Don't show archived quotes in the main list
-    if (quote.archived) return false;
-    
     const client = clients.find(c => c.id === quote.clientId);
     const clientName = client ? client.name.toLowerCase() : '';
     const quoteNumber = quote.number.toLowerCase();
@@ -58,21 +55,10 @@ const Quotes = () => {
     if (!selectedQuote) return;
     
     try {
-      // Create the invoice with data from the quote
-      const invoiceData = {
-        clientId: selectedQuote.clientId,
-        date: format(new Date(), 'yyyy-MM-dd'),
-        dueDate: dueDate,
-        items: selectedQuote.items,
-        totalHT: selectedQuote.totalHT,
-        totalTTC: selectedQuote.totalTTC,
-        notes: selectedQuote.notes,
-        quoteId: selectedQuote.id,
-        quoteRef: selectedQuote.number,
-        status: 'draft' as 'draft' | 'sent' | 'paid' | 'overdue' | 'cancelled' | 'archived',
-      };
-      
-      await createInvoice(invoiceData);
+      // Get invoice data from quote
+      const invoiceData = await createInvoiceFromQuote(selectedQuote.id, dueDate);
+      // Create the invoice
+      const invoiceId = await createInvoice(invoiceData);
       
       setIsDialogOpen(false);
       toast("Facture créée", {

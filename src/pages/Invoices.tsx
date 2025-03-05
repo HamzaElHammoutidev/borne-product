@@ -7,7 +7,7 @@ import DashboardLayout from '@/components/DashboardLayout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import DocumentTable from '@/components/DocumentTable';
-import { useInvoices } from '@/context/InvoiceContext';
+import { useInvoice } from '@/context/InvoiceContext';
 import { useClient } from '@/context/ClientContext';
 import {
   Dialog,
@@ -16,11 +16,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { toast } from 'sonner';
+import InvoiceForm from '@/components/InvoiceForm';
 
 const Invoices = () => {
   const navigate = useNavigate();
-  const { invoices, archiveInvoice } = useInvoices();
+  const { invoices, archiveInvoice } = useInvoice();
   const { clients } = useClient();
   const [searchTerm, setSearchTerm] = useState('');
   const [isNewInvoiceDialogOpen, setIsNewInvoiceDialogOpen] = useState(false);
@@ -41,10 +41,6 @@ const Invoices = () => {
     navigate(`/invoices/${id}`);
   };
 
-  const handleCreateNewInvoice = () => {
-    navigate('/invoices/new');
-  };
-
   return (
     <DashboardLayout>
       <div className="container mx-auto py-6">
@@ -53,7 +49,7 @@ const Invoices = () => {
             <h1 className="text-3xl font-bold">Factures</h1>
             <p className="text-muted-foreground">Gérez vos factures</p>
           </div>
-          <Button onClick={handleCreateNewInvoice}>
+          <Button onClick={() => setIsNewInvoiceDialogOpen(true)}>
             <Plus className="mr-2 h-4 w-4" />
             Nouvelle facture
           </Button>
@@ -78,6 +74,18 @@ const Invoices = () => {
             onArchive={archiveInvoice}
           />
         </div>
+
+        <Dialog open={isNewInvoiceDialogOpen} onOpenChange={setIsNewInvoiceDialogOpen}>
+          <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>Nouvelle Facture</DialogTitle>
+              <DialogDescription>
+                Créez une nouvelle facture en remplissant le formulaire ci-dessous.
+              </DialogDescription>
+            </DialogHeader>
+            <InvoiceForm isDialogMode={true} onComplete={() => setIsNewInvoiceDialogOpen(false)} />
+          </DialogContent>
+        </Dialog>
       </div>
     </DashboardLayout>
   );

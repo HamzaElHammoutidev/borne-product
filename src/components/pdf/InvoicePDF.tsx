@@ -1,6 +1,7 @@
+
 import React from 'react';
 import { Document, Page, Text, View, StyleSheet, Image, Font } from '@react-pdf/renderer';
-import type { Invoice } from '@/services/invoiceService';
+import { Invoice } from '@/context/InvoiceContext';
 
 // Register fonts (optional)
 // Font.register({

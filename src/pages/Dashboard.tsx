@@ -6,7 +6,8 @@ import {
   Receipt, 
   Users, 
   Hash,
-  BarChart4
+  BarChart4,
+  ArrowRight
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useClient } from '@/context/ClientContext';
@@ -17,6 +18,14 @@ import { useNumbering } from '@/context/NumberingContext';
 import { useQuote } from '@/context/QuoteContext';
 import { useInvoice } from '@/context/InvoiceContext';
 import { Skeleton } from '@/components/ui/skeleton';
+import { 
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Badge } from '@/components/ui/badge';
 
 const DashboardCard = ({ 
   title, 
@@ -24,7 +33,10 @@ const DashboardCard = ({
   description, 
   count, 
   onClick,
-  isLoading = false
+  isLoading = false,
+  filterOptions = null,
+  onFilterChange = null,
+  selectedFilter = null
 }: { 
   title: string;
   icon: React.ReactNode;
@@ -32,6 +44,9 @@ const DashboardCard = ({
   count: number;
   onClick: () => void;
   isLoading?: boolean;
+  filterOptions?: { value: string; label: string }[] | null;
+  onFilterChange?: ((value: string) => void) | null;
+  selectedFilter?: string | null;
 }) => (
   <Card className="hover:shadow-md transition-shadow">
     <CardHeader className="flex flex-row items-center justify-between pb-2">
@@ -47,14 +62,35 @@ const DashboardCard = ({
         <div className="text-3xl font-bold">{count}</div>
       )}
       <p className="text-xs text-muted-foreground mt-1">{description}</p>
+      
+      {filterOptions && onFilterChange && (
+        <div className="mt-2">
+          <Select 
+            value={selectedFilter || filterOptions[0].value} 
+            onValueChange={onFilterChange}
+          >
+            <SelectTrigger className="w-full h-8 text-xs">
+              <SelectValue placeholder="Filtrer" />
+            </SelectTrigger>
+            <SelectContent>
+              {filterOptions.map((option) => (
+                <SelectItem key={option.value} value={option.value} className="text-xs">
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      )}
     </CardContent>
     <CardFooter>
       <Button 
         variant="ghost" 
-        className="w-full justify-center"
+        className="w-full justify-between"
         onClick={onClick}
       >
-        Gérer
+        <span>Gérer</span>
+        <ArrowRight className="h-4 w-4" />
       </Button>
     </CardFooter>
   </Card>
@@ -73,6 +109,10 @@ const Dashboard = () => {
     date: Date;
     color: string;
   }>>([]);
+  
+  // Add state for filters
+  const [quoteFilter, setQuoteFilter] = useState<string>("all");
+  const [invoiceFilter, setInvoiceFilter] = useState<string>("all");
 
   useEffect(() => {
     // Combine recent activity from quotes and invoices
@@ -131,14 +171,64 @@ const Dashboard = () => {
     }
   };
 
-  // Filter active clients (non-archived)
-  const activeClients = clients.filter(client => !client.archived);
+  // Filter active clients (excluding those with isArchived property)
+  const activeClients = clients.filter(client => {
+    if (typeof client.archived === 'boolean') {
+      return !client.archived;
+    } else {
+      // If 'archived' property doesn't exist, consider the client active
+      return true;
+    }
+  });
   
-  // Filter active quotes (non-archived)
-  const activeQuotes = quotes.filter(quote => !quote.archived);
+  // Define quote filter options and filtered quotes
+  const quoteFilterOptions = [
+    { value: 'all', label: 'Tous les devis' },
+    { value: 'active', label: 'Devis en cours' },
+    { value: 'sent', label: 'Devis envoyés' },
+    { value: 'accepted', label: 'Devis acceptés' },
+  ];
   
-  // Filter active invoices (non-archived)
-  const activeInvoices = invoices.filter(invoice => !invoice.archived);
+  let filteredQuotes = quotes;
+  
+  if (quoteFilter === 'active') {
+    filteredQuotes = quotes.filter(quote => 
+      !quote.archived && ['draft', 'sent'].includes(quote.status)
+    );
+  } else if (quoteFilter === 'sent') {
+    filteredQuotes = quotes.filter(quote => quote.status === 'sent');
+  } else if (quoteFilter === 'accepted') {
+    filteredQuotes = quotes.filter(quote => quote.status === 'accepted');
+  } else {
+    // 'all' filter: show non-archived quotes
+    filteredQuotes = quotes.filter(quote => !quote.archived);
+  }
+  
+  // Define invoice filter options and filtered invoices
+  const invoiceFilterOptions = [
+    { value: 'all', label: 'Toutes les factures' },
+    { value: 'active', label: 'Factures en cours' },
+    { value: 'sent', label: 'Factures envoyées' },
+    { value: 'paid', label: 'Factures payées' },
+    { value: 'overdue', label: 'Factures en retard' },
+  ];
+  
+  let filteredInvoices = invoices;
+  
+  if (invoiceFilter === 'active') {
+    filteredInvoices = invoices.filter(invoice => 
+      !invoice.archived && ['draft', 'sent'].includes(invoice.status)
+    );
+  } else if (invoiceFilter === 'sent') {
+    filteredInvoices = invoices.filter(invoice => invoice.status === 'sent');
+  } else if (invoiceFilter === 'paid') {
+    filteredInvoices = invoices.filter(invoice => invoice.status === 'paid');
+  } else if (invoiceFilter === 'overdue') {
+    filteredInvoices = invoices.filter(invoice => invoice.status === 'overdue');
+  } else {
+    // 'all' filter: show non-archived invoices
+    filteredInvoices = invoices.filter(invoice => !invoice.archived);
+  }
   
   // Count configured numbering formats
   const numberingFormatsCount = formats.length;
@@ -165,19 +255,25 @@ const Dashboard = () => {
           <DashboardCard
             title="Devis"
             icon={<FileText className="h-5 w-5 text-primary" />}
-            description="Devis en cours"
-            count={activeQuotes.length}
+            description="Gestion des devis"
+            count={filteredQuotes.length}
             onClick={() => navigate('/quotes')}
             isLoading={quotesLoading}
+            filterOptions={quoteFilterOptions}
+            onFilterChange={setQuoteFilter}
+            selectedFilter={quoteFilter}
           />
           
           <DashboardCard
             title="Factures"
             icon={<Receipt className="h-5 w-5 text-primary" />}
-            description="Factures émises"
-            count={activeInvoices.length}
+            description="Gestion des factures"
+            count={filteredInvoices.length}
             onClick={() => navigate('/invoices')}
             isLoading={invoicesLoading}
+            filterOptions={invoiceFilterOptions}
+            onFilterChange={setInvoiceFilter}
+            selectedFilter={invoiceFilter}
           />
           
           <DashboardCard

@@ -237,7 +237,8 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
         totalHT,
         totalTTC,
         quoteId: values.quoteId || "",
-        status: values.status, 
+        status: values.status,
+        number: isEditing && id ? getInvoiceById(id)?.number || `INV-${Date.now().toString().slice(-6)}` : `INV-${Date.now().toString().slice(-6)}`,
       };
 
       if (isEditing && id) {

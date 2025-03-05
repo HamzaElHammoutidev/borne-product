@@ -23,6 +23,7 @@ import ClientManagement from "./pages/ClientManagement";
 import Quotes from "./pages/Quotes";
 import NewQuote from "./pages/NewQuote";
 import EditQuote from "./pages/EditQuote";
+import QuoteDetails from "./pages/QuoteDetails";
 import Invoices from "./pages/Invoices";
 import NewInvoice from "./pages/NewInvoice";
 import EditInvoice from "./pages/EditInvoice";
@@ -55,7 +56,8 @@ const App = () => (
                     <Route path="/clients" element={<ClientManagement />} />
                     <Route path="/quotes" element={<Quotes />} />
                     <Route path="/quotes/new" element={<NewQuote />} />
-                    <Route path="/quotes/:id" element={<EditQuote />} />
+                    <Route path="/quotes/:id" element={<QuoteDetails />} />
+                    <Route path="/quotes/:id/edit" element={<EditQuote />} />
                     <Route path="/invoices" element={<Invoices />} />
                     <Route path="/invoices/new" element={<NewInvoice />} />
                     <Route path="/invoices/:id" element={<InvoiceDetails />} />

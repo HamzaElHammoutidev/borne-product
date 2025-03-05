@@ -25,7 +25,7 @@ const EditQuote = () => {
   const handleSave = (quoteData: any) => {
     if (id && quote) {
       updateQuote(id, quoteData)
-        .then(() => navigate('/quotes'))
+        .then(() => navigate(`/quotes/${id}`))
         .catch(error => console.error("Error updating quote:", error));
     }
   };

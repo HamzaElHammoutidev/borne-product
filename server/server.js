@@ -12,8 +12,26 @@ const app = express();
 const PORT = process.env.PORT || 5000;
 
 // CORS configuration
+// For production, you might want to specify allowed origins instead of '*'
+const allowedOrigins = [
+  'http://localhost:8083',
+  'http://localhost:8082',
+  'http://92.112.193.67:8083',  // Replace with your actual server IP
+  // Add any other domains that need access to the API
+];
+
 app.use(cors({
-  origin: '*',  // Allow all origins
+  origin: function(origin, callback) {
+    // Allow requests with no origin (like mobile apps, curl requests)
+    if (!origin) return callback(null, true);
+    
+    if (allowedOrigins.indexOf(origin) === -1) {
+      // If the origin isn't in our list
+      // You can also choose to allow it anyway
+      return callback(null, true);  // Allow all origins in production
+    }
+    return callback(null, true);
+  },
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization']
 }));
@@ -49,7 +67,7 @@ app.get('/api/health', (req, res) => {
 });
 
 // Start the server
-app.listen(PORT, () => {
+app.listen(PORT, '0.0.0.0', () => {
   console.log(`Server running on port ${PORT}`);
   console.log(`API documentation available at http://localhost:${PORT}/api/docs`);
 });

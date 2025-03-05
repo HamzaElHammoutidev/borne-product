@@ -11,8 +11,14 @@ const { initializeDatabase } = require('./database/db');
 const app = express();
 const PORT = process.env.PORT || 5000;
 
+// CORS configuration
+app.use(cors({
+  origin: '*',  // Allow all origins
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization']
+}));
+
 // Middleware
-app.use(cors());
 app.use(express.json());
 
 // Import routes

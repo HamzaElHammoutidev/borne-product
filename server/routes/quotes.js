@@ -93,7 +93,9 @@ router.post('/', (req, res) => {
     return res.status(400).json({ error: 'Items must be a non-empty array' });
   }
   
-
+  // Generate a quote number (simplified)
+  //const quoteNumber = `DEV-${new Date().getFullYear()}-${Math.floor(Math.random() * 10000).toString().padStart(4, '0')}`;
+  
   const id = uuidv4();
   const createdAt = new Date().toISOString();
   

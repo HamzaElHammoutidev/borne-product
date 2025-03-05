@@ -76,8 +76,7 @@ router.post('/', (req, res) => {
     dueDate,
     clientId, 
     items, 
-    notes,
-      number,
+    notes, 
     status, 
     totalHT, 
     totalTTC,
@@ -97,7 +96,7 @@ router.post('/', (req, res) => {
   }
   
   // Generate an invoice number (simplified)
-  //const invoiceNumber = `FACT-${new Date().getFullYear()}-${Math.floor(Math.random() * 10000).toString().padStart(4, '0')}`;
+  const invoiceNumber = `FACT-${new Date().getFullYear()}-${Math.floor(Math.random() * 10000).toString().padStart(4, '0')}`;
   
   const id = uuidv4();
   const createdAt = new Date().toISOString();
@@ -108,7 +107,7 @@ router.post('/', (req, res) => {
     
     db.run(
       'INSERT INTO invoices (id, number, date, dueDate, clientId, notes, status, totalHT, totalTTC, createdAt, quoteId, paymentMethod, paymentDate) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-      [id, number, date, dueDate, clientId, notes || '', status, totalHT, totalTTC, createdAt, quoteId || null, paymentMethod || null, paymentDate || null],
+      [id, invoiceNumber, date, dueDate, clientId, notes || '', status, totalHT, totalTTC, createdAt, quoteId || null, paymentMethod || null, paymentDate || null],
       function(err) {
         if (err) {
           console.error('Error adding invoice:', err);
@@ -161,7 +160,7 @@ router.post('/', (req, res) => {
                       
                       const newInvoice = {
                         id,
-                        number: number,
+                        number: invoiceNumber,
                         date,
                         dueDate,
                         clientId,
@@ -414,7 +413,7 @@ router.post('/from-quote/:quoteId', (req, res) => {
       
       // Add invoice
       const id = uuidv4();
-      //const invoiceNumber = `FACT-${new Date().getFullYear()}-${Math.floor(Math.random() * 10000).toString().padStart(4, '0')}`;
+      const invoiceNumber = `FACT-${new Date().getFullYear()}-${Math.floor(Math.random() * 10000).toString().padStart(4, '0')}`;
       const createdAt = new Date().toISOString();
       
       // Begin transaction
@@ -424,7 +423,7 @@ router.post('/from-quote/:quoteId', (req, res) => {
         // Insert invoice
         db.run(
           'INSERT INTO invoices (id, number, date, dueDate, clientId, notes, status, totalHT, totalTTC, createdAt, quoteId) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-          [id, number, invoiceData.date, dueDate, quote.clientId, quote.notes, 'draft', quote.totalHT, quote.totalTTC, createdAt, quoteId],
+          [id, invoiceNumber, invoiceData.date, dueDate, quote.clientId, quote.notes, 'draft', quote.totalHT, quote.totalTTC, createdAt, quoteId],
           function(err) {
             if (err) {
               console.error('Error adding invoice from quote:', err);
@@ -470,7 +469,7 @@ router.post('/from-quote/:quoteId', (req, res) => {
                         
                         const newInvoice = {
                           id,
-                          number: number,
+                          number: invoiceNumber,
                           date: invoiceData.date,
                           dueDate,
                           clientId: quote.clientId,

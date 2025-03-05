@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { toast } from "sonner";
-import numberingService from '@/services/numberingService';
+import numberingService, { formatNumberWithPattern } from '@/services/numberingService';
 
 export type DocumentType = "Quote" | "Invoice";
 
@@ -302,7 +302,7 @@ export const NumberingProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         return "ERROR-NO-FORMAT";
       }
       
-      const formattedNumber = numberingService.formatNumberWithPattern(
+      const formattedNumber = formatNumberWithPattern(
         format.format,
         format.year,
         format.prefix,

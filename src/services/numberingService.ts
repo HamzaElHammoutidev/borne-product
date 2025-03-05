@@ -32,7 +32,7 @@ export const formatNumberWithPattern = (
   result = result.replace(/{year}/g, year.toString());
   
   // Replace prefix
-  result = result.replace(/{prefix}/g, prefix);
+  result = result.replace(/{prefix}/g, prefix || '');
   
   // Replace number with padding
   const numberMatch = result.match(/{number:(\d+)}/);
@@ -51,40 +51,66 @@ export const formatNumberWithPattern = (
 const numberingService = {
   // Get all numbering formats
   getAllFormats: async (): Promise<NumberingFormat[]> => {
-    return fetchApi('/numbering');
+    try {
+      return await fetchApi('/numbering');
+    } catch (error) {
+      console.error("Error getting formats:", error);
+      throw error;
+    }
   },
 
   // Get specific numbering format
   getFormat: async (id: string): Promise<NumberingFormat> => {
-    return fetchApi(`/numbering/${id}`);
+    try {
+      return await fetchApi(`/numbering/${id}`);
+    } catch (error) {
+      console.error("Error getting format:", error);
+      throw error;
+    }
   },
 
   // Create numbering format
   createFormat: async (formatData: CreateNumberingFormatRequest): Promise<NumberingFormat> => {
-    return fetchApi('/numbering', {
-      method: 'POST',
-      body: JSON.stringify(formatData)
-    });
+    try {
+      return await fetchApi('/numbering', {
+        method: 'POST',
+        body: JSON.stringify(formatData)
+      });
+    } catch (error) {
+      console.error("Error creating format:", error);
+      throw error;
+    }
   },
 
   // Update numbering format
   updateFormat: async (id: string, formatData: UpdateNumberingFormatRequest): Promise<NumberingFormat> => {
-    return fetchApi(`/numbering/${id}`, {
-      method: 'PUT',
-      body: JSON.stringify(formatData)
-    });
+    try {
+      return await fetchApi(`/numbering/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify(formatData)
+      });
+    } catch (error) {
+      console.error("Error updating format:", error);
+      throw error;
+    }
   },
 
   // Delete numbering format
   deleteFormat: async (id: string): Promise<void> => {
-    return fetchApi(`/numbering/${id}`, {
-      method: 'DELETE'
-    });
+    try {
+      return await fetchApi(`/numbering/${id}`, {
+        method: 'DELETE'
+      });
+    } catch (error) {
+      console.error("Error deleting format:", error);
+      throw error;
+    }
   },
 
   // Generate number for document
   generateNumber: async (docType: DocumentType): Promise<{ number: string, format: NumberingFormat }> => {
     try {
+      console.log(`Generating number for document type: ${docType}`);
       const response = await fetchApi('/numbering/generate', {
         method: 'POST',
         body: JSON.stringify({ docType })

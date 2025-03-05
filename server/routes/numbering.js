@@ -56,36 +56,52 @@ router.post('/', (req, res) => {
     return res.status(400).json({ error: 'docType, year, startNumber, and format are required' });
   }
   
-  const id = uuidv4();
-  const createdAt = new Date().toISOString();
-  
-  db.run(
-    'INSERT INTO numbering_formats (id, docType, year, prefix, startNumber, currentNumber, format, createdAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-    [id, docType, year, prefix || null, startNumber, startNumber, format, createdAt],
-    function(err) {
-      if (err) {
-        return res.status(500).json({ error: err.message });
-      }
-      
-      res.status(201).json({
-        id,
-        docType,
-        year,
-        prefix,
-        startNumber,
-        currentNumber: startNumber,
-        format,
-        createdAt
+  // First check if a format for this docType already exists
+  db.get('SELECT * FROM numbering_formats WHERE docType = ?', [docType], (err, existingFormat) => {
+    if (err) {
+      return res.status(500).json({ error: err.message });
+    }
+    
+    // If a format for this docType already exists, return an error
+    if (existingFormat) {
+      return res.status(409).json({ 
+        error: `A numbering format for docType '${docType}' already exists. Use PUT to update it.`,
+        existingFormat
       });
     }
-  );
+    
+    // If no existing format, create a new one
+    const id = uuidv4();
+    const createdAt = new Date().toISOString();
+    
+    db.run(
+      'INSERT INTO numbering_formats (id, docType, year, prefix, startNumber, currentNumber, format, createdAt) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      [id, docType, year, prefix || null, startNumber, startNumber, format, createdAt],
+      function(err) {
+        if (err) {
+          return res.status(500).json({ error: err.message });
+        }
+        
+        res.status(201).json({
+          id,
+          docType,
+          year,
+          prefix,
+          startNumber,
+          currentNumber: startNumber,
+          format,
+          createdAt
+        });
+      }
+    );
+  });
 });
 
 // Update a numbering format
 router.put('/:id', (req, res) => {
   const { docType, year, prefix, startNumber, format } = req.body;
   
-  if (!docType && !year && !format && startNumber === undefined) {
+  if (!docType && !year && !format && startNumber === undefined && prefix === undefined) {
     return res.status(400).json({ error: 'At least one field is required' });
   }
   
@@ -116,7 +132,7 @@ router.put('/:id', (req, res) => {
       [
         docType || null,
         year || null,
-        prefix,
+        prefix !== undefined ? prefix : existingFormat.prefix,
         startNumber || null,
         currentNumber,
         format || null,
@@ -167,12 +183,26 @@ router.post('/generate', (req, res) => {
     return res.status(400).json({ error: 'docType is required' });
   }
   
-  db.get('SELECT * FROM numbering_formats WHERE docType = ?', [docType], (err, format) => {
+  // Be more lenient with case sensitivity
+  const normalizedDocType = docType.charAt(0).toUpperCase() + docType.slice(1).toLowerCase();
+  
+  db.get('SELECT * FROM numbering_formats WHERE docType = ? OR docType = ?', 
+    [docType, normalizedDocType], (err, format) => {
     if (err) {
       return res.status(500).json({ error: err.message });
     }
     
     if (!format) {
+      // Let's check all formats and log them to help debugging
+      db.all('SELECT docType FROM numbering_formats', [], (err, formats) => {
+        if (err) {
+          console.error('Error querying formats:', err);
+        } else {
+          console.log('Available formats:', formats.map(f => f.docType));
+          console.log('Requested format:', docType);
+        }
+      });
+      
       return res.status(404).json({ error: 'Numbering format not found for this document type' });
     }
     
@@ -204,9 +234,32 @@ router.post('/generate', (req, res) => {
           return res.status(500).json({ error: err.message });
         }
         
-        res.json({ number: result, format });
+        // Get updated format to return
+        db.get('SELECT * FROM numbering_formats WHERE id = ?', [format.id], (err, updatedFormat) => {
+          if (err) {
+            return res.status(500).json({ error: err.message });
+          }
+        
+          res.json({ 
+            number: result, 
+            format: updatedFormat || format 
+          });
+        });
       }
     );
+  });
+});
+
+// Debug endpoint to show all formats
+router.get('/debug/all', (req, res) => {
+  db.all('SELECT * FROM numbering_formats', [], (err, formats) => {
+    if (err) {
+      return res.status(500).json({ error: err.message });
+    }
+    res.json({
+      count: formats.length,
+      formats: formats
+    });
   });
 });
 

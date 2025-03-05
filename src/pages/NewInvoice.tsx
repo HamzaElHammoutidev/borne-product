@@ -18,7 +18,7 @@ const NewInvoice = () => {
     navigate('/settings?tab=business');
   };
 
-  const handleFormSubmit = (data: any) => {
+  const handleFormSubmit = () => {
     // Check if Invoice format is available specifically
     const invoiceFormat = getFormatByType("Invoice");
     if (!invoiceFormat) {

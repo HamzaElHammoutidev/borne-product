@@ -131,6 +131,8 @@ export const NumberingProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   };
 
   const getFormatByType = (docType: DocumentType): NumberingFormat | undefined => {
+    console.log(`Looking for format with docType: ${docType}`);
+    console.log(`Available formats:`, formats.map(f => f.docType));
     return formats.find(f => f.docType === docType);
   };
 
@@ -266,15 +268,25 @@ export const NumberingProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   };
 
   const generateNumber = async (docType: DocumentType): Promise<string> => {
+    console.log(`Generating number for document type: ${docType}`);
     setIsLoading(true);
     setError(null);
     
     try {
       if (formats.length === 0) {
+        console.log("No formats found, creating default formats");
         await createDefaultFormats("DEFAULT");
       }
       
+      const formatExists = formats.find(f => f.docType === docType);
+      if (!formatExists) {
+        console.error(`No format found for document type: ${docType}`);
+        throw new Error(`No format found for document type: ${docType}`);
+      }
+      
+      console.log(`Calling generateNumber API for docType: ${docType}`);
       const response = await numberingService.generateNumber(docType);
+      console.log(`Got response:`, response);
       
       setFormats(prev => 
         prev.map(item => 

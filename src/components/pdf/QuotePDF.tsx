@@ -27,8 +27,8 @@ const styles = StyleSheet.create({
     padding: 10,
     backgroundColor: '#f6f6f6',
   },
-  table: {
-    display: 'table',
+  tableContainer: {
+    display: 'flex',
     width: 'auto',
     borderStyle: 'solid',
     borderWidth: 1,
@@ -149,10 +149,11 @@ const QuotePDF: React.FC<QuotePDFProps> = ({ quote, client, businessInfo }) => {
           <Text>{client.address}</Text>
           <Text>{client.email}</Text>
           <Text>{client.phone}</Text>
-          {client.taxId && <Text>N° Fiscal: {client.taxId}</Text>}
+          {/* Check if taxId exists on client, but don't require it */}
+          {'taxId' in client && client.taxId && <Text>N° Fiscal: {client.taxId}</Text>}
         </View>
 
-        <View style={styles.table}>
+        <View style={styles.tableContainer}>
           <View style={[styles.tableRow, styles.tableHeader]}>
             <View style={[styles.tableCell, styles.descriptionCell]}>
               <Text>Description</Text>

@@ -1,4 +1,3 @@
-
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { toast } from "sonner";
 import { useNavigate } from 'react-router-dom';
@@ -67,6 +66,9 @@ export const InvoiceProvider = ({ children }: { children: React.ReactNode }) => 
       throw new Error("Client not found for this quote");
     }
     
+    // Generate a default number that will be replaced on server-side
+    const tempNumber = `TEMP-${new Date().getTime()}`;
+    
     const invoiceData: CreateInvoiceRequest = {
       clientId: quote.clientId,
       date: new Date().toISOString().slice(0, 10),
@@ -77,7 +79,8 @@ export const InvoiceProvider = ({ children }: { children: React.ReactNode }) => 
       notes: quote.notes,
       status: 'draft',
       quoteId: quote.id,
-      quoteRef: quote.number
+      quoteRef: quote.number,
+      number: tempNumber // Adding required number property with temporary value
     };
     
     return invoiceData;
@@ -108,7 +111,7 @@ export const InvoiceProvider = ({ children }: { children: React.ReactNode }) => 
       
       const invoiceWithNumber = {
         ...invoice,
-        number: documentNumber,
+        number: documentNumber, // Ensure number is set
         createdAt: new Date().toISOString()
       };
       

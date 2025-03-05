@@ -46,7 +46,6 @@ import { useClient } from '@/context/ClientContext';
 import { useInvoice, Invoice, InvoiceItem } from '@/context/InvoiceContext';
 import { useQuote } from '@/context/QuoteContext';
 
-// Schema for form validation
 const formSchema = z.object({
   clientId: z.string().min(1, { message: "Sélectionnez un client" }),
   quoteId: z.string().optional(),
@@ -58,7 +57,6 @@ const formSchema = z.object({
   }),
 });
 
-// Schema for new client form
 const newClientSchema = z.object({
   name: z.string().min(1, { message: "Le nom est requis" }),
   email: z.string().email({ message: "Email invalide" }).optional().or(z.literal('')),
@@ -92,20 +90,18 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
   const [totalTTC, setTotalTTC] = useState(0);
   const [isNewClientDialogOpen, setIsNewClientDialogOpen] = useState(false);
 
-  // Initialize form with default values or existing invoice data
   const form = useForm<InvoiceFormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
       clientId: "",
       quoteId: "",
       date: format(new Date(), 'yyyy-MM-dd'),
-      dueDate: format(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), 'yyyy-MM-dd'), // 30 days from now
+      dueDate: format(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), 'yyyy-MM-dd'),
       notes: "",
       status: "draft",
     },
   });
 
-  // New client form
   const newClientForm = useForm<NewClientValues>({
     resolver: zodResolver(newClientSchema),
     defaultValues: {
@@ -116,7 +112,6 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
     },
   });
 
-  // Load existing invoice data if editing
   useEffect(() => {
     if (isEditing && id) {
       const invoice = getInvoiceById(id);
@@ -141,7 +136,6 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
     }
   }, [isEditing, id, getInvoiceById, form, navigate, toast]);
 
-  // Recalculate totals when items change
   useEffect(() => {
     let sumHT = 0;
     let sumTTC = 0;
@@ -156,24 +150,21 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
     setTotalTTC(sumTTC);
   }, [items]);
 
-  // Handle adding a new item
   const handleAddItem = () => {
     const newItem: InvoiceItem = {
       id: Date.now().toString(),
       description: "",
       quantity: 1,
       unitPrice: 0,
-      taxRate: 20, // Default tax rate of 20%
+      taxRate: 20,
     };
     setItems([...items, newItem]);
   };
 
-  // Handle removing an item
   const handleRemoveItem = (id: string) => {
     setItems(items.filter(item => item.id !== id));
   };
 
-  // Handle changes to an item
   const handleItemChange = (id: string, field: keyof InvoiceItem, value: string | number) => {
     setItems(items.map(item => {
       if (item.id === id) {
@@ -183,7 +174,6 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
     }));
   };
 
-  // Handle new client submission
   const handleNewClientSubmit = async (data: NewClientValues) => {
     try {
       const newClient = await addClient({
@@ -193,13 +183,10 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
         address: data.address || "",
       });
       
-      // Update the client ID in the main form
       form.setValue("clientId", newClient.id);
       
-      // Reset the new client form
       newClientForm.reset();
       
-      // Close the dialog
       setIsNewClientDialogOpen(false);
       
       toast({
@@ -216,7 +203,6 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
     }
   };
 
-  // Handle form submission
   const onSubmit = async (values: InvoiceFormValues) => {
     if (items.length === 0) {
       toast({
@@ -237,7 +223,8 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
         totalHT,
         totalTTC,
         quoteId: values.quoteId || "",
-        status: values.status, 
+        status: values.status,
+        number: "TEMP"
       };
 
       if (isEditing && id) {
@@ -269,7 +256,6 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
     }
   };
 
-  // Format currency
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('fr-MA', {
       style: 'currency',

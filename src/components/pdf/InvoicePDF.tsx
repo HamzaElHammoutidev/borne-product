@@ -1,126 +1,58 @@
 
 import React from 'react';
-import { Document, Page, Text, View, StyleSheet, Image, Font } from '@react-pdf/renderer';
+import { Document, Page, Text, View, StyleSheet, Image } from '@react-pdf/renderer';
+import { format } from 'date-fns';
+import { fr } from 'date-fns/locale';
 import { Invoice } from '@/context/InvoiceContext';
+import { Client } from '@/services/clientService';
 
-// Register fonts (optional)
-// Font.register({
-//   family: 'Roboto',
-//   fonts: [
-//     { src: 'path-to-regular-font.ttf', fontWeight: 'normal' },
-//     { src: 'path-to-bold-font.ttf', fontWeight: 'bold' },
-//   ],
-// });
-
-// Define styles
 const styles = StyleSheet.create({
   page: {
     padding: 30,
-    fontSize: 12,
     fontFamily: 'Helvetica',
   },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginBottom: 30,
-  },
-  headerLeft: {
-    width: '60%',
-  },
-  headerRight: {
-    width: '40%',
-    alignItems: 'flex-end',
-  },
-  logo: {
-    width: 100,
-    height: 50,
-    marginBottom: 10,
-  },
-  companyName: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    marginBottom: 5,
-  },
-  companyDetails: {
-    fontSize: 10,
-    color: '#666',
-  },
-  invoiceTitle: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    marginBottom: 10,
-  },
-  invoiceDetails: {
-    marginTop: 5,
-    fontSize: 11,
-  },
-  section: {
     marginBottom: 20,
   },
-  sectionTitle: {
-    fontSize: 14,
-    fontWeight: 'bold',
-    marginBottom: 10,
-    paddingBottom: 5,
-    borderBottom: '1px solid #ddd',
+  companyInfo: {
+    marginBottom: 20,
   },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
+  clientInfo: {
+    marginBottom: 20,
   },
-  col: {
-    marginBottom: 5,
+  invoiceInfo: {
+    marginBottom: 20,
+    padding: 10,
+    backgroundColor: '#f6f6f6',
   },
-  label: {
-    fontSize: 10,
-    color: '#666',
-  },
-  value: {
-    fontSize: 11,
-  },
-  table: {
+  tableContainer: {
     display: 'flex',
     width: 'auto',
     borderStyle: 'solid',
     borderWidth: 1,
-    borderColor: '#ddd',
-    borderRightWidth: 0,
-    borderBottomWidth: 0,
+    borderColor: '#bfbfbf',
+    marginBottom: 20,
   },
   tableRow: {
     flexDirection: 'row',
-    borderBottomWidth: 1,
-    borderBottomColor: '#ddd',
-    minHeight: 24,
-    alignItems: 'center',
   },
   tableHeader: {
-    backgroundColor: '#f8f9fa',
-    flexDirection: 'row',
-    borderBottomWidth: 1,
-    borderBottomColor: '#ddd',
-    minHeight: 30,
+    backgroundColor: '#f6f6f6',
     fontWeight: 'bold',
-    alignItems: 'center',
   },
-  tableCol: {
-    width: '18%',
-    borderRightWidth: 1,
-    borderRightColor: '#ddd',
-    paddingVertical: 5,
-    paddingHorizontal: 8,
+  tableCell: {
+    padding: 5,
+    borderStyle: 'solid',
+    borderWidth: 1,
+    borderColor: '#bfbfbf',
   },
-  tableColDescription: {
-    width: '28%',
-    borderRightWidth: 1,
-    borderRightColor: '#ddd',
-    paddingVertical: 5,
-    paddingHorizontal: 8,
-  },
-  tableHeaderCell: {
-    fontWeight: 'bold',
-    fontSize: 10,
-  },
+  descriptionCell: { width: '40%' },
+  quantityCell: { width: '10%', textAlign: 'center' },
+  priceCell: { width: '15%', textAlign: 'right' },
+  taxCell: { width: '15%', textAlign: 'right' },
+  amountCell: { width: '20%', textAlign: 'right' },
   totals: {
     marginTop: 20,
     alignItems: 'flex-end',
@@ -131,180 +63,179 @@ const styles = StyleSheet.create({
   },
   totalLabel: {
     width: 100,
-    textAlign: 'right',
-    paddingRight: 10,
   },
   totalValue: {
     width: 100,
     textAlign: 'right',
   },
-  grandTotal: {
+  bold: {
     fontWeight: 'bold',
-    fontSize: 13,
-    marginTop: 5,
-    paddingTop: 5,
-    borderTopWidth: 1,
-    borderTopColor: '#000',
   },
   notes: {
     marginTop: 30,
-    paddingTop: 10,
-    borderTopWidth: 1,
-    borderTopColor: '#ddd',
     fontSize: 10,
-    color: '#666',
   },
   footer: {
     position: 'absolute',
     bottom: 30,
     left: 30,
     right: 30,
-    fontSize: 9,
-    color: '#666',
     textAlign: 'center',
-    paddingTop: 10,
-    borderTopWidth: 1,
-    borderTopColor: '#ddd',
+    fontSize: 10,
+    color: 'gray',
   },
 });
 
-// Create a component that renders an invoice PDF
 interface InvoicePDFProps {
   invoice: Invoice;
-  client: any;
+  client: Client;
+  businessInfo?: {
+    name: string;
+    logo?: string;
+    address?: string;
+    email?: string;
+    phone?: string;
+    taxId?: string;
+  };
 }
 
-const InvoicePDF: React.FC<InvoicePDFProps> = ({ invoice, client }) => {
-  // Helper function to format currency
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('fr-MA', {
-      style: 'currency',
-      currency: 'MAD',
-      minimumFractionDigits: 2,
-    }).format(amount);
-  };
+const formatCurrency = (amount: number) => {
+  return new Intl.NumberFormat('fr-MA', {
+    style: 'currency',
+    currency: 'MAD',
+    minimumFractionDigits: 2,
+  }).format(amount);
+};
 
-  // Helper function to format dates
-  const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
-    return `${date.getDate().toString().padStart(2, '0')}/${(date.getMonth() + 1).toString().padStart(2, '0')}/${date.getFullYear()}`;
+const formatDate = (dateString: string) => {
+  return format(new Date(dateString), 'dd MMMM yyyy', { locale: fr });
+};
+
+const getStatusInFrench = (status: string): string => {
+  switch(status) {
+    case 'draft': return 'Brouillon';
+    case 'sent': return 'Envoyée';
+    case 'paid': return 'Payée';
+    case 'overdue': return 'En retard';
+    case 'cancelled': return 'Annulée';
+    case 'archived': return 'Archivée';
+    default: return status;
+  }
+};
+
+const InvoicePDF: React.FC<InvoicePDFProps> = ({ invoice, client, businessInfo }) => {
+  // Default business info if not provided
+  const business = businessInfo || {
+    name: 'Business Manager',
+    address: '123 Rue Commerce, Casablanca, Maroc',
+    email: 'contact@businessmanager.ma',
+    phone: '+212 522 123456',
   };
 
   return (
     <Document>
       <Page size="A4" style={styles.page}>
-        {/* Header */}
         <View style={styles.header}>
-          <View style={styles.headerLeft}>
-            {/* Company info would go here */}
-            <Text style={styles.companyName}>Business Manager</Text>
-            <Text style={styles.companyDetails}>123 Rue Commerce</Text>
-            <Text style={styles.companyDetails}>Casablanca, Maroc</Text>
-            <Text style={styles.companyDetails}>contact@businessmanager.ma</Text>
-            <Text style={styles.companyDetails}>Tel: +212 522 123456</Text>
+          <View>
+            <Text style={styles.bold}>{business.name}</Text>
+            {business.logo && <Image src={business.logo} />}
           </View>
-          <View style={styles.headerRight}>
-            <Text style={styles.invoiceTitle}>Facture</Text>
-            <Text style={styles.invoiceDetails}>N° {invoice.number}</Text>
-            <Text style={styles.invoiceDetails}>Date: {formatDate(invoice.date)}</Text>
-            <Text style={styles.invoiceDetails}>Échéance: {formatDate(invoice.dueDate)}</Text>
-            <Text style={[styles.invoiceDetails, { marginTop: 10 }]}>
-              Statut: {
-                invoice.status === 'draft' ? 'Brouillon' :
-                invoice.status === 'sent' ? 'Envoyée' :
-                invoice.status === 'paid' ? 'Payée' :
-                invoice.status === 'overdue' ? 'En retard' : 'Annulée'
-              }
-            </Text>
+          <View>
+            <Text style={styles.bold}>FACTURE</Text>
+            <Text>N° {invoice.number}</Text>
+            <Text>Date: {formatDate(invoice.date)}</Text>
+            <Text>Échéance: {formatDate(invoice.dueDate)}</Text>
+            <Text>Statut: {getStatusInFrench(invoice.status)}</Text>
           </View>
         </View>
 
-        {/* Client Section */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Client</Text>
-          <Text style={styles.value}>{client?.name || 'Client non spécifié'}</Text>
-          {client?.address && <Text style={styles.value}>{client.address}</Text>}
-          {client?.email && <Text style={styles.value}>{client.email}</Text>}
-          {client?.phone && <Text style={styles.value}>{client.phone}</Text>}
+        <View style={styles.companyInfo}>
+          <Text>De:</Text>
+          <Text style={styles.bold}>{business.name}</Text>
+          {business.address && <Text>{business.address}</Text>}
+          {business.email && <Text>{business.email}</Text>}
+          {business.phone && <Text>{business.phone}</Text>}
+          {business.taxId && <Text>N° Fiscal: {business.taxId}</Text>}
         </View>
 
-        {/* Items Table */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Articles</Text>
-          <View style={styles.table}>
-            <View style={styles.tableHeader}>
-              <View style={styles.tableColDescription}>
-                <Text style={styles.tableHeaderCell}>Description</Text>
-              </View>
-              <View style={styles.tableCol}>
-                <Text style={styles.tableHeaderCell}>Quantité</Text>
-              </View>
-              <View style={styles.tableCol}>
-                <Text style={styles.tableHeaderCell}>Prix unitaire</Text>
-              </View>
-              <View style={styles.tableCol}>
-                <Text style={styles.tableHeaderCell}>TVA (%)</Text>
-              </View>
-              <View style={styles.tableCol}>
-                <Text style={styles.tableHeaderCell}>Total</Text>
-              </View>
+        <View style={styles.clientInfo}>
+          <Text>À:</Text>
+          <Text style={styles.bold}>{client?.name || 'Client non spécifié'}</Text>
+          {client?.address && <Text>{client.address}</Text>}
+          {client?.email && <Text>{client.email}</Text>}
+          {client?.phone && <Text>{client.phone}</Text>}
+          {'taxId' in client && client.taxId && <Text>N° Fiscal: {client.taxId}</Text>}
+        </View>
+
+        <View style={styles.tableContainer}>
+          <View style={[styles.tableRow, styles.tableHeader]}>
+            <View style={[styles.tableCell, styles.descriptionCell]}>
+              <Text>Description</Text>
             </View>
+            <View style={[styles.tableCell, styles.quantityCell]}>
+              <Text>Qté</Text>
+            </View>
+            <View style={[styles.tableCell, styles.priceCell]}>
+              <Text>Prix unitaire</Text>
+            </View>
+            <View style={[styles.tableCell, styles.taxCell]}>
+              <Text>TVA (%)</Text>
+            </View>
+            <View style={[styles.tableCell, styles.amountCell]}>
+              <Text>Montant</Text>
+            </View>
+          </View>
 
-            {invoice.items.map((item) => {
-              const lineTotal = item.quantity * item.unitPrice;
-              const lineTotalTTC = lineTotal * (1 + item.taxRate / 100);
-              
-              return (
-                <View style={styles.tableRow} key={item.id}>
-                  <View style={styles.tableColDescription}>
-                    <Text>{item.description}</Text>
-                  </View>
-                  <View style={styles.tableCol}>
-                    <Text>{item.quantity}</Text>
-                  </View>
-                  <View style={styles.tableCol}>
-                    <Text>{formatCurrency(item.unitPrice)}</Text>
-                  </View>
-                  <View style={styles.tableCol}>
-                    <Text>{item.taxRate}%</Text>
-                  </View>
-                  <View style={styles.tableCol}>
-                    <Text>{formatCurrency(lineTotalTTC)}</Text>
-                  </View>
+          {invoice.items.map((item, index) => {
+            const lineTotal = item.quantity * item.unitPrice;
+            const lineTotalTTC = lineTotal * (1 + item.taxRate / 100);
+            
+            return (
+              <View key={index} style={styles.tableRow}>
+                <View style={[styles.tableCell, styles.descriptionCell]}>
+                  <Text>{item.description}</Text>
                 </View>
-              );
-            })}
-          </View>
+                <View style={[styles.tableCell, styles.quantityCell]}>
+                  <Text>{item.quantity}</Text>
+                </View>
+                <View style={[styles.tableCell, styles.priceCell]}>
+                  <Text>{formatCurrency(item.unitPrice)}</Text>
+                </View>
+                <View style={[styles.tableCell, styles.taxCell]}>
+                  <Text>{item.taxRate}%</Text>
+                </View>
+                <View style={[styles.tableCell, styles.amountCell]}>
+                  <Text>{formatCurrency(lineTotalTTC)}</Text>
+                </View>
+              </View>
+            );
+          })}
+        </View>
 
-          {/* Totals Section */}
-          <View style={styles.totals}>
-            <View style={styles.totalRow}>
-              <Text style={styles.totalLabel}>Total HT:</Text>
-              <Text style={styles.totalValue}>{formatCurrency(invoice.totalHT)}</Text>
-            </View>
-            <View style={styles.totalRow}>
-              <Text style={styles.totalLabel}>TVA:</Text>
-              <Text style={styles.totalValue}>{formatCurrency(invoice.totalTTC - invoice.totalHT)}</Text>
-            </View>
-            <View style={[styles.totalRow, styles.grandTotal]}>
-              <Text style={styles.totalLabel}>Total TTC:</Text>
-              <Text style={styles.totalValue}>{formatCurrency(invoice.totalTTC)}</Text>
-            </View>
+        <View style={styles.totals}>
+          <View style={styles.totalRow}>
+            <Text style={styles.totalLabel}>Total HT:</Text>
+            <Text style={styles.totalValue}>{formatCurrency(invoice.totalHT)}</Text>
+          </View>
+          <View style={styles.totalRow}>
+            <Text style={styles.totalLabel}>TVA:</Text>
+            <Text style={styles.totalValue}>{formatCurrency(invoice.totalTTC - invoice.totalHT)}</Text>
+          </View>
+          <View style={styles.totalRow}>
+            <Text style={[styles.totalLabel, styles.bold]}>Total TTC:</Text>
+            <Text style={[styles.totalValue, styles.bold]}>{formatCurrency(invoice.totalTTC)}</Text>
           </View>
         </View>
 
-        {/* Notes Section */}
         {invoice.notes && (
           <View style={styles.notes}>
-            <Text style={styles.sectionTitle}>Notes</Text>
+            <Text style={styles.bold}>Notes:</Text>
             <Text>{invoice.notes}</Text>
           </View>
         )}
 
-        {/* Footer */}
         <View style={styles.footer}>
-          <Text>Business Manager - SARL au capital de 100 000 MAD - RC: 123456 - IF: 12345678 - ICE: 001234567890123</Text>
-          <Text>Cette facture est générée automatiquement et valide sans signature.</Text>
+          <Text>Facture générée le {format(new Date(), 'dd/MM/yyyy')}</Text>
         </View>
       </Page>
     </Document>

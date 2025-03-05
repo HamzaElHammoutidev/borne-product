@@ -26,7 +26,7 @@ import { toast } from 'sonner';
 const Invoices = () => {
   const navigate = useNavigate();
   const { invoices, archiveInvoice } = useInvoice();
-  const { clients, getClientById } = useClient();
+  const { clients } = useClient();
   const [searchTerm, setSearchTerm] = useState('');
   const [isNewInvoiceDialogOpen, setIsNewInvoiceDialogOpen] = useState(false);
   const [selectedInvoices, setSelectedInvoices] = useState<string[]>([]);
@@ -83,6 +83,7 @@ const Invoices = () => {
         if (!invoice) continue;
         
         const client = clients.find(c => c.id === invoice.clientId);
+        if (!client) continue;
         
         // Generate PDF blob
         const pdfBlob = await pdf(

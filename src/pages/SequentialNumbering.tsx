@@ -390,7 +390,7 @@ const SequentialNumbering = () => {
                                     <Edit className="h-4 w-4" />
                                     <span className="sr-only">Modifier</span>
                                   </Button>
-                                  
+
                                 </div>
                               </TableCell>
                             </TableRow>

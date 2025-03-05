@@ -57,7 +57,7 @@ const NewInvoice = () => {
             </Button>
           </div>
         ) : (
-          <InvoiceForm onComplete={(data) => handleFormSubmit(data) ? data : null} />
+          <InvoiceForm onComplete={handleFormSubmit} />
         )}
       </div>
     </DashboardLayout>

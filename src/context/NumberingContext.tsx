@@ -302,20 +302,12 @@ export const NumberingProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         return "ERROR-NO-FORMAT";
       }
       
-      let result = format.format;
-      
-      result = result.replace("{year}", format.year.toString());
-      
-      result = result.replace("{prefix}", format.prefix);
-      
-      const numberMatch = result.match(/{number:(\d+)}/);
-      if (numberMatch) {
-        const padding = parseInt(numberMatch[1], 10);
-        const numberStr = format.currentNumber.toString().padStart(padding, "0");
-        result = result.replace(numberMatch[0], numberStr);
-      } else {
-        result = result.replace("{number}", format.currentNumber.toString());
-      }
+      const formattedNumber = numberingService.formatNumberWithPattern(
+        format.format,
+        format.year,
+        format.prefix,
+        format.currentNumber
+      );
       
       setFormats(prev => 
         prev.map(item => 
@@ -325,7 +317,7 @@ export const NumberingProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         )
       );
       
-      return result;
+      return formattedNumber;
     } finally {
       setIsLoading(false);
     }

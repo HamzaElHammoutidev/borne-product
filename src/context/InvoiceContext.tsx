@@ -12,6 +12,7 @@ interface InvoiceContextType {
   updateInvoice: (id: string, invoice: Partial<Invoice>) => Promise<void>;
   deleteInvoice: (id: string) => Promise<void>;
   archiveInvoice: (id: string) => Promise<void>;
+  createInvoiceFromQuote: (quoteId: string, dueDate: string) => Promise<Omit<Invoice, 'id' | 'createdAt' | 'number'>>;
 }
 
 const InvoiceContext = createContext<InvoiceContextType | undefined>(undefined);
@@ -70,11 +71,9 @@ export const InvoiceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setError(null);
     
     try {
-      // Get a new invoice number from the numbering service
       const invoiceNumber = await numberingService.generateNumber("Invoice");
       console.log("Generated invoice number:", invoiceNumber);
       
-      // Create the invoice with the generated number
       const newInvoice = await invoiceService.createInvoice({
         clientId: invoice.clientId,
         date: invoice.date,
@@ -86,7 +85,7 @@ export const InvoiceProvider: React.FC<{ children: React.ReactNode }> = ({ child
         status: invoice.status || 'draft',
         quoteId: invoice.quoteId || '',
         quoteRef: quoteRef || '',
-        number: invoiceNumber, // Add the generated number
+        number: invoiceNumber,
       });
       
       console.log("Created invoice:", newInvoice);
@@ -202,6 +201,35 @@ export const InvoiceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     }
   };
 
+  const createInvoiceFromQuote = async (quoteId: string, dueDate: string): Promise<Omit<Invoice, 'id' | 'createdAt' | 'number'>> => {
+    try {
+      const response = await fetch(`/api/quotes/${quoteId}`);
+      if (!response.ok) {
+        throw new Error('Failed to fetch quote');
+      }
+      
+      const quote = await response.json();
+      
+      const invoiceData: Omit<Invoice, 'id' | 'createdAt' | 'number'> = {
+        clientId: quote.clientId,
+        date: new Date().toISOString().split('T')[0],
+        dueDate: dueDate,
+        items: quote.items,
+        totalHT: quote.totalHT,
+        totalTTC: quote.totalTTC,
+        notes: `Facture créée à partir du devis ${quote.number}`,
+        status: 'draft',
+        quoteId: quoteId,
+        quoteRef: quote.number,
+      };
+      
+      return invoiceData;
+    } catch (err) {
+      console.error("Error creating invoice from quote:", err);
+      throw err;
+    }
+  };
+
   return (
     <InvoiceContext.Provider 
       value={{ 
@@ -212,7 +240,8 @@ export const InvoiceProvider: React.FC<{ children: React.ReactNode }> = ({ child
         createInvoice, 
         updateInvoice, 
         deleteInvoice,
-        archiveInvoice
+        archiveInvoice,
+        createInvoiceFromQuote
       }}
     >
       {children}
@@ -229,3 +258,5 @@ export const useInvoices = () => {
   
   return context;
 };
+
+export const useInvoice = useInvoices;

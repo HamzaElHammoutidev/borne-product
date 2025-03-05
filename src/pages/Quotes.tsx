@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Plus, Search, FileText } from 'lucide-react';
@@ -55,10 +54,8 @@ const Quotes = () => {
     if (!selectedQuote) return;
     
     try {
-      // Get invoice data from quote
       const invoiceData = await createInvoiceFromQuote(selectedQuote.id, dueDate);
-      // Create the invoice
-      const invoiceId = await createInvoice(invoiceData);
+      const newInvoice = await createInvoice(invoiceData);
       
       setIsDialogOpen(false);
       toast("Facture créée", {
@@ -82,7 +79,6 @@ const Quotes = () => {
   };
 
   const handleSaveQuote = (quoteData: any) => {
-    // Ensure date is always present with current date if not provided
     if (!quoteData.date) {
       quoteData.date = format(new Date(), 'yyyy-MM-dd');
     }

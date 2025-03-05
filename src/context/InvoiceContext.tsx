@@ -1,3 +1,4 @@
+
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { toast } from "sonner";
 import invoiceService, { Invoice, CreateInvoiceRequest, UpdateInvoiceRequest } from '@/services/invoiceService';
@@ -12,6 +13,7 @@ interface InvoiceContextType {
   updateInvoice: (id: string, invoice: Partial<Invoice>) => Promise<void>;
   deleteInvoice: (id: string) => Promise<void>;
   archiveInvoice: (id: string) => Promise<void>;
+  createInvoiceFromQuote?: (quoteId: string, dueDate: string) => Promise<Omit<Invoice, 'id' | 'createdAt' | 'number'>>;
 }
 
 const InvoiceContext = createContext<InvoiceContextType | undefined>(undefined);
@@ -229,3 +231,6 @@ export const useInvoices = () => {
   
   return context;
 };
+
+// Add the useInvoice alias for backward compatibility with existing imports
+export const useInvoice = useInvoices;

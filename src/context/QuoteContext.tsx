@@ -1,3 +1,4 @@
+
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from "sonner";
@@ -61,10 +62,14 @@ export const QuoteProvider = ({ children }: { children: React.ReactNode }) => {
 
       let documentNumber = '';
       try {
+        // Generate the document number using the numbering service
         documentNumber = await generateNumber('Quote');
+        console.log("Generated quote number:", documentNumber);
       } catch (error) {
         console.error("Error generating quote number:", error);
+        // Fallback format if generation fails
         documentNumber = `QT-${new Date().getFullYear()}-${Math.floor(Math.random() * 10000)}`;
+        console.log("Using fallback quote number:", documentNumber);
       }
       
       const data = {
@@ -74,6 +79,7 @@ export const QuoteProvider = ({ children }: { children: React.ReactNode }) => {
         createdAt: new Date().toISOString()
       };
       
+      console.log("Creating quote with number:", documentNumber);
       const newQuote = await quoteService.createQuote(data);
       
       setQuotes(prev => [...prev, newQuote]);

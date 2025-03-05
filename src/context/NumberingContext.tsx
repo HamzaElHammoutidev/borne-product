@@ -1,3 +1,4 @@
+
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { toast } from "sonner";
 import numberingService, { formatNumberWithPattern } from '@/services/numberingService';
@@ -288,6 +289,7 @@ export const NumberingProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       const response = await numberingService.generateNumber(docType);
       console.log(`Got response:`, response);
       
+      // Update the format's current number in state
       setFormats(prev => 
         prev.map(item => 
           item.id === response.format.id 
@@ -296,6 +298,7 @@ export const NumberingProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         )
       );
       
+      console.log(`Returning formatted number: ${response.number}`);
       return response.number;
     } catch (err) {
       console.error("Error generating number:", err);
@@ -314,6 +317,7 @@ export const NumberingProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         return "ERROR-NO-FORMAT";
       }
       
+      // Using the local formatNumberWithPattern to ensure consistency
       const formattedNumber = formatNumberWithPattern(
         format.format,
         format.year,
@@ -321,6 +325,9 @@ export const NumberingProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         format.currentNumber
       );
       
+      console.log(`Generated local fallback number: ${formattedNumber}`);
+      
+      // Increment the counter locally for the next use
       setFormats(prev => 
         prev.map(item => 
           item.id === format.id 

@@ -33,6 +33,7 @@ const Invoices = () => {
   const [isGeneratingPdfs, setIsGeneratingPdfs] = useState(false);
 
   const filteredInvoices = invoices.filter(invoice => {
+    // Don't show archived invoices in the main list
     if (invoice.archived) return false;
     
     const client = clients.find(c => c.id === invoice.clientId);
@@ -57,8 +58,10 @@ const Invoices = () => {
 
   const selectAll = () => {
     if (selectedInvoices.length === filteredInvoices.length) {
+      // Deselect all if all are selected
       setSelectedInvoices([]);
     } else {
+      // Select all
       setSelectedInvoices(filteredInvoices.map(invoice => invoice.id));
     }
   };
@@ -82,20 +85,16 @@ const Invoices = () => {
         const client = clients.find(c => c.id === invoice.clientId);
         if (!client) continue;
         
-        const clientForPdf = {
-          ...client,
-          createdAt: typeof client.createdAt === 'object' 
-            ? client.createdAt.toISOString() 
-            : client.createdAt
-        };
-        
+        // Generate PDF blob
         const pdfBlob = await pdf(
-          <InvoicePDF invoice={invoice} client={clientForPdf} />
+          <InvoicePDF invoice={invoice} client={client} />
         ).toBlob();
         
+        // Add PDF to zip file
         zip.file(`Facture_${invoice.number}.pdf`, pdfBlob);
       }
 
+      // Generate and download the zip file
       const zipContent = await zip.generateAsync({ type: 'blob' });
       saveAs(zipContent, `Factures_${new Date().toISOString().slice(0, 10)}.zip`);
 
@@ -103,6 +102,7 @@ const Invoices = () => {
         description: `${selectedInvoices.length} facture(s) ont été téléchargées.`,
       });
       
+      // Clear selection after successful download
       setSelectedInvoices([]);
     } catch (error) {
       console.error("Error generating PDFs:", error);

@@ -1,202 +1,244 @@
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { toast } from "sonner";
+import numberingService, { formatNumberWithPattern } from '@/services/numberingService';
 
-// Types
-export type DocumentType = 'Quote' | 'Invoice' | 'Receipt';
+export type DocumentType = "Quote" | "Invoice";
 
 export interface NumberingFormat {
   id: string;
   docType: DocumentType;
   year: number;
   prefix: string;
+  startNumber: number;
   currentNumber: number;
   format: string;
-  createdAt: string;
 }
 
 interface NumberingContextType {
   formats: NumberingFormat[];
-  isLoading: boolean;
-  generateNumber: (docType: DocumentType) => Promise<string>;
-  createFormat: (format: Omit<NumberingFormat, 'id' | 'createdAt'>) => Promise<void>;
-  updateFormat: (id: string, format: Partial<NumberingFormat>) => Promise<void>;
+  addFormat: (format: Omit<NumberingFormat, 'id' | 'currentNumber'>) => Promise<void>;
+  updateFormat: (id: string, format: Partial<Omit<NumberingFormat, 'id'>>) => Promise<void>;
   deleteFormat: (id: string) => Promise<void>;
+  generateNumber: (docType: DocumentType) => Promise<string>;
+  createDefaultFormats: (prefix: string) => Promise<void>;
+  isLoading: boolean;
+  error: string | null;
+  hasRequiredFormats: () => boolean;
+  getFormatByType: (docType: DocumentType) => NumberingFormat | undefined;
 }
 
 const NumberingContext = createContext<NumberingContextType | undefined>(undefined);
 
-export const NumberingProvider = ({ children }: { children: React.ReactNode }) => {
+const initialFormats: NumberingFormat[] = [
+  {
+    id: "1",
+    docType: "Quote",
+    year: new Date().getFullYear(),
+    prefix: "DEVIS",
+    startNumber: 1,
+    currentNumber: 1,
+    format: "{year}-{prefix}-{number:00000}",
+  },
+  {
+    id: "2",
+    docType: "Invoice",
+    year: new Date().getFullYear(),
+    prefix: "FACT",
+    startNumber: 1,
+    currentNumber: 1,
+    format: "{year}-{prefix}-{number:00000}",
+  },
+];
+
+export const NumberingProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [formats, setFormats] = useState<NumberingFormat[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-
-  // Initialize with default formats
+  const [error, setError] = useState<string | null>(null);
+  
   useEffect(() => {
-    const loadFormats = () => {
-      const storedFormats = localStorage.getItem('numberingFormats');
+    const fetchFormats = async () => {
+      setIsLoading(true);
+      setError(null);
       
-      if (storedFormats) {
-        try {
-          setFormats(JSON.parse(storedFormats));
-        } catch (error) {
-          console.error('Error parsing formats from localStorage:', error);
-          initializeDefaultFormats();
+      try {
+        const apiFormats = await numberingService.getAllFormats();
+        if (apiFormats && apiFormats.length > 0) {
+          setFormats(apiFormats);
+        } else {
+          console.log("No numbering formats found, creating defaults");
+          
+          const quotePrefix = "DEVIS";
+          const invoicePrefix = "FACT";
+          
+          const defaultFormats = [];
+          
+          try {
+            const quoteFormat = await numberingService.createFormat({
+              docType: "Quote",
+              year: new Date().getFullYear(),
+              prefix: quotePrefix,
+              startNumber: 1,
+              format: "{year}-{prefix}-{number:00000}"
+            });
+            defaultFormats.push(quoteFormat);
+            
+            const invoiceFormat = await numberingService.createFormat({
+              docType: "Invoice",
+              year: new Date().getFullYear(),
+              prefix: invoicePrefix,
+              startNumber: 1,
+              format: "{year}-{prefix}-{number:00000}"
+            });
+            defaultFormats.push(invoiceFormat);
+            
+            setFormats(defaultFormats);
+          } catch (err) {
+            console.error("Error creating default formats:", err);
+            const storedFormats = localStorage.getItem('numberingFormats');
+            if (storedFormats) {
+              setFormats(JSON.parse(storedFormats));
+            } else {
+              setFormats(initialFormats);
+            }
+          }
         }
-      } else {
-        initializeDefaultFormats();
+      } catch (err) {
+        console.error("Error fetching numbering formats:", err);
+        setError("Impossible de charger les formats de numérotation depuis le serveur");
+        
+        const storedFormats = localStorage.getItem('numberingFormats');
+        if (storedFormats) {
+          setFormats(JSON.parse(storedFormats));
+        } else {
+          setFormats(initialFormats);
+        }
+      } finally {
+        setIsLoading(false);
       }
-      
-      setIsLoading(false);
     };
 
-    const initializeDefaultFormats = () => {
-      const currentYear = new Date().getFullYear();
-      const defaultFormats: NumberingFormat[] = [
-        {
-          id: 'quote-format-1',
-          docType: 'Quote',
-          year: currentYear,
-          prefix: 'QT',
-          currentNumber: 1,
-          format: '{prefix}-{year}-{number:4}',
-          createdAt: new Date().toISOString()
-        },
-        {
-          id: 'invoice-format-1',
-          docType: 'Invoice',
-          year: currentYear,
-          prefix: 'FACT',
-          currentNumber: 1,
-          format: '{prefix}-{year}-{number:4}',
-          createdAt: new Date().toISOString()
-        }
-      ];
+    fetchFormats();
+  }, []);
+  
+  useEffect(() => {
+    localStorage.setItem('numberingFormats', JSON.stringify(formats));
+  }, [formats]);
+
+  const hasRequiredFormats = () => {
+    const invoiceFormat = formats.find(f => f.docType === "Invoice");
+    const quoteFormat = formats.find(f => f.docType === "Quote");
+    return !!invoiceFormat && !!quoteFormat;
+  };
+
+  const getFormatByType = (docType: DocumentType): NumberingFormat | undefined => {
+    console.log(`Looking for format with docType: ${docType}`);
+    console.log(`Available formats:`, formats.map(f => f.docType));
+    return formats.find(f => f.docType === docType);
+  };
+
+  const createDefaultFormats = async (businessPrefix: string): Promise<void> => {
+    setIsLoading(true);
+    setError(null);
+    
+    const prefix = businessPrefix.toUpperCase().substring(0, 3);
+    
+    try {
+      const defaultFormats = [];
+      
+      const quoteFormat = await numberingService.createFormat({
+        docType: "Quote",
+        year: new Date().getFullYear(),
+        prefix: `${prefix}-DEVIS`,
+        startNumber: 1,
+        format: "{year}-{prefix}-{number:00000}"
+      });
+      defaultFormats.push(quoteFormat);
+      
+      const invoiceFormat = await numberingService.createFormat({
+        docType: "Invoice",
+        year: new Date().getFullYear(),
+        prefix: `${prefix}-FACT`,
+        startNumber: 1,
+        format: "{year}-{prefix}-{number:00000}"
+      });
+      defaultFormats.push(invoiceFormat);
       
       setFormats(defaultFormats);
-      localStorage.setItem('numberingFormats', JSON.stringify(defaultFormats));
-    };
-
-    loadFormats();
-  }, []);
-
-  // Format a number according to the format string
-  const formatNumber = (format: string, year: number, prefix: string, number: number): string => {
-    let result = format;
-    
-    // Replace year
-    result = result.replace(/{year}/g, year.toString());
-    
-    // Replace prefix
-    result = result.replace(/{prefix}/g, prefix || '');
-    
-    // Replace number with padding
-    const numberMatch = result.match(/{number:(\d+)}/);
-    if (numberMatch) {
-      const padding = parseInt(numberMatch[1], 10);
-      const numberStr = number.toString().padStart(padding, "0");
-      result = result.replace(numberMatch[0], numberStr);
-    } else {
-      result = result.replace(/{number}/g, number.toString());
-    }
-    
-    return result;
-  };
-
-  const generateNumber = async (docType: DocumentType): Promise<string> => {
-    try {
-      // Find the format for this document type
-      const format = formats.find(f => f.docType === docType);
       
-      if (!format) {
-        throw new Error(`No numbering format found for ${docType}`);
-      }
-      
-      // Generate the formatted number
-      const formattedNumber = formatNumber(
-        format.format,
-        format.year,
-        format.prefix,
-        format.currentNumber
-      );
-      
-      // Increment the current number for next time
-      const updatedFormat = {
-        ...format,
-        currentNumber: format.currentNumber + 1
-      };
-      
-      // Update the formats in state and localStorage
-      const updatedFormats = formats.map(f => 
-        f.id === format.id ? updatedFormat : f
-      );
-      
-      setFormats(updatedFormats);
-      localStorage.setItem('numberingFormats', JSON.stringify(updatedFormats));
-      
-      return formattedNumber;
-    } catch (error) {
-      console.error("Error generating number:", error);
-      toast.error("Erreur lors de la génération du numéro");
-      
-      // Fallback format
-      const fallback = `${docType.substring(0, 2).toUpperCase()}-${new Date().getFullYear()}-${Math.floor(Math.random() * 10000)}`;
-      return fallback;
-    }
-  };
-
-  const createFormat = async (formatData: Omit<NumberingFormat, 'id' | 'createdAt'>) => {
-    setIsLoading(true);
-    
-    try {
-      const newFormat: NumberingFormat = {
-        ...formatData,
-        id: `format-${Date.now()}`,
-        createdAt: new Date().toISOString()
-      };
-      
-      const updatedFormats = [...formats, newFormat];
-      setFormats(updatedFormats);
-      localStorage.setItem('numberingFormats', JSON.stringify(updatedFormats));
-      
-      toast("Format ajouté", {
-        description: "Le format de numérotation a été ajouté avec succès."
+      toast("Formats de numérotation créés", {
+        description: "Les formats de numérotation par défaut ont été créés."
       });
-    } catch (error) {
-      console.error("Error creating format:", error);
-      toast.error("Erreur lors de la création du format");
+    } catch (err) {
+      console.error("Error creating default formats:", err);
+      setError("Impossible de créer les formats de numérotation par défaut");
+      
+      toast("Erreur", {
+        description: "Impossible de créer les formats de numérotation. Utilisation des formats par défaut."
+      });
+      
+      setFormats(initialFormats);
+      throw err;
     } finally {
       setIsLoading(false);
     }
   };
 
-  const updateFormat = async (id: string, formatData: Partial<NumberingFormat>) => {
+  const addFormat = async (format: Omit<NumberingFormat, 'id' | 'currentNumber'>) => {
     setIsLoading(true);
+    setError(null);
     
     try {
-      const format = formats.find(f => f.id === id);
+      const newFormat = await numberingService.createFormat({
+        docType: format.docType,
+        year: format.year,
+        prefix: format.prefix,
+        startNumber: format.startNumber,
+        format: format.format
+      });
       
-      if (!format) {
-        throw new Error("Format not found");
-      }
+      setFormats(prev => [...prev, newFormat]);
       
-      const updatedFormat = {
-        ...format,
-        ...formatData
-      };
+      toast("Format ajouté", {
+        description: "Le nouveau format de numérotation a été ajouté avec succès.",
+      });
+    } catch (err) {
+      console.error("Error adding format:", err);
+      setError("Impossible d'ajouter le format de numérotation");
       
-      const updatedFormats = formats.map(f => 
-        f.id === id ? updatedFormat : f
+      toast("Erreur", {
+        description: "Impossible d'ajouter le format de numérotation. Veuillez réessayer.",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const updateFormat = async (id: string, format: Partial<Omit<NumberingFormat, 'id'>>) => {
+    setIsLoading(true);
+    setError(null);
+    
+    try {
+      const updatedFormat = await numberingService.updateFormat(id, format);
+      
+      setFormats(prev => 
+        prev.map(item => 
+          item.id === id 
+            ? { ...item, ...updatedFormat } 
+            : item
+        )
       );
       
-      setFormats(updatedFormats);
-      localStorage.setItem('numberingFormats', JSON.stringify(updatedFormats));
-      
       toast("Format mis à jour", {
-        description: "Le format de numérotation a été mis à jour avec succès."
+        description: "Le format de numérotation a été mis à jour avec succès.",
       });
-    } catch (error) {
-      console.error("Error updating format:", error);
-      toast.error("Erreur lors de la mise à jour du format");
+    } catch (err) {
+      console.error("Error updating format:", err);
+      setError("Impossible de mettre à jour le format de numérotation");
+      
+      toast("Erreur", {
+        description: "Impossible de mettre à jour le format de numérotation. Veuillez réessayer.",
+      });
     } finally {
       setIsLoading(false);
     }
@@ -204,32 +246,115 @@ export const NumberingProvider = ({ children }: { children: React.ReactNode }) =
 
   const deleteFormat = async (id: string) => {
     setIsLoading(true);
+    setError(null);
     
     try {
-      const updatedFormats = formats.filter(f => f.id !== id);
-      setFormats(updatedFormats);
-      localStorage.setItem('numberingFormats', JSON.stringify(updatedFormats));
+      await numberingService.deleteFormat(id);
+      
+      setFormats(prev => prev.filter(item => item.id !== id));
       
       toast("Format supprimé", {
-        description: "Le format de numérotation a été supprimé avec succès."
+        description: "Le format de numérotation a été supprimé avec succès.",
       });
-    } catch (error) {
-      console.error("Error deleting format:", error);
-      toast.error("Erreur lors de la suppression du format");
+    } catch (err) {
+      console.error("Error deleting format:", err);
+      setError("Impossible de supprimer le format de numérotation");
+      
+      toast("Erreur", {
+        description: "Impossible de supprimer le format de numérotation. Veuillez réessayer.",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const generateNumber = async (docType: DocumentType): Promise<string> => {
+    console.log(`Generating number for document type: ${docType}`);
+    setIsLoading(true);
+    setError(null);
+    
+    try {
+      if (formats.length === 0) {
+        console.log("No formats found, creating default formats");
+        await createDefaultFormats("DEFAULT");
+      }
+      
+      const formatExists = formats.find(f => f.docType === docType);
+      if (!formatExists) {
+        console.error(`No format found for document type: ${docType}`);
+        throw new Error(`No format found for document type: ${docType}`);
+      }
+      
+      console.log(`Calling generateNumber API for docType: ${docType}`);
+      const response = await numberingService.generateNumber(docType);
+      console.log(`Got response:`, response);
+      
+      // Update the format's current number in state
+      setFormats(prev => 
+        prev.map(item => 
+          item.id === response.format.id 
+            ? { ...item, currentNumber: response.format.currentNumber } 
+            : item
+        )
+      );
+      
+      console.log(`Returning formatted number: ${response.number}`);
+      return response.number;
+    } catch (err) {
+      console.error("Error generating number:", err);
+      setError("Impossible de générer un numéro");
+      
+      toast("Erreur", {
+        description: "Impossible de générer un numéro. Utilisation du système local de secours.",
+      });
+      
+      const format = formats.find(f => f.docType === docType);
+      
+      if (!format) {
+        toast("Erreur de numérotation", {
+          description: `Aucun format trouvé pour le type de document ${docType}`,
+        });
+        return "ERROR-NO-FORMAT";
+      }
+      
+      // Using the local formatNumberWithPattern to ensure consistency
+      const formattedNumber = formatNumberWithPattern(
+        format.format,
+        format.year,
+        format.prefix,
+        format.currentNumber
+      );
+      
+      console.log(`Generated local fallback number: ${formattedNumber}`);
+      
+      // Increment the counter locally for the next use
+      setFormats(prev => 
+        prev.map(item => 
+          item.id === format.id 
+            ? { ...item, currentNumber: item.currentNumber + 1 } 
+            : item
+        )
+      );
+      
+      return formattedNumber;
     } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <NumberingContext.Provider
-      value={{
-        formats,
-        isLoading,
+    <NumberingContext.Provider 
+      value={{ 
+        formats, 
+        addFormat, 
+        updateFormat, 
+        deleteFormat, 
         generateNumber,
-        createFormat,
-        updateFormat,
-        deleteFormat
+        createDefaultFormats,
+        isLoading,
+        error,
+        hasRequiredFormats,
+        getFormatByType
       }}
     >
       {children}
@@ -239,8 +364,10 @@ export const NumberingProvider = ({ children }: { children: React.ReactNode }) =
 
 export const useNumbering = () => {
   const context = useContext(NumberingContext);
+  
   if (context === undefined) {
     throw new Error('useNumbering must be used within a NumberingProvider');
   }
+  
   return context;
 };

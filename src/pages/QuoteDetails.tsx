@@ -85,16 +85,8 @@ const QuoteDetails = () => {
 
     setIsGeneratingPdf(true);
     try {
-      // Ensure client createdAt is in the correct format
-      const clientForPdf = {
-        ...client,
-        createdAt: typeof client.createdAt === 'object' 
-          ? client.createdAt.toISOString() 
-          : client.createdAt
-      };
-      
       const pdfBlob = await pdf(
-        <QuotePDF quote={quote} client={clientForPdf} />
+        <QuotePDF quote={quote} client={client} />
       ).toBlob();
       saveAs(pdfBlob, `Devis_${quote.number}.pdf`);
       toast("PDF généré", {
@@ -257,7 +249,6 @@ const QuoteDetails = () => {
                 <div className="text-sm text-muted-foreground">{client.email}</div>
                 <div className="text-sm text-muted-foreground">{client.phone}</div>
                 {client.taxId && <div className="text-sm text-muted-foreground">N° Fiscal: {client.taxId}</div>}
-                {client.ice && <div className="text-sm text-muted-foreground">ICE: {client.ice}</div>}
               </div>
             </CardContent>
           </Card>

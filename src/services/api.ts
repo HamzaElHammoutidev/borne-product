@@ -1,87 +1,40 @@
+
 import { toast } from "sonner";
 
-// Mock API service that uses localStorage instead of real API calls
-const mockApi = (endpoint: string, options: RequestInit = {}) => {
-  console.log(`Mock API call to ${endpoint}`, options);
-  
-  // Extract the entity type from the endpoint
-  const entityType = endpoint.split('/')[1]; // e.g., '/users' -> 'users'
-  
-  // Simulate a delay to mimic network request
-  return new Promise((resolve) => {
-    setTimeout(() => {
-      // Handle different HTTP methods
-      const method = options.method || 'GET';
-      
-      switch (method) {
-        case 'GET': {
-          const data = localStorage.getItem(entityType);
-          resolve(data ? JSON.parse(data) : []);
-          break;
-        }
-        case 'POST': {
-          const body = options.body ? JSON.parse(options.body as string) : {};
-          const existingData = localStorage.getItem(entityType);
-          const items = existingData ? JSON.parse(existingData) : [];
-          
-          // Add id and other fields
-          const newItem = {
-            ...body,
-            id: `mock-${Date.now()}`,
-            createdAt: new Date().toISOString()
-          };
-          
-          items.push(newItem);
-          localStorage.setItem(entityType, JSON.stringify(items));
-          resolve(newItem);
-          break;
-        }
-        case 'PUT': {
-          const id = endpoint.split('/')[2]; // e.g., '/users/123' -> '123'
-          const body = options.body ? JSON.parse(options.body as string) : {};
-          
-          const existingData = localStorage.getItem(entityType);
-          const items = existingData ? JSON.parse(existingData) : [];
-          
-          const updatedItems = items.map((item: any) => 
-            item.id === id ? { ...item, ...body } : item
-          );
-          
-          localStorage.setItem(entityType, JSON.stringify(updatedItems));
-          resolve({ ...body, id });
-          break;
-        }
-        case 'DELETE': {
-          const id = endpoint.split('/')[2]; // e.g., '/users/123' -> '123'
-          
-          const existingData = localStorage.getItem(entityType);
-          const items = existingData ? JSON.parse(existingData) : [];
-          
-          const filteredItems = items.filter((item: any) => item.id !== id);
-          
-          localStorage.setItem(entityType, JSON.stringify(filteredItems));
-          resolve({ success: true });
-          break;
-        }
-        default:
-          resolve([]);
-      }
-    }, 300); // 300ms delay to simulate network
-  });
-};
+const API_URL = 'http://localhost:5000/api';
 
-// We'll keep the function signature the same, but use mock implementation
-async function fetchApi(endpoint: string, options: RequestInit = {}) {
-  try {
-    console.log(`Intercepted API call to ${endpoint}`);
-    // Use mock implementation instead of real API
-    const result = await mockApi(endpoint, options);
-    return result;
-  } catch (error) {
-    console.error("Error in mock API:", error);
-    toast.error("An error occurred with the mock API");
-    throw error;
+// Handle response and errors consistently
+async function handleResponse(response: Response) {
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({
+      message: 'An unknown error occurred'
+    }));
+    throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
   }
+  return response.json();
+}
+
+// Create a reusable fetch function with common options
+async function fetchApi(endpoint: string, options: RequestInit = {}) {
+  const token = localStorage.getItem('authToken');
+  
+  const defaultHeaders: HeadersInit = {
+    'Content-Type': 'application/json',
+  };
+
+  if (token) {
+    defaultHeaders['Authorization'] = `Bearer ${token}`;
+  }
+
+  const response = await fetch(`${API_URL}${endpoint}`, {
+    ...options,
+    headers: {
+      ...defaultHeaders,
+      ...options.headers,
+    },
+  });
+
+  return handleResponse(response);
 }
 
 export default fetchApi;

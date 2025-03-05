@@ -64,10 +64,10 @@ const SequentialNumbering = () => {
   const handleGenerateExample = async (format: any) => {
     try {
       // Generate a real number
-      const generatedNumber = await generateNumber(format.docType);
+      const response = await generateNumber(format.docType);
       
       toast("Exemple de numérotation", {
-        description: `${generatedNumber}`
+        description: `Numéro généré: ${response}`
       });
     } catch (error) {
       console.error('Error generating number:', error);

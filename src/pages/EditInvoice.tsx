@@ -6,6 +6,7 @@ import InvoiceForm from '@/components/InvoiceForm';
 import { useInvoices } from '@/context/InvoiceContext';
 import { useClient } from '@/context/ClientContext';
 import { Loader2 } from 'lucide-react';
+import { Client } from '@/services/clientService';
 
 const EditInvoice = () => {
   const { id } = useParams<{ id: string }>();
@@ -13,7 +14,7 @@ const EditInvoice = () => {
   const { getInvoice, updateInvoice } = useInvoices();
   const { clients } = useClient();
   const [invoice, setInvoice] = useState(null);
-  const [client, setClient] = useState(null);
+  const [client, setClient] = useState<Client | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -27,7 +28,7 @@ const EditInvoice = () => {
             // Find client
             const clientData = clients.find(c => c.id === data.clientId);
             if (clientData) {
-              setClient(clientData);
+              setClient(clientData as Client);
             }
           }
         } catch (error) {
@@ -88,6 +89,7 @@ const EditInvoice = () => {
         
         <InvoiceForm 
           client={client} 
+          initialData={invoice}
           onSubmit={handleSubmit}
           onCancel={handleCancel}
         />

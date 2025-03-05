@@ -1,3 +1,4 @@
+
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { toast } from "sonner";
 import invoiceService, { Invoice, CreateInvoiceRequest, UpdateInvoiceRequest } from '@/services/invoiceService';
@@ -70,7 +71,9 @@ export const InvoiceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setError(null);
     
     try {
-      const invoiceNumber = await numberingService.generateNumber("Invoice");
+      // Get generated invoice number as string
+      const response = await numberingService.generateNumber("Invoice");
+      const invoiceNumber = response.number;
       console.log("Generated invoice number:", invoiceNumber);
       
       const newInvoice = await invoiceService.createInvoice({
@@ -228,4 +231,5 @@ export const useInvoices = () => {
   return context;
 };
 
+// Export an alias to maintain compatibility
 export const useInvoice = useInvoices;

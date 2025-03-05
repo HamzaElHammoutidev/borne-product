@@ -16,6 +16,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import InvoiceForm from '@/components/InvoiceForm';
+import { Client } from '@/services/clientService';
 
 const NewInvoice = () => {
   const { hasRequiredFormats, getFormatByType } = useNumbering();
@@ -60,7 +61,8 @@ const NewInvoice = () => {
     navigate('/invoices');
   };
 
-  const selectedClient = selectedClientId ? clients.find(c => c.id === selectedClientId) : null;
+  // Find the selected client object
+  const selectedClient = selectedClientId ? clients.find(c => c.id === selectedClientId) as Client : null;
 
   return (
     <DashboardLayout>

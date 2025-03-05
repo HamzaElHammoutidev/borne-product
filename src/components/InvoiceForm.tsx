@@ -93,12 +93,18 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ client, quote, onSubmit, onCa
   const handleFormSubmit = async () => {
     try {
       if (!date || !dueDate) {
-        toast("Veuillez sélectionner une date et une date d'échéance.");
+        toast({
+          title: "Erreur",
+          description: "Veuillez sélectionner une date et une date d'échéance.",
+        });
         return;
       }
       
       if (lineItems.length === 0) {
-        toast("Veuillez ajouter au moins un élément à la facture.");
+        toast({
+          title: "Erreur",
+          description: "Veuillez ajouter au moins un élément à la facture.",
+        });
         return;
       }
       
@@ -129,11 +135,17 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ client, quote, onSubmit, onCa
           taxRate: 0,
         }]);
         
-        toast("Facture créée avec succès.");
+        toast({
+          title: "Succès",
+          description: "Facture créée avec succès.",
+        });
       }
     } catch (error: any) {
       console.error("Error creating invoice:", error);
-      toast("Une erreur s'est produite lors de la création de la facture.");
+      toast({
+        title: "Erreur",
+        description: "Une erreur s'est produite lors de la création de la facture.",
+      });
     }
   };
 

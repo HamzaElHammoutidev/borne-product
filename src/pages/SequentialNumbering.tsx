@@ -1,6 +1,6 @@
 
-import React, { useState } from 'react';
-import { PlusCircle, Save, X, Edit, Trash, Loader2 } from 'lucide-react';
+import React from 'react';
+import { Loader2 } from 'lucide-react';
 
 import DashboardLayout from '@/components/DashboardLayout';
 import { Button } from '@/components/ui/button';

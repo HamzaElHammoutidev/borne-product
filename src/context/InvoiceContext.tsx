@@ -8,7 +8,7 @@ interface InvoiceContextType {
   isLoading: boolean;
   error: string | null;
   getInvoice: (id: string) => Promise<Invoice | undefined>;
-  createInvoice: (invoice: Omit<Invoice, 'id' | 'createdAt' | 'number'>, quoteRef?: string) => Promise<Invoice>;
+  createInvoice: (invoice: Omit<Invoice, 'id' | 'createdAt' | 'number'>) => Promise<Invoice>;
   updateInvoice: (id: string, invoice: Partial<Invoice>) => Promise<void>;
   deleteInvoice: (id: string) => Promise<void>;
   archiveInvoice: (id: string) => Promise<void>;
@@ -65,7 +65,7 @@ export const InvoiceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     }
   };
 
-  const createInvoice = async (invoice: Omit<Invoice, 'id' | 'createdAt' | 'number'>, quoteRef?: string): Promise<Invoice> => {
+  const createInvoice = async (invoice: Omit<Invoice, 'id' | 'createdAt' | 'number'>): Promise<Invoice> => {
     setIsLoading(true);
     setError(null);
     
@@ -85,7 +85,7 @@ export const InvoiceProvider: React.FC<{ children: React.ReactNode }> = ({ child
         notes: invoice.notes || '',
         status: invoice.status || 'draft',
         quoteId: invoice.quoteId || '',
-        quoteRef: quoteRef || '',
+        quoteRef: invoice.quoteRef || '',
         number: invoiceNumber, // Add the generated number
       });
       
@@ -229,3 +229,6 @@ export const useInvoices = () => {
   
   return context;
 };
+
+// Export a renamed alias for backward compatibility during refactoring
+export const useInvoice = useInvoices;

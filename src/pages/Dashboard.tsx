@@ -171,15 +171,8 @@ const Dashboard = () => {
     }
   };
 
-  // Filter active clients (excluding those with isArchived property)
-  const activeClients = clients.filter(client => {
-    if (typeof client.archived === 'boolean') {
-      return !client.archived;
-    } else {
-      // If 'archived' property doesn't exist, consider the client active
-      return true;
-    }
-  });
+  // Filter active clients (consider all clients as active)
+  const activeClients = clients;
   
   // Define quote filter options and filtered quotes
   const quoteFilterOptions = [
@@ -193,15 +186,12 @@ const Dashboard = () => {
   
   if (quoteFilter === 'active') {
     filteredQuotes = quotes.filter(quote => 
-      !quote.archived && ['draft', 'sent'].includes(quote.status)
+      ['draft', 'sent'].includes(quote.status)
     );
   } else if (quoteFilter === 'sent') {
     filteredQuotes = quotes.filter(quote => quote.status === 'sent');
   } else if (quoteFilter === 'accepted') {
     filteredQuotes = quotes.filter(quote => quote.status === 'accepted');
-  } else {
-    // 'all' filter: show non-archived quotes
-    filteredQuotes = quotes.filter(quote => !quote.archived);
   }
   
   // Define invoice filter options and filtered invoices
@@ -217,7 +207,7 @@ const Dashboard = () => {
   
   if (invoiceFilter === 'active') {
     filteredInvoices = invoices.filter(invoice => 
-      !invoice.archived && ['draft', 'sent'].includes(invoice.status)
+      ['draft', 'sent'].includes(invoice.status)
     );
   } else if (invoiceFilter === 'sent') {
     filteredInvoices = invoices.filter(invoice => invoice.status === 'sent');
@@ -225,9 +215,6 @@ const Dashboard = () => {
     filteredInvoices = invoices.filter(invoice => invoice.status === 'paid');
   } else if (invoiceFilter === 'overdue') {
     filteredInvoices = invoices.filter(invoice => invoice.status === 'overdue');
-  } else {
-    // 'all' filter: show non-archived invoices
-    filteredInvoices = invoices.filter(invoice => !invoice.archived);
   }
   
   // Count configured numbering formats

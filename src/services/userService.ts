@@ -26,7 +26,7 @@ const userService = {
   // Get all users (admin only)
   getAllUsers: async (): Promise<User[]> => {
     try {
-      // Use the auth endpoint instead of the users endpoint
+      // Use the correct auth endpoint for users
       return await fetchApi('/auth/users');
     } catch (error) {
       console.error('Failed to fetch users:', error);
@@ -44,7 +44,7 @@ const userService = {
       const superAdminExists = users.some(user => user.role === 'superadmin');
       
       if (!superAdminExists) {
-        // Create superadmin if none exists
+        // Create superadmin using the correct endpoint
         await fetchApi('/auth/create-superadmin', {
           method: 'POST',
           body: JSON.stringify({ email, password, name })
@@ -56,9 +56,15 @@ const userService = {
     } catch (error) {
       console.error('Failed to check or create superadmin:', error);
       // Don't throw the error further as this is a startup initialization
-      // and we don't want to break the app initialization if this fails
     }
   },
+
+  // Delete user (admin only)
+  deleteUser: async (userId: string): Promise<void> => {
+    return fetchApi(`/auth/users/${userId}`, {
+      method: 'DELETE'
+    });
+  }
 };
 
 export default userService;

@@ -1,4 +1,3 @@
-
 import React, { ReactNode, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
@@ -63,7 +62,7 @@ interface DashboardLayoutProps {
 }
 
 const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) => {
-  const { user, logout, hasPermission } = useAuth();
+  const { user, logout } = useAuth();
   const navigate = useNavigate();
   const path = window.location.pathname;
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -90,6 +89,9 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) => {
         return 'Utilisateur';
     }
   };
+
+  // Check if user has admin or superadmin role
+  const isAdminOrHigher = user?.role === 'admin' || user?.role === 'superadmin';
 
   const sidebarContent = (
     <>
@@ -142,8 +144,8 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) => {
           onClick={closeMobileMenu}
         />
         
-        {/* Admin and superadmin section */}
-        {(hasPermission('admin') || user.role === 'superadmin') && (
+        {/* Admin section - only visible to admin and superadmin */}
+        {isAdminOrHigher && (
           <SidebarItem 
             icon={<Shield className="h-4 w-4" />} 
             label="Utilisateurs" 

@@ -19,7 +19,7 @@ const RoleBasedGuard: React.FC<RoleBasedGuardProps> = ({
 }) => {
   const { hasPermission, user } = useAuth();
   
-  // Allow superadmin to access anything (explicitly check for superadmin role)
+  // Always allow superadmin to access anything
   if (user?.role === 'superadmin' || hasPermission(requiredRole)) {
     return <>{children}</>;
   }

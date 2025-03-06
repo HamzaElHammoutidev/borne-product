@@ -6,6 +6,7 @@ export interface UserProfileUpdate {
   name?: string;
   email?: string;
   password?: string;
+  role?: UserRole;
 }
 
 const userService = {

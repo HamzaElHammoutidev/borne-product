@@ -16,7 +16,7 @@ function initializeDatabase() {
   console.log('Initializing database...');
   
   db.serialize(() => {
-    // Users table
+    // Users table with role field
     db.run(`
       CREATE TABLE IF NOT EXISTS users (
         id TEXT PRIMARY KEY,
@@ -25,6 +25,7 @@ function initializeDatabase() {
         password TEXT NOT NULL,
         createdAt TEXT NOT NULL,
         enterpriseId TEXT,
+        role TEXT DEFAULT 'user' CHECK(role IN ('superadmin', 'admin', 'user')),
         FOREIGN KEY (enterpriseId) REFERENCES enterprises(id)
       )
     `);

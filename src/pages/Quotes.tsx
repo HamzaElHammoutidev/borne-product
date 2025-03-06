@@ -155,16 +155,16 @@ const Quotes = () => {
         return;
       }
       
-      // Get user enterprise data - safe access with optional chaining
+      // Get user enterprise data - using enterprise instead of enterpriseData
       const enterpriseData = {
-        name: user.enterpriseData?.name || 'Votre Entreprise',
-        address: user.enterpriseData?.address || 'Adresse de l\'entreprise',
-        phone: user.enterpriseData?.phone || 'Téléphone',
+        name: user.enterprise?.name || 'Votre Entreprise',
+        address: user.enterprise?.address || 'Adresse de l\'entreprise',
+        phone: user.enterprise?.phone || 'Téléphone',
         email: user.email || 'Email',
-        website: user.enterpriseData?.website || 'Site web',
-        logo: user.enterpriseData?.logo || '',
-        ice: user.enterpriseData?.ice || '',
-        rc: user.enterpriseData?.rc || '',
+        website: user.enterprise?.website || 'Site web',
+        logo: user.enterprise?.logo || '',
+        ice: user.enterprise?.ice || '',
+        rc: user.enterprise?.rc || '',
       };
       
       await generateQuotePDF({

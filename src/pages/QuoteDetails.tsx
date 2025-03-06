@@ -1,9 +1,8 @@
-
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { pdf } from '@react-pdf/renderer';
 import { saveAs } from 'file-saver';
-import { ArrowLeft, Download, Edit, FileText, Pencil, Trash } from 'lucide-react';
+import { ArrowLeft, Download, Edit, FileText, Pencil, Trash, FileDown } from 'lucide-react';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
 
@@ -25,6 +24,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { Separator } from '@/components/ui/separator';
 import DocumentStatusBadge from '@/components/DocumentStatusBadge';
 import QuotePDF from '@/components/pdf/QuotePDF';
 import { useQuote } from '@/context/QuoteContext';
@@ -79,7 +79,6 @@ const QuoteDetails = () => {
 
     setIsGeneratingPdf(true);
     try {
-      // Create enterprise data for the PDF
       const enterpriseData = {
         name: 'Votre Entreprise',
         address: 'Adresse de l\'entreprise',
@@ -89,13 +88,11 @@ const QuoteDetails = () => {
         logo: '',
       };
       
-      // Create the quote with client data included
       const quoteWithClient = {
         ...quote,
         client
       };
       
-      // Generate the PDF
       const pdfBlob = await pdf(
         <QuotePDF
           quote={quoteWithClient}
@@ -119,7 +116,6 @@ const QuoteDetails = () => {
   };
 
   const handleCreateInvoice = () => {
-    // Set default due date to 30 days from now
     const thirtyDaysFromNow = new Date();
     thirtyDaysFromNow.setDate(thirtyDaysFromNow.getDate() + 30);
     setInvoiceDueDate(thirtyDaysFromNow.toISOString().slice(0, 10));
@@ -197,95 +193,52 @@ const QuoteDetails = () => {
   return (
     <DashboardLayout>
       <div className="container mx-auto py-6">
-        <div className="flex items-center mb-6">
-          <Button
-            variant="outline"
-            className="mr-2"
-            onClick={() => navigate('/quotes')}
-          >
-            <ArrowLeft className="mr-2 h-4 w-4" />
-            Retour
-          </Button>
-          <h1 className="text-3xl font-bold">Devis {quote.number}</h1>
-          <div className="ml-auto flex space-x-2">
+        <div className="flex justify-between items-center mb-6">
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="icon" onClick={() => navigate('/quotes')}>
+              <ArrowLeft className="h-4 w-4" />
+            </Button>
+            <h1 className="text-3xl font-bold">Devis {quote.number}</h1>
+          </div>
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={handleDownloadPdf} disabled={isGeneratingPdf}>
+              <FileDown className="mr-2 h-4 w-4" />
+              {isGeneratingPdf ? 'Génération...' : 'Télécharger PDF'}
+            </Button>
             <Button variant="outline" onClick={handleEditQuote}>
               <Pencil className="mr-2 h-4 w-4" />
               Modifier
             </Button>
-            <Button variant="outline" onClick={handleCreateInvoice}>
-              <FileText className="mr-2 h-4 w-4" />
-              Créer une facture
-            </Button>
-            <Button variant="outline" onClick={handleDownloadPdf} disabled={isGeneratingPdf}>
-              <Download className="mr-2 h-4 w-4" />
-              {isGeneratingPdf ? 'Génération...' : 'Télécharger PDF'}
-            </Button>
-            <Button variant="outline" onClick={handleArchiveQuote}>
-              <Trash className="mr-2 h-4 w-4" />
-              Archiver
-            </Button>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
           <Card>
-            <CardHeader>
-              <CardTitle>Détails du devis</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-2">
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Numéro:</span>
-                  <span className="font-medium">{quote.number}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Date:</span>
-                  <span className="font-medium">{formatDate(quote.date)}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Valide jusqu'au:</span>
-                  <span className="font-medium">{formatDate(quote.validUntil)}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Statut:</span>
-                  <DocumentStatusBadge type="quote" status={quote.status} />
-                </div>
-              </div>
+            <CardContent className="pt-6">
+              <h3 className="font-semibold mb-2">Statut</h3>
+              <DocumentStatusBadge type="quote" status={quote.status} />
             </CardContent>
           </Card>
-
+          
           <Card>
-            <CardHeader>
-              <CardTitle>Client</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-2">
-                <div className="font-medium">{client.name}</div>
-                <div className="text-sm text-muted-foreground">{client.address}</div>
-                <div className="text-sm text-muted-foreground">{client.email}</div>
-                <div className="text-sm text-muted-foreground">{client.phone}</div>
-                {client.taxId && <div className="text-sm text-muted-foreground">N° Fiscal: {client.taxId}</div>}
-              </div>
+            <CardContent className="pt-6">
+              <h3 className="font-semibold mb-2">Client</h3>
+              <p>{client?.name}</p>
+              {client?.email && <p className="text-sm text-muted-foreground">{client.email}</p>}
             </CardContent>
           </Card>
-
+          
           <Card>
-            <CardHeader>
-              <CardTitle>Montants</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-2">
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Total HT:</span>
-                  <span className="font-medium">{formatCurrency(quote.totalHT)}</span>
+            <CardContent className="pt-6">
+              <h3 className="font-semibold mb-2">Dates</h3>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <p className="text-sm text-muted-foreground">Date d'émission</p>
+                  <p>{formatDate(quote.date)}</p>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">TVA (20%):</span>
-                  <span className="font-medium">{formatCurrency(quote.totalTTC - quote.totalHT)}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground font-semibold">Total TTC:</span>
-                  <span className="font-bold">{formatCurrency(quote.totalTTC)}</span>
+                <div>
+                  <p className="text-sm text-muted-foreground">Valide jusqu'au</p>
+                  <p>{formatDate(quote.validUntil)}</p>
                 </div>
               </div>
             </CardContent>
@@ -293,51 +246,79 @@ const QuoteDetails = () => {
         </div>
 
         <Card className="mb-6">
-          <CardHeader>
-            <CardTitle>Articles</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-[40%]">Description</TableHead>
-                  <TableHead>Quantité</TableHead>
-                  <TableHead>Prix unitaire</TableHead>
-                  <TableHead>TVA</TableHead>
-                  <TableHead className="text-right">Total HT</TableHead>
-                  <TableHead className="text-right">Total TTC</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {quote.items.map((item: any, index: number) => {
-                  const lineTotal = item.quantity * item.unitPrice;
-                  const lineTotalTTC = lineTotal * (1 + item.taxRate / 100);
-                  return (
-                    <TableRow key={index}>
-                      <TableCell>{item.description}</TableCell>
-                      <TableCell>{item.quantity}</TableCell>
-                      <TableCell>{formatCurrency(item.unitPrice)}</TableCell>
-                      <TableCell>{item.taxRate}%</TableCell>
-                      <TableCell className="text-right">{formatCurrency(lineTotal)}</TableCell>
-                      <TableCell className="text-right">{formatCurrency(lineTotalTTC)}</TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
+          <CardContent className="pt-6">
+            <h3 className="font-semibold mb-4">Articles</h3>
+            <div className="overflow-x-auto">
+              <table className="w-full">
+                <thead>
+                  <tr className="border-b">
+                    <th className="text-left py-2 font-medium">Description</th>
+                    <th className="text-right py-2 font-medium">Quantité</th>
+                    <th className="text-right py-2 font-medium">Prix unitaire</th>
+                    <th className="text-right py-2 font-medium">TVA</th>
+                    <th className="text-right py-2 font-medium">Total HT</th>
+                    <th className="text-right py-2 font-medium">Total TTC</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {quote.items.map((item: any) => {
+                    const lineTotal = item.quantity * item.unitPrice;
+                    const lineTotalTTC = lineTotal * (1 + item.taxRate / 100);
+                    return (
+                      <tr key={item.id} className="border-b">
+                        <td className="py-2">{item.description}</td>
+                        <td className="text-right py-2">{item.quantity}</td>
+                        <td className="text-right py-2">{formatCurrency(item.unitPrice)}</td>
+                        <td className="text-right py-2">{item.taxRate}%</td>
+                        <td className="text-right py-2">{formatCurrency(lineTotal)}</td>
+                        <td className="text-right py-2">{formatCurrency(lineTotalTTC)}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            
+            <div className="flex justify-end mt-4">
+              <div className="w-1/3">
+                <div className="flex justify-between py-2">
+                  <span className="font-medium">Total HT:</span>
+                  <span>{formatCurrency(quote.totalHT)}</span>
+                </div>
+                <Separator />
+                <div className="flex justify-between py-2">
+                  <span className="font-medium">TVA:</span>
+                  <span>{formatCurrency(quote.totalTTC - quote.totalHT)}</span>
+                </div>
+                <Separator />
+                <div className="flex justify-between py-2 font-bold">
+                  <span>Total TTC:</span>
+                  <span>{formatCurrency(quote.totalTTC)}</span>
+                </div>
+              </div>
+            </div>
           </CardContent>
         </Card>
 
         {quote.notes && (
           <Card>
-            <CardHeader>
-              <CardTitle>Notes</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="whitespace-pre-wrap">{quote.notes}</p>
+            <CardContent className="pt-6">
+              <h3 className="font-semibold mb-2">Notes</h3>
+              <p className="whitespace-pre-line">{quote.notes}</p>
             </CardContent>
           </Card>
         )}
+        
+        <div className="flex justify-end space-x-4 mt-6">
+          <Button variant="outline" onClick={handleCreateInvoice}>
+            <FileText className="mr-2 h-4 w-4" />
+            Créer une facture
+          </Button>
+          <Button variant="outline" onClick={handleArchiveQuote} className="text-destructive">
+            <Trash className="mr-2 h-4 w-4" />
+            Archiver
+          </Button>
+        </div>
       </div>
 
       <Dialog open={showCreateInvoiceDialog} onOpenChange={setShowCreateInvoiceDialog}>

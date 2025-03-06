@@ -2,6 +2,7 @@
 import { pdf } from '@react-pdf/renderer';
 import { saveAs } from 'file-saver';
 import QuotePDF from '@/components/pdf/QuotePDF';
+import React from 'react';
 
 export const generateQuotePDF = async ({
   quote,
@@ -10,12 +11,12 @@ export const generateQuotePDF = async ({
 }) => {
   try {
     const pdfBlob = await pdf(
-      <QuotePDF 
-        quote={{
+      React.createElement(QuotePDF, {
+        quote: {
           ...quote,
           client
-        }}
-      />
+        }
+      })
     ).toBlob();
     
     saveAs(pdfBlob, `Devis_${quote.number}.pdf`);

@@ -1,8 +1,8 @@
+
 import React from 'react';
 import { Document, Page, Text, View, StyleSheet, Font, Image } from '@react-pdf/renderer';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
-import logo from '@/assets/logo.png';
 
 // Register fonts
 Font.register({
@@ -180,6 +180,7 @@ interface Invoice {
   totalHT?: number;
   totalTTC?: number;
   notes?: string;
+  client?: Client;
   enterprise?: {
     name?: string;
     address?: string;
@@ -242,7 +243,11 @@ const InvoicePDF: React.FC<InvoicePDFProps> = ({ invoice, client }) => {
       <Page size="A4" style={styles.page}>
         {/* Header with logo and company info */}
         <View style={styles.header}>
-          <Image style={styles.logo} src={logo} />
+          {invoice.enterprise?.logo ? (
+            <Image style={styles.logo} src={invoice.enterprise.logo} />
+          ) : (
+            <View style={styles.logo}></View>
+          )}
           <View style={styles.companyInfo}>
             <Text style={styles.companyName}>{invoice.enterprise?.name || 'Votre Entreprise'}</Text>
             {invoice.enterprise?.address && <Text style={styles.companyDetail}>{invoice.enterprise.address}</Text>}

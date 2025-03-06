@@ -26,6 +26,7 @@ const registerSchema = z.object({
     .string()
     .min(8, 'Le mot de passe doit contenir au moins 8 caractères'),
   confirmPassword: z.string().min(1, 'Confirmation requise'),
+  enterpriseId: z.string().min(1, 'ID d\'entreprise requis'),
 }).refine((data) => data.password === data.confirmPassword, {
   message: 'Les mots de passe ne correspondent pas',
   path: ['confirmPassword'],
@@ -45,11 +46,12 @@ const Register = () => {
       email: '',
       password: '',
       confirmPassword: '',
+      enterpriseId: '',
     },
   });
 
   const onSubmit = async (data: RegisterFormValues) => {
-    await registerUser(data.email, data.password, data.name);
+    await registerUser(data.email, data.password, data.name, data.enterpriseId);
   };
 
   return (
@@ -89,6 +91,24 @@ const Register = () => {
                   <Input
                     placeholder="nom@entreprise.com"
                     type="email"
+                    {...field}
+                    disabled={isLoading}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          
+          <FormField
+            control={form.control}
+            name="enterpriseId"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>ID Entreprise</FormLabel>
+                <FormControl>
+                  <Input
+                    placeholder="ID de votre entreprise"
                     {...field}
                     disabled={isLoading}
                   />

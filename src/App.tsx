@@ -8,7 +8,7 @@ import { AuthProvider } from "./context/AuthContext";
 import { NumberingProvider } from "./context/NumberingContext";
 import { ClientProvider } from "./context/ClientContext";
 import { QuoteProvider } from "./context/QuoteContext";
-import { InvoiceProvider } from "./context/InvoiceProvider";
+import { InvoiceContext as InvoiceProvider } from "./context/InvoiceContext";
 
 // Pages
 import Index from "./pages/Index";

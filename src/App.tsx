@@ -8,7 +8,7 @@ import { AuthProvider } from "./context/AuthContext";
 import { NumberingProvider } from "./context/NumberingContext";
 import { ClientProvider } from "./context/ClientContext";
 import { QuoteProvider } from "./context/QuoteContext";
-import {  InvoiceProvider } from "./context/InvoiceContext";
+import { InvoiceProvider } from "./context/InvoiceContext";
 
 // Pages
 import Index from "./pages/Index";
@@ -29,6 +29,7 @@ import EditInvoice from "./pages/EditInvoice";
 import InvoiceDetails from "./pages/InvoiceDetails";
 import Settings from "./pages/Settings";
 import NotFound from "./pages/NotFound";
+import UserManagement from "./pages/UserManagement";
 
 const queryClient = new QueryClient();
 
@@ -60,6 +61,7 @@ const App = () => (
                     <Route path="/invoices/new" element={<NewInvoice />} />
                     <Route path="/invoices/:id" element={<InvoiceDetails />} />
                     <Route path="/invoices/:id/edit" element={<EditInvoice />} />
+                    <Route path="/users" element={<UserManagement />} />
                     <Route path="/settings" element={<Settings />} />
                     <Route path="*" element={<NotFound />} />
                   </Routes>

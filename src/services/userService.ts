@@ -1,6 +1,6 @@
 
 import fetchApi from './api';
-import { User } from './authService';
+import { User, UserRole } from './authService';
 
 export interface UserProfileUpdate {
   name?: string;
@@ -20,6 +20,11 @@ const userService = {
       method: 'PUT',
       body: JSON.stringify(profileData)
     });
+  },
+
+  // Get all users (admin only)
+  getAllUsers: async (): Promise<User[]> => {
+    return fetchApi('/users');
   },
 };
 

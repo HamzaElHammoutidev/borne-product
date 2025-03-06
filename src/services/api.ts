@@ -13,6 +13,9 @@ const API_URLS = {
 let mainApiFailedAttempts = 0;
 const MAX_MAIN_API_FAILURES = 2;
 let isUsingFallbackApi = false;
+let isOfflineMode = false;
+let failedRequestsCount = 0;
+const MAX_FAILED_REQUESTS = 3;
 
 // Handle response and errors consistently
 async function handleResponse(response: Response) {
@@ -27,6 +30,12 @@ async function handleResponse(response: Response) {
 
 // Create a reusable fetch function with common options and fallback mechanism
 async function fetchApi(endpoint: string, options: RequestInit = {}) {
+  // If we've already detected we're offline, return mock data
+  if (isOfflineMode) {
+    console.log(`App is in offline mode. Returning mock data for ${endpoint}`);
+    return getMockData(endpoint);
+  }
+  
   const token = localStorage.getItem('authToken');
   
   const defaultHeaders: HeadersInit = {
@@ -54,10 +63,22 @@ async function fetchApi(endpoint: string, options: RequestInit = {}) {
     if (!isUsingFallbackApi) {
       mainApiFailedAttempts = 0;
     }
+    failedRequestsCount = 0; // Reset failed requests counter on success
     
     return handleResponse(response);
   } catch (error) {
     console.error(`Error fetching from ${apiUrl}${endpoint}:`, error);
+    failedRequestsCount++;
+    
+    // If we've failed too many times in succession, switch to offline mode
+    if (failedRequestsCount >= MAX_FAILED_REQUESTS) {
+      console.log(`Switching to offline mode after ${failedRequestsCount} failed attempts`);
+      isOfflineMode = true;
+      toast.error("Connexion perdue. Mode hors ligne activé.", {
+        description: "L'application fonctionnera avec des données limitées jusqu'à ce que la connexion soit rétablie."
+      });
+      return getMockData(endpoint);
+    }
     
     // If using main API and it failed, try fallback
     if (!isUsingFallbackApi) {
@@ -89,6 +110,47 @@ async function fetchApi(endpoint: string, options: RequestInit = {}) {
     // Re-throw the original error if we didn't handle it above
     throw error;
   }
+}
+
+// Provide mock data for offline mode
+function getMockData(endpoint: string) {
+  // Basic mock data for common endpoints
+  if (endpoint.includes('/quotes')) {
+    return [];
+  }
+  if (endpoint.includes('/clients')) {
+    return [];
+  }
+  if (endpoint.includes('/invoices')) {
+    return [];
+  }
+  if (endpoint.includes('/numbering')) {
+    return [
+      {
+        id: "mock-quote-numbering",
+        docType: "Quote",
+        year: new Date().getFullYear(),
+        prefix: "DEVIS",
+        startNumber: 1,
+        currentNumber: 1,
+        format: "{year}-{prefix}-{number:00000}",
+        createdAt: new Date().toISOString()
+      },
+      {
+        id: "mock-invoice-numbering",
+        docType: "Invoice",
+        year: new Date().getFullYear(),
+        prefix: "FACT",
+        startNumber: 1,
+        currentNumber: 1,
+        format: "{year}-{prefix}-{number:00000}",
+        createdAt: new Date().toISOString()
+      }
+    ];
+  }
+  
+  // Default empty response for unknown endpoints
+  return {};
 }
 
 export default fetchApi;

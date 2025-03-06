@@ -155,16 +155,16 @@ const Quotes = () => {
         return;
       }
       
-      // Get user enterprise data - using enterprise instead of enterpriseData
+      // Get user enterprise data - fixing the TypeScript error
       const enterpriseData = {
-        name: user.enterprise?.name || 'Votre Entreprise',
-        address: user.enterprise?.address || 'Adresse de l\'entreprise',
-        phone: user.enterprise?.phone || 'Téléphone',
+        name: user?.enterpriseData?.name || 'Votre Entreprise',
+        address: user?.enterpriseData?.address || 'Adresse de l\'entreprise',
+        phone: user?.enterpriseData?.phone || 'Téléphone',
         email: user.email || 'Email',
-        website: user.enterprise?.website || 'Site web',
-        logo: user.enterprise?.logo || '',
-        ice: user.enterprise?.ice || '',
-        rc: user.enterprise?.rc || '',
+        website: user?.enterpriseData?.website || 'Site web',
+        logo: user?.enterpriseData?.logo || '',
+        ice: user?.enterpriseData?.ice || '',
+        rc: user?.enterpriseData?.rc || '',
       };
       
       await generateQuotePDF({

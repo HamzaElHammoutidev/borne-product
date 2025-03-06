@@ -19,12 +19,18 @@ export const generateQuotePDF = async ({ quote, client, enterprise }: GenerateQu
     };
     
     // Create the PDF document using React.createElement instead of JSX
-    const pdfBlob = await pdf(
+    // to avoid TypeScript issues with JSX in .ts files
+    const Document = require('@react-pdf/renderer').Document;
+    const pdfDocument = React.createElement(
+      Document,
+      {},
       React.createElement(QuotePDF, {
         quote: quoteWithClient,
         enterprise: enterprise
       })
-    ).toBlob();
+    );
+    
+    const pdfBlob = await pdf(pdfDocument).toBlob();
     
     saveAs(pdfBlob, `Devis_${quote.number}.pdf`);
     return true;

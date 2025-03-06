@@ -142,8 +142,8 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) => {
           onClick={closeMobileMenu}
         />
         
-        {/* Admin only section */}
-        {hasPermission('admin') && (
+        {/* Admin and superadmin section */}
+        {(hasPermission('admin') || user.role === 'superadmin') && (
           <SidebarItem 
             icon={<Shield className="h-4 w-4" />} 
             label="Utilisateurs" 

@@ -1,12 +1,10 @@
 
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import DashboardLayout from '@/components/DashboardLayout';
 import { useAuth } from '@/context/AuthContext';
 import RoleBasedGuard from '@/components/RoleBasedGuard';
 import { User, UserRole } from '@/services/authService';
-import { Button } from '@/components/ui/button';
-import { toast } from 'sonner';
 import {
   Table,
   TableBody,
@@ -24,6 +22,7 @@ import {
 } from '@/components/ui/select';
 import { UserCheck } from 'lucide-react';
 import userService from '@/services/userService';
+import { toast } from 'sonner';
 
 const UserManagement = () => {
   const { user, updateUserRole, hasPermission } = useAuth();
@@ -33,7 +32,8 @@ const UserManagement = () => {
   const { data: users = [], isLoading } = useQuery({
     queryKey: ['users'],
     queryFn: () => userService.getAllUsers(),
-    enabled: !!user && hasPermission('admin')
+    // Enable the query for both admin and superadmin roles
+    enabled: !!user && (hasPermission('admin') || hasPermission('superadmin'))
   });
   
   // Mutation to update user role
@@ -42,6 +42,10 @@ const UserManagement = () => {
       updateUserRole(userId, role),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['users'] });
+      toast.success("Rôle de l'utilisateur mis à jour avec succès");
+    },
+    onError: (error) => {
+      toast.error(`Erreur lors de la mise à jour du rôle: ${error instanceof Error ? error.message : 'Erreur inconnue'}`);
     }
   });
   
@@ -51,6 +55,7 @@ const UserManagement = () => {
   
   return (
     <DashboardLayout>
+      {/* Allow both admin and superadmin roles */}
       <RoleBasedGuard requiredRole="admin">
         <div className="p-6">
           <div className="flex justify-between items-center mb-6">
@@ -73,46 +78,54 @@ const UserManagement = () => {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {users.map((userItem: User) => (
-                    <TableRow key={userItem.id}>
-                      <TableCell>{userItem.name}</TableCell>
-                      <TableCell>{userItem.email}</TableCell>
-                      <TableCell>
-                        <RoleBadge role={userItem.role || 'user'} />
-                      </TableCell>
-                      <TableCell>
-                        {/* Only superadmins can modify other superadmins */}
-                        {(user?.id !== userItem.id && 
-                          (userItem.role !== 'superadmin' || hasPermission('superadmin'))) && (
-                          <Select
-                            disabled={updateRoleMutation.isPending}
-                            defaultValue={userItem.role || 'user'}
-                            onValueChange={(value: string) => 
-                              handleRoleChange(userItem.id, value as UserRole)
-                            }
-                          >
-                            <SelectTrigger className="w-32">
-                              <SelectValue placeholder="Sélectionner un rôle" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="user">Utilisateur</SelectItem>
-                              <SelectItem value="admin">Admin</SelectItem>
-                              {hasPermission('superadmin') && (
-                                <SelectItem value="superadmin">Super Admin</SelectItem>
-                              )}
-                            </SelectContent>
-                          </Select>
-                        )}
-                        {/* Can't change your own role or superadmin unless you're superadmin */}
-                        {(user?.id === userItem.id || 
-                          (userItem.role === 'superadmin' && !hasPermission('superadmin'))) && (
-                          <span className="text-sm text-muted-foreground italic">
-                            Non modifiable
-                          </span>
-                        )}
+                  {users.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={4} className="text-center py-4 text-muted-foreground">
+                        Aucun utilisateur trouvé
                       </TableCell>
                     </TableRow>
-                  ))}
+                  ) : (
+                    users.map((userItem: User) => (
+                      <TableRow key={userItem.id}>
+                        <TableCell>{userItem.name}</TableCell>
+                        <TableCell>{userItem.email}</TableCell>
+                        <TableCell>
+                          <RoleBadge role={userItem.role || 'user'} />
+                        </TableCell>
+                        <TableCell>
+                          {/* Only superadmins can modify other superadmins */}
+                          {(user?.id !== userItem.id && 
+                            (userItem.role !== 'superadmin' || hasPermission('superadmin'))) && (
+                            <Select
+                              disabled={updateRoleMutation.isPending}
+                              defaultValue={userItem.role || 'user'}
+                              onValueChange={(value: string) => 
+                                handleRoleChange(userItem.id, value as UserRole)
+                              }
+                            >
+                              <SelectTrigger className="w-32">
+                                <SelectValue placeholder="Sélectionner un rôle" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="user">Utilisateur</SelectItem>
+                                <SelectItem value="admin">Admin</SelectItem>
+                                {hasPermission('superadmin') && (
+                                  <SelectItem value="superadmin">Super Admin</SelectItem>
+                                )}
+                              </SelectContent>
+                            </Select>
+                          )}
+                          {/* Can't change your own role or superadmin unless you're superadmin */}
+                          {(user?.id === userItem.id || 
+                            (userItem.role === 'superadmin' && !hasPermission('superadmin'))) && (
+                            <span className="text-sm text-muted-foreground italic">
+                              Non modifiable
+                            </span>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
                 </TableBody>
               </Table>
             </div>

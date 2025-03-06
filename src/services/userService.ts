@@ -26,7 +26,8 @@ const userService = {
   // Get all users (admin only)
   getAllUsers: async (): Promise<User[]> => {
     try {
-      return await fetchApi('/users');
+      // Use the auth endpoint instead of the users endpoint
+      return await fetchApi('/auth/users');
     } catch (error) {
       console.error('Failed to fetch users:', error);
       return []; // Return empty array rather than crashing the app
@@ -38,6 +39,8 @@ const userService = {
     try {
       // First try to see if there are any users with the superadmin role
       const users = await userService.getAllUsers();
+      
+      // If we successfully get users, check if a superadmin exists
       const superAdminExists = users.some(user => user.role === 'superadmin');
       
       if (!superAdminExists) {

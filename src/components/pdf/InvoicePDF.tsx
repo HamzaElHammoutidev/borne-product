@@ -2,8 +2,6 @@ import React from 'react';
 import { Document, Page, Text, View, StyleSheet, Font, Image } from '@react-pdf/renderer';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
-import { Invoice, InvoiceItem } from '@/types';
-import { formatCurrency } from '@/lib/utils';
 import logo from '@/assets/logo.png';
 
 // Register fonts
@@ -162,11 +160,62 @@ const styles = StyleSheet.create({
   },
 });
 
-interface InvoicePDFProps {
-  invoice: Invoice;
+interface InvoiceItem {
+  id?: string;
+  description: string;
+  quantity: number;
+  unitPrice: number;
+  taxRate: number;
 }
 
-const InvoicePDF: React.FC<InvoicePDFProps> = ({ invoice }) => {
+interface Invoice {
+  id?: string;
+  invoiceNumber?: string;
+  number?: string;
+  date?: string;
+  issueDate?: string;
+  dueDate?: string;
+  status?: string;
+  items: InvoiceItem[];
+  totalHT?: number;
+  totalTTC?: number;
+  notes?: string;
+  enterprise?: {
+    name?: string;
+    address?: string;
+    phone?: string;
+    email?: string;
+    website?: string;
+    ice?: string;
+    rc?: string;
+    logo?: string;
+  };
+  taxRate?: number;
+}
+
+interface Client {
+  id?: string;
+  name?: string;
+  address?: string;
+  email?: string;
+  phone?: string;
+  taxId?: string;
+  ice?: string;
+}
+
+export interface InvoicePDFProps {
+  invoice: Invoice;
+  client?: Client;
+}
+
+const InvoicePDF: React.FC<InvoicePDFProps> = ({ invoice, client }) => {
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat('fr-MA', {
+      style: 'currency',
+      currency: 'MAD',
+    }).format(amount);
+  };
+
   const formatDate = (date: string | Date) => {
     return format(new Date(date), 'dd MMMM yyyy', { locale: fr });
   };
@@ -177,14 +226,16 @@ const InvoicePDF: React.FC<InvoicePDFProps> = ({ invoice }) => {
 
   const calculateTaxAmount = (items: InvoiceItem[]) => {
     const subtotal = calculateSubtotal(items);
-    return subtotal * (invoice.taxRate / 100);
+    return subtotal * ((invoice.taxRate || 20) / 100);
   };
 
   const calculateTotal = (items: InvoiceItem[]) => {
     const subtotal = calculateSubtotal(items);
-    const taxAmount = subtotal * (invoice.taxRate / 100);
+    const taxAmount = subtotal * ((invoice.taxRate || 20) / 100);
     return subtotal + taxAmount;
   };
+
+  const clientData = client || invoice.client;
 
   return (
     <Document>
@@ -203,27 +254,27 @@ const InvoicePDF: React.FC<InvoicePDFProps> = ({ invoice }) => {
         </View>
 
         {/* Invoice title */}
-        <Text style={styles.invoiceTitle}>FACTURE {invoice.invoiceNumber}</Text>
+        <Text style={styles.invoiceTitle}>FACTURE {invoice.invoiceNumber || invoice.number}</Text>
 
         {/* Invoice and client info */}
         <View style={styles.invoiceInfo}>
           <View style={styles.invoiceInfoLeft}>
             <View style={styles.clientInfo}>
-              <Text style={styles.clientName}>{invoice.client?.name}</Text>
-              {invoice.client?.address && <Text>{invoice.client.address}</Text>}
-              {invoice.client?.email && <Text>Email: {invoice.client.email}</Text>}
-              {invoice.client?.phone && <Text>Tél: {invoice.client.phone}</Text>}
-              {invoice.client?.ice && <Text>ICE: {invoice.client.ice}</Text>}
+              <Text style={styles.clientName}>{clientData?.name}</Text>
+              {clientData?.address && <Text>{clientData.address}</Text>}
+              {clientData?.email && <Text>Email: {clientData.email}</Text>}
+              {clientData?.phone && <Text>Tél: {clientData.phone}</Text>}
+              {clientData?.ice && <Text>ICE: {clientData.ice}</Text>}
             </View>
           </View>
           <View style={styles.invoiceInfoRight}>
             <View style={styles.infoRow}>
               <Text style={styles.infoLabel}>Date:</Text>
-              <Text>{formatDate(invoice.issueDate)}</Text>
+              <Text>{formatDate(invoice.issueDate || invoice.date || new Date())}</Text>
             </View>
             <View style={styles.infoRow}>
               <Text style={styles.infoLabel}>Échéance:</Text>
-              <Text>{formatDate(invoice.dueDate)}</Text>
+              <Text>{invoice.dueDate ? formatDate(invoice.dueDate) : 'N/A'}</Text>
             </View>
             <View style={styles.infoRow}>
               <Text style={styles.infoLabel}>Statut:</Text>
@@ -259,7 +310,7 @@ const InvoicePDF: React.FC<InvoicePDFProps> = ({ invoice }) => {
               <Text>{formatCurrency(calculateSubtotal(invoice.items))}</Text>
             </View>
             <View style={styles.summaryRow}>
-              <Text>TVA ({invoice.taxRate}%):</Text>
+              <Text>TVA ({invoice.taxRate || 20}%):</Text>
               <Text>{formatCurrency(calculateTaxAmount(invoice.items))}</Text>
             </View>
             <View style={[styles.summaryRow, styles.summaryBorder]}>

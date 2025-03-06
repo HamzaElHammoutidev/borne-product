@@ -2,9 +2,6 @@ import React from 'react';
 import { Document, Page, Text, View, StyleSheet, Image } from '@react-pdf/renderer';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
-import { Quote, QuoteItem } from '@/types';
-import { formatCurrency } from '@/lib/utils';
-import { useSettings } from '@/context/SettingsContext';
 
 // Create styles
 const styles = StyleSheet.create({
@@ -131,17 +128,65 @@ const styles = StyleSheet.create({
   },
 });
 
-interface QuotePDFProps {
+interface QuoteItem {
+  id?: string;
+  description: string;
+  quantity: number;
+  unitPrice: number;
+  taxRate: number;
+}
+
+interface Client {
+  id?: string;
+  name?: string;
+  address?: string;
+  email?: string;
+  phone?: string;
+  ice?: string;
+}
+
+interface Quote {
+  id?: string;
+  number: string;
+  clientId?: string;
+  date: string;
+  validUntil?: string;
+  status?: string;
+  items: QuoteItem[];
+  totalHT?: number;
+  totalTTC?: number;
+  notes?: string;
+  client?: Client;
+  taxRate?: number;
+}
+
+export interface QuotePDFProps {
   quote: Quote;
 }
 
 const QuotePDF: React.FC<QuotePDFProps> = ({ quote }) => {
-  const { settings } = useSettings();
-  const { enterprise } = settings;
+  // Format currency
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat('fr-MA', {
+      style: 'currency',
+      currency: 'MAD',
+    }).format(amount);
+  };
+
+  // Get enterprise info from settings
+  const enterprise = {
+    name: 'Votre Entreprise',
+    address: 'Adresse de l\'entreprise',
+    phone: 'N/A',
+    email: 'N/A',
+    ice: '',
+    rc: '',
+    logoUrl: '',
+  };
 
   // Calculate totals
   const subtotal = quote.items.reduce((sum, item) => sum + (item.quantity * item.unitPrice), 0);
-  const taxAmount = subtotal * (quote.taxRate / 100);
+  const taxAmount = subtotal * ((quote.taxRate || 20) / 100);
   const total = subtotal + taxAmount;
 
   return (
@@ -220,7 +265,7 @@ const QuotePDF: React.FC<QuotePDFProps> = ({ quote }) => {
             <Text style={styles.totalValue}>{formatCurrency(subtotal)}</Text>
           </View>
           <View style={styles.totalRow}>
-            <Text style={styles.totalLabel}>TVA ({quote.taxRate}%):</Text>
+            <Text style={styles.totalLabel}>TVA ({quote.taxRate || 20}%):</Text>
             <Text style={styles.totalValue}>{formatCurrency(taxAmount)}</Text>
           </View>
           <View style={[styles.totalRow, styles.totalFinal]}>

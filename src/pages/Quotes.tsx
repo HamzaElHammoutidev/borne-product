@@ -5,8 +5,8 @@ import { Plus, FileText, MoreHorizontal, Trash2, Pencil, Copy, FileDown } from '
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
 
-import { useQuotes } from '@/context/QuoteContext';
-import { useClients } from '@/context/ClientContext';
+import { useQuote } from '@/context/QuoteContext';
+import { useClient } from '@/context/ClientContext';
 import { useAuth } from '@/context/AuthContext';
 import { useNumbering } from '@/context/NumberingContext';
 
@@ -40,15 +40,36 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
-import { Quote } from '@/types/quote';
 import { formatCurrency } from '@/lib/utils';
 import { generateQuotePDF } from '@/lib/pdfGenerator';
 
+interface QuoteItem {
+  id: string;
+  description: string;
+  quantity: number;
+  unitPrice: number;
+  taxRate: number;
+}
+
+interface Quote {
+  id: string;
+  number: string;
+  clientId: string;
+  date: string;
+  validUntil: string;
+  status: string;
+  items: QuoteItem[];
+  totalHT: number;
+  totalTTC: number;
+  notes?: string;
+}
+
 const Quotes = () => {
-  const { quotes, loading, error, fetchQuotes, deleteQuote, duplicateQuote } = useQuotes();
-  const { clients, fetchClients } = useClients();
+  const { quotes, loading, error, fetchQuotes, deleteQuote, duplicateQuote } = useQuote();
+  const { clients, fetchClients } = useClient();
   const { user } = useAuth();
-  const { getNextNumber } = useNumbering();
+  const { getNextQuoteNumber } = useNumbering();
+  
   const navigate = useNavigate();
   
   const [searchTerm, setSearchTerm] = useState('');
@@ -63,7 +84,7 @@ const Quotes = () => {
   const handleCreateQuote = async () => {
     try {
       // Get the next quote number
-      const nextNumber = await getNextNumber('quote');
+      const nextNumber = await getNextQuoteNumber();
       navigate('/quotes/new', { state: { nextNumber } });
     } catch (error) {
       console.error('Error getting next quote number:', error);
@@ -124,12 +145,12 @@ const Quotes = () => {
         quote,
         client,
         enterprise: {
-          name: user.enterpriseName || 'Votre Entreprise',
-          address: user.enterpriseAddress || 'Adresse de l\'entreprise',
-          phone: user.enterprisePhone || 'Téléphone',
+          name: user.enterprise?.name || 'Votre Entreprise',
+          address: user.enterprise?.address || 'Adresse de l\'entreprise',
+          phone: user.enterprise?.phone || 'Téléphone',
           email: user.email || 'Email',
-          website: user.enterpriseWebsite || 'Site web',
-          logo: user.enterpriseLogo || '',
+          website: user.enterprise?.website || 'Site web',
+          logo: user.enterprise?.logo || '',
         }
       });
       
@@ -156,11 +177,11 @@ const Quotes = () => {
       case 'sent':
         return <Badge variant="secondary">Envoyé</Badge>;
       case 'accepted':
-        return <Badge variant="success">Accepté</Badge>;
+        return <Badge>Accepté</Badge>;
       case 'rejected':
         return <Badge variant="destructive">Refusé</Badge>;
       case 'expired':
-        return <Badge variant="warning">Expiré</Badge>;
+        return <Badge variant="outline" className="bg-amber-100 text-amber-800 hover:bg-amber-100">Expiré</Badge>;
       default:
         return <Badge variant="outline">{status}</Badge>;
     }
@@ -248,7 +269,7 @@ const Quotes = () => {
                     <TableCell>
                       {quote.date ? format(new Date(quote.date), 'dd MMMM yyyy', { locale: fr }) : 'Date inconnue'}
                     </TableCell>
-                    <TableCell>{formatCurrency(quote.totalAmount)}</TableCell>
+                    <TableCell>{formatCurrency(quote.totalAmount || quote.totalTTC)}</TableCell>
                     <TableCell>{getStatusBadge(quote.status)}</TableCell>
                     <TableCell className="text-right">
                       <DropdownMenu>

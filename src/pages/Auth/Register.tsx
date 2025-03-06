@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
@@ -53,7 +52,6 @@ const Register = () => {
     },
   });
 
-  // If enterpriseId changes in URL params, update the form
   useEffect(() => {
     if (enterpriseId) {
       form.setValue('enterpriseId', enterpriseId);

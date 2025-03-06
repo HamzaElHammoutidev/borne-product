@@ -4,7 +4,7 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Eye, EyeOff, Loader2, AlertCircle } from 'lucide-react';
-import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 
 import { useAuth } from '@/context/AuthContext';
 import AuthLayout from '@/components/AuthLayout';
@@ -61,7 +61,7 @@ const Register = () => {
   }, [enterpriseId, form]);
 
   const onSubmit = async (data: RegisterFormValues) => {
-    await registerUser(data.email, data.password, data.name);
+    await registerUser(data.email, data.password, data.name, data.enterpriseId);
   };
 
   return (
@@ -123,7 +123,7 @@ const Register = () => {
             name="enterpriseId"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Identifiant d'entreprise</FormLabel>
+                <FormLabel>Identifiant d'entreprise *</FormLabel>
                 <FormControl>
                   <Input
                     placeholder="Entrez l'identifiant de votre entreprise"
@@ -224,7 +224,7 @@ const Register = () => {
           <div className="mt-4 text-center">
             <p className="text-sm text-muted-foreground">
               Vous n'avez pas d'identifiant d'entreprise ?{' '}
-              <Link to="/business-registration" className="text-primary hover:underline">
+              <Link to="/business-registration" className="text-primary hover:underline font-semibold">
                 Inscrivez d'abord votre entreprise
               </Link>
             </p>

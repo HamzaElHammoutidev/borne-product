@@ -164,6 +164,8 @@ const Quotes = () => {
         email: user.email || 'Email',
         website: user.enterprise?.website || 'Site web',
         logo: user.enterprise?.logo || '',
+        ice: user.enterprise?.ice || '',
+        rc: user.enterprise?.rc || '',
       };
       
       await generateQuotePDF({

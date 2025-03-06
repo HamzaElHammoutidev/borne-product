@@ -4,20 +4,26 @@ import { saveAs } from 'file-saver';
 import QuotePDF from '@/components/pdf/QuotePDF';
 import React from 'react';
 
-export const generateQuotePDF = async ({
-  quote,
-  client,
-  enterprise
-}) => {
+interface GenerateQuotePDFProps {
+  quote: any;
+  client: any;
+  enterprise: any;
+}
+
+export const generateQuotePDF = async ({ quote, client, enterprise }: GenerateQuotePDFProps) => {
   try {
+    // Prepare quote data with client included
+    const quoteWithClient = {
+      ...quote,
+      client
+    };
+    
+    // Create the PDF document
     const pdfBlob = await pdf(
-      React.createElement(QuotePDF, {
-        quote: {
-          ...quote,
-          client
-        },
-        enterprise
-      })
+      <QuotePDF 
+        quote={quoteWithClient}
+        enterprise={enterprise}
+      />
     ).toBlob();
     
     saveAs(pdfBlob, `Devis_${quote.number}.pdf`);

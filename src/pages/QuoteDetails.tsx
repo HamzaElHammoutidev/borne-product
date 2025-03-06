@@ -89,16 +89,18 @@ const QuoteDetails = () => {
         logo: '',
       };
       
+      // Create the quote with client data included
       const quoteWithClient = {
         ...quote,
         client
       };
       
+      // Generate the PDF
       const pdfBlob = await pdf(
-        React.createElement(QuotePDF, {
-          quote: quoteWithClient,
-          enterprise: enterpriseData
-        })
+        <QuotePDF
+          quote={quoteWithClient}
+          enterprise={enterpriseData}
+        />
       ).toBlob();
       
       saveAs(pdfBlob, `Devis_${quote.number}.pdf`);

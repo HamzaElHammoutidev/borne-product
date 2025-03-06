@@ -41,6 +41,7 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
+import { formatCurrency } from '@/lib/utils';
 
 const QuoteDetails = () => {
   const { id } = useParams<{ id: string }>();
@@ -69,13 +70,6 @@ const QuoteDetails = () => {
     }
   }, [id, getQuoteById, clients, navigate]);
 
-  const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat('fr-MA', {
-      style: 'currency',
-      currency: 'MAD',
-    }).format(amount);
-  };
-
   const formatDate = (dateString: string) => {
     return format(new Date(dateString), 'dd MMMM yyyy', { locale: fr });
   };
@@ -85,10 +79,30 @@ const QuoteDetails = () => {
 
     setIsGeneratingPdf(true);
     try {
+      // Create enterprise data for the PDF
+      const enterpriseData = {
+        name: 'Votre Entreprise',
+        address: 'Adresse de l\'entreprise',
+        phone: 'Téléphone',
+        email: 'Email',
+        website: 'Site web',
+        logo: '',
+      };
+      
+      const quoteWithClient = {
+        ...quote,
+        client
+      };
+      
       const pdfBlob = await pdf(
-        <QuotePDF quote={quote} client={client} />
+        React.createElement(QuotePDF, {
+          quote: quoteWithClient,
+          enterprise: enterpriseData
+        })
       ).toBlob();
+      
       saveAs(pdfBlob, `Devis_${quote.number}.pdf`);
+      
       toast("PDF généré", {
         description: "Le PDF du devis a été généré avec succès."
       });
@@ -138,7 +152,7 @@ const QuoteDetails = () => {
   };
 
   const handleEditQuote = () => {
-    navigate(`/quotes/${id}/edit`);
+    navigate(`/quotes/edit/${id}`);
   };
 
   const handleArchiveQuote = async () => {

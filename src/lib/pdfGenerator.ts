@@ -15,7 +15,8 @@ export const generateQuotePDF = async ({
         quote: {
           ...quote,
           client
-        }
+        },
+        enterprise
       })
     ).toBlob();
     

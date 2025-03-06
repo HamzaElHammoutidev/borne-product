@@ -1,3 +1,4 @@
+
 import React from 'react';
 import { Document, Page, Text, View, StyleSheet, Image } from '@react-pdf/renderer';
 import { format } from 'date-fns';
@@ -145,6 +146,17 @@ interface Client {
   ice?: string;
 }
 
+interface Enterprise {
+  name: string;
+  address: string;
+  phone: string;
+  email: string;
+  website?: string;
+  logo?: string;
+  ice?: string;
+  rc?: string;
+}
+
 interface Quote {
   id?: string;
   number: string;
@@ -162,9 +174,10 @@ interface Quote {
 
 export interface QuotePDFProps {
   quote: Quote;
+  enterprise?: Enterprise;
 }
 
-const QuotePDF: React.FC<QuotePDFProps> = ({ quote }) => {
+const QuotePDF: React.FC<QuotePDFProps> = ({ quote, enterprise }) => {
   // Format currency
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('fr-MA', {
@@ -173,15 +186,15 @@ const QuotePDF: React.FC<QuotePDFProps> = ({ quote }) => {
     }).format(amount);
   };
 
-  // Get enterprise info from settings
-  const enterprise = {
+  // Get enterprise info from props or use defaults
+  const enterpriseData = enterprise || {
     name: 'Votre Entreprise',
     address: 'Adresse de l\'entreprise',
     phone: 'N/A',
     email: 'N/A',
     ice: '',
     rc: '',
-    logoUrl: '',
+    logo: '',
   };
 
   // Calculate totals
@@ -195,17 +208,17 @@ const QuotePDF: React.FC<QuotePDFProps> = ({ quote }) => {
         {/* Header with logo and company info */}
         <View style={styles.header}>
           <View>
-            {enterprise?.logoUrl && (
-              <Image src={enterprise.logoUrl} style={styles.logo} />
+            {enterpriseData?.logo && (
+              <Image src={enterpriseData.logo} style={styles.logo} />
             )}
           </View>
           <View style={styles.companyInfo}>
-            <Text>{enterprise?.name || 'Votre Entreprise'}</Text>
-            <Text>{enterprise?.address || 'Adresse de l\'entreprise'}</Text>
-            <Text>Tél: {enterprise?.phone || 'N/A'}</Text>
-            <Text>Email: {enterprise?.email || 'N/A'}</Text>
-            {enterprise?.ice && <Text>ICE: {enterprise.ice}</Text>}
-            {enterprise?.rc && <Text>RC: {enterprise.rc}</Text>}
+            <Text>{enterpriseData?.name || 'Votre Entreprise'}</Text>
+            <Text>{enterpriseData?.address || 'Adresse de l\'entreprise'}</Text>
+            <Text>Tél: {enterpriseData?.phone || 'N/A'}</Text>
+            <Text>Email: {enterpriseData?.email || 'N/A'}</Text>
+            {enterpriseData?.ice && <Text>ICE: {enterpriseData.ice}</Text>}
+            {enterpriseData?.rc && <Text>RC: {enterpriseData.rc}</Text>}
           </View>
         </View>
 
@@ -290,9 +303,9 @@ const QuotePDF: React.FC<QuotePDFProps> = ({ quote }) => {
 
         {/* Footer */}
         <View style={styles.footer}>
-          <Text>{enterprise?.name || 'Votre Entreprise'} - {enterprise?.address || 'Adresse'}</Text>
-          <Text>Tél: {enterprise?.phone || 'N/A'} - Email: {enterprise?.email || 'N/A'}</Text>
-          {enterprise?.ice && <Text>ICE: {enterprise.ice}</Text>}
+          <Text>{enterpriseData?.name || 'Votre Entreprise'} - {enterpriseData?.address || 'Adresse'}</Text>
+          <Text>Tél: {enterpriseData?.phone || 'N/A'} - Email: {enterpriseData?.email || 'N/A'}</Text>
+          {enterpriseData?.ice && <Text>ICE: {enterpriseData.ice}</Text>}
         </View>
 
         {/* Page number */}

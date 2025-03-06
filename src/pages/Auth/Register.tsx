@@ -74,8 +74,8 @@ const Register = () => {
       <Alert className="mb-6 bg-amber-50 text-amber-800 border-amber-200">
         <AlertCircle className="h-4 w-4" />
         <AlertDescription>
-          Vous devez disposer d'un identifiant d'entreprise pour vous inscrire. 
-          Si vous n'en avez pas, veuillez d'abord enregistrer votre entreprise.
+          Vous devez disposer d'un identifiant d'entreprise pour vous inscrire.
+          Contactez votre administrateur pour obtenir cet identifiant.
         </AlertDescription>
       </Alert>
       
@@ -220,15 +220,6 @@ const Register = () => {
               'Créer mon compte'
             )}
           </Button>
-
-          <div className="mt-4 text-center">
-            <p className="text-sm text-muted-foreground">
-              Vous n'avez pas d'identifiant d'entreprise ?{' '}
-              <Link to="/business-registration" className="text-primary hover:underline font-semibold">
-                Inscrivez d'abord votre entreprise
-              </Link>
-            </p>
-          </div>
         </form>
       </Form>
     </AuthLayout>

@@ -1,78 +1,76 @@
-
 import React from 'react';
 import { Document, Page, Text, View, StyleSheet, Image } from '@react-pdf/renderer';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
-import { Quote } from '@/context/QuoteContext';
-import { Client } from '@/services/clientService';
+import { Quote, QuoteItem } from '@/types';
+import { formatCurrency } from '@/lib/utils';
+import { useSettings } from '@/context/SettingsContext';
 
+// Create styles
 const styles = StyleSheet.create({
   page: {
     padding: 30,
+    fontSize: 12,
     fontFamily: 'Helvetica',
+    color: '#333',
   },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     marginBottom: 20,
   },
+  logo: {
+    width: 120,
+    height: 50,
+    objectFit: 'contain',
+  },
   companyInfo: {
-    marginBottom: 20,
-  },
-  clientInfo: {
-    marginBottom: 20,
-  },
-  invoiceInfo: {
-    marginBottom: 20,
-    padding: 10,
-    backgroundColor: '#f6f6f6',
-  },
-  tableContainer: {
-    display: 'flex',
-    width: 'auto',
-    borderStyle: 'solid',
-    borderWidth: 1,
-    borderColor: '#bfbfbf',
-    marginBottom: 20,
-  },
-  tableRow: {
-    flexDirection: 'row',
-  },
-  tableHeader: {
-    backgroundColor: '#f6f6f6',
-    fontWeight: 'bold',
-  },
-  tableCell: {
-    padding: 5,
-    borderStyle: 'solid',
-    borderWidth: 1,
-    borderColor: '#bfbfbf',
-  },
-  descriptionCell: { width: '50%' },
-  quantityCell: { width: '10%', textAlign: 'center' },
-  priceCell: { width: '20%', textAlign: 'right' },
-  amountCell: { width: '20%', textAlign: 'right' },
-  totals: {
-    marginTop: 20,
-    alignItems: 'flex-end',
-  },
-  totalRow: {
-    flexDirection: 'row',
-    marginBottom: 5,
-  },
-  totalLabel: {
-    width: 100,
-  },
-  totalValue: {
-    width: 100,
     textAlign: 'right',
-  },
-  bold: {
-    fontWeight: 'bold',
-  },
-  notes: {
-    marginTop: 30,
     fontSize: 10,
+  },
+  title: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    marginBottom: 20,
+    textAlign: 'center',
+    color: '#2563eb',
+  },
+  section: {
+    marginBottom: 15,
+  },
+  sectionTitle: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    marginBottom: 5,
+    color: '#2563eb',
+  },
+  row: {
+    flexDirection: 'row',
+    borderBottomWidth: 1,
+    borderBottomColor: '#eee',
+    paddingVertical: 8,
+  },
+  headerRow: {
+    backgroundColor: '#f9fafb',
+    fontWeight: 'bold',
+    borderBottomWidth: 1,
+    borderBottomColor: '#ddd',
+  },
+  col: {
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 0,
+    paddingHorizontal: 5,
+  },
+  colDescription: {
+    flexGrow: 3,
+    flexShrink: 1,
+    flexBasis: 0,
+  },
+  colSmall: {
+    flexGrow: 0.5,
+    flexShrink: 1,
+    flexBasis: 0,
   },
   footer: {
     position: 'absolute',
@@ -81,137 +79,181 @@ const styles = StyleSheet.create({
     right: 30,
     textAlign: 'center',
     fontSize: 10,
-    color: 'gray',
+    color: '#666',
+    borderTopWidth: 1,
+    borderTopColor: '#eee',
+    paddingTop: 10,
+  },
+  totalSection: {
+    marginTop: 20,
+    alignItems: 'flex-end',
+  },
+  totalRow: {
+    flexDirection: 'row',
+    paddingVertical: 3,
+  },
+  totalLabel: {
+    width: 100,
+    textAlign: 'right',
+    paddingRight: 10,
+  },
+  totalValue: {
+    width: 100,
+    textAlign: 'right',
+  },
+  totalFinal: {
+    fontWeight: 'bold',
+    fontSize: 14,
+    color: '#2563eb',
+  },
+  notes: {
+    marginTop: 30,
+    padding: 10,
+    backgroundColor: '#f9fafb',
+    borderRadius: 5,
+    fontSize: 10,
+  },
+  notesTitle: {
+    fontWeight: 'bold',
+    marginBottom: 5,
+  },
+  validitySection: {
+    marginTop: 20,
+    fontSize: 10,
+    color: '#666',
+  },
+  pageNumber: {
+    position: 'absolute',
+    bottom: 30,
+    right: 30,
+    fontSize: 10,
+    color: '#666',
   },
 });
 
 interface QuotePDFProps {
   quote: Quote;
-  client: Client;
-  businessInfo?: {
-    name: string;
-    logo?: string;
-    address?: string;
-    email?: string;
-    phone?: string;
-    taxId?: string;
-  };
 }
 
-const formatCurrency = (amount: number) => {
-  return new Intl.NumberFormat('fr-MA', {
-    style: 'currency',
-    currency: 'MAD',
-  }).format(amount);
-};
+const QuotePDF: React.FC<QuotePDFProps> = ({ quote }) => {
+  const { settings } = useSettings();
+  const { enterprise } = settings;
 
-const formatDate = (dateString: string) => {
-  return format(new Date(dateString), 'dd MMMM yyyy', { locale: fr });
-};
-
-const QuotePDF: React.FC<QuotePDFProps> = ({ quote, client, businessInfo }) => {
-  // Default business info if not provided
-  const business = businessInfo || {
-    name: 'Votre Entreprise',
-    address: 'Adresse de votre entreprise',
-    email: 'contact@votreentreprise.com',
-    phone: '+212 x xx xx xx xx',
-  };
+  // Calculate totals
+  const subtotal = quote.items.reduce((sum, item) => sum + (item.quantity * item.unitPrice), 0);
+  const taxAmount = subtotal * (quote.taxRate / 100);
+  const total = subtotal + taxAmount;
 
   return (
     <Document>
       <Page size="A4" style={styles.page}>
+        {/* Header with logo and company info */}
         <View style={styles.header}>
           <View>
-            <Text style={styles.bold}>{business.name}</Text>
-            {business.logo && <Image src={business.logo} />}
+            {enterprise?.logoUrl && (
+              <Image src={enterprise.logoUrl} style={styles.logo} />
+            )}
           </View>
-          <View>
-            <Text style={styles.bold}>DEVIS</Text>
-            <Text>N° {quote.number}</Text>
-            <Text>Date: {formatDate(quote.date)}</Text>
-            <Text>Valide jusqu'au: {formatDate(quote.validUntil)}</Text>
+          <View style={styles.companyInfo}>
+            <Text>{enterprise?.name || 'Votre Entreprise'}</Text>
+            <Text>{enterprise?.address || 'Adresse de l\'entreprise'}</Text>
+            <Text>Tél: {enterprise?.phone || 'N/A'}</Text>
+            <Text>Email: {enterprise?.email || 'N/A'}</Text>
+            {enterprise?.ice && <Text>ICE: {enterprise.ice}</Text>}
+            {enterprise?.rc && <Text>RC: {enterprise.rc}</Text>}
           </View>
         </View>
 
-        <View style={styles.companyInfo}>
-          <Text>De:</Text>
-          <Text style={styles.bold}>{business.name}</Text>
-          {business.address && <Text>{business.address}</Text>}
-          {business.email && <Text>{business.email}</Text>}
-          {business.phone && <Text>{business.phone}</Text>}
-          {business.taxId && <Text>N° Fiscal: {business.taxId}</Text>}
+        {/* Quote title and number */}
+        <View style={styles.title}>
+          <Text>DEVIS #{quote.number}</Text>
         </View>
 
-        <View style={styles.clientInfo}>
-          <Text>À:</Text>
-          <Text style={styles.bold}>{client.name}</Text>
-          <Text>{client.address}</Text>
-          <Text>{client.email}</Text>
-          <Text>{client.phone}</Text>
-          {/* Check if taxId exists on client, but don't require it */}
-          {'taxId' in client && client.taxId && <Text>N° Fiscal: {client.taxId}</Text>}
-        </View>
-
-        <View style={styles.tableContainer}>
-          <View style={[styles.tableRow, styles.tableHeader]}>
-            <View style={[styles.tableCell, styles.descriptionCell]}>
-              <Text>Description</Text>
-            </View>
-            <View style={[styles.tableCell, styles.quantityCell]}>
-              <Text>Qté</Text>
-            </View>
-            <View style={[styles.tableCell, styles.priceCell]}>
-              <Text>Prix unitaire</Text>
-            </View>
-            <View style={[styles.tableCell, styles.amountCell]}>
-              <Text>Montant</Text>
-            </View>
+        {/* Quote info and client info */}
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 20 }}>
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Informations du devis</Text>
+            <Text>Date: {format(new Date(quote.date), 'dd MMMM yyyy', { locale: fr })}</Text>
+            <Text>Validité: {quote.validUntil ? format(new Date(quote.validUntil), 'dd MMMM yyyy', { locale: fr }) : 'N/A'}</Text>
+            <Text>Statut: {quote.status}</Text>
           </View>
 
-          {quote.items.map((item, index) => (
-            <View key={index} style={styles.tableRow}>
-              <View style={[styles.tableCell, styles.descriptionCell]}>
-                <Text>{item.description}</Text>
-              </View>
-              <View style={[styles.tableCell, styles.quantityCell]}>
-                <Text>{item.quantity}</Text>
-              </View>
-              <View style={[styles.tableCell, styles.priceCell]}>
-                <Text>{formatCurrency(item.unitPrice)}</Text>
-              </View>
-              <View style={[styles.tableCell, styles.amountCell]}>
-                <Text>{formatCurrency(item.quantity * item.unitPrice)}</Text>
-              </View>
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Client</Text>
+            <Text>{quote.client?.name || 'N/A'}</Text>
+            <Text>{quote.client?.address || 'N/A'}</Text>
+            <Text>Tél: {quote.client?.phone || 'N/A'}</Text>
+            <Text>Email: {quote.client?.email || 'N/A'}</Text>
+            {quote.client?.ice && <Text>ICE: {quote.client.ice}</Text>}
+          </View>
+        </View>
+
+        {/* Items table */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Détails des articles</Text>
+          
+          {/* Table header */}
+          <View style={[styles.row, styles.headerRow]}>
+            <Text style={styles.colSmall}>#</Text>
+            <Text style={styles.colDescription}>Description</Text>
+            <Text style={styles.col}>Quantité</Text>
+            <Text style={styles.col}>Prix unitaire</Text>
+            <Text style={styles.col}>Total</Text>
+          </View>
+          
+          {/* Table rows */}
+          {quote.items.map((item: QuoteItem, index: number) => (
+            <View key={index} style={styles.row}>
+              <Text style={styles.colSmall}>{index + 1}</Text>
+              <Text style={styles.colDescription}>{item.description}</Text>
+              <Text style={styles.col}>{item.quantity}</Text>
+              <Text style={styles.col}>{formatCurrency(item.unitPrice)}</Text>
+              <Text style={styles.col}>{formatCurrency(item.quantity * item.unitPrice)}</Text>
             </View>
           ))}
         </View>
 
-        <View style={styles.totals}>
+        {/* Totals */}
+        <View style={styles.totalSection}>
           <View style={styles.totalRow}>
-            <Text style={styles.totalLabel}>Total HT:</Text>
-            <Text style={styles.totalValue}>{formatCurrency(quote.totalHT)}</Text>
+            <Text style={styles.totalLabel}>Sous-total:</Text>
+            <Text style={styles.totalValue}>{formatCurrency(subtotal)}</Text>
           </View>
           <View style={styles.totalRow}>
-            <Text style={styles.totalLabel}>TVA (20%):</Text>
-            <Text style={styles.totalValue}>{formatCurrency(quote.totalTTC - quote.totalHT)}</Text>
+            <Text style={styles.totalLabel}>TVA ({quote.taxRate}%):</Text>
+            <Text style={styles.totalValue}>{formatCurrency(taxAmount)}</Text>
           </View>
-          <View style={styles.totalRow}>
-            <Text style={[styles.totalLabel, styles.bold]}>Total TTC:</Text>
-            <Text style={[styles.totalValue, styles.bold]}>{formatCurrency(quote.totalTTC)}</Text>
+          <View style={[styles.totalRow, styles.totalFinal]}>
+            <Text style={styles.totalLabel}>Total:</Text>
+            <Text style={styles.totalValue}>{formatCurrency(total)}</Text>
           </View>
         </View>
 
+        {/* Notes */}
         {quote.notes && (
           <View style={styles.notes}>
-            <Text style={styles.bold}>Notes:</Text>
+            <Text style={styles.notesTitle}>Notes:</Text>
             <Text>{quote.notes}</Text>
           </View>
         )}
 
-        <View style={styles.footer}>
-          <Text>{`Devis généré le ${format(new Date(), 'dd/MM/yyyy')}`}</Text>
+        {/* Validity statement */}
+        <View style={styles.validitySection}>
+          <Text>Ce devis est valable jusqu'au {quote.validUntil ? format(new Date(quote.validUntil), 'dd MMMM yyyy', { locale: fr }) : 'N/A'}.</Text>
+          <Text>Pour accepter ce devis, veuillez le signer et nous le retourner.</Text>
         </View>
+
+        {/* Footer */}
+        <View style={styles.footer}>
+          <Text>{enterprise?.name || 'Votre Entreprise'} - {enterprise?.address || 'Adresse'}</Text>
+          <Text>Tél: {enterprise?.phone || 'N/A'} - Email: {enterprise?.email || 'N/A'}</Text>
+          {enterprise?.ice && <Text>ICE: {enterprise.ice}</Text>}
+        </View>
+
+        {/* Page number */}
+        <Text style={styles.pageNumber} render={({ pageNumber, totalPages }) => (
+          `${pageNumber} / ${totalPages}`
+        )} fixed />
       </Page>
     </Document>
   );

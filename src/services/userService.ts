@@ -25,25 +25,35 @@ const userService = {
 
   // Get all users (admin only)
   getAllUsers: async (): Promise<User[]> => {
-    return fetchApi('/users');
+    try {
+      return await fetchApi('/users');
+    } catch (error) {
+      console.error('Failed to fetch users:', error);
+      return []; // Return empty array rather than crashing the app
+    }
   },
   
   // Check if superadmin exists, if not create one
   ensureSuperAdmin: async (email: string, password: string, name: string): Promise<void> => {
     try {
+      // First try to see if there are any users with the superadmin role
       const users = await userService.getAllUsers();
       const superAdminExists = users.some(user => user.role === 'superadmin');
       
       if (!superAdminExists) {
         // Create superadmin if none exists
-        await fetchApi('/users/create-superadmin', {
+        await fetchApi('/auth/create-superadmin', {
           method: 'POST',
           body: JSON.stringify({ email, password, name })
         });
         console.log('Superadmin user created successfully');
+      } else {
+        console.log('Superadmin already exists');
       }
     } catch (error) {
       console.error('Failed to check or create superadmin:', error);
+      // Don't throw the error further as this is a startup initialization
+      // and we don't want to break the app initialization if this fails
     }
   },
 };

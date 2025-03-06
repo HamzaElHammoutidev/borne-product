@@ -1,4 +1,3 @@
-
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -11,6 +10,7 @@ import { QuoteProvider } from "./context/QuoteContext";
 import { InvoiceProvider } from "./context/InvoiceContext";
 import { useEffect } from "react";
 import userService from "./services/userService";
+import { toast } from "sonner";
 
 // Pages
 import Index from "./pages/Index";
@@ -33,7 +33,14 @@ import Settings from "./pages/Settings";
 import NotFound from "./pages/NotFound";
 import UserManagement from "./pages/UserManagement";
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      retry: 1,
+      refetchOnWindowFocus: false,
+    },
+  },
+});
 
 // Setup default superadmin details
 const DEFAULT_SUPERADMIN = {
@@ -46,11 +53,17 @@ const DEFAULT_SUPERADMIN = {
 const SuperAdminInitializer = () => {
   useEffect(() => {
     const initSuperAdmin = async () => {
-      await userService.ensureSuperAdmin(
-        DEFAULT_SUPERADMIN.email,
-        DEFAULT_SUPERADMIN.password,
-        DEFAULT_SUPERADMIN.name
-      );
+      try {
+        await userService.ensureSuperAdmin(
+          DEFAULT_SUPERADMIN.email,
+          DEFAULT_SUPERADMIN.password,
+          DEFAULT_SUPERADMIN.name
+        );
+      } catch (error) {
+        console.error("Failed to initialize superadmin:", error);
+        // We don't want to show an error toast to users on app startup
+        // as this is an initialization function
+      }
     };
     
     initSuperAdmin();

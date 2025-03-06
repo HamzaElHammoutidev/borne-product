@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { Document, Page, Text, View, StyleSheet, Image } from '@react-pdf/renderer';
 import { format } from 'date-fns';
@@ -196,13 +195,13 @@ const InvoicePDF: React.FC<InvoicePDFProps> = ({ invoice, client, businessInfo }
                   <Text>{item.description}</Text>
                 </View>
                 <View style={[styles.tableCell, styles.quantityCell]}>
-                  <Text>{item.quantity}</Text>
+                  <Text>{item.quantity.toString()}</Text>
                 </View>
                 <View style={[styles.tableCell, styles.priceCell]}>
                   <Text>{formatCurrency(item.unitPrice)}</Text>
                 </View>
                 <View style={[styles.tableCell, styles.taxCell]}>
-                  <Text>{item.taxRate}%</Text>
+                  <Text>{item.taxRate.toString()}%</Text>
                 </View>
                 <View style={[styles.tableCell, styles.amountCell]}>
                   <Text>{formatCurrency(lineTotalTTC)}</Text>

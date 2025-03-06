@@ -46,7 +46,7 @@ const UserManagement = () => {
   });
   
   const handleRoleChange = (userId: string, newRole: UserRole) => {
-    updateRoleMutation.mutate({ userId, newRole });
+    updateRoleMutation.mutate({ userId, role: newRole });
   };
   
   return (

@@ -75,6 +75,14 @@ const authService = {
       body: JSON.stringify({ role })
     });
   },
+
+  // Create a superadmin user (system use only)
+  createSuperAdmin: async (userData: RegisterRequest): Promise<User> => {
+    return fetchApi('/auth/create-superadmin', {
+      method: 'POST',
+      body: JSON.stringify(userData)
+    });
+  },
 };
 
 export default authService;

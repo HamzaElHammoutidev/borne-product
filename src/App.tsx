@@ -9,6 +9,8 @@ import { NumberingProvider } from "./context/NumberingContext";
 import { ClientProvider } from "./context/ClientContext";
 import { QuoteProvider } from "./context/QuoteContext";
 import { InvoiceProvider } from "./context/InvoiceContext";
+import { useEffect } from "react";
+import userService from "./services/userService";
 
 // Pages
 import Index from "./pages/Index";
@@ -33,6 +35,30 @@ import UserManagement from "./pages/UserManagement";
 
 const queryClient = new QueryClient();
 
+// Setup default superadmin details
+const DEFAULT_SUPERADMIN = {
+  email: "superadmin@example.com",
+  password: "SuperAdmin123!",
+  name: "Super Admin"
+};
+
+// Component to initialize the superadmin user
+const SuperAdminInitializer = () => {
+  useEffect(() => {
+    const initSuperAdmin = async () => {
+      await userService.ensureSuperAdmin(
+        DEFAULT_SUPERADMIN.email,
+        DEFAULT_SUPERADMIN.password,
+        DEFAULT_SUPERADMIN.name
+      );
+    };
+    
+    initSuperAdmin();
+  }, []);
+  
+  return null;
+};
+
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
@@ -40,6 +66,7 @@ const App = () => (
       <Sonner />
       <BrowserRouter>
         <AuthProvider>
+          <SuperAdminInitializer />
           <NumberingProvider>
             <ClientProvider>
               <QuoteProvider>

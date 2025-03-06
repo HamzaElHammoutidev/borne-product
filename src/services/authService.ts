@@ -14,15 +14,6 @@ export interface RegisterRequest {
   enterpriseId?: string;
 }
 
-export interface EnterpriseRegisterRequest {
-  name: string;
-  email?: string;
-  ice?: string;
-  rc?: string;
-  address?: string;
-  phone?: string;
-}
-
 export interface User {
   id: string;
   email: string;
@@ -50,14 +41,6 @@ const authService = {
     return fetchApi('/auth/register', {
       method: 'POST',
       body: JSON.stringify(userData)
-    });
-  },
-
-  // Register enterprise
-  registerEnterprise: async (enterpriseData: EnterpriseRegisterRequest): Promise<{ enterpriseId: string }> => {
-    return fetchApi('/auth/enterprises', {
-      method: 'POST',
-      body: JSON.stringify(enterpriseData)
     });
   },
 

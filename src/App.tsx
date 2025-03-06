@@ -8,13 +8,12 @@ import { AuthProvider } from "./context/AuthContext";
 import { NumberingProvider } from "./context/NumberingContext";
 import { ClientProvider } from "./context/ClientContext";
 import { QuoteProvider } from "./context/QuoteContext";
-import { InvoiceProvider } from "./context/InvoiceContext";
+import { InvoiceProvider } from "./context/InvoiceProvider";
 
 // Pages
 import Index from "./pages/Index";
 import Login from "./pages/Auth/Login";
 import Register from "./pages/Auth/Register";
-import BusinessRegistration from "./pages/Auth/BusinessRegistration";
 import ForgotPassword from "./pages/Auth/ForgotPassword";
 import ResetPassword from "./pages/Auth/ResetPassword";
 import Dashboard from "./pages/Dashboard";
@@ -48,7 +47,6 @@ const App = () => (
                     <Route path="/" element={<Index />} />
                     <Route path="/login" element={<Login />} />
                     <Route path="/register" element={<Register />} />
-                    <Route path="/business-registration" element={<BusinessRegistration />} />
                     <Route path="/forgot-password" element={<ForgotPassword />} />
                     <Route path="/reset-password/:token" element={<ResetPassword />} />
                     <Route path="/dashboard" element={<Dashboard />} />

@@ -1,16 +1,15 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Eye, EyeOff, Loader2, AlertCircle } from 'lucide-react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Eye, EyeOff, Loader2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
 
 import { useAuth } from '@/context/AuthContext';
 import AuthLayout from '@/components/AuthLayout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Alert, AlertDescription } from '@/components/ui/alert';
 import {
   Form,
   FormControl,
@@ -27,7 +26,6 @@ const registerSchema = z.object({
     .string()
     .min(8, 'Le mot de passe doit contenir au moins 8 caractères'),
   confirmPassword: z.string().min(1, 'Confirmation requise'),
-  enterpriseId: z.string().min(1, 'Vous devez appartenir à une entreprise'),
 }).refine((data) => data.password === data.confirmPassword, {
   message: 'Les mots de passe ne correspondent pas',
   path: ['confirmPassword'],
@@ -39,8 +37,6 @@ const Register = () => {
   const { register: registerUser, isLoading } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [searchParams] = useSearchParams();
-  const enterpriseId = searchParams.get('enterpriseId') || '';
   
   const form = useForm<RegisterFormValues>({
     resolver: zodResolver(registerSchema),
@@ -49,19 +45,11 @@ const Register = () => {
       email: '',
       password: '',
       confirmPassword: '',
-      enterpriseId: enterpriseId,
     },
   });
 
-  // If enterpriseId changes in URL params, update the form
-  useEffect(() => {
-    if (enterpriseId) {
-      form.setValue('enterpriseId', enterpriseId);
-    }
-  }, [enterpriseId, form]);
-
   const onSubmit = async (data: RegisterFormValues) => {
-    await registerUser(data.email, data.password, data.name, data.enterpriseId);
+    await registerUser(data.email, data.password, data.name);
   };
 
   return (
@@ -71,14 +59,6 @@ const Register = () => {
       footerText="Déjà inscrit ?"
       footerLink={{ text: "Se connecter", to: "/login" }}
     >
-      <Alert className="mb-6 bg-amber-50 text-amber-800 border-amber-200">
-        <AlertCircle className="h-4 w-4" />
-        <AlertDescription>
-          Vous devez disposer d'un identifiant d'entreprise pour vous inscrire. 
-          Si vous n'en avez pas, veuillez d'abord enregistrer votre entreprise.
-        </AlertDescription>
-      </Alert>
-      
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
           <FormField
@@ -111,24 +91,6 @@ const Register = () => {
                     type="email"
                     {...field}
                     disabled={isLoading}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          
-          <FormField
-            control={form.control}
-            name="enterpriseId"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Identifiant d'entreprise *</FormLabel>
-                <FormControl>
-                  <Input
-                    placeholder="Entrez l'identifiant de votre entreprise"
-                    {...field}
-                    disabled={isLoading || !!enterpriseId}
                   />
                 </FormControl>
                 <FormMessage />
@@ -220,15 +182,6 @@ const Register = () => {
               'Créer mon compte'
             )}
           </Button>
-
-          <div className="mt-4 text-center">
-            <p className="text-sm text-muted-foreground">
-              Vous n'avez pas d'identifiant d'entreprise ?{' '}
-              <Link to="/business-registration" className="text-primary hover:underline font-semibold">
-                Inscrivez d'abord votre entreprise
-              </Link>
-            </p>
-          </div>
         </form>
       </Form>
     </AuthLayout>

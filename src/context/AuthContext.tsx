@@ -1,3 +1,4 @@
+
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from "sonner";
@@ -7,7 +8,7 @@ interface AuthContextType {
   user: User | null;
   isLoading: boolean;
   login: (email: string, password: string) => Promise<void>;
-  register: (email: string, password: string, name: string, enterpriseId: string) => Promise<void>;
+  register: (email: string, password: string, name: string) => Promise<void>;
   logout: () => void;
   forgotPassword: (email: string) => Promise<void>;
   resetPassword: (token: string, password: string) => Promise<void>;
@@ -20,6 +21,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [isLoading, setIsLoading] = useState(true);
   const navigate = useNavigate();
 
+  // Check if user is logged in on initial render
   useEffect(() => {
     const checkUserLoggedIn = async () => {
       const token = localStorage.getItem('authToken');
@@ -46,6 +48,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     try {
       const response = await authService.login({ email, password });
       
+      // Store token in localStorage
       localStorage.setItem('authToken', response.token);
       setUser(response.user);
       
@@ -64,15 +67,11 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     }
   };
 
-  const register = async (email: string, password: string, name: string, enterpriseId: string) => {
+  const register = async (email: string, password: string, name: string) => {
     setIsLoading(true);
     
     try {
-      if (!enterpriseId) {
-        throw new Error("Un identifiant d'entreprise est requis pour créer un compte.");
-      }
-      
-      const response = await authService.register({ email, password, name, enterpriseId });
+      const response = await authService.register({ email, password, name });
       
       toast("Compte créé avec succès", {
         description: "Vous pouvez maintenant vous connecter.",

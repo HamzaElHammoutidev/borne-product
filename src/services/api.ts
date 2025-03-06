@@ -1,8 +1,9 @@
 
 import { toast } from "sonner";
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-
+const API_URL = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+    ? 'http://localhost:5000/api'
+    : 'https://ubermensch-staging.com/api';
 // Handle response and errors consistently
 async function handleResponse(response: Response) {
   if (!response.ok) {

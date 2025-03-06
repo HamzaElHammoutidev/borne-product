@@ -7,15 +7,15 @@ services:
       context: .
       dockerfile: Dockerfile
     ports:
-      - "8082:8082"
+      - "127.0.0.1:8082:8082"  # Only expose to localhost for security
     restart: unless-stopped
     volumes:
-      # For development - mount source code, excluding node_modules
       - ./src:/app/src:ro
       - ./public:/app/public:ro
     environment:
       - NODE_ENV=production
-      - VITE_API_URL=http://localhost:5000/api
+      # Critical: API URL should use the same domain with a path prefix
+      - VITE_API_URL=https://ubermensch-staging.com/api
     depends_on:
       - invoice-api
     healthcheck:
@@ -31,10 +31,9 @@ services:
       context: ./server
       dockerfile: Dockerfile
     ports:
-      - "5000:5000"
+      - "127.0.0.1:5000:5000"  # Only expose to localhost for security
     restart: unless-stopped
     volumes:
-      # Mount only necessary directories, excluding node_modules
       - ./server/src:/app/src
       - ./server/database:/app/database
     environment:
@@ -50,4 +49,3 @@ services:
 networks:
   default:
     name: invoice-network
-

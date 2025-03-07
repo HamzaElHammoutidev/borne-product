@@ -16,6 +16,18 @@ export interface CreateUserRequest {
   role?: UserRole;
 }
 
+// Add this export type to ensure compatibility with ClientContext.tsx
+export type Client = {
+  id: string;
+  name: string;
+  createdAt: string | Date; // Accept both string and Date to resolve type conflicts
+  ice?: string;
+  rc?: string;
+  address?: string;
+  email?: string;
+  phone?: string;
+};
+
 const userService = {
   // Get user profile
   getUserProfile: async (userId: string): Promise<User> => {

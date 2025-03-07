@@ -14,14 +14,11 @@ export interface RegisterRequest {
   enterpriseId?: string;
 }
 
-export type UserRole = 'superadmin' | 'admin' | 'user';
-
 export interface User {
   id: string;
   email: string;
   name: string;
   enterpriseId?: string;
-  role?: UserRole;
 }
 
 export interface AuthResponse {
@@ -66,22 +63,6 @@ const authService = {
   // Get current user data
   getCurrentUser: async (): Promise<User> => {
     return fetchApi('/auth/me');
-  },
-
-  // Update user role (only for superadmins)
-  updateUserRole: async (userId: string, role: UserRole): Promise<User> => {
-    return fetchApi(`/auth/users/${userId}/role`, {
-      method: 'PUT',
-      body: JSON.stringify({ role })
-    });
-  },
-
-  // Create a superadmin user (system use only)
-  createSuperAdmin: async (userData: RegisterRequest): Promise<User> => {
-    return fetchApi('/auth/create-superadmin', {
-      method: 'POST',
-      body: JSON.stringify(userData)
-    });
   },
 };
 

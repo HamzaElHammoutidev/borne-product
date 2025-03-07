@@ -1,144 +1,214 @@
-
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
-import AuthLayout from '@/components/AuthLayout';
-import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form';
-import { toast } from 'sonner';
+import { toast } from "sonner";
+import authService, { EnterpriseRegisterRequest } from '@/services/authService';
+import { useNumbering } from '@/context/NumberingContext';
 
-const formSchema = z.object({
-  enterpriseName: z.string().min(2, {
-    message: "Le nom de l'entreprise doit comporter au moins 2 caractères",
-  }),
-  email: z.string().email({
-    message: "Veuillez saisir une adresse email valide",
-  }),
-  password: z.string().min(8, {
-    message: "Le mot de passe doit comporter au moins 8 caractères",
-  }),
-  name: z.string().min(2, {
-    message: "Votre nom doit comporter au moins 2 caractères",
-  }),
-});
+interface FormState {
+  name: string;
+  email?: string;
+  address?: string;
+  phone?: string;
+  ice?: string;
+  rc?: string;
+}
 
-type FormValues = z.infer<typeof formSchema>;
+interface ErrorsState {
+  name?: string;
+  email?: string;
+  address?: string;
+  phone?: string;
+  ice?: string;
+  rc?: string;
+  general?: string;
+}
 
 const BusinessRegistration = () => {
-  const navigate = useNavigate();
-  const [isLoading, setIsLoading] = useState(false);
-
-  const form = useForm<FormValues>({
-    resolver: zodResolver(formSchema),
-    defaultValues: {
-      enterpriseName: "",
-      email: "",
-      password: "",
-      name: "",
-    },
+  const [formData, setFormData] = useState<FormState>({
+    name: '',
+    email: '',
+    address: '',
+    phone: '',
+    ice: '',
+    rc: ''
   });
+  const [errors, setErrors] = useState<ErrorsState>({});
+  const [isLoading, setIsLoading] = useState(false);
+  const navigate = useNavigate();
+  const { createDefaultFormats } = useNumbering();
 
-  async function onSubmit(values: FormValues) {
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    const { name, value } = e.target;
+    setFormData({
+      ...formData,
+      [name]: value
+    });
+  };
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
     setIsLoading(true);
-    
+    setErrors({});
+
     try {
-      // This feature is not yet implemented
-      // In the future, it will register an enterprise and create an admin user
-      toast.error("La fonctionnalité d'enregistrement d'entreprise n'est pas encore disponible.");
-      navigate('/register');
+      // Ensure name is not undefined for EnterpriseRegisterRequest
+      const enterpriseData: EnterpriseRegisterRequest = {
+        name: formData.name || '', // Ensure name is not undefined
+        email: formData.email,
+        address: formData.address,
+        phone: formData.phone,
+        ice: formData.ice,
+        rc: formData.rc
+      };
+
+      const response = await authService.registerEnterprise(enterpriseData);
+      
+      // Create default numbering formats based on enterprise name
+      try {
+        await createDefaultFormats(formData.name);
+      } catch (error) {
+        console.error("Error creating numbering formats:", error);
+        // Continue with registration process even if format creation fails
+        // The formats will be created with defaults later when needed
+      }
+      
+      toast("Entreprise créée avec succès", {
+        description: "Vous pouvez maintenant créer votre compte utilisateur.",
+      });
+
+      // Navigate to register with enterpriseId
+      navigate(`/register?enterpriseId=${response.enterpriseId}`);
     } catch (error) {
-      toast.error("Une erreur s'est produite lors de l'enregistrement.");
-      console.error(error);
+      console.error("Error registering business:", error);
+      toast("Erreur d'inscription", {
+        description: error instanceof Error ? error.message : "Une erreur est survenue lors de l'inscription. Veuillez réessayer.",
+      });
+      
+      // Handle validation errors
+      if (error instanceof Error && error.message.includes("validation")) {
+        setErrors({ ...errors, general: error.message });
+      }
     } finally {
       setIsLoading(false);
     }
-  }
-  
+  };
+
   return (
-    <AuthLayout title="Enregistrer votre entreprise" subtitle="Créez un compte pour votre entreprise">
-      <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-          <FormField
-            control={form.control}
-            name="enterpriseName"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Nom de l'entreprise</FormLabel>
-                <FormControl>
-                  <Input placeholder="Nom de votre entreprise" {...field} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          
-          <FormField
-            control={form.control}
-            name="name"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Votre nom</FormLabel>
-                <FormControl>
-                  <Input placeholder="Votre nom complet" {...field} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          
-          <FormField
-            control={form.control}
-            name="email"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Email</FormLabel>
-                <FormControl>
-                  <Input type="email" placeholder="votreemail@exemple.com" {...field} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          
-          <FormField
-            control={form.control}
-            name="password"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Mot de passe</FormLabel>
-                <FormControl>
-                  <Input type="password" placeholder="********" {...field} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          
-          <Button type="submit" className="w-full" disabled={isLoading}>
-            {isLoading ? "Enregistrement..." : "Enregistrer"}
-          </Button>
+    <div className="container mx-auto mt-10">
+      <div className="w-full max-w-md mx-auto bg-white p-8 border border-gray-200 rounded shadow-md">
+        <h2 className="text-2xl font-semibold mb-6 text-gray-700">
+          Inscription de l'entreprise
+        </h2>
+        {errors.general && (
+          <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative mb-4" role="alert">
+            <strong className="font-bold">Erreur:</strong>
+            <span className="block sm:inline">{errors.general}</span>
+          </div>
+        )}
+        <form onSubmit={handleSubmit}>
+          <div className="mb-4">
+            <label className="block text-gray-700 text-sm font-bold mb-2" htmlFor="name">
+              Nom de l'entreprise
+            </label>
+            <input
+              className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+              id="name"
+              type="text"
+              placeholder="Nom de l'entreprise"
+              name="name"
+              value={formData.name}
+              onChange={handleChange}
+              required
+            />
+            {errors.name && <p className="text-red-500 text-xs italic">{errors.name}</p>}
+          </div>
+          <div className="mb-4">
+            <label className="block text-gray-700 text-sm font-bold mb-2" htmlFor="email">
+              Email
+            </label>
+            <input
+              className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+              id="email"
+              type="email"
+              placeholder="Email"
+              name="email"
+              value={formData.email || ''}
+              onChange={handleChange}
+            />
+            {errors.email && <p className="text-red-500 text-xs italic">{errors.email}</p>}
+          </div>
+          <div className="mb-4">
+            <label className="block text-gray-700 text-sm font-bold mb-2" htmlFor="address">
+              Adresse
+            </label>
+            <input
+              className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+              id="address"
+              type="text"
+              placeholder="Adresse"
+              name="address"
+              value={formData.address || ''}
+              onChange={handleChange}
+            />
+            {errors.address && <p className="text-red-500 text-xs italic">{errors.address}</p>}
+          </div>
+          <div className="mb-4">
+            <label className="block text-gray-700 text-sm font-bold mb-2" htmlFor="phone">
+              Téléphone
+            </label>
+            <input
+              className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+              id="phone"
+              type="text"
+              placeholder="Téléphone"
+              name="phone"
+              value={formData.phone || ''}
+              onChange={handleChange}
+            />
+            {errors.phone && <p className="text-red-500 text-xs italic">{errors.phone}</p>}
+          </div>
+          <div className="mb-4">
+            <label className="block text-gray-700 text-sm font-bold mb-2" htmlFor="ice">
+              ICE
+            </label>
+            <input
+              className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+              id="ice"
+              type="text"
+              placeholder="ICE"
+              name="ice"
+              value={formData.ice || ''}
+              onChange={handleChange}
+            />
+            {errors.ice && <p className="text-red-500 text-xs italic">{errors.ice}</p>}
+          </div>
+          <div className="mb-6">
+            <label className="block text-gray-700 text-sm font-bold mb-2" htmlFor="rc">
+              RC
+            </label>
+            <input
+              className="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline"
+              id="rc"
+              type="text"
+              placeholder="RC"
+              name="rc"
+              value={formData.rc || ''}
+              onChange={handleChange}
+            />
+            {errors.rc && <p className="text-red-500 text-xs italic">{errors.rc}</p>}
+          </div>
+          <div className="flex items-center justify-between">
+            <button
+              className="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline"
+              type="submit"
+              disabled={isLoading}
+            >
+              {isLoading ? 'Enregistrement...' : 'Enregistrer'}
+            </button>
+          </div>
         </form>
-      </Form>
-      
-      <div className="mt-4 text-center">
-        <p className="text-sm text-muted-foreground">
-          Vous avez déjà un compte?{" "}
-          <Button variant="link" onClick={() => navigate('/login')} className="p-0">
-            Connectez-vous
-          </Button>
-        </p>
       </div>
-    </AuthLayout>
+    </div>
   );
 };
 

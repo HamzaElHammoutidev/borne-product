@@ -1,8 +1,7 @@
-
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from "sonner";
-import authService, { User, LoginRequest, RegisterRequest, UserRole } from '@/services/authService';
+import authService, { User, LoginRequest, RegisterRequest } from '@/services/authService';
 
 interface AuthContextType {
   user: User | null;
@@ -12,18 +11,9 @@ interface AuthContextType {
   logout: () => void;
   forgotPassword: (email: string) => Promise<void>;
   resetPassword: (token: string, password: string) => Promise<void>;
-  updateUserRole: (userId: string, role: UserRole) => Promise<void>;
-  hasPermission: (requiredRole: UserRole) => boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
-
-// Role hierarchy
-const roleHierarchy: Record<UserRole, number> = {
-  'superadmin': 3,
-  'admin': 2,
-  'user': 1
-};
 
 export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
@@ -146,42 +136,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     }
   };
 
-  const updateUserRole = async (userId: string, role: UserRole) => {
-    setIsLoading(true);
-    
-    try {
-      await authService.updateUserRole(userId, role);
-      
-      // If updating own role, refresh user data
-      if (user && user.id === userId) {
-        const updatedUser = await authService.getCurrentUser();
-        setUser(updatedUser);
-      }
-      
-      toast("Rôle mis à jour", {
-        description: `Le rôle de l'utilisateur a été modifié avec succès.`,
-      });
-      
-    } catch (error) {
-      console.error('Update role error:', error);
-      toast("Erreur", {
-        description: error instanceof Error ? error.message : "Impossible de mettre à jour le rôle de l'utilisateur.",
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  // Check if user has sufficient permissions
-  const hasPermission = (requiredRole: UserRole): boolean => {
-    if (!user || !user.role) return false;
-    
-    const userRoleValue = roleHierarchy[user.role] || 0;
-    const requiredRoleValue = roleHierarchy[requiredRole] || 0;
-    
-    return userRoleValue >= requiredRoleValue;
-  };
-
   return (
     <AuthContext.Provider
       value={{
@@ -191,9 +145,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
         register,
         logout,
         forgotPassword,
-        resetPassword,
-        updateUserRole,
-        hasPermission
+        resetPassword
       }}
     >
       {children}

@@ -1,3 +1,4 @@
+
 import React, { ReactNode, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
@@ -9,14 +10,12 @@ import {
   LogOut,
   Hash,
   Menu,
-  X,
-  Shield
+  X
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
-import { Badge } from '@/components/ui/badge';
 
 interface SidebarItemProps {
   icon: ReactNode;
@@ -24,7 +23,6 @@ interface SidebarItemProps {
   href: string;
   active?: boolean;
   onClick?: () => void;
-  badge?: string;
 }
 
 const SidebarItem: React.FC<SidebarItemProps> = ({ 
@@ -32,8 +30,7 @@ const SidebarItem: React.FC<SidebarItemProps> = ({
   label, 
   href, 
   active = false,
-  onClick,
-  badge
+  onClick
 }) => {
   const navigate = useNavigate();
   
@@ -48,11 +45,6 @@ const SidebarItem: React.FC<SidebarItemProps> = ({
     >
       {icon}
       <span className="ml-2">{label}</span>
-      {badge && (
-        <Badge variant="outline" className="ml-auto">
-          {badge}
-        </Badge>
-      )}
     </Button>
   );
 };
@@ -75,36 +67,11 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) => {
 
   const closeMobileMenu = () => setMobileOpen(false);
 
-  // Get user role badge text
-  const getRoleBadgeText = () => {
-    if (!user?.role) return 'Utilisateur';
-    
-    switch (user.role) {
-      case 'superadmin':
-        return 'Super Admin';
-      case 'admin':
-        return 'Admin';
-      case 'user':
-      default:
-        return 'Utilisateur';
-    }
-  };
-
-  // Check if user has admin or superadmin role
-  const isAdminOrHigher = user?.role === 'admin' || user?.role === 'superadmin';
-
   const sidebarContent = (
     <>
       <div className="p-4">
         <h1 className="text-xl font-bold">Business Manager</h1>
-        <div className="flex justify-between items-center">
-          <p className="text-sm text-muted-foreground">Gestion d'entreprise</p>
-          {user?.role && (
-            <Badge variant="outline" className="ml-2">
-              {getRoleBadgeText()}
-            </Badge>
-          )}
-        </div>
+        <p className="text-sm text-muted-foreground">Gestion d'entreprise</p>
       </div>
       <Separator />
       <div className="flex-1 overflow-auto py-4 px-3 space-y-1">
@@ -143,18 +110,6 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) => {
           active={path === '/sequential-numbering'} 
           onClick={closeMobileMenu}
         />
-        
-        {/* Admin section - only visible to admin and superadmin */}
-        {isAdminOrHigher && (
-          <SidebarItem 
-            icon={<Shield className="h-4 w-4" />} 
-            label="Utilisateurs" 
-            href="/users" 
-            active={path === '/users'} 
-            onClick={closeMobileMenu}
-          />
-        )}
-        
         <SidebarItem 
           icon={<Settings className="h-4 w-4" />} 
           label="Paramètres" 

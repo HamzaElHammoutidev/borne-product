@@ -1,21 +1,10 @@
-
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
-import { PlusCircle, Search, Edit, User } from 'lucide-react';
+import { PlusCircle, Edit, Trash2 } from 'lucide-react';
 
 import DashboardLayout from '@/components/DashboardLayout';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
 import {
   Dialog,
   DialogContent,
@@ -25,30 +14,89 @@ import {
 } from '@/components/ui/dialog';
 import { Client, useClient } from '@/context/ClientContext';
 import ClientForm from '@/components/ClientForm';
+import { DataTable, Column, Action } from '@/components/ui/data-table';
+import { toast } from 'sonner';
 
 const ClientManagement = () => {
-  const { clients, isLoading } = useClient();
-  const [searchTerm, setSearchTerm] = useState('');
+  const { clients, isLoading, deleteClient } = useClient();
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [selectedClient, setSelectedClient] = useState<Client | null>(null);
-  const navigate = useNavigate();
-
-  // Filter clients based on search term
-  const filteredClients = clients.filter(client => 
-    client.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
-    client.ice?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    client.email?.toLowerCase().includes(searchTerm.toLowerCase())
-  );
 
   const handleEditClient = (client: Client) => {
     setSelectedClient(client);
     setIsFormOpen(true);
   };
 
+  const handleDeleteClient = async (client: Client) => {
+    if (window.confirm(`Êtes-vous sûr de vouloir supprimer le client "${client.name}" ?`)) {
+      try {
+        await deleteClient(client.id);
+        toast.success('Client supprimé avec succès');
+      } catch (error) {
+        console.error('Error deleting client:', error);
+        toast.error('Erreur lors de la suppression du client');
+      }
+    }
+  };
+
   const handleCloseForm = () => {
     setSelectedClient(null);
     setIsFormOpen(false);
   };
+
+  // Define columns for the DataTable
+  const columns: Column<Client>[] = [
+    {
+      header: 'Nom',
+      accessorKey: 'name',
+      sortable: true,
+    },
+    {
+      header: 'Date de création',
+      accessorKey: 'createdAt',
+      cell: (row) => format(new Date(row.createdAt), 'dd MMMM yyyy', { locale: fr }),
+      sortable: true,
+    },
+    {
+      header: 'ICE',
+      accessorKey: 'ice',
+      cell: (row) => row.ice || '-',
+      sortable: true,
+    },
+    {
+      header: 'RC',
+      accessorKey: 'rc',
+      cell: (row) => row.rc || '-',
+    },
+    {
+      header: 'Adresse',
+      accessorKey: 'address',
+      cell: (row) => (
+        <div className="max-w-[200px] truncate">
+          {row.address || '-'}
+        </div>
+      ),
+    },
+    {
+      header: 'Email',
+      accessorKey: 'email',
+      cell: (row) => row.email || '-',
+    },
+  ];
+
+  // Define actions for the DataTable
+  const actions: Action<Client>[] = [
+    {
+      label: 'Modifier',
+      onClick: handleEditClient,
+      icon: <Edit className="h-4 w-4" />,
+    },
+    {
+      label: 'Supprimer',
+      onClick: handleDeleteClient,
+      icon: <Trash2 className="h-4 w-4" />,
+    },
+  ];
 
   return (
     <DashboardLayout>
@@ -73,74 +121,18 @@ const ClientManagement = () => {
           </Dialog>
         </div>
 
-        <div className="bg-card rounded-lg shadow-sm">
-          <div className="p-4 border-b">
-            <div className="relative">
-              <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Rechercher par nom, ICE, ou email..."
-                className="pl-10"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-              />
-            </div>
-          </div>
-
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Nom</TableHead>
-                  <TableHead>Date de création</TableHead>
-                  <TableHead>ICE</TableHead>
-                  <TableHead>RC</TableHead>
-                  <TableHead>Adresse</TableHead>
-                  <TableHead>Email</TableHead>
-                  <TableHead>Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {isLoading ? (
-                  <TableRow>
-                    <TableCell colSpan={7} className="text-center py-8">
-                      Chargement des clients...
-                    </TableCell>
-                  </TableRow>
-                ) : filteredClients.length === 0 ? (
-                  <TableRow>
-                    <TableCell colSpan={7} className="text-center py-8">
-                      Aucun client trouvé
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  filteredClients.map((client) => (
-                    <TableRow key={client.id}>
-                      <TableCell className="font-medium">{client.name}</TableCell>
-                      <TableCell>
-                        {format(new Date(client.createdAt), 'dd MMMM yyyy', { locale: fr })}
-                      </TableCell>
-                      <TableCell>{client.ice || '-'}</TableCell>
-                      <TableCell>{client.rc || '-'}</TableCell>
-                      <TableCell className="max-w-[200px] truncate">
-                        {client.address || '-'}
-                      </TableCell>
-                      <TableCell>{client.email || '-'}</TableCell>
-                      <TableCell>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => handleEditClient(client)}
-                        >
-                          <Edit className="h-4 w-4" />
-                          <span className="sr-only">Modifier</span>
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
-          </div>
+        <div className="bg-card rounded-lg shadow-sm p-4">
+          <DataTable
+            data={clients}
+            columns={columns}
+            actions={actions}
+            isLoading={isLoading}
+            searchable={true}
+            searchPlaceholder="Rechercher par nom, ICE, ou email..."
+            pagination={true}
+            pageSize={10}
+            keyExtractor={(row) => row.id}
+          />
         </div>
       </div>
     </DashboardLayout>

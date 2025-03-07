@@ -1,4 +1,3 @@
-
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { pdf } from '@react-pdf/renderer';
@@ -6,6 +5,7 @@ import { saveAs } from 'file-saver';
 import { ArrowLeft, Download, Edit, FileText, Pencil, Trash } from 'lucide-react';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
+import { PDFDownloadLink } from '@react-pdf/renderer';
 
 import DashboardLayout from '@/components/DashboardLayout';
 import { Button } from '@/components/ui/button';
@@ -41,6 +41,7 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
+import { useEnterprise } from '@/context/EnterpriseContext';
 
 const QuoteDetails = () => {
   const { id } = useParams<{ id: string }>();
@@ -48,6 +49,7 @@ const QuoteDetails = () => {
   const { getQuoteById, archiveQuote } = useQuote();
   const { createInvoiceFromQuote, addInvoice } = useInvoice();
   const { clients } = useClient();
+  const { enterprise } = useEnterprise();
   const [quote, setQuote] = useState<any>(null);
   const [client, setClient] = useState<any>(null);
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
@@ -86,7 +88,7 @@ const QuoteDetails = () => {
     setIsGeneratingPdf(true);
     try {
       const pdfBlob = await pdf(
-        <QuotePDF quote={quote} client={client} />
+        <QuotePDF quote={quote} client={client} enterprise={enterprise} />
       ).toBlob();
       saveAs(pdfBlob, `Devis_${quote.number}.pdf`);
       toast("PDF généré", {
@@ -181,17 +183,21 @@ const QuoteDetails = () => {
   return (
     <DashboardLayout>
       <div className="container mx-auto py-6">
-        <div className="flex items-center mb-6">
-          <Button
-            variant="outline"
-            className="mr-2"
-            onClick={() => navigate('/quotes')}
-          >
-            <ArrowLeft className="mr-2 h-4 w-4" />
-            Retour
-          </Button>
-          <h1 className="text-3xl font-bold">Devis {quote.number}</h1>
-          <div className="ml-auto flex space-x-2">
+        <div className="flex justify-between items-center mb-6">
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="icon" onClick={() => navigate('/quotes')}>
+              <ArrowLeft className="h-4 w-4" />
+            </Button>
+            <h1 className="text-3xl font-bold">Devis {quote.number}</h1>
+          </div>
+          <div className="flex gap-2">
+            <PDFDownloadLink 
+              document={<QuotePDF quote={quote} client={client} enterprise={enterprise} />} 
+              fileName={`Devis_${quote.number}.pdf`}
+              className="inline-flex"
+            >
+              {isGeneratingPdf ? 'Génération...' : 'Télécharger PDF'}
+            </PDFDownloadLink>
             <Button variant="outline" onClick={handleEditQuote}>
               <Pencil className="mr-2 h-4 w-4" />
               Modifier
@@ -199,10 +205,6 @@ const QuoteDetails = () => {
             <Button variant="outline" onClick={handleCreateInvoice}>
               <FileText className="mr-2 h-4 w-4" />
               Créer une facture
-            </Button>
-            <Button variant="outline" onClick={handleDownloadPdf} disabled={isGeneratingPdf}>
-              <Download className="mr-2 h-4 w-4" />
-              {isGeneratingPdf ? 'Génération...' : 'Télécharger PDF'}
             </Button>
             <Button variant="outline" onClick={handleArchiveQuote}>
               <Trash className="mr-2 h-4 w-4" />

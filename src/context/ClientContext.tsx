@@ -20,6 +20,7 @@ interface ClientContextType {
   addClient: (client: Omit<Client, 'id' | 'createdAt'>) => Promise<Client>;
   updateClient: (id: string, client: Partial<Omit<Client, 'id' | 'createdAt'>>) => Promise<Client>;
   getClient: (id: string) => Client | undefined;
+  deleteClient: (id: string) => Promise<void>;
   isLoading: boolean;
 }
 
@@ -188,6 +189,27 @@ export const ClientProvider = ({ children }: { children: React.ReactNode }) => {
     return clients.find(client => client.id === id);
   };
 
+  const deleteClient = async (id: string): Promise<void> => {
+    try {
+      // Call the API to delete the client
+      await clientService.deleteClient(id);
+      
+      // Update the local state
+      setClients(prevClients => prevClients.filter(client => client.id !== id));
+      
+      toast("Client supprimé", {
+        description: "Le client a été supprimé avec succès.",
+      });
+    } catch (error) {
+      console.error('Error deleting client:', error);
+      toast("Erreur", {
+        description: "Impossible de supprimer le client. Veuillez réessayer.",
+        variant: "destructive",
+      });
+      throw error;
+    }
+  };
+
   return (
     <ClientContext.Provider
       value={{
@@ -195,7 +217,8 @@ export const ClientProvider = ({ children }: { children: React.ReactNode }) => {
         addClient,
         updateClient,
         getClient,
-        isLoading
+        deleteClient,
+        isLoading,
       }}
     >
       {children}

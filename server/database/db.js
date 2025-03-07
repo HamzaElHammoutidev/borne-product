@@ -1,4 +1,3 @@
-
 const sqlite3 = require('sqlite3').verbose();
 const path = require('path');
 const fs = require('fs');
@@ -25,6 +24,7 @@ function initializeDatabase() {
         password TEXT NOT NULL,
         createdAt TEXT NOT NULL,
         enterpriseId TEXT,
+        role TEXT NOT NULL DEFAULT 'user',
         FOREIGN KEY (enterpriseId) REFERENCES enterprises(id)
       )
     `);

@@ -1,6 +1,5 @@
-
 import React, { ReactNode, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { 
   LayoutDashboard, 
   FileText, 
@@ -10,12 +9,16 @@ import {
   LogOut,
   Hash,
   Menu,
-  X
+  X,
+  UserCog,
+  Building
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
+import RoleBasedAccess from '@/components/RoleBasedAccess';
+import { cn } from '@/lib/utils';
 
 interface SidebarItemProps {
   icon: ReactNode;
@@ -110,6 +113,7 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) => {
           active={path === '/sequential-numbering'} 
           onClick={closeMobileMenu}
         />
+        
         <SidebarItem 
           icon={<Settings className="h-4 w-4" />} 
           label="Paramètres" 
@@ -117,6 +121,52 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) => {
           active={path === '/settings'} 
           onClick={closeMobileMenu}
         />
+        {/* Admin Navigation - Only visible to admins and superadmins */}
+        <RoleBasedAccess allowedRoles={['admin', 'superadmin']}>
+          <h2 className="mb-2 px-4 text-lg font-semibold tracking-tight">
+            Administration
+          </h2>
+          <div className="space-y-1">
+            <RoleBasedAccess allowedRoles={['admin']}>
+              <Link
+                to="/admin/enterprise-users"
+                className={cn(
+                  "flex items-center gap-3 rounded-lg px-3 py-2 text-gray-500 transition-all hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-50",
+                  path === "/admin/enterprise-users" ? "bg-gray-100 text-gray-900 dark:bg-gray-800 dark:text-gray-50" : ""
+                )}
+              >
+                <Users className="h-4 w-4" />
+                <span>Enterprise Users</span>
+              </Link>
+            </RoleBasedAccess>
+            
+            <RoleBasedAccess allowedRoles={['superadmin']}>
+              <Link
+                to="/admin/enterprises"
+                className={cn(
+                  "flex items-center gap-3 rounded-lg px-3 py-2 text-gray-500 transition-all hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-50",
+                  path === "/admin/enterprises" ? "bg-gray-100 text-gray-900 dark:bg-gray-800 dark:text-gray-50" : ""
+                )}
+              >
+                <Building className="h-4 w-4" />
+                <span>Enterprises</span>
+              </Link>
+            </RoleBasedAccess>
+            
+            <RoleBasedAccess allowedRoles={['superadmin']}>
+              <Link
+                to="/admin/users"
+                className={cn(
+                  "flex items-center gap-3 rounded-lg px-3 py-2 text-gray-500 transition-all hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-50",
+                  path === "/admin/users" ? "bg-gray-100 text-gray-900 dark:bg-gray-800 dark:text-gray-50" : ""
+                )}
+              >
+                <UserCog className="h-4 w-4" />
+                <span>User Management</span>
+              </Link>
+            </RoleBasedAccess>
+          </div>
+        </RoleBasedAccess>
       </div>
       <div className="p-4">
         <Button 

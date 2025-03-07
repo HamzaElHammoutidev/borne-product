@@ -35,7 +35,16 @@ const BusinessRegistration = () => {
   const [errors, setErrors] = useState<ErrorsState>({});
   const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
-  const { createDefaultFormats } = useNumbering();
+  
+  // Wrap the useNumbering hook in a try-catch to handle the case where the NumberingProvider is not available
+  let createDefaultFormats: ((prefix: string) => Promise<void>) | undefined;
+  try {
+    const numberingContext = useNumbering();
+    createDefaultFormats = numberingContext.createDefaultFormats;
+  } catch (error) {
+    console.error("NumberingProvider not available:", error);
+    // We'll handle this case in the handleSubmit function
+  }
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
@@ -64,12 +73,16 @@ const BusinessRegistration = () => {
       const response = await authService.registerEnterprise(enterpriseData);
       
       // Create default numbering formats based on enterprise name
-      try {
-        await createDefaultFormats(formData.name);
-      } catch (error) {
-        console.error("Error creating numbering formats:", error);
-        // Continue with registration process even if format creation fails
-        // The formats will be created with defaults later when needed
+      if (createDefaultFormats) {
+        try {
+          await createDefaultFormats(formData.name);
+        } catch (error) {
+          console.error("Error creating numbering formats:", error);
+          // Continue with registration process even if format creation fails
+          // The formats will be created with defaults later when needed
+        }
+      } else {
+        console.log("Skipping numbering format creation - NumberingProvider not available");
       }
       
       toast("Entreprise créée avec succès", {

@@ -2,10 +2,22 @@
 const express = require('express');
 const router = express.Router();
 const db = require('../database/db');
+const bcrypt = require('bcryptjs');
+
+// Get all users - for admin/superadmin use
+router.get('/', (req, res) => {
+  db.all('SELECT id, name, email, role FROM users', [], (err, users) => {
+    if (err) {
+      return res.status(500).json({ error: err.message });
+    }
+    
+    res.json(users);
+  });
+});
 
 // Get user profile
 router.get('/:id', (req, res) => {
-  db.get('SELECT id, name, email, enterpriseId FROM users WHERE id = ?', [req.params.id], (err, user) => {
+  db.get('SELECT id, name, email, role, enterpriseId FROM users WHERE id = ?', [req.params.id], (err, user) => {
     if (err) {
       return res.status(500).json({ error: err.message });
     }
@@ -20,9 +32,9 @@ router.get('/:id', (req, res) => {
 
 // Update user profile
 router.put('/:id', (req, res) => {
-  const { name, email, password } = req.body;
+  const { name, email, password, role } = req.body;
   
-  if (!name && !email && !password) {
+  if (!name && !email && !password && !role) {
     return res.status(400).json({ error: 'At least one field is required' });
   }
   
@@ -41,8 +53,15 @@ router.put('/:id', (req, res) => {
   }
   
   if (password) {
+    // Hash password before saving
+    const hashedPassword = bcrypt.hashSync(password, 10);
     updates.push('password = ?');
-    params.push(password);
+    params.push(hashedPassword);
+  }
+  
+  if (role) {
+    updates.push('role = ?');
+    params.push(role);
   }
   
   query += updates.join(', ') + ' WHERE id = ?';
@@ -58,13 +77,28 @@ router.put('/:id', (req, res) => {
     }
     
     // Get the updated user
-    db.get('SELECT id, name, email, enterpriseId FROM users WHERE id = ?', [req.params.id], (err, user) => {
+    db.get('SELECT id, name, email, role, enterpriseId FROM users WHERE id = ?', [req.params.id], (err, user) => {
       if (err) {
         return res.status(500).json({ error: err.message });
       }
       
       res.json(user);
     });
+  });
+});
+
+// Delete user - for admin/superadmin use
+router.delete('/:id', (req, res) => {
+  db.run('DELETE FROM users WHERE id = ?', [req.params.id], function(err) {
+    if (err) {
+      return res.status(500).json({ error: err.message });
+    }
+    
+    if (this.changes === 0) {
+      return res.status(404).json({ error: 'User not found' });
+    }
+    
+    res.status(204).send();
   });
 });
 

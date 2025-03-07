@@ -9,6 +9,13 @@ export interface UserProfileUpdate {
   role?: UserRole;
 }
 
+export interface CreateUserRequest {
+  name: string;
+  email: string;
+  password: string;
+  role?: UserRole;
+}
+
 const userService = {
   // Get user profile
   getUserProfile: async (userId: string): Promise<User> => {
@@ -26,7 +33,6 @@ const userService = {
   // Get all users (admin only)
   getAllUsers: async (): Promise<User[]> => {
     try {
-      // Based on server/README.md, the endpoint should be /api/users without the auth prefix
       return await fetchApi('/users');
     } catch (error) {
       console.error('Failed to fetch users:', error);
@@ -34,13 +40,32 @@ const userService = {
     }
   },
   
-  // Check if superadmin exists, if not create one
+  // Create a new user (admin only)
+  createUser: async (userData: CreateUserRequest): Promise<User> => {
+    return fetchApi('/users', {
+      method: 'POST',
+      body: JSON.stringify(userData)
+    });
+  },
+  
+  // Check if superadmin exists
+  checkSuperAdminExists: async (): Promise<boolean> => {
+    try {
+      const response = await fetchApi('/users/check/superadmin');
+      return response.exists;
+    } catch (error) {
+      console.error('Failed to check if superadmin exists:', error);
+      return false;
+    }
+  },
+  
+  // Ensure superadmin exists, if not create one
   ensureSuperAdmin: async (email: string, password: string, name: string): Promise<void> => {
     try {
-      // First check if there are any users at all
-      const users = await fetchApi('/users');
+      // First check if there are any superadmin users
+      const superadminExists = await userService.checkSuperAdminExists();
       
-      if (!users || users.length === 0 || !users.some(user => user.role === 'superadmin')) {
+      if (!superadminExists) {
         // Create superadmin if no superadmin exists
         // Using the register endpoint from auth routes
         await fetchApi('/auth/register', {

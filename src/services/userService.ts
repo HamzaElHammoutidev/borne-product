@@ -26,7 +26,8 @@ const userService = {
   // Get all users (admin only)
   getAllUsers: async (): Promise<User[]> => {
     try {
-      return await fetchApi('/auth/users');
+      // Based on server/README.md, the endpoint should be /api/users without the auth prefix
+      return await fetchApi('/users');
     } catch (error) {
       console.error('Failed to fetch users:', error);
       return []; // Return empty array rather than crashing the app
@@ -37,10 +38,11 @@ const userService = {
   ensureSuperAdmin: async (email: string, password: string, name: string): Promise<void> => {
     try {
       // First check if there are any users at all
-      const users = await fetchApi('/auth/users');
+      const users = await fetchApi('/users');
       
       if (!users || users.length === 0 || !users.some(user => user.role === 'superadmin')) {
         // Create superadmin if no superadmin exists
+        // Using the register endpoint from auth routes
         await fetchApi('/auth/register', {
           method: 'POST',
           body: JSON.stringify({ 
@@ -62,7 +64,7 @@ const userService = {
 
   // Delete user (admin only)
   deleteUser: async (userId: string): Promise<void> => {
-    return fetchApi(`/auth/users/${userId}`, {
+    return fetchApi(`/users/${userId}`, {
       method: 'DELETE'
     });
   }

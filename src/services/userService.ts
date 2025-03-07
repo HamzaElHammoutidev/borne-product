@@ -26,7 +26,6 @@ const userService = {
   // Get all users (admin only)
   getAllUsers: async (): Promise<User[]> => {
     try {
-      // Use the correct auth endpoint for users
       return await fetchApi('/auth/users');
     } catch (error) {
       console.error('Failed to fetch users:', error);
@@ -37,17 +36,19 @@ const userService = {
   // Check if superadmin exists, if not create one
   ensureSuperAdmin: async (email: string, password: string, name: string): Promise<void> => {
     try {
-      // First try to see if there are any users with the superadmin role
-      const users = await userService.getAllUsers();
+      // First check if there are any users at all
+      const users = await fetchApi('/auth/users');
       
-      // If we successfully get users, check if a superadmin exists
-      const superAdminExists = users.some(user => user.role === 'superadmin');
-      
-      if (!superAdminExists) {
-        // Create superadmin using the correct endpoint
-        await fetchApi('/auth/create-superadmin', {
+      if (!users || users.length === 0 || !users.some(user => user.role === 'superadmin')) {
+        // Create superadmin if no superadmin exists
+        await fetchApi('/auth/register', {
           method: 'POST',
-          body: JSON.stringify({ email, password, name })
+          body: JSON.stringify({ 
+            email, 
+            password, 
+            name,
+            role: 'superadmin'
+          })
         });
         console.log('Superadmin user created successfully');
       } else {

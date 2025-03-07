@@ -69,10 +69,10 @@ const App = () => {
     <QueryClientProvider client={queryClient}>
       <Router>
         <AuthProvider>
-          <ClientProvider>
-            <QuoteProvider>
-              <InvoiceProvider>
-                <NumberingProvider>
+          <NumberingProvider>
+            <ClientProvider>
+              <QuoteProvider>
+                <InvoiceProvider>
                   <Routes>
                     <Route path="/" element={<Index />} />
                     <Route path="/login" element={<Login />} />
@@ -100,10 +100,10 @@ const App = () => {
                     <Route path="*" element={<NotFound />} />
                   </Routes>
                   <Toaster position="top-right" />
-                </NumberingProvider>
-              </InvoiceProvider>
-            </QuoteProvider>
-          </ClientProvider>
+                </InvoiceProvider>
+              </QuoteProvider>
+            </ClientProvider>
+          </NumberingProvider>
         </AuthProvider>
       </Router>
     </QueryClientProvider>

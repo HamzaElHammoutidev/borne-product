@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Download, Eye, Archive, FileText, CheckCircle, Trash2 } from 'lucide-react';
+import { Plus, Download, Eye, Archive, FileText, CheckCircle, Trash2, Edit } from 'lucide-react';
 import JSZip from 'jszip';
 import { saveAs } from 'file-saver';
 import { pdf } from '@react-pdf/renderer';
@@ -26,6 +26,7 @@ import { Input } from "@/components/ui/input";
 import QuoteCreationDialog from '@/components/QuoteCreationDialog';
 import { useEnterprise } from '@/context/EnterpriseContext';
 import { DataTable, Column, Action, BulkAction } from '@/components/ui/data-table';
+import { useTranslation } from '@/context/TranslationContext';
 
 const Quotes = () => {
   const navigate = useNavigate();
@@ -33,6 +34,7 @@ const Quotes = () => {
   const { createInvoiceFromQuote, addInvoice } = useInvoice();
   const { clients } = useClient();
   const { enterprise } = useEnterprise();
+  const { t, language } = useTranslation();
   const [selectedQuotes, setSelectedQuotes] = useState<Quote[]>([]);
   const [isGeneratingPdfs, setIsGeneratingPdfs] = useState(false);
   const [showCreateInvoiceDialog, setShowCreateInvoiceDialog] = useState(false);
@@ -52,10 +54,10 @@ const Quotes = () => {
   const handleArchiveQuote = async (quote: Quote) => {
     try {
       await archiveQuote(quote.id);
-      toast.success(`Devis ${quote.number} archivé`);
+      toast.success(t('quotes.archiveSuccess', { number: quote.number }));
     } catch (error) {
       console.error('Error archiving quote:', error);
-      toast.error("Erreur lors de l'archivage du devis");
+      toast.error(t('quotes.archiveError'));
     }
   };
 
@@ -81,11 +83,11 @@ const Quotes = () => {
       setSelectedQuoteForInvoice(null);
       setInvoiceDueDate('');
       
-      toast.success("Facture créée avec succès");
+      toast.success(t('quotes.invoiceCreated'));
       navigate(`/invoices/${invoiceId}`);
     } catch (error) {
       console.error('Error creating invoice:', error);
-      toast.error("Erreur lors de la création de la facture");
+      toast.error(t('quotes.invoiceCreationError'));
     }
   };
 
@@ -105,17 +107,17 @@ const Quotes = () => {
         const pdfDoc = <QuotePDF quote={quote} client={client} enterprise={enterprise} />;
         const pdfBlob = await pdf(pdfDoc).toBlob();
         
-        zip.file(`Devis_${quote.number}.pdf`, pdfBlob);
+        zip.file(`${t('quotes.quoteFileName')}_${quote.number}.pdf`, pdfBlob);
       }
       
       // Generate and download the zip file
       const zipBlob = await zip.generateAsync({ type: 'blob' });
-      saveAs(zipBlob, 'Devis.zip');
+      saveAs(zipBlob, `${t('quotes.quotesZipFileName')}.zip`);
       
-      toast.success(`${quotes.length} devis téléchargé(s)`);
+      toast.success(t('quotes.downloadSuccess', { count: quotes.length }));
     } catch (error) {
       console.error('Error generating PDFs:', error);
-      toast.error("Erreur lors de la génération des PDFs");
+      toast.error(t('quotes.downloadError'));
     } finally {
       setIsGeneratingPdfs(false);
     }
@@ -128,51 +130,51 @@ const Quotes = () => {
           await updateQuote(quote.id, { status: 'accepted' });
         }
       }
-      toast.success(`${quotes.length} devis marqué(s) comme accepté(s)`);
+      toast.success(t('quotes.markAsAcceptedSuccess', { count: quotes.length }));
     } catch (error) {
       console.error('Error marking quotes as accepted:', error);
-      toast.error("Erreur lors du marquage des devis comme acceptés");
+      toast.error(t('quotes.markAsAcceptedError'));
     }
   };
 
   // Define columns for the DataTable
   const columns: Column<Quote>[] = [
     {
-      header: 'N°',
+      header: t('quotes.number'),
       accessorKey: 'number',
       sortable: true,
     },
     {
-      header: 'Date',
+      header: t('common.date'),
       accessorKey: 'date',
-      cell: (row) => new Date(row.date).toLocaleDateString('fr-FR'),
+      cell: (row) => new Date(row.date).toLocaleDateString(language === 'fr' ? 'fr-FR' : language === 'ar' ? 'ar-MA' : 'en-US'),
       sortable: true,
     },
     {
-      header: 'Client',
+      header: t('quotes.client'),
       accessorKey: 'clientId',
       cell: (row) => {
         const client = clients.find(c => c.id === row.clientId);
-        return client ? client.name : 'Client inconnu';
+        return client ? client.name : t('quotes.unknownClient');
       },
       sortable: true,
     },
     {
-      header: 'Statut',
+      header: t('common.status'),
       accessorKey: 'status',
       cell: (row) => <DocumentStatusBadge type="quote" status={row.status} />,
       sortable: true,
     },
     {
-      header: 'Montant HT',
+      header: t('quotes.totalHT'),
       accessorKey: 'totalHT',
-      cell: (row) => new Intl.NumberFormat('fr-MA', { style: 'currency', currency: 'MAD' }).format(row.totalHT),
+      cell: (row) => new Intl.NumberFormat(language === 'fr' ? 'fr-MA' : language === 'ar' ? 'ar-MA' : 'en-US', { style: 'currency', currency: 'MAD' }).format(row.totalHT),
       sortable: true,
     },
     {
-      header: 'Montant TTC',
+      header: t('quotes.totalTTC'),
       accessorKey: 'totalTTC',
-      cell: (row) => new Intl.NumberFormat('fr-MA', { style: 'currency', currency: 'MAD' }).format(row.totalTTC),
+      cell: (row) => new Intl.NumberFormat(language === 'fr' ? 'fr-MA' : language === 'ar' ? 'ar-MA' : 'en-US', { style: 'currency', currency: 'MAD' }).format(row.totalTTC),
       sortable: true,
     },
   ];
@@ -180,17 +182,22 @@ const Quotes = () => {
   // Define actions for the DataTable
   const actions: Action<Quote>[] = [
     {
-      label: 'Voir',
+      label: t('common.view'),
       onClick: (quote) => handleViewQuote(quote.id),
       icon: <Eye className="h-4 w-4" />,
     },
     {
-      label: 'Créer Facture',
+      label: t('common.edit'),
+      onClick: (quote) => navigate(`/quotes/${quote.id}/edit`),
+      icon: <Edit className="h-4 w-4" />,
+    },
+    {
+      label: t('quotes.createInvoice'),
       onClick: (quote) => handleCreateInvoice(quote.id),
       icon: <FileText className="h-4 w-4" />,
     },
     {
-      label: 'Archiver',
+      label: t('quotes.archive'),
       onClick: handleArchiveQuote,
       icon: <Archive className="h-4 w-4" />,
     },
@@ -199,13 +206,13 @@ const Quotes = () => {
   // Define bulk actions for the DataTable
   const bulkActions: BulkAction<Quote>[] = [
     {
-      label: 'Marquer comme acceptés',
+      label: t('quotes.markAsAccepted'),
       onClick: handleMarkAsAccepted,
       icon: <CheckCircle className="h-4 w-4" />,
       isVisible: (quotes) => quotes.some(quote => quote.status !== 'accepted'),
     },
     {
-      label: 'Télécharger PDFs',
+      label: t('quotes.downloadPdf'),
       onClick: handleDownloadPdfs,
       icon: <Download className="h-4 w-4" />,
     },
@@ -215,13 +222,13 @@ const Quotes = () => {
     <DashboardLayout>
       <div className="container mx-auto py-6">
         <div className="flex justify-between items-center mb-6">
-          <h1 className="text-3xl font-bold">Devis</h1>
+          <h1 className="text-3xl font-bold">{t('common.quotes')}</h1>
           <div className="flex space-x-2">
             <QuoteCreationDialog 
               trigger={
                 <Button>
                   <Plus className="mr-2 h-4 w-4" />
-                  Nouveau Devis
+                  {t('quotes.newQuote')}
                 </Button>
               }
             />
@@ -236,7 +243,7 @@ const Quotes = () => {
             bulkActions={bulkActions}
             isLoading={isGeneratingPdfs}
             searchable={true}
-            searchPlaceholder="Rechercher par client ou numéro de devis..."
+            searchPlaceholder={t('quotes.searchPlaceholder')}
             pagination={true}
             pageSize={10}
             keyExtractor={(row) => row.id}
@@ -248,30 +255,33 @@ const Quotes = () => {
       </div>
 
       <Dialog open={showCreateInvoiceDialog} onOpenChange={setShowCreateInvoiceDialog}>
-        <DialogContent>
+        <DialogContent className="sm:max-w-[425px]">
           <DialogHeader>
-            <DialogTitle>Créer une facture à partir du devis</DialogTitle>
+            <DialogTitle>{t('quotes.createInvoiceFromQuote')}</DialogTitle>
             <DialogDescription>
-              Veuillez spécifier la date d'échéance pour la facture.
+              {t('quotes.createInvoiceDescription')}
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4 py-4">
-            <div className="space-y-2">
-              <Label htmlFor="dueDate">Date d'échéance</Label>
+          <div className="grid gap-4 py-4">
+            <div className="grid grid-cols-4 items-center gap-4">
+              <Label htmlFor="dueDate" className="text-right">
+                {t('invoices.dueDate')}
+              </Label>
               <Input
                 id="dueDate"
                 type="date"
                 value={invoiceDueDate}
                 onChange={(e) => setInvoiceDueDate(e.target.value)}
+                className="col-span-3"
               />
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowCreateInvoiceDialog(false)}>
-              Annuler
+            <Button type="button" variant="outline" onClick={() => setShowCreateInvoiceDialog(false)}>
+              {t('common.cancel')}
             </Button>
-            <Button onClick={handleCreateInvoiceConfirm}>
-              Créer la facture
+            <Button type="button" onClick={handleCreateInvoiceConfirm}>
+              {t('quotes.createInvoice')}
             </Button>
           </DialogFooter>
         </DialogContent>

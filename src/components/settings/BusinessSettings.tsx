@@ -28,6 +28,7 @@ import { useNumbering, DocumentType } from "@/context/NumberingContext";
 import { useEnterprise } from "@/context/EnterpriseContext";
 import { UpdateEnterpriseRequest } from "@/services/enterpriseService";
 import RoleBasedAccess from '@/components/RoleBasedAccess';
+import { useTranslation } from '@/context/TranslationContext';
 
 const businessFormSchema = z.object({
   name: z.string().min(2, {
@@ -74,6 +75,7 @@ type NumberingFormValues = z.infer<typeof numberingFormSchema>;
 
 const BusinessSettings = () => {
   const { toast } = useToast();
+  const { t } = useTranslation();
   const [isLoading, setIsLoading] = useState(false);
   const { formats, updateFormat, addFormat, isLoading: numberingLoading } = useNumbering();
   const { enterprise, updateEnterpriseDetails, isLoading: enterpriseLoading } = useEnterprise();
@@ -164,15 +166,15 @@ const BusinessSettings = () => {
       await updateEnterpriseDetails(updateData);
       
       toast({
-        title: "Informations d'entreprise mises à jour",
-        description: "Les détails de votre entreprise ont été mis à jour.",
+        title: t('settings.success'),
+        description: t('settings.businessDescription'),
       });
     } catch (error) {
       console.error(error);
       toast({
         variant: "destructive",
-        title: "Erreur",
-        description: "Impossible de mettre à jour les informations d'entreprise.",
+        title: t('common.error'),
+        description: t('settings.appearanceUpdateError'),
       });
     } finally {
       setIsLoading(false);
@@ -221,15 +223,15 @@ const BusinessSettings = () => {
       }
       
       toast({
-        title: "Formats de numérotation mis à jour",
-        description: "Les formats de numérotation ont été mis à jour avec succès.",
+        title: t('numbering.formats'),
+        description: t('settings.success'),
       });
     } catch (error) {
       console.error(error);
       toast({
         variant: "destructive",
-        title: "Erreur",
-        description: "Impossible de mettre à jour les formats de numérotation.",
+        title: t('common.error'),
+        description: t('settings.appearanceUpdateError'),
       });
     } finally {
       setIsLoading(false);
@@ -239,7 +241,7 @@ const BusinessSettings = () => {
   return (
     <div className="space-y-10">
       <div>
-        <h2 className="text-2xl font-bold mb-6">Informations de l'entreprise</h2>
+        <h2 className="text-2xl font-bold mb-6">{t('settings.businessSettings')}</h2>
         <Form {...businessForm}>
           <form onSubmit={businessForm.handleSubmit(onBusinessSubmit)} className="space-y-6">
             <FormField
@@ -247,9 +249,9 @@ const BusinessSettings = () => {
               name="name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Nom de l'entreprise</FormLabel>
+                  <FormLabel>{t('settings.businessName')}</FormLabel>
                   <FormControl>
-                    <Input {...field} />
+                    <Input {...field} disabled={isLoading} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -261,13 +263,10 @@ const BusinessSettings = () => {
               name="address"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Adresse</FormLabel>
+                  <FormLabel>{t('settings.businessAddress')}</FormLabel>
                   <FormControl>
-                    <Textarea rows={3} {...field} />
+                    <Textarea {...field} disabled={isLoading} />
                   </FormControl>
-                  <FormDescription>
-                    L'adresse complète de votre entreprise
-                  </FormDescription>
                   <FormMessage />
                 </FormItem>
               )}
@@ -276,42 +275,56 @@ const BusinessSettings = () => {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <FormField
                 control={businessForm.control}
-                name="taxId"
+                name="phone"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Numéro fiscal</FormLabel>
+                    <FormLabel>{t('settings.businessPhone')}</FormLabel>
                     <FormControl>
-                      <Input {...field} />
+                      <Input {...field} disabled={isLoading} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
                 )}
               />
               
-              <FormField
-                control={businessForm.control}
-                name="phone"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Téléphone</FormLabel>
-                    <FormControl>
-                      <Input {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-            
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <FormField
                 control={businessForm.control}
                 name="email"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Email</FormLabel>
+                    <FormLabel>{t('settings.businessEmail')}</FormLabel>
                     <FormControl>
-                      <Input type="email" {...field} />
+                      <Input type="email" {...field} disabled={isLoading} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+            
+            <FormField
+              control={businessForm.control}
+              name="website"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>{t('settings.businessWebsite')}</FormLabel>
+                  <FormControl>
+                    <Input {...field} disabled={isLoading} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <FormField
+                control={businessForm.control}
+                name="taxId"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t('settings.businessTaxId')}</FormLabel>
+                    <FormControl>
+                      <Input {...field} disabled={isLoading} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -320,28 +333,12 @@ const BusinessSettings = () => {
               
               <FormField
                 control={businessForm.control}
-                name="website"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Site web</FormLabel>
-                    <FormControl>
-                      <Input {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-            
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <FormField
-                control={businessForm.control}
                 name="ice"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>ICE</FormLabel>
+                    <FormLabel>{t('settings.businessIce')}</FormLabel>
                     <FormControl>
-                      <Input {...field} />
+                      <Input {...field} disabled={isLoading} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -353,9 +350,9 @@ const BusinessSettings = () => {
                 name="rc"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>RC</FormLabel>
+                    <FormLabel>{t('settings.businessRc')}</FormLabel>
                     <FormControl>
-                      <Input {...field} />
+                      <Input {...field} disabled={isLoading} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -363,28 +360,9 @@ const BusinessSettings = () => {
               />
             </div>
             
-            <FormField
-              control={businessForm.control}
-              name="logo"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Logo URL</FormLabel>
-                  <FormControl>
-                    <Input {...field} />
-                  </FormControl>
-                  <FormDescription>
-                    URL de votre logo (sera affiché sur les factures et devis)
-                  </FormDescription>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            
-            <RoleBasedAccess allowedRoles={['admin', 'super_admin']}>
-              <Button type="submit" disabled={isLoading || enterpriseLoading}>
-                {isLoading ? "Enregistrement..." : "Enregistrer les informations"}
-              </Button>
-            </RoleBasedAccess>
+            <Button type="submit" disabled={isLoading}>
+              {isLoading ? t('common.saving') : t('common.save')}
+            </Button>
           </form>
         </Form>
       </div>
@@ -392,30 +370,28 @@ const BusinessSettings = () => {
       <Separator />
       
       <div>
-        <h2 className="text-2xl font-bold mb-6">Formats de numérotation</h2>
+        <h2 className="text-2xl font-bold mb-6">{t('numbering.sequentialNumbering')}</h2>
         <Form {...numberingForm}>
           <form onSubmit={numberingForm.handleSubmit(onNumberingSubmit)} className="space-y-6">
-            <Card>
-              <CardHeader>
-                <CardTitle>Format des devis</CardTitle>
-                <CardDescription>
-                  Définissez comment les numéros de devis sont générés
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {/* Quote Format */}
+              <Card>
+                <CardHeader>
+                  <CardTitle>{t('quotes.newQuote')}</CardTitle>
+                  <CardDescription>
+                    {t('numbering.formatHelp')}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
                   <FormField
                     control={numberingForm.control}
                     name="quotePrefix"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Préfixe</FormLabel>
+                        <FormLabel>{t('numbering.prefix')}</FormLabel>
                         <FormControl>
-                          <Input {...field} />
+                          <Input {...field} disabled={isLoading} />
                         </FormControl>
-                        <FormDescription>
-                          Ex: DVS, DEVIS, QT
-                        </FormDescription>
                         <FormMessage />
                       </FormItem>
                     )}
@@ -426,56 +402,49 @@ const BusinessSettings = () => {
                     name="quoteStartNumber"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Numéro de départ</FormLabel>
+                        <FormLabel>{t('numbering.startNumber')}</FormLabel>
                         <FormControl>
-                          <Input type="number" {...field} />
+                          <Input type="number" {...field} disabled={isLoading} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
                     )}
                   />
-                </div>
-                
-                <FormField
-                  control={numberingForm.control}
-                  name="quoteFormat"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Format</FormLabel>
-                      <FormControl>
-                        <Input {...field} />
-                      </FormControl>
-                      <FormDescription>
-                        Utilisez {"{year}"}, {"{prefix}"}, {"{number:00000}"} comme variables
-                      </FormDescription>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </CardContent>
-            </Card>
-            
-            <Card>
-              <CardHeader>
-                <CardTitle>Format des factures</CardTitle>
-                <CardDescription>
-                  Définissez comment les numéros de factures sont générés
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  
+                  <FormField
+                    control={numberingForm.control}
+                    name="quoteFormat"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>{t('numbering.format')}</FormLabel>
+                        <FormControl>
+                          <Input {...field} disabled={isLoading} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </CardContent>
+              </Card>
+              
+              {/* Invoice Format */}
+              <Card>
+                <CardHeader>
+                  <CardTitle>{t('invoices.newInvoice')}</CardTitle>
+                  <CardDescription>
+                    {t('numbering.formatHelp')}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
                   <FormField
                     control={numberingForm.control}
                     name="invoicePrefix"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Préfixe</FormLabel>
+                        <FormLabel>{t('numbering.prefix')}</FormLabel>
                         <FormControl>
-                          <Input {...field} />
+                          <Input {...field} disabled={isLoading} />
                         </FormControl>
-                        <FormDescription>
-                          Ex: FACT, INV, FA
-                        </FormDescription>
                         <FormMessage />
                       </FormItem>
                     )}
@@ -486,40 +455,35 @@ const BusinessSettings = () => {
                     name="invoiceStartNumber"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Numéro de départ</FormLabel>
+                        <FormLabel>{t('numbering.startNumber')}</FormLabel>
                         <FormControl>
-                          <Input type="number" {...field} />
+                          <Input type="number" {...field} disabled={isLoading} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
                     )}
                   />
-                </div>
-                
-                <FormField
-                  control={numberingForm.control}
-                  name="invoiceFormat"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Format</FormLabel>
-                      <FormControl>
-                        <Input {...field} />
-                      </FormControl>
-                      <FormDescription>
-                        Utilisez {"{year}"}, {"{prefix}"}, {"{number:00000}"} comme variables
-                      </FormDescription>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </CardContent>
-            </Card>
+                  
+                  <FormField
+                    control={numberingForm.control}
+                    name="invoiceFormat"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>{t('numbering.format')}</FormLabel>
+                        <FormControl>
+                          <Input {...field} disabled={isLoading} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </CardContent>
+              </Card>
+            </div>
             
-            <RoleBasedAccess allowedRoles={['admin', 'super_admin']}>
-              <Button type="submit" disabled={isLoading || numberingLoading}>
-                {isLoading ? "Enregistrement..." : "Enregistrer les formats"}
-              </Button>
-            </RoleBasedAccess>
+            <Button type="submit" disabled={isLoading}>
+              {isLoading ? t('common.saving') : t('common.save')}
+            </Button>
           </form>
         </Form>
       </div>

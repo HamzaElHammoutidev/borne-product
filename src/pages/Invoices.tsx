@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Download, Eye, Archive, FileText, Printer, CheckCircle, Trash2 } from 'lucide-react';
+import { Plus, Download, Eye, Archive, FileText, Printer, CheckCircle, Trash2, Edit } from 'lucide-react';
 import JSZip from 'jszip';
 import { saveAs } from 'file-saver';
 import { pdf } from '@react-pdf/renderer';
@@ -23,12 +23,14 @@ import { toast } from 'sonner';
 import QuoteCreationDialog from '@/components/QuoteCreationDialog';
 import { useEnterprise } from '@/context/EnterpriseContext';
 import { DataTable, Column, Action, BulkAction } from '@/components/ui/data-table';
+import { useTranslation } from '@/context/TranslationContext';
 
 const Invoices = () => {
   const navigate = useNavigate();
   const { invoices, archiveInvoice, updateInvoice } = useInvoice();
   const { clients } = useClient();
   const { enterprise } = useEnterprise();
+  const { t, language } = useTranslation();
   const [isNewInvoiceDialogOpen, setIsNewInvoiceDialogOpen] = useState(false);
   const [selectedInvoices, setSelectedInvoices] = useState<Invoice[]>([]);
   const [isGeneratingPdfs, setIsGeneratingPdfs] = useState(false);
@@ -46,10 +48,10 @@ const Invoices = () => {
   const handleArchiveInvoice = async (invoice: Invoice) => {
     try {
       await archiveInvoice(invoice.id);
-      toast.success(`Facture ${invoice.number} archivée`);
+      toast.success(t('invoices.archiveSuccess', { number: invoice.number }));
     } catch (error) {
       console.error('Error archiving invoice:', error);
-      toast.error("Erreur lors de l'archivage de la facture");
+      toast.error(t('invoices.archiveError'));
     }
   };
 
@@ -63,10 +65,10 @@ const Invoices = () => {
           });
         }
       }
-      toast.success(`${invoices.length} facture(s) marquée(s) comme payée(s)`);
+      toast.success(t('invoices.markAsPaidSuccess', { count: invoices.length }));
     } catch (error) {
       console.error('Error marking invoices as paid:', error);
-      toast.error("Erreur lors du marquage des factures comme payées");
+      toast.error(t('invoices.markAsPaidError'));
     }
   };
 
@@ -86,17 +88,17 @@ const Invoices = () => {
         const pdfDoc = <InvoicePDF invoice={invoice} client={client} enterprise={enterprise} />;
         const pdfBlob = await pdf(pdfDoc).toBlob();
         
-        zip.file(`Facture_${invoice.number}.pdf`, pdfBlob);
+        zip.file(`${t('invoices.invoiceFileName')}_${invoice.number}.pdf`, pdfBlob);
       }
       
       // Generate and download the zip file
       const zipBlob = await zip.generateAsync({ type: 'blob' });
-      saveAs(zipBlob, 'Factures.zip');
+      saveAs(zipBlob, `${t('invoices.invoicesZipFileName')}.zip`);
       
-      toast.success(`${invoices.length} facture(s) téléchargée(s)`);
+      toast.success(t('invoices.downloadSuccess', { count: invoices.length }));
     } catch (error) {
       console.error('Error generating PDFs:', error);
-      toast.error("Erreur lors de la génération des PDFs");
+      toast.error(t('invoices.downloadError'));
     } finally {
       setIsGeneratingPdfs(false);
     }
@@ -105,41 +107,41 @@ const Invoices = () => {
   // Define columns for the DataTable
   const columns: Column<Invoice>[] = [
     {
-      header: 'N°',
+      header: t('invoices.number'),
       accessorKey: 'number',
       sortable: true,
     },
     {
-      header: 'Date',
+      header: t('common.date'),
       accessorKey: 'date',
-      cell: (row) => new Date(row.date).toLocaleDateString('fr-FR'),
+      cell: (row) => new Date(row.date).toLocaleDateString(language === 'fr' ? 'fr-FR' : language === 'ar' ? 'ar-MA' : 'en-US'),
       sortable: true,
     },
     {
-      header: 'Client',
+      header: t('invoices.client'),
       accessorKey: 'clientId',
       cell: (row) => {
         const client = clients.find(c => c.id === row.clientId);
-        return client ? client.name : 'Client inconnu';
+        return client ? client.name : t('invoices.unknownClient');
       },
       sortable: true,
     },
     {
-      header: 'Statut',
+      header: t('common.status'),
       accessorKey: 'status',
       cell: (row) => <DocumentStatusBadge type="invoice" status={row.status} />,
       sortable: true,
     },
     {
-      header: 'Montant HT',
+      header: t('invoices.totalHT'),
       accessorKey: 'totalHT',
-      cell: (row) => new Intl.NumberFormat('fr-MA', { style: 'currency', currency: 'MAD' }).format(row.totalHT),
+      cell: (row) => new Intl.NumberFormat(language === 'fr' ? 'fr-MA' : language === 'ar' ? 'ar-MA' : 'en-US', { style: 'currency', currency: 'MAD' }).format(row.totalHT),
       sortable: true,
     },
     {
-      header: 'Montant TTC',
+      header: t('invoices.totalTTC'),
       accessorKey: 'totalTTC',
-      cell: (row) => new Intl.NumberFormat('fr-MA', { style: 'currency', currency: 'MAD' }).format(row.totalTTC),
+      cell: (row) => new Intl.NumberFormat(language === 'fr' ? 'fr-MA' : language === 'ar' ? 'ar-MA' : 'en-US', { style: 'currency', currency: 'MAD' }).format(row.totalTTC),
       sortable: true,
     },
   ];
@@ -147,12 +149,17 @@ const Invoices = () => {
   // Define actions for the DataTable
   const actions: Action<Invoice>[] = [
     {
-      label: 'Voir',
+      label: t('common.view'),
       onClick: (invoice) => handleViewInvoice(invoice.id),
       icon: <Eye className="h-4 w-4" />,
     },
     {
-      label: 'Archiver',
+      label: t('common.edit'),
+      onClick: (invoice) => navigate(`/invoices/${invoice.id}/edit`),
+      icon: <Edit className="h-4 w-4" />,
+    },
+    {
+      label: t('invoices.archive'),
       onClick: handleArchiveInvoice,
       icon: <Archive className="h-4 w-4" />,
     },
@@ -161,13 +168,13 @@ const Invoices = () => {
   // Define bulk actions for the DataTable
   const bulkActions: BulkAction<Invoice>[] = [
     {
-      label: 'Marquer comme payées',
+      label: t('invoices.markAsPaid'),
       onClick: handleMarkAsPaid,
       icon: <CheckCircle className="h-4 w-4" />,
       isVisible: (invoices) => invoices.some(invoice => invoice.status !== 'paid'),
     },
     {
-      label: 'Télécharger PDFs',
+      label: t('invoices.downloadPdf'),
       onClick: handleDownloadPdfs,
       icon: <Download className="h-4 w-4" />,
     },
@@ -177,11 +184,11 @@ const Invoices = () => {
     <DashboardLayout>
       <div className="container mx-auto py-6">
         <div className="flex justify-between items-center mb-6">
-          <h1 className="text-3xl font-bold">Factures</h1>
+          <h1 className="text-3xl font-bold">{t('common.invoices')}</h1>
           <div className="flex space-x-2">
             <Button onClick={() => setIsNewInvoiceDialogOpen(true)}>
               <Plus className="mr-2 h-4 w-4" />
-              Nouvelle Facture
+              {t('invoices.newInvoice')}
             </Button>
           </div>
         </div>
@@ -194,7 +201,7 @@ const Invoices = () => {
             bulkActions={bulkActions}
             isLoading={isGeneratingPdfs}
             searchable={true}
-            searchPlaceholder="Rechercher par client ou numéro de facture..."
+            searchPlaceholder={t('invoices.searchPlaceholder')}
             pagination={true}
             pageSize={10}
             keyExtractor={(row) => row.id}
@@ -208,9 +215,9 @@ const Invoices = () => {
       <Dialog open={isNewInvoiceDialogOpen} onOpenChange={setIsNewInvoiceDialogOpen}>
         <DialogContent className="sm:max-w-[900px] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Nouvelle Facture</DialogTitle>
+            <DialogTitle>{t('invoices.newInvoice')}</DialogTitle>
             <DialogDescription>
-              Créez une nouvelle facture en remplissant le formulaire ci-dessous.
+              {t('invoices.newInvoiceDescription')}
             </DialogDescription>
           </DialogHeader>
           <InvoiceForm isDialogMode={true} onComplete={() => setIsNewInvoiceDialogOpen(false)} />

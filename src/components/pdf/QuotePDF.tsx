@@ -184,10 +184,10 @@ const formatDate = (dateString: string) => {
 const QuotePDF: React.FC<QuotePDFProps> = ({ quote, client, enterprise }) => {
   // Use enterprise data if available, otherwise use fallback values
   const business = {
-    name: enterprise?.name || 'Votre Entreprise',
+    name: enterprise?.name || 'Boune',
     address: enterprise?.address || 'Adresse de votre entreprise',
-    email: enterprise?.email || 'contact@votreentreprise.com',
-    phone: enterprise?.phone || '+212 x xx xx xx xx',
+    email: enterprise?.email || 'contact@boune.ma',
+    phone: enterprise?.phone || '+212 5XX XX XX XX',
     taxId: enterprise?.taxId || '',
     ice: enterprise?.ice || '',
     rc: enterprise?.rc || '',

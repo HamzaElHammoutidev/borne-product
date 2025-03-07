@@ -204,9 +204,9 @@ const getStatusInFrench = (status: string): string => {
 const InvoicePDF: React.FC<InvoicePDFProps> = ({ invoice, client, enterprise }) => {
   // Use enterprise data if available, otherwise use fallback values
   const business = {
-    name: enterprise?.name || 'Business Manager',
+    name: enterprise?.name || 'Boune',
     address: enterprise?.address || '123 Rue Commerce, Casablanca, Maroc',
-    email: enterprise?.email || 'contact@businessmanager.ma',
+    email: enterprise?.email || 'contact@boune.ma',
     phone: enterprise?.phone || '+212 522 123456',
     taxId: enterprise?.taxId || '',
     ice: enterprise?.ice || '',

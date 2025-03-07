@@ -42,6 +42,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { useEnterprise } from '@/context/EnterpriseContext';
+import { useTranslation } from '@/context/TranslationContext';
 
 const QuoteDetails = () => {
   const { id } = useParams<{ id: string }>();
@@ -50,6 +51,7 @@ const QuoteDetails = () => {
   const { createInvoiceFromQuote, addInvoice } = useInvoice();
   const { clients } = useClient();
   const { enterprise } = useEnterprise();
+  const { t } = useTranslation();
   const [quote, setQuote] = useState<any>(null);
   const [client, setClient] = useState<any>(null);
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
@@ -91,13 +93,13 @@ const QuoteDetails = () => {
         <QuotePDF quote={quote} client={client} enterprise={enterprise} />
       ).toBlob();
       saveAs(pdfBlob, `Devis_${quote.number}.pdf`);
-      toast("PDF généré", {
-        description: "Le PDF du devis a été généré avec succès."
+      toast(t("pdf.generated"), {
+        description: t("pdf.generatedSuccess")
       });
     } catch (error) {
       console.error("Error generating PDF:", error);
-      toast("Erreur", {
-        description: "Une erreur est survenue lors de la génération du PDF."
+      toast(t("error"), {
+        description: t("pdf.generationError")
       });
     } finally {
       setIsGeneratingPdf(false);
@@ -105,7 +107,6 @@ const QuoteDetails = () => {
   };
 
   const handleCreateInvoice = () => {
-    // Set default due date to 30 days from now
     const thirtyDaysFromNow = new Date();
     thirtyDaysFromNow.setDate(thirtyDaysFromNow.getDate() + 30);
     setInvoiceDueDate(thirtyDaysFromNow.toISOString().slice(0, 10));
@@ -114,8 +115,8 @@ const QuoteDetails = () => {
 
   const confirmCreateInvoice = async () => {
     if (!quote || !invoiceDueDate) {
-      toast("Erreur", {
-        description: "Informations manquantes pour créer la facture."
+      toast(t("error"), {
+        description: t("invoice.missingInfo")
       });
       return;
     }
@@ -125,16 +126,16 @@ const QuoteDetails = () => {
       const invoiceId = await addInvoice(invoiceData);
       
       if (invoiceId) {
-        toast("Facture créée", {
-          description: "La facture a été créée avec succès."
+        toast(t("invoice.created"), {
+          description: t("invoice.createdSuccess")
         });
         setShowCreateInvoiceDialog(false);
         navigate(`/invoices/${invoiceId}`);
       }
     } catch (error) {
       console.error("Error creating invoice:", error);
-      toast("Erreur", {
-        description: error instanceof Error ? error.message : "Impossible de créer la facture."
+      toast(t("error"), {
+        description: error instanceof Error ? error.message : t("invoice.creationError")
       });
     }
   };
@@ -148,14 +149,14 @@ const QuoteDetails = () => {
     
     try {
       await archiveQuote(quote.id);
-      toast("Devis archivé", {
-        description: "Le devis a été archivé avec succès."
+      toast(t("quote.archived"), {
+        description: t("quote.archivedSuccess")
       });
       navigate('/quotes');
     } catch (error) {
       console.error("Error archiving quote:", error);
-      toast("Erreur", {
-        description: "Une erreur est survenue lors de l'archivage du devis."
+      toast(t("error"), {
+        description: t("quote.archivingError")
       });
     }
   };
@@ -171,9 +172,9 @@ const QuoteDetails = () => {
               onClick={() => navigate('/quotes')}
             >
               <ArrowLeft className="mr-2 h-4 w-4" />
-              Retour
+              {t('back')}
             </Button>
-            <h1 className="text-3xl font-bold">Chargement du devis...</h1>
+            <h1 className="text-3xl font-bold">{t('loading.quote')}</h1>
           </div>
         </div>
       </DashboardLayout>
@@ -188,7 +189,7 @@ const QuoteDetails = () => {
             <Button variant="outline" size="icon" onClick={() => navigate('/quotes')}>
               <ArrowLeft className="h-4 w-4" />
             </Button>
-            <h1 className="text-3xl font-bold">Devis {quote.number}</h1>
+            <h1 className="text-3xl font-bold">{t('quote.details', { number: quote.number })}</h1>
           </div>
           <div className="flex gap-2">
             <PDFDownloadLink 
@@ -196,19 +197,19 @@ const QuoteDetails = () => {
               fileName={`Devis_${quote.number}.pdf`}
               className="inline-flex"
             >
-              {isGeneratingPdf ? 'Génération...' : 'Télécharger PDF'}
+              {isGeneratingPdf ? t('pdf.generating') : t('pdf.download')}
             </PDFDownloadLink>
             <Button variant="outline" onClick={handleEditQuote}>
               <Pencil className="mr-2 h-4 w-4" />
-              Modifier
+              {t('edit')}
             </Button>
             <Button variant="outline" onClick={handleCreateInvoice}>
               <FileText className="mr-2 h-4 w-4" />
-              Créer une facture
+              {t('invoice.create')}
             </Button>
             <Button variant="outline" onClick={handleArchiveQuote}>
               <Trash className="mr-2 h-4 w-4" />
-              Archiver
+              {t('quote.archive')}
             </Button>
           </div>
         </div>
@@ -216,24 +217,24 @@ const QuoteDetails = () => {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
           <Card>
             <CardHeader>
-              <CardTitle>Détails du devis</CardTitle>
+              <CardTitle>{t('quote.details')}</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="space-y-2">
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Numéro:</span>
+                  <span className="text-muted-foreground">{t('quote.number')}:</span>
                   <span className="font-medium">{quote.number}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Date:</span>
+                  <span className="text-muted-foreground">{t('quote.date')}:</span>
                   <span className="font-medium">{formatDate(quote.date)}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Valide jusqu'au:</span>
+                  <span className="text-muted-foreground">{t('quote.validUntil')}:</span>
                   <span className="font-medium">{formatDate(quote.validUntil)}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Statut:</span>
+                  <span className="text-muted-foreground">{t('quote.status')}:</span>
                   <DocumentStatusBadge type="quote" status={quote.status} />
                 </div>
               </div>
@@ -242,7 +243,7 @@ const QuoteDetails = () => {
 
           <Card>
             <CardHeader>
-              <CardTitle>Client</CardTitle>
+              <CardTitle>{t('client')}</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="space-y-2">
@@ -250,27 +251,27 @@ const QuoteDetails = () => {
                 <div className="text-sm text-muted-foreground">{client.address}</div>
                 <div className="text-sm text-muted-foreground">{client.email}</div>
                 <div className="text-sm text-muted-foreground">{client.phone}</div>
-                {client.taxId && <div className="text-sm text-muted-foreground">N° Fiscal: {client.taxId}</div>}
+                {client.taxId && <div className="text-sm text-muted-foreground">{t('client.taxId')}: {client.taxId}</div>}
               </div>
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader>
-              <CardTitle>Montants</CardTitle>
+              <CardTitle>{t('amounts')}</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="space-y-2">
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Total HT:</span>
+                  <span className="text-muted-foreground">{t('totalHT')}:</span>
                   <span className="font-medium">{formatCurrency(quote.totalHT)}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">TVA (20%):</span>
+                  <span className="text-muted-foreground">{t('taxRate')} (20%):</span>
                   <span className="font-medium">{formatCurrency(quote.totalTTC - quote.totalHT)}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground font-semibold">Total TTC:</span>
+                  <span className="text-muted-foreground font-semibold">{t('totalTTC')}:</span>
                   <span className="font-bold">{formatCurrency(quote.totalTTC)}</span>
                 </div>
               </div>
@@ -280,18 +281,18 @@ const QuoteDetails = () => {
 
         <Card className="mb-6">
           <CardHeader>
-            <CardTitle>Articles</CardTitle>
+            <CardTitle>{t('items')}</CardTitle>
           </CardHeader>
           <CardContent>
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-[40%]">Description</TableHead>
-                  <TableHead>Quantité</TableHead>
-                  <TableHead>Prix unitaire</TableHead>
-                  <TableHead>TVA</TableHead>
-                  <TableHead className="text-right">Total HT</TableHead>
-                  <TableHead className="text-right">Total TTC</TableHead>
+                  <TableHead className="w-[40%]">{t('description')}</TableHead>
+                  <TableHead>{t('quantity')}</TableHead>
+                  <TableHead>{t('unitPrice')}</TableHead>
+                  <TableHead>{t('taxRate')}</TableHead>
+                  <TableHead className="text-right">{t('totalHT')}</TableHead>
+                  <TableHead className="text-right">{t('totalTTC')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -317,7 +318,7 @@ const QuoteDetails = () => {
         {quote.notes && (
           <Card>
             <CardHeader>
-              <CardTitle>Notes</CardTitle>
+              <CardTitle>{t('notes')}</CardTitle>
             </CardHeader>
             <CardContent>
               <p className="whitespace-pre-wrap">{quote.notes}</p>
@@ -329,15 +330,15 @@ const QuoteDetails = () => {
       <Dialog open={showCreateInvoiceDialog} onOpenChange={setShowCreateInvoiceDialog}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Créer une facture à partir du devis</DialogTitle>
+            <DialogTitle>{t('invoice.createFromQuote')}</DialogTitle>
             <DialogDescription>
-              Choisissez la date d'échéance pour la nouvelle facture.
+              {t('invoice.chooseDueDate')}
             </DialogDescription>
           </DialogHeader>
           <div className="py-4">
             <div className="space-y-4">
               <div className="grid w-full items-center gap-1.5">
-                <Label htmlFor="invoiceDueDate">Date d'échéance</Label>
+                <Label htmlFor="invoiceDueDate">{t('invoice.dueDate')}</Label>
                 <Input
                   id="invoiceDueDate"
                   type="date"
@@ -349,10 +350,10 @@ const QuoteDetails = () => {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowCreateInvoiceDialog(false)}>
-              Annuler
+              {t('cancel')}
             </Button>
             <Button onClick={confirmCreateInvoice}>
-              Créer la facture
+              {t('invoice.create')}
             </Button>
           </DialogFooter>
         </DialogContent>

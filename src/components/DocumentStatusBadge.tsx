@@ -1,6 +1,6 @@
-
 import React from 'react';
 import { Badge } from '@/components/ui/badge';
+import { useTranslation } from '@/context/TranslationContext';
 
 type BadgeVariant = 'outline' | 'default' | 'destructive' | 'secondary';
 
@@ -10,6 +10,7 @@ interface DocumentStatusBadgeProps {
 }
 
 const DocumentStatusBadge: React.FC<DocumentStatusBadgeProps> = ({ type, status }) => {
+  const { t } = useTranslation();
   let label: string;
   let variant: BadgeVariant = 'default';
 
@@ -17,11 +18,11 @@ const DocumentStatusBadge: React.FC<DocumentStatusBadgeProps> = ({ type, status 
   if (type === 'quote') {
     switch (status) {
       case 'draft':
-        label = 'Brouillon';
+        label = t('quotes.draft');
         variant = 'secondary';
         break;
       case 'sent':
-        label = 'Envoyé';
+        label = t('quotes.sent');
         variant = 'default';
         break;
       case 'accepted':

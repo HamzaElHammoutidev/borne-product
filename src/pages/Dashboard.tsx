@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
@@ -26,6 +25,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
+import { useTranslation } from '@/context/TranslationContext';
 
 const DashboardCard = ({ 
   title, 
@@ -36,7 +36,8 @@ const DashboardCard = ({
   isLoading = false,
   filterOptions = null,
   onFilterChange = null,
-  selectedFilter = null
+  selectedFilter = null,
+  actionText
 }: { 
   title: string;
   icon: React.ReactNode;
@@ -47,6 +48,7 @@ const DashboardCard = ({
   filterOptions?: { value: string; label: string }[] | null;
   onFilterChange?: ((value: string) => void) | null;
   selectedFilter?: string | null;
+  actionText: string;
 }) => (
   <Card className="hover:shadow-md transition-shadow">
     <CardHeader className="flex flex-row items-center justify-between pb-2">
@@ -70,7 +72,7 @@ const DashboardCard = ({
             onValueChange={onFilterChange}
           >
             <SelectTrigger className="w-full h-8 text-xs">
-              <SelectValue placeholder="Filtrer" />
+              <SelectValue placeholder="Filter" />
             </SelectTrigger>
             <SelectContent>
               {filterOptions.map((option) => (
@@ -89,7 +91,7 @@ const DashboardCard = ({
         className="w-full justify-between"
         onClick={onClick}
       >
-        <span>Gérer</span>
+        <span>{actionText}</span>
         <ArrowRight className="h-4 w-4" />
       </Button>
     </CardFooter>
@@ -103,6 +105,7 @@ const Dashboard = () => {
   const { quotes, isLoading: quotesLoading } = useQuote();
   const { invoices, isLoading: invoicesLoading } = useInvoice();
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const [recentActivity, setRecentActivity] = useState<Array<{
     type: string; 
     description: string;
@@ -119,13 +122,13 @@ const Dashboard = () => {
     const combinedActivity = [
       ...quotes.slice(0, 5).map(quote => ({
         type: 'quote',
-        description: `Devis #${quote.number} ${quote.status === 'draft' ? 'créé' : getStatusLabel(quote.status)}`,
+        description: `${t('quotes.quoteDetails')} #${quote.number} ${quote.status === 'draft' ? t('quotes.draft') : getStatusLabel(quote.status)}`,
         date: new Date(quote.createdAt),
         color: 'bg-green-500'
       })),
       ...invoices.slice(0, 5).map(invoice => ({
         type: 'invoice',
-        description: `Facture #${invoice.number} ${invoice.status === 'draft' ? 'créé' : getStatusLabel(invoice.status)}`,
+        description: `${t('invoices.invoiceDetails')} #${invoice.number} ${invoice.status === 'draft' ? t('invoices.draft') : getStatusLabel(invoice.status)}`,
         date: new Date(invoice.createdAt),
         color: 'bg-blue-500'
       }))
@@ -135,24 +138,14 @@ const Dashboard = () => {
     combinedActivity.sort((a, b) => b.date.getTime() - a.date.getTime());
     
     setRecentActivity(combinedActivity.slice(0, 5));
-  }, [quotes, invoices]);
+  }, [quotes, invoices, t]);
 
   if (!user) {
     return null; // DashboardLayout will handle redirect
   }
 
   const getStatusLabel = (status: string): string => {
-    switch (status) {
-      case 'sent': return 'envoyé';
-      case 'accepted': return 'accepté';
-      case 'paid': return 'payé';
-      case 'rejected': return 'rejeté';
-      case 'expired': return 'expiré';
-      case 'overdue': return 'en retard';
-      case 'cancelled': return 'annulé';
-      case 'archived': return 'archivé';
-      default: return status;
-    }
+    return t(`quotes.${status}`) || status;
   };
 
   const formatDate = (date: Date): string => {
@@ -161,13 +154,13 @@ const Dashboard = () => {
     const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
     
     if (diffDays === 0) {
-      return 'Aujourd\'hui';
+      return 'Today';
     } else if (diffDays === 1) {
-      return 'Hier';
+      return 'Yesterday';
     } else if (diffDays < 7) {
-      return `Il y a ${diffDays} jours`;
+      return `${diffDays} days ago`;
     } else {
-      return date.toLocaleDateString('fr-FR');
+      return date.toLocaleDateString();
     }
   };
 
@@ -176,10 +169,10 @@ const Dashboard = () => {
   
   // Define quote filter options and filtered quotes
   const quoteFilterOptions = [
-    { value: 'all', label: 'Tous les devis' },
-    { value: 'active', label: 'Devis en cours' },
-    { value: 'sent', label: 'Devis envoyés' },
-    { value: 'accepted', label: 'Devis acceptés' },
+    { value: 'all', label: t('dashboard.totalQuotes') },
+    { value: 'active', label: t('quotes.draft') },
+    { value: 'sent', label: t('quotes.sent') },
+    { value: 'accepted', label: t('quotes.accepted') },
   ];
   
   let filteredQuotes = quotes;
@@ -196,11 +189,11 @@ const Dashboard = () => {
   
   // Define invoice filter options and filtered invoices
   const invoiceFilterOptions = [
-    { value: 'all', label: 'Toutes les factures' },
-    { value: 'active', label: 'Factures en cours' },
-    { value: 'sent', label: 'Factures envoyées' },
-    { value: 'paid', label: 'Factures payées' },
-    { value: 'overdue', label: 'Factures en retard' },
+    { value: 'all', label: t('dashboard.totalInvoices') },
+    { value: 'active', label: t('dashboard.pendingInvoices') },
+    { value: 'sent', label: t('invoices.sent') },
+    { value: 'paid', label: t('dashboard.paidInvoices') },
+    { value: 'overdue', label: t('dashboard.overdueInvoices') },
   ];
   
   let filteredInvoices = invoices;
@@ -234,122 +227,106 @@ const Dashboard = () => {
     <DashboardLayout>
       <div className="container mx-auto py-6">
         <div className="mb-8">
-          <h1 className="text-3xl font-bold">Tableau de Bord</h1>
-          <p className="text-muted-foreground">Bienvenue, {user.name}</p>
+          <h1 className="text-3xl font-bold">{t('common.dashboard')}</h1>
+          <p className="text-muted-foreground">{t('dashboard.welcome')}, {user.name}</p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           <DashboardCard
-            title="Devis"
+            title={t('common.quotes')}
             icon={<FileText className="h-5 w-5 text-primary" />}
-            description="Gestion des devis"
+            description={t('dashboard.recentQuotes')}
             count={filteredQuotes.length}
             onClick={() => navigate('/quotes')}
             isLoading={quotesLoading}
             filterOptions={quoteFilterOptions}
             onFilterChange={setQuoteFilter}
             selectedFilter={quoteFilter}
+            actionText={t('dashboard.viewAll')}
           />
           
           <DashboardCard
-            title="Factures"
+            title={t('common.invoices')}
             icon={<Receipt className="h-5 w-5 text-primary" />}
-            description="Gestion des factures"
+            description={t('dashboard.recentInvoices')}
             count={filteredInvoices.length}
             onClick={() => navigate('/invoices')}
             isLoading={invoicesLoading}
             filterOptions={invoiceFilterOptions}
             onFilterChange={setInvoiceFilter}
             selectedFilter={invoiceFilter}
+            actionText={t('dashboard.viewAll')}
           />
           
           <DashboardCard
-            title="Clients"
+            title={t('common.clients')}
             icon={<Users className="h-5 w-5 text-primary" />}
-            description="Clients actifs"
+            description={t('dashboard.totalClients')}
             count={activeClients.length}
             onClick={() => navigate('/clients')}
             isLoading={clientsLoading}
+            actionText={t('dashboard.viewAll')}
           />
           
           <DashboardCard
-            title="Numérotation"
+            title={t('common.numbering')}
             icon={<Hash className="h-5 w-5 text-primary" />}
-            description="Formats configurés"
+            description={t('numbering.formats')}
             count={numberingFormatsCount}
             onClick={() => navigate('/sequential-numbering')}
             isLoading={formatsLoading}
+            actionText={t('dashboard.viewAll')}
           />
         </div>
-
-        <div className="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>Activité Récente</CardTitle>
-              <CardDescription>Vos dernières actions dans le système</CardDescription>
-            </CardHeader>
-            <CardContent>
-              {(quotesLoading || invoicesLoading) ? (
+        
+        <div className="mt-10">
+          <h2 className="text-xl font-bold mb-4">{t('dashboard.statistics')}</h2>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>{t('dashboard.recentActivity')}</CardTitle>
+              </CardHeader>
+              <CardContent>
                 <div className="space-y-4">
-                  {[1, 2, 3].map((i) => (
-                    <div key={i} className="flex items-center">
-                      <Skeleton className="h-2 w-2 rounded-full mr-2" />
-                      <Skeleton className="h-4 w-full" />
-                    </div>
-                  ))}
+                  {recentActivity.length === 0 ? (
+                    <p className="text-muted-foreground text-sm">{t('common.loading')}</p>
+                  ) : (
+                    recentActivity.map((activity, index) => (
+                      <div key={index} className="flex items-center gap-4">
+                        <div className={`w-3 h-3 rounded-full ${activity.color}`}></div>
+                        <div className="flex-1">
+                          <p className="text-sm">{activity.description}</p>
+                          <p className="text-xs text-muted-foreground">{formatDate(activity.date)}</p>
+                        </div>
+                      </div>
+                    ))
+                  )}
                 </div>
-              ) : recentActivity.length > 0 ? (
+              </CardContent>
+            </Card>
+            
+            <Card>
+              <CardHeader>
+                <CardTitle>{t('invoices.totalAmount')}</CardTitle>
+              </CardHeader>
+              <CardContent>
                 <div className="space-y-4">
-                  {recentActivity.map((activity, index) => (
-                    <div key={index} className="flex items-center">
-                      <div className={`w-2 h-2 ${activity.color} rounded-full mr-2`}></div>
-                      <p className="text-sm">{activity.description}</p>
-                      <span className="ml-auto text-xs text-muted-foreground">{formatDate(activity.date)}</span>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="py-8 text-center">
-                  <p className="text-sm text-muted-foreground">Aucune activité récente</p>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-          
-          <Card>
-            <CardHeader>
-              <CardTitle>Aperçu Financier</CardTitle>
-              <CardDescription>Résumé de vos finances</CardDescription>
-            </CardHeader>
-            <CardContent>
-              {invoicesLoading ? (
-                <div className="space-y-6">
-                  <Skeleton className="h-8 w-full" />
-                  <Skeleton className="h-8 w-full" />
-                </div>
-              ) : invoices.some(invoice => invoice.status === 'paid') ? (
-                <div className="space-y-6">
-                  <div>
-                    <p className="text-sm font-medium">Revenus totaux</p>
-                    <p className="text-2xl font-bold">{totalRevenue.toLocaleString('fr-FR')} €</p>
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm">{t('dashboard.paidInvoices')}</span>
+                    <span className="font-bold">{totalRevenue.toLocaleString()} MAD</span>
                   </div>
-                  <div>
-                    <p className="text-sm font-medium">Paiements en attente</p>
-                    <p className="text-2xl font-bold">{pendingPayments.toLocaleString('fr-FR')} €</p>
+                  <div className="flex justify-between items-center">
+                    <span className="text-sm">{t('dashboard.pendingInvoices')}</span>
+                    <span className="font-bold">{pendingPayments.toLocaleString()} MAD</span>
+                  </div>
+                  <div className="flex justify-between items-center pt-2 border-t">
+                    <span className="text-sm font-bold">{t('common.total')}</span>
+                    <span className="font-bold">{(totalRevenue + pendingPayments).toLocaleString()} MAD</span>
                   </div>
                 </div>
-              ) : (
-                <div className="h-[200px] flex items-center justify-center">
-                  <div className="flex flex-col items-center text-center">
-                    <BarChart4 className="h-16 w-16 text-muted-foreground/50" />
-                    <p className="mt-2 text-sm text-muted-foreground">
-                      Les statistiques financières seront disponibles lorsque vous aurez généré des factures.
-                    </p>
-                  </div>
-                </div>
-              )}
-            </CardContent>
-          </Card>
+              </CardContent>
+            </Card>
+          </div>
         </div>
       </div>
     </DashboardLayout>

@@ -16,9 +16,7 @@ const EditQuote = () => {
       const foundQuote = getQuoteById(id);
       if (foundQuote) {
         setQuote(foundQuote);
-      } else {
-        navigate('/quotes');
-      }
+      } 
     }
   }, [id, getQuoteById, navigate]);
 

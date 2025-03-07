@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
@@ -20,6 +19,7 @@ import { useToast } from "@/hooks/use-toast";
 import { toast } from "sonner";
 import { useAuth } from '@/context/AuthContext';
 import userService from '@/services/userService';
+import { useTranslation } from '@/context/TranslationContext';
 
 const profileFormSchema = z.object({
   name: z.string().min(2, {
@@ -45,6 +45,7 @@ type ProfileFormValues = z.infer<typeof profileFormSchema>;
 const UserProfileSettings = () => {
   const { user } = useAuth();
   const { toast } = useToast();
+  const { t } = useTranslation();
   const [isLoading, setIsLoading] = useState(false);
 
   const form = useForm<ProfileFormValues>({
@@ -61,8 +62,8 @@ const UserProfileSettings = () => {
     if (!user?.id) {
       toast({
         variant: "destructive",
-        title: "Erreur",
-        description: "Vous devez être connecté pour mettre à jour votre profil.",
+        title: t('common.error'),
+        description: t('settings.appearanceUpdateError'),
       });
       return;
     }
@@ -87,8 +88,8 @@ const UserProfileSettings = () => {
       await userService.updateUserProfile(user.id, updateData);
       
       toast({
-        title: "Profil mis à jour",
-        description: "Vos informations personnelles ont été mises à jour.",
+        title: t('settings.success'),
+        description: t('settings.profileDescription'),
       });
       
       // Reset password fields
@@ -98,8 +99,8 @@ const UserProfileSettings = () => {
       console.error(error);
       toast({
         variant: "destructive",
-        title: "Erreur",
-        description: error instanceof Error ? error.message : "Impossible de mettre à jour votre profil.",
+        title: t('common.error'),
+        description: error instanceof Error ? error.message : t('settings.appearanceUpdateError'),
       });
     } finally {
       setIsLoading(false);
@@ -134,7 +135,7 @@ const UserProfileSettings = () => {
             name="name"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Nom</FormLabel>
+                <FormLabel>{t('clients.name')}</FormLabel>
                 <FormControl>
                   <Input {...field} disabled={isLoading} />
                 </FormControl>
@@ -148,7 +149,7 @@ const UserProfileSettings = () => {
             name="email"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Email</FormLabel>
+                <FormLabel>{t('auth.email')}</FormLabel>
                 <FormControl>
                   <Input type="email" {...field} disabled={isLoading} />
                 </FormControl>
@@ -163,12 +164,12 @@ const UserProfileSettings = () => {
               name="password"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Nouveau mot de passe</FormLabel>
+                  <FormLabel>{t('settings.newPassword')}</FormLabel>
                   <FormControl>
                     <Input type="password" {...field} disabled={isLoading} />
                   </FormControl>
                   <FormDescription>
-                    Laissez vide pour ne pas changer
+                    {t('settings.changePassword')}
                   </FormDescription>
                   <FormMessage />
                 </FormItem>
@@ -180,7 +181,7 @@ const UserProfileSettings = () => {
               name="confirmPassword"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Confirmer le mot de passe</FormLabel>
+                  <FormLabel>{t('settings.confirmNewPassword')}</FormLabel>
                   <FormControl>
                     <Input type="password" {...field} disabled={isLoading} />
                   </FormControl>
@@ -194,10 +195,10 @@ const UserProfileSettings = () => {
             {isLoading ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Enregistrement...
+                {t('common.saving')}
               </>
             ) : (
-              "Enregistrer les modifications"
+              t('common.save')
             )}
           </Button>
         </form>

@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
@@ -18,17 +17,19 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form';
-
-const loginSchema = z.object({
-  email: z.string().email('Email invalide').min(1, 'Email requis'),
-  password: z.string().min(1, 'Mot de passe requis'),
-});
-
-type LoginFormValues = z.infer<typeof loginSchema>;
+import { useTranslation } from '@/context/TranslationContext';
 
 const Login = () => {
   const { login, isLoading } = useAuth();
+  const { t } = useTranslation();
   const [showPassword, setShowPassword] = useState(false);
+  
+  const loginSchema = z.object({
+    email: z.string().email(t('auth.invalidEmail')).min(1, t('auth.emailRequired')),
+    password: z.string().min(1, t('auth.passwordRequired')),
+  });
+
+  type LoginFormValues = z.infer<typeof loginSchema>;
   
   const form = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
@@ -44,10 +45,10 @@ const Login = () => {
 
   return (
     <AuthLayout 
-      title="Connexion" 
-      subtitle="Accédez à votre espace de gestion"
-      footerText="Pas encore de compte ?"
-      footerLink={{ text: "Créer un compte", to: "/register" }}
+      title={t('auth.login')} 
+      subtitle={t('auth.loginSubtitle')}
+      footerText={t('auth.dontHaveAccount')}
+      footerLink={{ text: t('auth.register'), to: "/register" }}
     >
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
@@ -56,7 +57,7 @@ const Login = () => {
             name="email"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Email</FormLabel>
+                <FormLabel>{t('auth.email')}</FormLabel>
                 <FormControl>
                   <Input
                     placeholder="nom@entreprise.com"
@@ -74,7 +75,7 @@ const Login = () => {
             name="password"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Mot de passe</FormLabel>
+                <FormLabel>{t('auth.password')}</FormLabel>
                 <FormControl>
                   <div className="relative">
                     <Input
@@ -109,7 +110,7 @@ const Login = () => {
               to="/forgot-password" 
               className="text-primary hover:underline transition-all"
             >
-              Mot de passe oublié ?
+              {t('auth.forgotPassword')}
             </Link>
           </div>
           
@@ -121,10 +122,10 @@ const Login = () => {
             {isLoading ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Connexion en cours...
+                {t('auth.loggingIn')}
               </>
             ) : (
-              'Se connecter'
+              t('auth.loginButton')
             )}
           </Button>
         </form>

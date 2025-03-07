@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
@@ -23,6 +22,7 @@ import {
 } from "@/components/ui/select";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useToast } from "@/hooks/use-toast";
+import { useTranslation } from '@/context/TranslationContext';
 
 const appearanceFormSchema = z.object({
   theme: z.enum(["light", "dark", "system"], {
@@ -34,6 +34,9 @@ const appearanceFormSchema = z.object({
   densityMode: z.enum(["compact", "default", "comfortable"], {
     required_error: "Veuillez sélectionner un mode de densité",
   }),
+  language: z.enum(["fr", "en", "ar"], {
+    required_error: "Veuillez sélectionner une langue",
+  }),
   animationsEnabled: z.boolean().default(true),
   autoSave: z.boolean().default(true),
 });
@@ -43,6 +46,7 @@ type AppearanceFormValues = z.infer<typeof appearanceFormSchema>;
 const AppearanceSettings = () => {
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
+  const { language, setLanguage, t } = useTranslation();
 
   const form = useForm<AppearanceFormValues>({
     resolver: zodResolver(appearanceFormSchema),
@@ -50,6 +54,7 @@ const AppearanceSettings = () => {
       theme: "system",
       fontSize: "default",
       densityMode: "default",
+      language: language as "fr" | "en" | "ar",
       animationsEnabled: true,
       autoSave: true,
     },
@@ -59,19 +64,24 @@ const AppearanceSettings = () => {
     setIsLoading(true);
     
     try {
+      // Apply language change
+      if (data.language !== language) {
+        setLanguage(data.language);
+      }
+      
       // Mock API call
       await new Promise(resolve => setTimeout(resolve, 1000));
       
       toast({
-        title: "Apparence mise à jour",
-        description: "Vos préférences d'apparence ont été mises à jour.",
+        title: t('settings.success'),
+        description: t('settings.appearanceUpdated'),
       });
     } catch (error) {
       console.error(error);
       toast({
         variant: "destructive",
-        title: "Erreur",
-        description: "Impossible de mettre à jour les préférences d'apparence.",
+        title: t('common.error'),
+        description: t('settings.appearanceUpdateError'),
       });
     } finally {
       setIsLoading(false);
@@ -86,9 +96,9 @@ const AppearanceSettings = () => {
           name="theme"
           render={({ field }) => (
             <FormItem className="space-y-1">
-              <FormLabel>Thème</FormLabel>
+              <FormLabel>{t('settings.theme')}</FormLabel>
               <FormDescription>
-                Sélectionnez le thème de votre interface
+                {t('settings.themeDescription')}
               </FormDescription>
               <FormControl>
                 <RadioGroup
@@ -101,7 +111,7 @@ const AppearanceSettings = () => {
                       <div className="flex items-center space-x-2">
                         <RadioGroupItem value="light" id="theme-light" />
                         <label htmlFor="theme-light" className="text-sm font-medium">
-                          Clair
+                          {t('settings.light')}
                         </label>
                       </div>
                     </FormControl>
@@ -111,7 +121,7 @@ const AppearanceSettings = () => {
                       <div className="flex items-center space-x-2">
                         <RadioGroupItem value="dark" id="theme-dark" />
                         <label htmlFor="theme-dark" className="text-sm font-medium">
-                          Sombre
+                          {t('settings.dark')}
                         </label>
                       </div>
                     </FormControl>
@@ -121,7 +131,7 @@ const AppearanceSettings = () => {
                       <div className="flex items-center space-x-2">
                         <RadioGroupItem value="system" id="theme-system" />
                         <label htmlFor="theme-system" className="text-sm font-medium">
-                          Système
+                          {t('settings.system')}
                         </label>
                       </div>
                     </FormControl>
@@ -135,24 +145,50 @@ const AppearanceSettings = () => {
 
         <FormField
           control={form.control}
-          name="fontSize"
+          name="language"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Taille de police</FormLabel>
+              <FormLabel>{t('settings.language')}</FormLabel>
               <Select onValueChange={field.onChange} defaultValue={field.value}>
                 <FormControl>
                   <SelectTrigger>
-                    <SelectValue placeholder="Sélectionnez une taille de police" />
+                    <SelectValue placeholder={t('settings.selectLanguage')} />
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
-                  <SelectItem value="small">Petite</SelectItem>
-                  <SelectItem value="default">Normale</SelectItem>
-                  <SelectItem value="large">Grande</SelectItem>
+                  <SelectItem value="fr">{t('settings.french')}</SelectItem>
+                  <SelectItem value="en">{t('settings.english')}</SelectItem>
+                  <SelectItem value="ar">{t('settings.arabic')}</SelectItem>
                 </SelectContent>
               </Select>
               <FormDescription>
-                Ajustez la taille de police pour une meilleure lisibilité
+                {t('settings.languageDescription')}
+              </FormDescription>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="fontSize"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>{t('settings.fontSize')}</FormLabel>
+              <Select onValueChange={field.onChange} defaultValue={field.value}>
+                <FormControl>
+                  <SelectTrigger>
+                    <SelectValue placeholder={t('settings.selectFontSize')} />
+                  </SelectTrigger>
+                </FormControl>
+                <SelectContent>
+                  <SelectItem value="small">{t('settings.small')}</SelectItem>
+                  <SelectItem value="default">{t('settings.default')}</SelectItem>
+                  <SelectItem value="large">{t('settings.large')}</SelectItem>
+                </SelectContent>
+              </Select>
+              <FormDescription>
+                {t('settings.fontSizeDescription')}
               </FormDescription>
               <FormMessage />
             </FormItem>
@@ -164,21 +200,21 @@ const AppearanceSettings = () => {
           name="densityMode"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Densité d'affichage</FormLabel>
+              <FormLabel>{t('settings.density')}</FormLabel>
               <Select onValueChange={field.onChange} defaultValue={field.value}>
                 <FormControl>
                   <SelectTrigger>
-                    <SelectValue placeholder="Sélectionnez une densité d'affichage" />
+                    <SelectValue placeholder={t('settings.selectDensity')} />
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
-                  <SelectItem value="compact">Compacte</SelectItem>
-                  <SelectItem value="default">Normale</SelectItem>
-                  <SelectItem value="comfortable">Confortable</SelectItem>
+                  <SelectItem value="compact">{t('settings.compact')}</SelectItem>
+                  <SelectItem value="default">{t('settings.default')}</SelectItem>
+                  <SelectItem value="comfortable">{t('settings.comfortable')}</SelectItem>
                 </SelectContent>
               </Select>
               <FormDescription>
-                Contrôlez l'espacement des éléments dans l'interface
+                {t('settings.densityDescription')}
               </FormDescription>
               <FormMessage />
             </FormItem>
@@ -191,9 +227,9 @@ const AppearanceSettings = () => {
           render={({ field }) => (
             <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
               <div className="space-y-0.5">
-                <FormLabel className="text-base">Animations</FormLabel>
+                <FormLabel className="text-base">{t('settings.animations')}</FormLabel>
                 <FormDescription>
-                  Activer les animations de l'interface
+                  {t('settings.animationsDescription')}
                 </FormDescription>
               </div>
               <FormControl>
@@ -212,9 +248,9 @@ const AppearanceSettings = () => {
           render={({ field }) => (
             <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
               <div className="space-y-0.5">
-                <FormLabel className="text-base">Sauvegarde automatique</FormLabel>
+                <FormLabel className="text-base">{t('settings.autoSave')}</FormLabel>
                 <FormDescription>
-                  Enregistrer automatiquement les modifications
+                  {t('settings.autoSaveDescription')}
                 </FormDescription>
               </div>
               <FormControl>
@@ -228,7 +264,7 @@ const AppearanceSettings = () => {
         />
 
         <Button type="submit" disabled={isLoading}>
-          {isLoading ? "Enregistrement..." : "Enregistrer les modifications"}
+          {isLoading ? t('common.saving') : t('common.save')}
         </Button>
       </form>
     </Form>

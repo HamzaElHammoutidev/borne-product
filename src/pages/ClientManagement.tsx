@@ -16,9 +16,11 @@ import { Client, useClient } from '@/context/ClientContext';
 import ClientForm from '@/components/ClientForm';
 import { DataTable, Column, Action } from '@/components/ui/data-table';
 import { toast } from 'sonner';
+import { useTranslation } from '@/context/TranslationContext';
 
 const ClientManagement = () => {
   const { clients, isLoading, deleteClient } = useClient();
+  const { t, language } = useTranslation();
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [selectedClient, setSelectedClient] = useState<Client | null>(null);
 
@@ -28,13 +30,13 @@ const ClientManagement = () => {
   };
 
   const handleDeleteClient = async (client: Client) => {
-    if (window.confirm(`Êtes-vous sûr de vouloir supprimer le client "${client.name}" ?`)) {
+    if (window.confirm(t('clients.confirmDelete', { name: client.name }))) {
       try {
         await deleteClient(client.id);
-        toast.success('Client supprimé avec succès');
+        toast.success(t('clients.deleteSuccess'));
       } catch (error) {
         console.error('Error deleting client:', error);
-        toast.error('Erreur lors de la suppression du client');
+        toast.error(t('clients.deleteError'));
       }
     }
   };
@@ -44,32 +46,43 @@ const ClientManagement = () => {
     setIsFormOpen(false);
   };
 
+  // Get the appropriate date-fns locale based on the current language
+  const getLocale = () => {
+    switch (language) {
+      case 'fr':
+        return fr;
+      // Add other locales as needed
+      default:
+        return undefined;
+    }
+  };
+
   // Define columns for the DataTable
   const columns: Column<Client>[] = [
     {
-      header: 'Nom',
+      header: t('clients.name'),
       accessorKey: 'name',
       sortable: true,
     },
     {
-      header: 'Date de création',
+      header: t('clients.createdAt'),
       accessorKey: 'createdAt',
-      cell: (row) => format(new Date(row.createdAt), 'dd MMMM yyyy', { locale: fr }),
+      cell: (row) => format(new Date(row.createdAt), 'dd MMMM yyyy', { locale: getLocale() }),
       sortable: true,
     },
     {
-      header: 'ICE',
+      header: t('clients.ice'),
       accessorKey: 'ice',
       cell: (row) => row.ice || '-',
       sortable: true,
     },
     {
-      header: 'RC',
+      header: t('clients.rc'),
       accessorKey: 'rc',
       cell: (row) => row.rc || '-',
     },
     {
-      header: 'Adresse',
+      header: t('clients.address'),
       accessorKey: 'address',
       cell: (row) => (
         <div className="max-w-[200px] truncate">
@@ -78,7 +91,7 @@ const ClientManagement = () => {
       ),
     },
     {
-      header: 'Email',
+      header: t('clients.email'),
       accessorKey: 'email',
       cell: (row) => row.email || '-',
     },
@@ -87,12 +100,12 @@ const ClientManagement = () => {
   // Define actions for the DataTable
   const actions: Action<Client>[] = [
     {
-      label: 'Modifier',
+      label: t('common.edit'),
       onClick: handleEditClient,
       icon: <Edit className="h-4 w-4" />,
     },
     {
-      label: 'Supprimer',
+      label: t('common.delete'),
       onClick: handleDeleteClient,
       icon: <Trash2 className="h-4 w-4" />,
     },
@@ -102,18 +115,18 @@ const ClientManagement = () => {
     <DashboardLayout>
       <div className="container mx-auto py-6">
         <div className="flex justify-between items-center mb-6">
-          <h1 className="text-3xl font-bold">Gestion des Clients</h1>
+          <h1 className="text-3xl font-bold">{t('common.clients')}</h1>
           <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
             <DialogTrigger asChild>
               <Button onClick={() => setSelectedClient(null)}>
                 <PlusCircle className="mr-2 h-4 w-4" />
-                Nouveau Client
+                {t('clients.newClient')}
               </Button>
             </DialogTrigger>
             <DialogContent className="sm:max-w-[600px]">
               <DialogHeader>
                 <DialogTitle>
-                  {selectedClient ? 'Modifier le Client' : 'Ajouter un Client'}
+                  {selectedClient ? t('clients.editClient') : t('clients.newClient')}
                 </DialogTitle>
               </DialogHeader>
               <ClientForm client={selectedClient} onClose={handleCloseForm} />
@@ -128,7 +141,7 @@ const ClientManagement = () => {
             actions={actions}
             isLoading={isLoading}
             searchable={true}
-            searchPlaceholder="Rechercher par nom, ICE, ou email..."
+            searchPlaceholder={t('clients.searchPlaceholder')}
             pagination={true}
             pageSize={10}
             keyExtractor={(row) => row.id}

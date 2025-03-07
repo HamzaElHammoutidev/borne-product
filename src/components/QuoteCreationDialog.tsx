@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import QuoteForm from '@/components/QuoteForm';
 import { useQuote } from '@/context/QuoteContext';
 import { useToast } from '@/hooks/use-toast';
+import { useTranslation } from '@/context/TranslationContext';
 
 interface QuoteCreationDialogProps {
   trigger?: React.ReactNode;
@@ -29,6 +30,7 @@ const QuoteCreationDialog: React.FC<QuoteCreationDialogProps> = ({
   const { addQuote } = useQuote();
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { t } = useTranslation();
 
   const handleSave = async (quoteData: any) => {
     if (!quoteData) {
@@ -46,8 +48,8 @@ const QuoteCreationDialog: React.FC<QuoteCreationDialogProps> = ({
       });
 
       toast({
-        title: "Devis créé",
-        description: "Le devis a été créé avec succès",
+        title: t("quote.created"),
+        description: t("quote.createdSuccess"),
       });
 
       setOpen(false);
@@ -61,8 +63,8 @@ const QuoteCreationDialog: React.FC<QuoteCreationDialogProps> = ({
       console.error('Error creating quote:', error);
       toast({
         variant: "destructive",
-        title: "Erreur",
-        description: "Une erreur est survenue lors de la création du devis",
+        title: t("error"),
+        description: t("quote.creationError"),
       });
     }
   };
@@ -73,15 +75,15 @@ const QuoteCreationDialog: React.FC<QuoteCreationDialogProps> = ({
         {trigger || (
           <Button>
             <Plus className="mr-2 h-4 w-4" />
-            Nouveau devis
+            {t("quotes.newQuote")}
           </Button>
         )}
       </DialogTrigger>
       <DialogContent className="sm:max-w-[900px] max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Créer un nouveau devis</DialogTitle>
+          <DialogTitle>{t("quote.createFromQuote")}</DialogTitle>
           <DialogDescription>
-            Remplissez les informations du devis ci-dessous.
+            {t("quote.chooseDueDate")}
           </DialogDescription>
         </DialogHeader>
         <QuoteForm 

@@ -67,6 +67,8 @@ const InvoiceDetails = () => {
   };
 
   const handleEditInvoice = () => {
+    console.log(`/invoices/${id}/edit`);
+
     navigate(`/invoices/${id}/edit`);
   };
 

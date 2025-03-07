@@ -1,9 +1,9 @@
-
 import React, { useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { Loader2 } from 'lucide-react';
+import { useTranslation } from '@/context/TranslationContext';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -37,6 +37,7 @@ interface ClientFormProps {
 const ClientForm: React.FC<ClientFormProps> = ({ client, onClose }) => {
   const { addClient, updateClient } = useClient();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const { t } = useTranslation();
 
   const defaultValues: ClientFormValues = {
     name: client?.name || '',
@@ -86,9 +87,9 @@ const ClientForm: React.FC<ClientFormProps> = ({ client, onClose }) => {
           name="name"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Nom du client *</FormLabel>
+              <FormLabel>{t('clients.name')} *</FormLabel>
               <FormControl>
-                <Input placeholder="Nom du client" {...field} />
+                <Input placeholder={t('clients.name')} {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>

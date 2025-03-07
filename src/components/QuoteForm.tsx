@@ -5,6 +5,7 @@ import { PlusCircle, Trash2 } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useTranslation } from '@/context/TranslationContext';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -65,6 +66,7 @@ const QuoteForm: React.FC<QuoteFormProps> = ({
   const { toast } = useToast();
   const navigate = useNavigate();
   const { clients } = useClient();
+  const { t } = useTranslation();
   
   const [items, setItems] = useState<QuoteItem[]>(initialData?.items || []);
   const [totalHT, setTotalHT] = useState(initialData?.totalHT || 0);
@@ -180,11 +182,11 @@ const QuoteForm: React.FC<QuoteFormProps> = ({
               name="clientId"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Client</FormLabel>
+                  <FormLabel>{t('quotes.selectClient')}</FormLabel>
                   <Select onValueChange={field.onChange} defaultValue={field.value}>
                     <FormControl>
                       <SelectTrigger>
-                        <SelectValue placeholder="Sélectionnez un client" />
+                        <SelectValue placeholder={t('quotes.selectClient')} />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
@@ -245,7 +247,7 @@ const QuoteForm: React.FC<QuoteFormProps> = ({
               name="validUntil"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Valide jusqu'au</FormLabel>
+                  <FormLabel>Date d'échéance</FormLabel>
                   <FormControl>
                     <Input type="date" {...field} />
                   </FormControl>

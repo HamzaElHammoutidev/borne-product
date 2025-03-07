@@ -19,6 +19,8 @@ import { Separator } from '@/components/ui/separator';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
 import RoleBasedAccess from '@/components/RoleBasedAccess';
 import { cn } from '@/lib/utils';
+import LanguageSelector from '@/components/LanguageSelector';
+import { useTranslation } from '@/context/TranslationContext';
 
 interface SidebarItemProps {
   icon: ReactNode;
@@ -61,6 +63,7 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) => {
   const navigate = useNavigate();
   const path = window.location.pathname;
   const [mobileOpen, setMobileOpen] = useState(false);
+  const { t } = useTranslation();
 
   // If not authenticated, redirect to login
   if (!user) {
@@ -73,42 +76,42 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) => {
   const sidebarContent = (
     <>
       <div className="p-4">
-        <h1 className="text-xl font-bold">Business Manager</h1>
-        <p className="text-sm text-muted-foreground">Gestion d'entreprise</p>
+        <h1 className="text-xl font-bold">Boune</h1>
+        <p className="text-sm text-muted-foreground">{t('common.dashboard')}</p>
       </div>
       <Separator />
       <div className="flex-1 overflow-auto py-4 px-3 space-y-1">
         <SidebarItem 
           icon={<LayoutDashboard className="h-4 w-4" />} 
-          label="Tableau de bord" 
+          label={t('common.dashboard')} 
           href="/dashboard" 
           active={path === '/dashboard'} 
           onClick={closeMobileMenu}
         />
         <SidebarItem 
           icon={<FileText className="h-4 w-4" />} 
-          label="Devis" 
+          label={t('common.quotes')} 
           href="/quotes" 
           active={path.startsWith('/quotes')} 
           onClick={closeMobileMenu}
         />
         <SidebarItem 
           icon={<Receipt className="h-4 w-4" />} 
-          label="Factures" 
+          label={t('common.invoices')} 
           href="/invoices" 
           active={path.startsWith('/invoices')} 
           onClick={closeMobileMenu}
         />
         <SidebarItem 
           icon={<Users className="h-4 w-4" />} 
-          label="Clients" 
+          label={t('common.clients')} 
           href="/clients" 
           active={path === '/clients'} 
           onClick={closeMobileMenu}
         />
         <SidebarItem 
           icon={<Hash className="h-4 w-4" />} 
-          label="Numérotation" 
+          label={t('common.numbering')} 
           href="/sequential-numbering" 
           active={path === '/sequential-numbering'} 
           onClick={closeMobileMenu}
@@ -116,7 +119,7 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) => {
         
         <SidebarItem 
           icon={<Settings className="h-4 w-4" />} 
-          label="Paramètres" 
+          label={t('common.settings')} 
           href="/settings" 
           active={path === '/settings'} 
           onClick={closeMobileMenu}
@@ -124,7 +127,7 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) => {
         {/* Admin Navigation - Only visible to admins and superadmins */}
         <RoleBasedAccess allowedRoles={['admin', 'superadmin']}>
           <h2 className="mb-2 px-4 text-lg font-semibold tracking-tight">
-            Administration
+            {t('common.administration')}
           </h2>
           <div className="space-y-1">
             <RoleBasedAccess allowedRoles={['admin']}>
@@ -136,7 +139,7 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) => {
                 )}
               >
                 <Users className="h-4 w-4" />
-                <span>Enterprise Users</span>
+                <span>{t('common.enterpriseUsers')}</span>
               </Link>
             </RoleBasedAccess>
             
@@ -149,7 +152,7 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) => {
                 )}
               >
                 <Building className="h-4 w-4" />
-                <span>Enterprises</span>
+                <span>{t('common.enterprises')}</span>
               </Link>
             </RoleBasedAccess>
             
@@ -162,13 +165,14 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) => {
                 )}
               >
                 <UserCog className="h-4 w-4" />
-                <span>User Management</span>
+                <span>{t('common.userManagement')}</span>
               </Link>
             </RoleBasedAccess>
           </div>
         </RoleBasedAccess>
       </div>
-      <div className="p-4">
+      <div className="p-4 flex flex-col gap-2">
+        
         <Button 
           variant="outline" 
           className="w-full justify-start text-muted-foreground"
@@ -178,7 +182,7 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) => {
           }}
         >
           <LogOut className="h-4 w-4 mr-2" />
-          Déconnexion
+          {t('auth.logout')}
         </Button>
       </div>
     </>
@@ -196,19 +200,22 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) => {
         {/* Mobile top bar */}
         <div className="md:hidden p-4 border-b bg-card">
           <div className="flex items-center justify-between">
-            <h1 className="text-lg font-bold">Business Manager</h1>
-            <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-              <SheetTrigger asChild>
-                <Button variant="outline" size="icon">
-                  {mobileOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
-                </Button>
-              </SheetTrigger>
-              <SheetContent side="left" className="p-0">
-                <div className="flex flex-col h-full">
-                  {sidebarContent}
-                </div>
-              </SheetContent>
-            </Sheet>
+            <h1 className="text-lg font-bold">Boune</h1>
+            <div className="flex items-center gap-2">
+              <LanguageSelector />
+              <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+                <SheetTrigger asChild>
+                  <Button variant="outline" size="icon">
+                    {mobileOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+                  </Button>
+                </SheetTrigger>
+                <SheetContent side="left" className="p-0">
+                  <div className="flex flex-col h-full">
+                    {sidebarContent}
+                  </div>
+                </SheetContent>
+              </Sheet>
+            </div>
           </div>
         </div>
         

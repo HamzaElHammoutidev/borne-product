@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { PlusCircle, Save, X, Edit, Trash, Loader2 } from 'lucide-react';
 
@@ -31,9 +30,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { useTranslation } from '@/context/TranslationContext';
 
 const SequentialNumbering = () => {
   const { formats, addFormat, updateFormat, deleteFormat, generateNumber, isLoading, error } = useNumbering();
+  const { t } = useTranslation();
   
   const [isEditing, setIsEditing] = useState(false);
   const [selectedFormat, setSelectedFormat] = useState<string | null>(null);
@@ -63,8 +64,8 @@ const SequentialNumbering = () => {
 
   const handleAddFormat = async () => {
     if (!formData.docType) {
-      toast("Erreur", {
-        description: "Le type de document est requis."
+      toast(t('common.error'), {
+        description: t('numbering.documentTypeRequired')
       });
       return;
     }
@@ -137,7 +138,7 @@ const SequentialNumbering = () => {
   };
 
   const handleDelete = async (id: string) => {
-    if (confirm("Êtes-vous sûr de vouloir supprimer ce format de numérotation ?")) {
+    if (confirm(t('numbering.confirmDelete'))) {
       await deleteFormat(id);
     }
   };
@@ -147,13 +148,13 @@ const SequentialNumbering = () => {
       // Generate a real number
       const generatedNumber = await generateNumber(format.docType);
       
-      toast("Exemple de numérotation", {
+      toast(t('numbering.preview'), {
         description: `${generatedNumber}`
       });
     } catch (error) {
       console.error('Error generating number:', error);
-      toast("Erreur", {
-        description: "Impossible de générer un exemple"
+      toast(t('common.error'), {
+        description: t('numbering.previewError')
       });
     }
   };
@@ -185,9 +186,9 @@ const SequentialNumbering = () => {
   const getDocTypeLabel = (docType: DocumentType): string => {
     switch (docType) {
       case 'Quote':
-        return 'Devis';
+        return t('common.quotes');
       case 'Invoice':
-        return 'Facture';
+        return t('common.invoices');
       default:
         return docType;
     }
@@ -197,9 +198,9 @@ const SequentialNumbering = () => {
     <DashboardLayout>
       <div className="container mx-auto py-6">
         <div className="mb-8">
-          <h1 className="text-3xl font-bold">Gestion de la Numérotation</h1>
+          <h1 className="text-3xl font-bold">{t('numbering.sequentialNumbering')}</h1>
           <p className="text-muted-foreground">
-            Configurez les formats de numérotation pour vos documents
+            {t('numbering.configureFormats')}
           </p>
         </div>
 
@@ -215,38 +216,38 @@ const SequentialNumbering = () => {
               <CardHeader>
                 <CardTitle>
                   {isEditing 
-                    ? "Modifier le Format de Numérotation" 
-                    : "Nouveau Format de Numérotation"}
+                    ? t('numbering.editFormat') 
+                    : t('numbering.addFormat')}
                 </CardTitle>
                 <CardDescription>
                   {isEditing 
-                    ? "Modifiez les détails du format sélectionné" 
-                    : "Définissez un nouveau format de numérotation pour vos documents"}
+                    ? t('numbering.editFormatDescription') 
+                    : t('numbering.addFormatDescription')}
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div>
-                  <Label htmlFor="docType">Type de Document *</Label>
+                  <Label htmlFor="docType">{t('numbering.documentType')} *</Label>
                   <Select 
                     value={formData.docType} 
                     onValueChange={handleSelectChange}
                     disabled={isLoading}
                   >
                     <SelectTrigger>
-                      <SelectValue placeholder="Sélectionnez un type de document" />
+                      <SelectValue placeholder={t('numbering.selectDocumentType')} />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="Quote">Devis</SelectItem>
-                      <SelectItem value="Invoice">Facture</SelectItem>
+                      <SelectItem value="Quote">{t('common.quotes')}</SelectItem>
+                      <SelectItem value="Invoice">{t('common.invoices')}</SelectItem>
                     </SelectContent>
                   </Select>
                   <p className="text-xs text-muted-foreground mt-1">
-                    Type de document pour cette séquence de numérotation
+                    {t('numbering.documentTypeDescription')}
                   </p>
                 </div>
                 
                 <div>
-                  <Label htmlFor="year">Année</Label>
+                  <Label htmlFor="year">{t('numbering.year')}</Label>
                   <Input
                     id="year"
                     name="year"
@@ -258,22 +259,22 @@ const SequentialNumbering = () => {
                 </div>
                 
                 <div>
-                  <Label htmlFor="prefix">Préfixe</Label>
+                  <Label htmlFor="prefix">{t('numbering.prefix')}</Label>
                   <Input
                     id="prefix"
                     name="prefix"
-                    placeholder="ex: DEVIS, FACT"
+                    placeholder="ex: DVS, FACT"
                     value={formData.prefix}
                     onChange={handleInputChange}
                     disabled={isLoading}
                   />
                   <p className="text-xs text-muted-foreground mt-1">
-                    Sera inclus dans le numéro unique (optionnel)
+                    {t('numbering.prefixDescription')}
                   </p>
                 </div>
                 
                 <div>
-                  <Label htmlFor="startNumber">Numéro de Départ</Label>
+                  <Label htmlFor="startNumber">{t('numbering.startNumber')}</Label>
                   <Input
                     id="startNumber"
                     name="startNumber"
@@ -286,7 +287,7 @@ const SequentialNumbering = () => {
                 </div>
                 
                 <div>
-                  <Label htmlFor="format">Format</Label>
+                  <Label htmlFor="format">{t('numbering.format')}</Label>
                   <Input
                     id="format"
                     name="format"
@@ -296,7 +297,7 @@ const SequentialNumbering = () => {
                     disabled={isLoading}
                   />
                   <p className="text-xs text-muted-foreground mt-1">
-                    Variables: {"{year}"}, {"{prefix}"}, {"{number:00000}"}
+                    {t('numbering.formatHelp')}
                   </p>
                 </div>
                 
@@ -305,7 +306,7 @@ const SequentialNumbering = () => {
                     <>
                       <Button variant="outline" onClick={handleCancelEdit} disabled={isLoading}>
                         <X className="mr-2 h-4 w-4" />
-                        Annuler
+                        {t('common.cancel')}
                       </Button>
                       <Button onClick={handleUpdate} disabled={isLoading}>
                         {isLoading ? (
@@ -313,10 +314,19 @@ const SequentialNumbering = () => {
                         ) : (
                           <Save className="mr-2 h-4 w-4" />
                         )}
-                        Mettre à jour
+                        {t('common.save')}
                       </Button>
                     </>
-                  ) : <></>}
+                  ) : (
+                    <Button onClick={handleAddFormat} disabled={isLoading}>
+                      {isLoading ? (
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      ) : (
+                        <PlusCircle className="mr-2 h-4 w-4" />
+                      )}
+                      {t('numbering.addFormat')}
+                    </Button>
+                  )}
                 </div>
               </CardContent>
             </Card>
@@ -325,9 +335,9 @@ const SequentialNumbering = () => {
           <div className="lg:col-span-8">
             <Card>
               <CardHeader>
-                <CardTitle>Formats de Numérotation</CardTitle>
+                <CardTitle>{t('numbering.formats')}</CardTitle>
                 <CardDescription>
-                  Tous vos formats de numérotation configurés
+                  {t('numbering.formatsDescription')}
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -342,17 +352,17 @@ const SequentialNumbering = () => {
                     <Table>
                       <TableHeader>
                         <TableRow>
-                          <TableHead>Type de Document</TableHead>
-                          <TableHead>Format</TableHead>
-                          <TableHead>Dernier Numéro</TableHead>
-                          <TableHead className="text-right">Actions</TableHead>
+                          <TableHead>{t('numbering.documentType')}</TableHead>
+                          <TableHead>{t('numbering.format')}</TableHead>
+                          <TableHead>{t('numbering.currentNumber')}</TableHead>
+                          <TableHead className="text-right">{t('common.actions')}</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
                         {formats.length === 0 ? (
                           <TableRow>
                             <TableCell colSpan={4} className="text-center py-6">
-                              Aucun format de numérotation configuré
+                              {t('numbering.noFormats')}
                             </TableCell>
                           </TableRow>
                         ) : (
@@ -378,7 +388,7 @@ const SequentialNumbering = () => {
                                     onClick={() => handleGenerateExample(format)}
                                     disabled={isLoading}
                                   >
-                                    <span className="sr-only">Exemple</span>
+                                    <span className="sr-only">{t('numbering.preview')}</span>
                                     #
                                   </Button>
                                   <Button
@@ -388,9 +398,17 @@ const SequentialNumbering = () => {
                                     disabled={isLoading}
                                   >
                                     <Edit className="h-4 w-4" />
-                                    <span className="sr-only">Modifier</span>
+                                    <span className="sr-only">{t('common.edit')}</span>
                                   </Button>
-
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    onClick={() => handleDelete(format.id)}
+                                    disabled={isLoading}
+                                  >
+                                    <Trash className="h-4 w-4" />
+                                    <span className="sr-only">{t('common.delete')}</span>
+                                  </Button>
                                 </div>
                               </TableCell>
                             </TableRow>

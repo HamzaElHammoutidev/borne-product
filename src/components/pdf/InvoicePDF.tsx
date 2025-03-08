@@ -1,355 +1,202 @@
 import React from 'react';
-import { Document, Page, Text, View, StyleSheet, Image } from '@react-pdf/renderer';
-import { format } from 'date-fns';
-import { fr } from 'date-fns/locale';
-import { Invoice } from '@/context/InvoiceContext';
-import { Client } from '@/services/clientService';
-import { Enterprise } from '@/services/enterpriseService';
-import { RoleBasedAccess } from '@/components/RoleBasedAccess';
+import { Document, Page, Text, View, StyleSheet, Font } from '@react-pdf/renderer';
+import { Invoice, InvoiceItem } from '@/services/invoiceService';
+import { Client } from '@/types/client';
+import { Enterprise } from '@/types/enterprise';
+import { renderSafeText, SafeText } from './utils/textUtils';
 
+// Register font
+Font.register({
+  family: 'Helvetica',
+  fonts: [
+    { src: 'https://fonts.gstatic.com/s/helvetica/v23/tvq6Rp-rAOoK-Obwan19DQ.ttf' },
+    { src: 'https://fonts.gstatic.com/s/helvetica/v23/tvq6Rp-rAOoK-Obwan19DQ.ttf', fontWeight: 'bold' }
+  ]
+});
+
+// Create styles
 const styles = StyleSheet.create({
   page: {
-    padding: 40,
     fontFamily: 'Helvetica',
-    fontSize: 10,
-    lineHeight: 1.5,
+    fontSize: 12,
+    paddingTop: 35,
+    paddingBottom: 65,
+    paddingHorizontal: 35,
   },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginBottom: 30,
-  },
-  logo: {
-    maxWidth: 150,
-    maxHeight: 80,
-    marginBottom: 10,
+    marginBottom: 20,
   },
   companyInfo: {
-    marginBottom: 30,
-    width: '50%',
+    textAlign: 'left',
   },
   clientInfo: {
+    textAlign: 'right',
+  },
+  title: {
+    fontSize: 24,
+    textAlign: 'center',
     marginBottom: 30,
-    width: '50%',
   },
-  infoRow: {
-    flexDirection: 'row',
-    marginBottom: 20,
-  },
-  infoColumn: {
-    width: '50%',
-  },
-  invoiceInfo: {
-    marginBottom: 20,
-    padding: 10,
-    backgroundColor: '#f6f6f6',
-    borderRadius: 4,
-  },
-  invoiceTitle: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    marginBottom: 5,
-    color: '#333',
-  },
-  invoiceNumber: {
-    fontSize: 12,
-    fontWeight: 'bold',
-    marginBottom: 10,
-  },
-  tableContainer: {
-    display: 'flex',
+  table: {
+    display: 'table',
     width: 'auto',
     borderStyle: 'solid',
     borderWidth: 1,
-    borderColor: '#bfbfbf',
-    marginBottom: 20,
-    borderRadius: 4,
-    overflow: 'hidden',
+    borderRightWidth: 0,
+    borderBottomWidth: 0,
   },
   tableRow: {
+    margin: 'auto',
     flexDirection: 'row',
-    borderBottomWidth: 1,
-    borderBottomColor: '#bfbfbf',
-    borderBottomStyle: 'solid',
-    minHeight: 24,
-    alignItems: 'center',
   },
-  tableRowLast: {
-    flexDirection: 'row',
-    minHeight: 24,
-    alignItems: 'center',
+  tableColHeader: {
+    width: '20%',
+    borderStyle: 'solid',
+    borderWidth: 1,
+    borderLeftWidth: 0,
+    borderTopWidth: 0,
   },
-  tableHeader: {
-    backgroundColor: '#f6f6f6',
+  tableCol: {
+    width: '20%',
+    borderStyle: 'solid',
+    borderWidth: 1,
+    borderLeftWidth: 0,
+    borderTopWidth: 0,
+  },
+  tableCellHeader: {
+    margin: 4,
+    fontSize: 12,
     fontWeight: 'bold',
-    minHeight: 30,
+    textAlign: 'left'
   },
   tableCell: {
-    padding: 8,
+    margin: 4,
+    fontSize: 10,
+    textAlign: 'left'
   },
-  descriptionCell: { 
-    width: '40%',
-    borderRightWidth: 1,
-    borderRightColor: '#bfbfbf',
-    borderRightStyle: 'solid',
-  },
-  quantityCell: { 
-    width: '10%', 
-    textAlign: 'center',
-    borderRightWidth: 1,
-    borderRightColor: '#bfbfbf',
-    borderRightStyle: 'solid',
-  },
-  priceCell: { 
-    width: '15%', 
-    textAlign: 'right',
-    borderRightWidth: 1,
-    borderRightColor: '#bfbfbf',
-    borderRightStyle: 'solid',
-  },
-  taxCell: { 
-    width: '15%', 
-    textAlign: 'right',
-    borderRightWidth: 1,
-    borderRightColor: '#bfbfbf',
-    borderRightStyle: 'solid',
-  },
-  amountCell: { 
-    width: '20%', 
-    textAlign: 'right' 
-  },
-  totals: {
-    marginTop: 20,
-    alignItems: 'flex-end',
-  },
-  totalRow: {
+  totalContainer: {
     flexDirection: 'row',
-    marginBottom: 8,
+    justifyContent: 'flex-end',
+    marginTop: 20,
   },
   totalLabel: {
-    width: 120,
-    textAlign: 'right',
-    paddingRight: 10,
+    fontSize: 14,
+    fontWeight: 'bold',
+    marginRight: 10,
   },
-  totalValue: {
-    width: 120,
-    textAlign: 'right',
-    fontWeight: 'normal',
+  totalAmount: {
+    fontSize: 14,
   },
-  totalTTC: {
+  notesContainer: {
+    marginTop: 20,
+  },
+  notesTitle: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    marginBottom: 5,
+  },
+  notesText: {
     fontSize: 12,
-    fontWeight: 'bold',
-  },
-  bold: {
-    fontWeight: 'bold',
-  },
-  sectionTitle: {
-    fontSize: 12,
-    fontWeight: 'bold',
-    marginBottom: 8,
-    color: '#333',
-  },
-  notes: {
-    marginTop: 30,
-    fontSize: 9,
-    padding: 10,
-    backgroundColor: '#f9f9f9',
-    borderRadius: 4,
   },
   footer: {
     position: 'absolute',
+    fontSize: 12,
     bottom: 30,
-    left: 40,
-    right: 40,
+    left: 0,
+    right: 0,
     textAlign: 'center',
-    fontSize: 8,
-    color: 'gray',
-    borderTopWidth: 1,
-    borderTopColor: '#eaeaea',
-    borderTopStyle: 'solid',
-    paddingTop: 10,
+    color: 'grey',
   },
 });
 
 interface InvoicePDFProps {
   invoice: Invoice;
   client: Client;
-  enterprise: Enterprise | null;
+  enterprise: Enterprise;
 }
 
-const formatCurrency = (amount: number) => {
-  return new Intl.NumberFormat('fr-MA', {
-    style: 'currency',
-    currency: 'MAD',
-    minimumFractionDigits: 2,
-  }).format(amount);
-};
-
-const formatDate = (dateString: string) => {
-  return format(new Date(dateString), 'dd MMMM yyyy', { locale: fr });
-};
-
-const getStatusInFrench = (status: string): string => {
-  switch(status) {
-    case 'draft': return 'Brouillon';
-    case 'sent': return 'Envoyée';
-    case 'paid': return 'Payée';
-    case 'overdue': return 'En retard';
-    case 'cancelled': return 'Annulée';
-    case 'archived': return 'Archivée';
-    default: return status;
-  }
-};
-
 const InvoicePDF: React.FC<InvoicePDFProps> = ({ invoice, client, enterprise }) => {
-  // Use enterprise data if available, otherwise use fallback values
-  const business = {
-    name: enterprise?.name || 'Boune',
-    address: enterprise?.address || '123 Rue Commerce, Casablanca, Maroc',
-    email: enterprise?.email || 'contact@boune.ma',
-    phone: enterprise?.phone || '+212 522 123456',
-    taxId: enterprise?.taxId || '',
-    ice: enterprise?.ice || '',
-    rc: enterprise?.rc || '',
-  };
-
   return (
     <Document>
-      <Page size="A4" style={styles.page}>
-        {/* Header with logo and invoice title */}
+      <Page style={styles.page}>
         <View style={styles.header}>
-          <View>
-            <Text style={styles.bold}>{business.name}</Text>
-            {enterprise?.logo && <Image src={enterprise.logo} style={styles.logo} />}
+          <View style={styles.companyInfo}>
+            <SafeText>{enterprise.name}</SafeText>
+            <SafeText>{enterprise.address}</SafeText>
+            <SafeText>{enterprise.city}, {enterprise.postalCode}</SafeText>
+            <SafeText>Email: {enterprise.email}</SafeText>
+            <SafeText>Phone: {enterprise.phone}</SafeText>
           </View>
-          <View style={styles.invoiceInfo}>
-            <Text style={styles.invoiceTitle}>FACTURE</Text>
-            <Text style={styles.invoiceNumber}>N° {invoice.number}</Text>
-            <Text>Date: {formatDate(invoice.date)}</Text>
-            <Text>Échéance: {formatDate(invoice.dueDate)}</Text>
-            <Text>Statut: {getStatusInFrench(invoice.status)}</Text>
-          </View>
-        </View>
-
-        {/* Company and client information */}
-        <View style={styles.infoRow}>
-          <View style={styles.infoColumn}>
-            <Text style={styles.sectionTitle}>Émetteur</Text>
-            <Text style={styles.bold}>{business.name}</Text>
-            {business.address && <Text>{business.address}</Text>}
-            {business.email && <Text>{business.email}</Text>}
-            {business.phone && <Text>{business.phone}</Text>}
-            {business.taxId && <Text>N° Fiscal: {business.taxId}</Text>}
-            {business.ice && <Text>ICE: {business.ice}</Text>}
-            {business.rc && <Text>RC: {business.rc}</Text>}
-          </View>
-
-          <View style={styles.infoColumn}>
-            <Text style={styles.sectionTitle}>Client</Text>
-            <Text style={styles.bold}>{client?.name || 'Client non spécifié'}</Text>
-            {client?.address && <Text>{client.address}</Text>}
-            {client?.email && <Text>{client.email}</Text>}
-            {client?.phone && <Text>{client.phone}</Text>}
-            {client?.ice && <Text>ICE: {client.ice}</Text>}
-            {client?.rc && <Text>RC: {client.rc}</Text>}
+          <View style={styles.clientInfo}>
+            <SafeText>Client: {client.name}</SafeText>
+            <SafeText>{client.address}</SafeText>
+            <SafeText>{client.city}, {client.postalCode}</SafeText>
+            <SafeText>Email: {client.email}</SafeText>
+            <SafeText>Phone: {client.phone}</SafeText>
           </View>
         </View>
 
-        {/* Items table */}
-        <Text style={styles.sectionTitle}>Détails des prestations</Text>
-        <View style={styles.tableContainer}>
-          <View style={[styles.tableRow, styles.tableHeader]}>
-            <View style={[styles.tableCell, styles.descriptionCell]}>
-              <Text>Description</Text>
+        <Text style={styles.title}>Invoice #{invoice.number}</Text>
+
+        <View style={styles.table}>
+          <View style={styles.tableRow}>
+            <View style={styles.tableColHeader}>
+              <Text style={styles.tableCellHeader}>Description</Text>
             </View>
-            <View style={[styles.tableCell, styles.quantityCell]}>
-              <Text>Qté</Text>
+            <View style={styles.tableColHeader}>
+              <Text style={styles.tableCellHeader}>Quantity</Text>
             </View>
-            <View style={[styles.tableCell, styles.priceCell]}>
-              <Text>Prix unitaire</Text>
+            <View style={styles.tableColHeader}>
+              <Text style={styles.tableCellHeader}>Unit Price</Text>
             </View>
-            <View style={[styles.tableCell, styles.taxCell]}>
-              <Text>TVA (%)</Text>
+            <View style={styles.tableColHeader}>
+              <Text style={styles.tableCellHeader}>Tax Rate</Text>
             </View>
-            <View style={[styles.tableCell, styles.amountCell]}>
-              <Text>Montant TTC</Text>
+            <View style={styles.tableColHeader}>
+              <Text style={styles.tableCellHeader}>Total</Text>
             </View>
           </View>
-
-          {invoice.items.map((item, index) => {
-            const lineTotal = item.quantity * item.unitPrice;
-            const lineTotalTTC = lineTotal * (1 + item.taxRate / 100);
-            const isLastRow = index === invoice.items.length - 1;
-            
-            return (
-              <View key={index} style={isLastRow ? styles.tableRowLast : styles.tableRow}>
-                <View style={[styles.tableCell, styles.descriptionCell]}>
-                  <Text>{item.description}</Text>
-                </View>
-                <View style={[styles.tableCell, styles.quantityCell]}>
-                  <Text>{item.quantity}</Text>
-                </View>
-                <View style={[styles.tableCell, styles.priceCell]}>
-                  <Text>{formatCurrency(item.unitPrice)}</Text>
-                </View>
-                <View style={[styles.tableCell, styles.taxCell]}>
-                  <Text>{item.taxRate}%</Text>
-                </View>
-                <View style={[styles.tableCell, styles.amountCell]}>
-                  <Text>{formatCurrency(lineTotalTTC)}</Text>
-                </View>
+          {invoice.items.map((item: InvoiceItem) => (
+            <View style={styles.tableRow} key={item.id}>
+              <View style={styles.tableCol}>
+                <Text style={styles.tableCell}>{item.description}</Text>
               </View>
-            );
-          })}
+              <View style={styles.tableCol}>
+                <Text style={styles.tableCell}>{item.quantity}</Text>
+              </View>
+              <View style={styles.tableCol}>
+                <Text style={styles.tableCell}>{item.unitPrice}</Text>
+              </View>
+              <View style={styles.tableCol}>
+                <Text style={styles.tableCell}>{item.taxRate}%</Text>
+              </View>
+              <View style={styles.tableCol}>
+                <Text style={styles.tableCell}>{(item.quantity * item.unitPrice * (1 + item.taxRate / 100)).toFixed(2)}</Text>
+              </View>
+            </View>
+          ))}
         </View>
 
-        {/* Totals */}
-        <View style={styles.totals}>
-          <View style={styles.totalRow}>
-            <Text style={styles.totalLabel}>Total HT:</Text>
-            <Text style={styles.totalValue}>{formatCurrency(invoice.totalHT)}</Text>
-          </View>
-          <View style={styles.totalRow}>
-            <Text style={styles.totalLabel}>TVA:</Text>
-            <Text style={styles.totalValue}>{formatCurrency(invoice.totalTTC - invoice.totalHT)}</Text>
-          </View>
-          <View style={styles.totalRow}>
-            <Text style={[styles.totalLabel, styles.totalTTC]}>Total TTC:</Text>
-            <Text style={[styles.totalValue, styles.totalTTC]}>{formatCurrency(invoice.totalTTC)}</Text>
-          </View>
+        <View style={styles.totalContainer}>
+          <Text style={styles.totalLabel}>Total:</Text>
+          <Text style={styles.totalAmount}>{invoice.totalTTC?.toFixed(2)}</Text>
         </View>
 
-        {/* Payment information if paid */}
-        {invoice.status === 'paid' && (
-          <View style={styles.invoiceInfo}>
-            <Text style={styles.sectionTitle}>Informations de paiement</Text>
-            {invoice.paymentDate && (
-              <Text>Date de paiement: {formatDate(invoice.paymentDate)}</Text>
-            )}
-            {invoice.paymentMethod && (
-              <Text>Méthode de paiement: {invoice.paymentMethod}</Text>
-            )}
-          </View>
-        )}
-
-        {/* Notes */}
         {invoice.notes && (
-          <View style={styles.notes}>
-            <Text style={styles.bold}>Notes:</Text>
-            <Text>{invoice.notes}</Text>
+          <View style={styles.notesContainer}>
+            <Text style={styles.notesTitle}>Notes:</Text>
+            <Text style={styles.notesText}>{invoice.notes}</Text>
           </View>
         )}
 
-        {/* Footer */}
-        <View style={styles.footer}>
-          <Text>{business.name} - {business.address}</Text>
-          {business.ice && <Text>ICE: {business.ice} {business.rc ? `- RC: ${business.rc}` : ''}</Text>}
-          <Text>{`Facture générée le ${format(new Date(), 'dd/MM/yyyy')}`}</Text>
-        </View>
+        <Text style={styles.footer}>
+          {enterprise.name} - Invoice {invoice.number}
+        </Text>
       </Page>
     </Document>
   );
 };
 
 export default InvoicePDF;
-

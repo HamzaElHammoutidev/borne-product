@@ -27,6 +27,7 @@ import QuoteCreationDialog from '@/components/QuoteCreationDialog';
 import { useEnterprise } from '@/context/EnterpriseContext';
 import { DataTable, Column, Action, BulkAction } from '@/components/ui/data-table';
 import { useTranslation } from '@/context/TranslationContext';
+import { Client } from '@/types/client';
 
 const Quotes = () => {
   const navigate = useNavigate();
@@ -42,11 +43,7 @@ const Quotes = () => {
   const [invoiceDueDate, setInvoiceDueDate] = useState('');
 
   const filteredQuotes = quotes.filter(quote => {
-    // Don't show archived quotes in the main list
     if (quote.archived) return false;
-    
-    // We don't need to filter by enterprise here because the quotes are already
-    // filtered by enterprise at the service/server level
     return true;
   });
 
@@ -67,7 +64,6 @@ const Quotes = () => {
   const handleCreateInvoice = (quoteId: string) => {
     setSelectedQuoteForInvoice(quoteId);
     
-    // Set default due date to 30 days from now
     const dueDate = new Date();
     dueDate.setDate(dueDate.getDate() + 30);
     setInvoiceDueDate(dueDate.toISOString().slice(0, 10));
@@ -79,7 +75,6 @@ const Quotes = () => {
     if (!selectedQuoteForInvoice || !invoiceDueDate) return;
     
     try {
-      // Use the context method to create an invoice from a quote
       const invoiceData = await createInvoiceFromQuote(selectedQuoteForInvoice, invoiceDueDate);
       const invoiceId = await addInvoice(invoiceData);
       
@@ -103,9 +98,8 @@ const Quotes = () => {
     try {
       const zip = new JSZip();
       
-      // Generate PDFs for all selected quotes
       for (const quote of quotes) {
-        const client = clients.find(c => c.id === quote.clientId);
+        const client = clients.find(c => c.id === quote.clientId) as Client;
         if (!client) continue;
         
         const pdfDoc = <QuotePDF quote={quote} client={client} enterprise={enterprise} />;
@@ -114,7 +108,6 @@ const Quotes = () => {
         zip.file(`${t('quotes.quoteFileName')}_${quote.number}.pdf`, pdfBlob);
       }
       
-      // Generate and download the zip file
       const zipBlob = await zip.generateAsync({ type: 'blob' });
       saveAs(zipBlob, `${t('quotes.quotesZipFileName')}.zip`);
       
@@ -141,7 +134,6 @@ const Quotes = () => {
     }
   };
 
-  // Define columns for the DataTable
   const columns: Column<Quote>[] = [
     {
       header: t('quotes.number'),
@@ -173,7 +165,6 @@ const Quotes = () => {
       header: t('quotes.totalHT'),
       accessorKey: 'totalHT',
       cell: (row) => {
-        // Handle both naming conventions (totalHT or subtotal)
         const amount = row.totalHT !== undefined ? row.totalHT : 
                        row.subtotal !== undefined ? row.subtotal : 0;
         return new Intl.NumberFormat(
@@ -187,7 +178,6 @@ const Quotes = () => {
       header: t('quotes.totalTTC'),
       accessorKey: 'totalTTC',
       cell: (row) => {
-        // Handle both naming conventions (totalTTC or total)
         const amount = row.totalTTC !== undefined ? row.totalTTC : 
                        row.total !== undefined ? row.total : 0;
         return new Intl.NumberFormat(
@@ -199,7 +189,6 @@ const Quotes = () => {
     },
   ];
 
-  // Define actions for the DataTable
   const actions: Action<Quote>[] = [
     {
       label: t('common.view'),
@@ -223,7 +212,6 @@ const Quotes = () => {
     },
   ];
 
-  // Define bulk actions for the DataTable
   const bulkActions: BulkAction<Quote>[] = [
     {
       label: t('quotes.markAsAccepted'),

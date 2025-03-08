@@ -1,3 +1,4 @@
+
 import fetchApi from './api';
 import userDataService from './userDataService';
 
@@ -56,6 +57,7 @@ export interface UpdateInvoiceRequest {
   notes?: string;
   quoteId?: string;
   archived?: boolean;
+  paymentDate?: string;
 }
 
 // Invoice service functions
@@ -126,8 +128,10 @@ const updateInvoice = async (id: string, invoice: UpdateInvoiceRequest): Promise
 };
 
 const archiveInvoice = async (id: string): Promise<void> => {
-  return fetchApi(`/invoices/${id}/archive`, {
-    method: 'PUT'
+  // Update the invoice with archived status
+  return updateInvoice(id, {
+    archived: true,
+    status: 'archived'
   });
 };
 

@@ -1,3 +1,4 @@
+
 import fetchApi from './api';
 import userDataService from './userDataService';
 import { useAuth } from '@/context/AuthContext';
@@ -122,8 +123,10 @@ const updateQuote = async (id: string, quote: UpdateQuoteRequest): Promise<void>
 };
 
 const archiveQuote = async (id: string): Promise<void> => {
-  return fetchApi(`/quotes/${id}/archive`, {
-    method: 'PUT'
+  // Update the quote with archived status
+  return updateQuote(id, {
+    archived: true,
+    status: 'archived'
   });
 };
 

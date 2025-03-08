@@ -5,6 +5,7 @@ import { fr } from 'date-fns/locale';
 import { Quote } from '@/context/QuoteContext';
 import { Client } from '@/services/clientService';
 import { Enterprise } from '@/services/enterpriseService';
+import { SafeText } from './utils/textUtils';
 
 const styles = StyleSheet.create({
   page: {

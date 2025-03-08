@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Plus, Download, Eye, Archive, FileText, Printer, CheckCircle, Trash2, Edit, RefreshCw } from 'lucide-react';
@@ -24,6 +25,7 @@ import QuoteCreationDialog from '@/components/QuoteCreationDialog';
 import { useEnterprise } from '@/context/EnterpriseContext';
 import { DataTable, Column, Action, BulkAction } from '@/components/ui/data-table';
 import { useTranslation } from '@/context/TranslationContext';
+import { Client } from '@/types/client';
 
 const Invoices = () => {
   const navigate = useNavigate();
@@ -105,7 +107,7 @@ const Invoices = () => {
       
       // Generate PDFs for all selected invoices
       for (const invoice of invoices) {
-        const client = clients.find(c => c.id === invoice.clientId);
+        const client = clients.find(c => c.id === invoice.clientId) as Client;
         if (!client) continue;
         
         const pdfDoc = <InvoicePDF invoice={invoice} client={client} enterprise={enterprise} />;

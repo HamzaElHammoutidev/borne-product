@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const { v4: uuidv4 } = require('uuid');
-const { db } = require('../database/db');
+const { db, addAuditLog } = require('../database/db');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 
@@ -50,44 +50,49 @@ router.post('/login', (req, res) => {
     return res.status(400).json({ message: 'Email and password are required' });
   }
   
-  db.get(
-    'SELECT id, name, email, password, enterpriseId, role FROM users WHERE email = ?',
-    [email],
-    async (err, user) => {
-      if (err) {
-        return res.status(500).json({ message: err.message });
-      }
-      
-      if (!user) {
-        return res.status(401).json({ message: 'Invalid credentials' });
-      }
-      
-      // Compare password
-      const isPasswordValid = await bcrypt.compare(password, user.password);
-      
-      if (!isPasswordValid) {
-        return res.status(401).json({ message: 'Invalid credentials' });
-      }
-      
-      // Generate JWT token
-      const token = jwt.sign(
-        { id: user.id, email: user.email, role: user.role }, 
-        JWT_SECRET, 
-        { expiresIn: TOKEN_EXPIRY }
-      );
-      
-      res.json({
-        user: {
-          id: user.id,
-          name: user.name,
-          email: user.email,
-          enterpriseId: user.enterpriseId,
-          role: user.role
-        },
-        token
-      });
+  db.get('SELECT * FROM users WHERE email = ?', [email], async (err, user) => {
+    if (err) {
+      return res.status(500).json({ message: err.message });
     }
-  );
+    
+    if (!user) {
+      return res.status(401).json({ message: 'Invalid credentials' });
+    }
+    
+    const isMatch = await bcrypt.compare(password, user.password);
+    
+    if (!isMatch) {
+      // Log failed login attempt
+      addAuditLog('LOGIN_FAILED', null, user.id, 'USER', { email }, req.ip);
+      return res.status(401).json({ message: 'Invalid credentials' });
+    }
+    
+    const token = jwt.sign(
+      { 
+        id: user.id, 
+        email: user.email,
+        role: user.role,
+        enterpriseId: user.enterpriseId || null
+      },
+      JWT_SECRET,
+      { expiresIn: TOKEN_EXPIRY }
+    );
+    
+    // Log successful login
+    addAuditLog('LOGIN_SUCCESS', user.id, user.id, 'USER', { email, role: user.role }, req.ip);
+    
+    res.json({
+      token,
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        enterpriseId: user.enterpriseId || null,
+        createdAt: user.createdAt
+      }
+    });
+  });
 });
 
 // Register user
@@ -402,8 +407,26 @@ router.post('/users', verifyToken, checkRole(['admin', 'superadmin']), async (re
         
         db.run(query, params, function(err) {
           if (err) {
+            console.error('Database error when creating user:', err);
             return res.status(500).json({ message: err.message });
           }
+          
+          // Log user creation
+          addAuditLog(
+            'USER_CREATED', 
+            req.user.id, 
+            id, 
+            'USER', 
+            { 
+              name, 
+              email, 
+              role: userRole, 
+              enterpriseId: targetEnterpriseId || null,
+              createdBy: req.user.id,
+              creatorRole: req.user.role
+            }, 
+            req.ip
+          );
           
           res.status(201).json({
             id,
@@ -421,7 +444,7 @@ router.post('/users', verifyToken, checkRole(['admin', 'superadmin']), async (re
   }
 });
 
-// Create user for enterprise (enterprise admin only)
+// Create user for enterprise (enterprise admin or superadmin)
 router.post('/enterprises/:enterpriseId/users', verifyToken, checkRole(['admin', 'superadmin']), async (req, res) => {
   const { enterpriseId } = req.params;
   const { name, email, password, role } = req.body;
@@ -440,32 +463,77 @@ router.post('/enterprises/:enterpriseId/users', verifyToken, checkRole(['admin',
   if (req.user.role === 'admin' && role && role !== 'user') {
     return res.status(403).json({ message: 'Forbidden: Enterprise admins can only create regular users' });
   }
-  
-  try {
-    // Check if user limit reached for enterprise admins
-    if (req.user.role === 'admin') {
+
+  // If trying to create an admin, check if enterprise already has an admin
+  if (userRole === 'admin') {
+    try {
+      // Check if enterprise already has an admin user
       db.get(
-        'SELECT COUNT(*) as userCount FROM users WHERE enterpriseId = ? AND role = "user"',
+        'SELECT id FROM users WHERE enterpriseId = ? AND role = "admin"',
         [enterpriseId],
-        async (err, result) => {
+        (err, existingAdmin) => {
           if (err) {
+            console.error('Database error when checking for existing admin:', err);
             return res.status(500).json({ message: err.message });
           }
           
-          if (result.userCount >= 3) {
-            return res.status(403).json({ message: 'User limit reached: Enterprise admins can create up to 3 users' });
+          if (existingAdmin) {
+            console.log(`Admin creation denied: Enterprise ${enterpriseId} already has an admin user`);
+            return res.status(409).json({ 
+              message: 'Enterprise already has an admin user. Only one admin allowed per enterprise.'
+            });
           }
           
-          // Continue with user creation
-          createUser();
+          // No existing admin, continue with user creation
+          checkUserLimitAndCreate();
         }
       );
-    } else {
-      // No limit for superadmins
-      createUser();
+    } catch (error) {
+      console.error('Error checking for existing admin:', error);
+      return res.status(500).json({ message: error.message });
     }
-    
-    async function createUser() {
+  } else {
+    // Not creating an admin, continue with regular checks
+    checkUserLimitAndCreate();
+  }
+  
+  function checkUserLimitAndCreate() {
+    try {
+      // Check if user limit reached for enterprise admins
+      if (req.user.role === 'admin') {
+        db.get(
+          'SELECT COUNT(*) as userCount FROM users WHERE enterpriseId = ? AND role = "user"',
+          [enterpriseId],
+          async (err, result) => {
+            if (err) {
+              console.error('Database error when checking user count:', err);
+              return res.status(500).json({ message: err.message });
+            }
+            
+            if (result.userCount >= 3) {
+              console.log(`User creation denied: Enterprise ${enterpriseId} has reached user limit`);
+              return res.status(403).json({ message: 'User limit reached: Enterprise admins can create up to 3 users' });
+            }
+            
+            // Continue with user creation
+            createUser();
+          }
+        );
+      } else {
+        // No limit for superadmins
+        createUser();
+      }
+    } catch (error) {
+      console.error('Error checking user limit:', error);
+      return res.status(500).json({ message: error.message });
+    }
+  }
+  
+  async function createUser() {
+    try {
+      // Log the user creation attempt
+      console.log(`User creation initiated by ${req.user.role} (${req.user.id}): Creating ${userRole} for enterprise ${enterpriseId}`);
+      
       // Hash password
       const hashedPassword = await bcrypt.hash(password, 10);
       
@@ -475,36 +543,61 @@ router.post('/enterprises/:enterpriseId/users', verifyToken, checkRole(['admin',
       // Check if user already exists
       db.get('SELECT id FROM users WHERE email = ?', [email], (err, existingUser) => {
         if (err) {
+          console.error('Database error when checking for existing user:', err);
           return res.status(500).json({ message: err.message });
         }
         
         if (existingUser) {
+          console.log(`User creation denied: Email ${email} already exists`);
           return res.status(409).json({ message: 'Email already exists' });
         }
         
         // Insert new user
-        db.run(
-          'INSERT INTO users (id, name, email, password, createdAt, role, enterpriseId) VALUES (?, ?, ?, ?, ?, ?, ?)',
-          [id, name, email, hashedPassword, createdAt, userRole, enterpriseId],
-          function(err) {
-            if (err) {
-              return res.status(500).json({ message: err.message });
-            }
-            
-            res.status(201).json({
-              id,
-              name,
-              email,
-              role: userRole,
-              enterpriseId,
-              createdAt
-            });
+        const query = enterpriseId
+          ? 'INSERT INTO users (id, name, email, password, createdAt, role, enterpriseId) VALUES (?, ?, ?, ?, ?, ?, ?)'
+          : 'INSERT INTO users (id, name, email, password, createdAt, role) VALUES (?, ?, ?, ?, ?, ?)';
+        
+        const params = enterpriseId
+          ? [id, name, email, hashedPassword, createdAt, userRole, enterpriseId]
+          : [id, name, email, hashedPassword, createdAt, userRole];
+        
+        db.run(query, params, function(err) {
+          if (err) {
+            console.error('Database error when creating user:', err);
+            return res.status(500).json({ message: err.message });
           }
-        );
+          
+          // Log user creation
+          addAuditLog(
+            'USER_CREATED', 
+            req.user.id, 
+            id, 
+            'USER', 
+            { 
+              name, 
+              email, 
+              role: userRole, 
+              enterpriseId: enterpriseId || null,
+              createdBy: req.user.id,
+              creatorRole: req.user.role
+            }, 
+            req.ip
+          );
+          
+          res.status(201).json({
+            id,
+            name,
+            email,
+            role: userRole,
+            enterpriseId: enterpriseId || null,
+            createdAt
+          });
+        });
       });
+    } catch (error) {
+      console.error('Error creating user:', error);
+      return res.status(500).json({ message: error.message });
     }
-  } catch (error) {
-    res.status(500).json({ message: error.message });
   }
 });
 
@@ -660,6 +753,120 @@ router.delete('/users/:userId', verifyToken, checkRole(['admin', 'superadmin']),
       });
     }
   );
+});
+
+// Transfer admin rights (superadmin only)
+router.post('/enterprises/:enterpriseId/transfer-admin', verifyToken, checkRole(['superadmin']), async (req, res) => {
+  const { enterpriseId } = req.params;
+  const { currentAdminId, newAdminId } = req.body;
+  
+  if (!currentAdminId || !newAdminId) {
+    return res.status(400).json({ message: 'Current admin ID and new admin ID are required' });
+  }
+  
+  if (currentAdminId === newAdminId) {
+    return res.status(400).json({ message: 'Current and new admin must be different users' });
+  }
+  
+  try {
+    // Verify current admin is actually an admin
+    db.get(
+      'SELECT id, role FROM users WHERE id = ? AND enterpriseId = ? AND role = "admin"',
+      [currentAdminId, enterpriseId],
+      (err, currentAdmin) => {
+        if (err) {
+          console.error('Database error when checking current admin:', err);
+          return res.status(500).json({ message: err.message });
+        }
+        
+        if (!currentAdmin) {
+          console.log(`Admin transfer denied: User ${currentAdminId} is not the admin for enterprise ${enterpriseId}`);
+          return res.status(404).json({ message: 'Current admin not found for this enterprise' });
+        }
+        
+        // Verify new admin exists and belongs to this enterprise
+        db.get(
+          'SELECT id, role FROM users WHERE id = ? AND enterpriseId = ?',
+          [newAdminId, enterpriseId],
+          (err, newAdmin) => {
+            if (err) {
+              console.error('Database error when checking new admin user:', err);
+              return res.status(500).json({ message: err.message });
+            }
+            
+            if (!newAdmin) {
+              console.log(`Admin transfer denied: User ${newAdminId} not found in enterprise ${enterpriseId}`);
+              return res.status(404).json({ message: 'New admin user not found in this enterprise' });
+            }
+            
+            // Begin transaction to transfer admin role
+            db.serialize(() => {
+              db.run('BEGIN TRANSACTION');
+              
+              // Demote current admin to regular user
+              db.run(
+                'UPDATE users SET role = "user" WHERE id = ?',
+                [currentAdminId],
+                function(err) {
+                  if (err) {
+                    console.error('Database error demoting current admin:', err);
+                    db.run('ROLLBACK');
+                    return res.status(500).json({ message: err.message });
+                  }
+                  
+                  // Promote new admin
+                  db.run(
+                    'UPDATE users SET role = "admin" WHERE id = ?',
+                    [newAdminId],
+                    function(err) {
+                      if (err) {
+                        console.error('Database error promoting new admin:', err);
+                        db.run('ROLLBACK');
+                        return res.status(500).json({ message: err.message });
+                      }
+                      
+                      // Commit transaction
+                      db.run('COMMIT', function(err) {
+                        if (err) {
+                          console.error('Database error committing admin transfer transaction:', err);
+                          db.run('ROLLBACK');
+                          return res.status(500).json({ message: err.message });
+                        }
+                        
+                        // Log admin rights transfer
+                        addAuditLog(
+                          'ADMIN_RIGHTS_TRANSFERRED', 
+                          req.user.id, 
+                          enterpriseId, 
+                          'ENTERPRISE', 
+                          { 
+                            previousAdmin: currentAdminId, 
+                            newAdmin: newAdminId,
+                            performedBy: req.user.id
+                          }, 
+                          req.ip
+                        );
+                        
+                        console.log(`Admin rights transferred in enterprise ${enterpriseId} from ${currentAdminId} to ${newAdminId}`);
+                        res.status(200).json({ 
+                          message: 'Admin rights transferred successfully',
+                          previousAdmin: currentAdminId,
+                          newAdmin: newAdminId
+                        });
+                      });
+                    }
+                  );
+                }
+              );
+            });
+          }
+        );
+      }
+    );
+  } catch (error) {
+    console.error('Error transferring admin rights:', error);
+    res.status(500).json({ message: error.message });
+  }
 });
 
 module.exports = router;

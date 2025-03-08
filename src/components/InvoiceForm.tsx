@@ -42,7 +42,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { useToast } from '@/hooks/use-toast';
-import { useClient } from '@/context/ClientContext';
+import { useClients } from '@/context/ClientContext';
 import { useInvoice, Invoice, InvoiceItem } from '@/context/InvoiceContext';
 import { useQuote } from '@/context/QuoteContext';
 
@@ -81,7 +81,7 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
   const { toast } = useToast();
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
-  const { clients, addClient } = useClient();
+  const { clients, addClient } = useClients();
   const { addInvoice, updateInvoice, getInvoiceById } = useInvoice();
   const { quotes } = useQuote();
   

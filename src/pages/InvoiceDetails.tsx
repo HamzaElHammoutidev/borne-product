@@ -25,35 +25,62 @@ import {
 } from '@/components/ui/table';
 import DocumentStatusBadge from '@/components/DocumentStatusBadge';
 import { useInvoice } from '@/context/InvoiceContext';
-import { useClient } from '@/context/ClientContext';
+import { useClients } from '@/context/ClientContext';
 import InvoicePDF from '@/components/pdf/InvoicePDF';
 import { toast } from 'sonner';
 import { useEnterprise } from '@/context/EnterpriseContext';
+import invoiceService from '@/services/invoiceService';
+import EditInvoiceDialog from '@/components/EditInvoiceDialog';
 
 const InvoiceDetails = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { getInvoiceById, archiveInvoice } = useInvoice();
-  const { clients } = useClient();
+  const { getInvoiceById, archiveInvoice, isLoading: contextLoading } = useInvoice();
+  const { clients } = useClients();
   const { enterprise } = useEnterprise();
   const [invoice, setInvoice] = useState<any>(null);
   const [client, setClient] = useState<any>(null);
-
-  useEffect(() => {
-    if (id) {
-      const invoiceData = getInvoiceById(id);
+  const [isLoadingLocal, setIsLoadingLocal] = useState(true);
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  
+  const loadInvoiceData = async () => {
+    setIsLoadingLocal(true);
+    
+    try {
+      // First try from context
+      let invoiceData = getInvoiceById(id);
+      
+      // If not found in context, try direct API call
+      if (!invoiceData) {
+        try {
+          invoiceData = await invoiceService.getInvoice(id);
+        } catch (error) {
+          console.error("Error fetching invoice directly:", error);
+          toast.error("Impossible de charger les détails de la facture.");
+          return;
+        }
+      }
+      
       if (invoiceData) {
         setInvoice(invoiceData);
         const clientData = clients.find(c => c.id === invoiceData.clientId);
         setClient(clientData);
       } else {
-        toast("Erreur", {
-          description: "Facture non trouvée",
-        });
+        toast.error("Facture non trouvée.");
         navigate('/invoices');
       }
+    } catch (error) {
+      console.error("Error in loading invoice:", error);
+      toast.error("Une erreur est survenue lors du chargement de la facture.");
+    } finally {
+      setIsLoadingLocal(false);
     }
-  }, [id, getInvoiceById, clients, navigate]);
+  };
+
+  useEffect(() => {
+    if (!id) return;
+    loadInvoiceData();
+  }, [id, clients]);
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('fr-MA', {
@@ -67,43 +94,127 @@ const InvoiceDetails = () => {
   };
 
   const handleEditInvoice = () => {
-    console.log(`/invoices/${id}/edit`);
-
-    navigate(`/invoices/${id}/edit`);
+    setIsEditDialogOpen(true);
   };
 
-  const handleArchiveInvoice = async () => {
-    if (!id) return;
-    
-    try {
-      await archiveInvoice(id);
-      toast("Facture archivée", {
-        description: "La facture a été archivée avec succès."
-      });
-      navigate('/invoices');
-    } catch (error) {
-      console.error("Error archiving invoice:", error);
-      toast("Erreur", {
-        description: "Une erreur est survenue lors de l'archivage de la facture."
-      });
+  const handleEditComplete = () => {
+    if (id) {
+      loadInvoiceData();
     }
   };
 
-  if (!invoice || !client) {
+  const handleArchiveInvoice = async () => {
+    if (!invoice || !invoice.id) {
+      console.error("Cannot archive invoice: missing invoice data");
+      toast.error("Erreur lors de l'archivage de la facture");
+      return;
+    }
+    
+    try {
+      console.log("Archiving invoice with ID:", invoice.id);
+      await archiveInvoice(invoice.id);
+      toast.success(`Facture #${invoice.number} archivée avec succès`);
+      navigate('/invoices');
+    } catch (error) {
+      console.error("Error archiving invoice:", error);
+      toast.error("Erreur lors de l'archivage de la facture");
+    }
+  };
+
+  if (isLoadingLocal || contextLoading) {
     return (
       <DashboardLayout>
         <div className="container mx-auto py-6">
           <div className="flex items-center mb-6">
-            <Button
-              variant="outline"
-              className="mr-2"
+            <Button 
+              variant="ghost" 
               onClick={() => navigate('/invoices')}
+              className="mr-4"
             >
               <ArrowLeft className="mr-2 h-4 w-4" />
               Retour
             </Button>
-            <h1 className="text-3xl font-bold">Chargement de la facture...</h1>
+            <h1 className="text-2xl font-bold">Chargement de la facture...</h1>
           </div>
+          
+          <div className="grid gap-6">
+            <Card className="animate-pulse">
+              <CardHeader>
+                <div className="h-8 bg-gray-200 rounded w-1/4 mb-2"></div>
+                <div className="h-4 bg-gray-200 rounded w-1/2"></div>
+              </CardHeader>
+              <CardContent>
+                <div className="h-24 bg-gray-200 rounded mb-4"></div>
+                <div className="h-64 bg-gray-200 rounded"></div>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      </DashboardLayout>
+    );
+  }
+
+  if (!invoice) {
+    return (
+      <DashboardLayout>
+        <div className="container mx-auto py-6">
+          <div className="flex items-center mb-6">
+            <Button 
+              variant="ghost" 
+              onClick={() => navigate('/invoices')}
+              className="mr-4"
+            >
+              <ArrowLeft className="mr-2 h-4 w-4" />
+              Retour
+            </Button>
+            <h1 className="text-2xl font-bold">Facture non trouvée</h1>
+          </div>
+          
+          <Card>
+            <CardContent className="pt-6">
+              <p>La facture que vous recherchez n'existe pas ou a été supprimée.</p>
+              <Button 
+                onClick={() => navigate('/invoices')} 
+                className="mt-4"
+              >
+                Retour à la liste des factures
+              </Button>
+            </CardContent>
+          </Card>
+        </div>
+      </DashboardLayout>
+    );
+  }
+
+  if (invoice && !Array.isArray(invoice.items)) {
+    console.log("Invoice items is not an array, initializing to empty array:", invoice);
+    invoice.items = [];
+  }
+
+  if (!client) {
+    return (
+      <DashboardLayout>
+        <div className="container mx-auto py-6">
+          <div className="flex items-center mb-6">
+            <Button 
+              variant="ghost" 
+              onClick={() => navigate('/invoices')}
+              className="mr-4"
+            >
+              <ArrowLeft className="mr-2 h-4 w-4" />
+              Retour
+            </Button>
+            <h1 className="text-2xl font-bold">Détails de la facture</h1>
+          </div>
+          
+          <Card>
+            <CardContent className="pt-6">
+              <p>Client introuvable</p>
+              <p className="text-sm text-muted-foreground">
+                Le client associé à cette facture n'a pas pu être trouvé. Il est possible qu'il ait été supprimé.
+              </p>
+            </CardContent>
+          </Card>
         </div>
       </DashboardLayout>
     );
@@ -192,12 +303,12 @@ const InvoiceDetails = () => {
             </CardHeader>
             <CardContent>
               <div className="space-y-2">
-                <div className="font-medium">{client.name}</div>
-                {client.address && <div className="text-sm text-muted-foreground">{client.address}</div>}
-                {client.email && <div className="text-sm text-muted-foreground">{client.email}</div>}
-                {client.phone && <div className="text-sm text-muted-foreground">{client.phone}</div>}
-                {client.ice && <div className="text-sm text-muted-foreground">ICE: {client.ice}</div>}
-                {client.rc && <div className="text-sm text-muted-foreground">RC: {client.rc}</div>}
+                <div className="font-medium">{client?.name}</div>
+                {client?.address && <div className="text-sm text-muted-foreground">{client.address}</div>}
+                {client?.email && <div className="text-sm text-muted-foreground">{client.email}</div>}
+                {client?.phone && <div className="text-sm text-muted-foreground">{client.phone}</div>}
+                {client?.ice && <div className="text-sm text-muted-foreground">ICE: {client.ice}</div>}
+                {client?.rc && <div className="text-sm text-muted-foreground">RC: {client.rc}</div>}
               </div>
             </CardContent>
           </Card>
@@ -210,15 +321,15 @@ const InvoiceDetails = () => {
               <div className="space-y-2">
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Total HT:</span>
-                  <span className="font-medium">{formatCurrency(invoice.totalHT)}</span>
+                  <span className="font-medium">{formatCurrency(invoice.total)}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">TVA (20%):</span>
-                  <span className="font-medium">{formatCurrency(invoice.totalTTC - invoice.totalHT)}</span>
+                  <span className="font-medium">{formatCurrency(invoice.total - invoice.subtotal)}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground font-semibold">Total TTC:</span>
-                  <span className="font-bold">{formatCurrency(invoice.totalTTC)}</span>
+                  <span className="font-bold">{formatCurrency(invoice.total)}</span>
                 </div>
                 {invoice.status === 'paid' && invoice.paymentDate && (
                   <div className="flex justify-between">
@@ -254,20 +365,24 @@ const InvoiceDetails = () => {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {invoice.items.map((item: any, index: number) => {
-                  const lineTotal = item.quantity * item.unitPrice;
-                  const lineTotalTTC = lineTotal * (1 + item.taxRate / 100);
-                  return (
+                {invoice.items && Array.isArray(invoice.items) ? (
+                  invoice.items.map((item, index) => (
                     <TableRow key={index}>
-                      <TableCell>{item.description}</TableCell>
-                      <TableCell>{item.quantity}</TableCell>
-                      <TableCell>{formatCurrency(item.unitPrice)}</TableCell>
-                      <TableCell>{item.taxRate}%</TableCell>
-                      <TableCell className="text-right">{formatCurrency(lineTotal)}</TableCell>
-                      <TableCell className="text-right">{formatCurrency(lineTotalTTC)}</TableCell>
+                      <TableCell className="font-medium">{item.description}</TableCell>
+                      <TableCell className="text-center">{item.quantity}</TableCell>
+                      <TableCell className="text-right">{formatCurrency(item.unitPrice)}</TableCell>
+                      <TableCell className="text-right">{item.taxRate}%</TableCell>
+                      <TableCell className="text-right">{formatCurrency(item.quantity * item.unitPrice)}</TableCell>
+                      <TableCell className="text-right">{formatCurrency(item.quantity * item.unitPrice * (1 + item.taxRate / 100))}</TableCell>
                     </TableRow>
-                  );
-                })}
+                  ))
+                ) : (
+                  <TableRow>
+                    <TableCell colSpan={4} className="text-center py-4">
+                      Aucun élément trouvé
+                    </TableCell>
+                  </TableRow>
+                )}
               </TableBody>
             </Table>
           </CardContent>
@@ -284,6 +399,12 @@ const InvoiceDetails = () => {
           </Card>
         )}
       </div>
+      <EditInvoiceDialog
+        invoice={invoice}
+        isOpen={isEditDialogOpen}
+        onClose={() => setIsEditDialogOpen(false)}
+        onSave={handleEditComplete}
+      />
     </DashboardLayout>
   );
 };

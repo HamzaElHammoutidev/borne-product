@@ -138,32 +138,25 @@ const EnterpriseUserManagement = () => {
 
   const columns: Column<User>[] = [
     {
-      id: 'name',
       header: 'Name',
       accessorKey: 'name',
     },
     {
-      id: 'email',
       header: 'Email',
       accessorKey: 'email',
     },
     {
-      id: 'role',
       header: 'Role',
       accessorKey: 'role',
-      cell: ({ row }) => {
-        const role = row.original.role;
-        return (
-          <span className="capitalize">{role}</span>
-        );
-      },
+      cell: (user) => (
+        <span className="capitalize">{user.role}</span>
+      ),
     },
     {
-      id: 'createdAt',
       header: 'Created At',
       accessorKey: 'createdAt',
-      cell: ({ row }) => {
-        const date = new Date(row.original.createdAt);
+      cell: (user) => {
+        const date = new Date(user.createdAt);
         return date.toLocaleDateString();
       },
     },
@@ -218,13 +211,14 @@ const EnterpriseUserManagement = () => {
             <h2 className="text-xl font-semibold mb-4">Enterprise: {enterprise?.name}</h2>
             <p className="mb-6">Manage users for your enterprise. You can add up to 3 users.</p>
             
-            <DataTable
+            <DataTable<User>
               columns={columns}
               data={users.filter(u => u.role === 'user')}
               actions={actions}
               isLoading={isLoading}
+              keyExtractor={(user) => user.id}
+              searchable={true}
               searchPlaceholder="Search users..."
-              searchColumn="name"
             />
           </div>
 
@@ -237,55 +231,53 @@ const EnterpriseUserManagement = () => {
                 </DialogDescription>
               </DialogHeader>
 
-              <Form {...form}>
-                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                  <FormField
-                    control={form.control}
-                    name="name"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Name</FormLabel>
-                        <FormControl>
-                          <Input placeholder="John Doe" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                <FormField
+                  control={form.control}
+                  name="name"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Name</FormLabel>
+                      <FormControl>
+                        <Input placeholder="John Doe" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
 
-                  <FormField
-                    control={form.control}
-                    name="email"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Email</FormLabel>
-                        <FormControl>
-                          <Input placeholder="john@example.com" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                <FormField
+                  control={form.control}
+                  name="email"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Email</FormLabel>
+                      <FormControl>
+                        <Input placeholder="john@example.com" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
 
-                  <FormField
-                    control={form.control}
-                    name="password"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Password</FormLabel>
-                        <FormControl>
-                          <Input type="password" placeholder="******" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                <FormField
+                  control={form.control}
+                  name="password"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Password</FormLabel>
+                      <FormControl>
+                        <Input type="password" placeholder="******" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
 
-                  <DialogFooter>
-                    <Button type="submit">Create User</Button>
-                  </DialogFooter>
-                </form>
-              </Form>
+                <DialogFooter>
+                  <Button type="submit">Create User</Button>
+                </DialogFooter>
+              </form>
             </DialogContent>
           </Dialog>
         </div>

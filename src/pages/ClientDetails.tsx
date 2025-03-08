@@ -10,7 +10,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { Client, useClient } from '@/context/ClientContext';
+import { Client, useClients } from '@/context/ClientContext';
 import { toast } from 'sonner';
 import {
   Dialog,
@@ -23,7 +23,7 @@ import ClientForm from '@/components/ClientForm';
 const ClientDetails = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { getClient, deleteClient } = useClient();
+  const { getClient, deleteClient } = useClients();
   const [client, setClient] = useState<Client | null>(null);
   const [isFormOpen, setIsFormOpen] = useState(false);
 

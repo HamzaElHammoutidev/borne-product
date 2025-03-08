@@ -34,7 +34,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { useToast } from '@/hooks/use-toast';
-import { useClient } from '@/context/ClientContext';
+import { useClients } from '@/context/ClientContext';
 import { useQuote } from '@/context/QuoteContext';
 import type { Quote, QuoteItem } from '@/services/quoteService';
 
@@ -65,7 +65,7 @@ const QuoteForm: React.FC<QuoteFormProps> = ({
 }) => {
   const { toast } = useToast();
   const navigate = useNavigate();
-  const { clients } = useClient();
+  const { clients } = useClients();
   const { t } = useTranslation();
   
   const [items, setItems] = useState<QuoteItem[]>(initialData?.items || []);

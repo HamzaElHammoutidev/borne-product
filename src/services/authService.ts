@@ -145,6 +145,11 @@ const authService = {
     return fetchApi('/enterprises');
   },
 
+  // Get a single enterprise by ID
+  getEnterprise: async (enterpriseId: string): Promise<any> => {
+    return fetchApi(`/enterprises/${enterpriseId}`);
+  },
+
   // Create enterprise (super admin only)
   createEnterprise: async (data: EnterpriseRegisterRequest): Promise<any> => {
     return fetchApi('/enterprises', {

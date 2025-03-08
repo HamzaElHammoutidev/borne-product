@@ -1,22 +1,37 @@
+# Use Node.js base image
+FROM node:18-alpine
 
-FROM node:20-alpine
-
+# Create app directory
 WORKDIR /app
 
-# Install build dependencies for native modules and Python tools
-RUN apk add --no-cache python3 make g++ py3-setuptools sqlite-dev
+# Install required dependencies for scripts
+RUN apk add --no-cache bash
 
-# Copy package files
+# Copy package.json and package-lock.json files
 COPY package*.json ./
 
 # Install dependencies
 RUN npm install
 
-# Copy project files
+# Copy scripts directory for environment check first
+COPY scripts ./scripts/
+
+# Copy app source code
 COPY . .
 
-# Expose API port
+# Ensure the setup script has proper permissions
+RUN chmod 755 docker-setup.sh && \
+    sed -i 's/\r$//' docker-setup.sh && \
+    ls -la docker-setup.sh
+
+# Create a volume for the database to persist data
+VOLUME /app/data
+
+# Expose the port the app runs on
 EXPOSE 5000
 
-# Start server
-CMD ["npm", "start"]
+# Create data directory explicitly
+RUN mkdir -p /app/data && chmod 777 /app/data
+
+# Run setup on container start instead of build time
+CMD ["sh", "-c", "node scripts/docker-check.js && sh docker-setup.sh && node server.js"]

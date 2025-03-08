@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 import DocumentStatusBadge from '@/components/DocumentStatusBadge';
 import { useQuote, Quote } from '@/context/QuoteContext';
 import { useInvoice } from '@/context/InvoiceContext';
-import { useClient } from '@/context/ClientContext';
+import { useClients } from '@/context/ClientContext';
 import QuotePDF from '@/components/pdf/QuotePDF';
 import { toast } from 'sonner';
 import {
@@ -31,8 +31,8 @@ import { useTranslation } from '@/context/TranslationContext';
 const Quotes = () => {
   const navigate = useNavigate();
   const { quotes, archiveQuote, updateQuote } = useQuote();
-  const { createInvoiceFromQuote, addInvoice } = useInvoice();
-  const { clients } = useClient();
+  const { addInvoice, createInvoiceFromQuote } = useInvoice();
+  const { clients } = useClients();
   const { enterprise } = useEnterprise();
   const { t, language } = useTranslation();
   const [selectedQuotes, setSelectedQuotes] = useState<Quote[]>([]);
@@ -44,6 +44,9 @@ const Quotes = () => {
   const filteredQuotes = quotes.filter(quote => {
     // Don't show archived quotes in the main list
     if (quote.archived) return false;
+    
+    // We don't need to filter by enterprise here because the quotes are already
+    // filtered by enterprise at the service/server level
     return true;
   });
 
@@ -76,6 +79,7 @@ const Quotes = () => {
     if (!selectedQuoteForInvoice || !invoiceDueDate) return;
     
     try {
+      // Use the context method to create an invoice from a quote
       const invoiceData = await createInvoiceFromQuote(selectedQuoteForInvoice, invoiceDueDate);
       const invoiceId = await addInvoice(invoiceData);
       
@@ -168,13 +172,29 @@ const Quotes = () => {
     {
       header: t('quotes.totalHT'),
       accessorKey: 'totalHT',
-      cell: (row) => new Intl.NumberFormat(language === 'fr' ? 'fr-MA' : language === 'ar' ? 'ar-MA' : 'en-US', { style: 'currency', currency: 'MAD' }).format(row.totalHT),
+      cell: (row) => {
+        // Handle both naming conventions (totalHT or subtotal)
+        const amount = row.totalHT !== undefined ? row.totalHT : 
+                       row.subtotal !== undefined ? row.subtotal : 0;
+        return new Intl.NumberFormat(
+          language === 'fr' ? 'fr-MA' : language === 'ar' ? 'ar-MA' : 'en-US', 
+          { style: 'currency', currency: 'MAD' }
+        ).format(amount);
+      },
       sortable: true,
     },
     {
       header: t('quotes.totalTTC'),
       accessorKey: 'totalTTC',
-      cell: (row) => new Intl.NumberFormat(language === 'fr' ? 'fr-MA' : language === 'ar' ? 'ar-MA' : 'en-US', { style: 'currency', currency: 'MAD' }).format(row.totalTTC),
+      cell: (row) => {
+        // Handle both naming conventions (totalTTC or total)
+        const amount = row.totalTTC !== undefined ? row.totalTTC : 
+                       row.total !== undefined ? row.total : 0;
+        return new Intl.NumberFormat(
+          language === 'fr' ? 'fr-MA' : language === 'ar' ? 'ar-MA' : 'en-US', 
+          { style: 'currency', currency: 'MAD' }
+        ).format(amount);
+      },
       sortable: true,
     },
   ];

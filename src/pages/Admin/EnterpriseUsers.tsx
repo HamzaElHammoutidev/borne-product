@@ -7,7 +7,7 @@ import { useAuth } from '@/context/AuthContext';
 import RoleBasedAccess from '@/components/RoleBasedAccess';
 import DashboardLayout from '@/components/DashboardLayout';
 import { Button } from '@/components/ui/button';
-import { PlusCircle, ArrowLeft, Trash2, UserCog } from 'lucide-react';
+import { PlusCircle, ArrowLeft, Trash2, UserCog, Building, Mail, Phone, Globe, FileText, ShieldCheck } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -35,7 +35,7 @@ import {
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { DataTable } from '@/components/ui/data-table';
+import { DataTable, Column, Action } from '@/components/ui/data-table';
 
 interface Enterprise {
   id: string;
@@ -60,6 +60,33 @@ const createUserSchema = z.object({
 
 type CreateUserFormValues = z.infer<typeof createUserSchema>;
 
+// Add a function to transfer admin rights
+const transferAdminRights = async (enterpriseId: string, currentAdminId: string, newAdminId: string) => {
+  try {
+    const response = await fetch(`/api/enterprises/${enterpriseId}/transfer-admin`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${localStorage.getItem('authToken')}`
+      },
+      body: JSON.stringify({
+        currentAdminId,
+        newAdminId
+      })
+    });
+    
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new Error(errorData.message || 'Failed to transfer admin rights');
+    }
+    
+    return await response.json();
+  } catch (error) {
+    console.error('Error transferring admin rights:', error);
+    throw error;
+  }
+};
+
 const EnterpriseUsers = () => {
   const { enterpriseId } = useParams<{ enterpriseId: string }>();
   const [users, setUsers] = useState<User[]>([]);
@@ -68,6 +95,9 @@ const EnterpriseUsers = () => {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const { user } = useAuth();
   const navigate = useNavigate();
+  const [isTransferDialogOpen, setIsTransferDialogOpen] = useState(false);
+  const [adminUser, setAdminUser] = useState<User | null>(null);
+  const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
 
   const form = useForm<CreateUserFormValues>({
     resolver: zodResolver(createUserSchema),
@@ -75,8 +105,8 @@ const EnterpriseUsers = () => {
       name: '',
       email: '',
       password: '',
-      role: 'user',
-    },
+      role: 'user'
+    }
   });
 
   // Fetch enterprise and its users on component mount
@@ -89,7 +119,7 @@ const EnterpriseUsers = () => {
 
       try {
         // Fetch enterprise details
-        const enterpriseData = await fetch(`/api/enterprises/${enterpriseId}`).then(res => res.json());
+        const enterpriseData = await authService.getEnterprise(enterpriseId);
         setEnterprise(enterpriseData);
 
         // Fetch users for this enterprise
@@ -107,6 +137,12 @@ const EnterpriseUsers = () => {
 
     fetchData();
   }, [enterpriseId]);
+
+  // Find the admin user
+  useEffect(() => {
+    const admin = users.find(user => user.role === 'admin');
+    setAdminUser(admin || null);
+  }, [users]);
 
   const onSubmit = async (data: CreateUserFormValues) => {
     if (!enterpriseId) {
@@ -152,11 +188,8 @@ const EnterpriseUsers = () => {
         description: 'User deleted successfully.',
       });
       
-      // Refresh user list
-      if (enterpriseId) {
-        const updatedUsers = await authService.getUsersByEnterprise(enterpriseId);
-        setUsers(updatedUsers);
-      }
+      // Update the local state directly instead of fetching again
+      setUsers(prevUsers => prevUsers.filter(user => user.id !== userId));
     } catch (error) {
       console.error('Error deleting user:', error);
       toast('Error', {
@@ -165,40 +198,69 @@ const EnterpriseUsers = () => {
     }
   };
 
-  const columns = [
+  const handleTransferAdminRights = async () => {
+    if (!adminUser || !selectedUserId || !enterpriseId) {
+      toast('Error', {
+        description: 'Missing required information for admin transfer.',
+      });
+      return;
+    }
+
+    try {
+      await transferAdminRights(enterpriseId, adminUser.id, selectedUserId);
+      
+      toast('Success', {
+        description: 'Admin rights transferred successfully.',
+      });
+      
+      // Refresh user list
+      if (enterpriseId) {
+        const updatedUsers = await authService.getUsersByEnterprise(enterpriseId);
+        setUsers(updatedUsers);
+      }
+      
+      // Close dialog and reset selection
+      setIsTransferDialogOpen(false);
+      setSelectedUserId(null);
+    } catch (error) {
+      console.error('Error transferring admin rights:', error);
+      toast('Error', {
+        description: error instanceof Error ? error.message : 'Failed to transfer admin rights. Please try again.',
+      });
+    }
+  };
+
+  const columns: Column<User>[] = [
     {
-      accessorKey: 'name',
       header: 'Name',
+      accessorKey: 'name',
     },
     {
-      accessorKey: 'email',
       header: 'Email',
+      accessorKey: 'email',
     },
     {
-      accessorKey: 'role',
       header: 'Role',
-      cell: ({ row }: any) => {
-        const role = row.original.role;
-        return (
-          <span className="capitalize">{role}</span>
-        );
-      },
+      accessorKey: 'role',
+      cell: (row) => (
+        <span className="capitalize">{row.role}</span>
+      ),
     },
     {
-      accessorKey: 'createdAt',
       header: 'Created At',
-      cell: ({ row }: any) => {
-        const date = new Date(row.original.createdAt);
+      accessorKey: 'createdAt',
+      cell: (row) => {
+        const date = new Date(row.createdAt);
         return date.toLocaleDateString();
       },
     },
   ];
 
-  const actions = [
+  const actions: Action<User>[] = [
     {
       label: 'Delete',
       icon: <Trash2 className="h-4 w-4" />,
-      onClick: (user: User) => handleDeleteUser(user.id),
+      onClick: (user) => handleDeleteUser(user.id),
     },
   ];
 
@@ -239,50 +301,136 @@ const EnterpriseUsers = () => {
     <DashboardLayout>
       <RoleBasedAccess allowedRoles={['superadmin']}>
         <div className="container mx-auto py-6">
-          <div className="flex items-center mb-6">
+          
+
+
+          <div className="flex justify-between items-center mb-6">
             <Button variant="outline" className="mr-2" onClick={() => navigate('/admin/enterprises')}>
               <ArrowLeft className="mr-2 h-4 w-4" />
               Back to Enterprises
             </Button>
-            <h1 className="text-3xl font-bold">Users for {enterprise.name}</h1>
+            <div className="flex gap-2">
+              {/* Only allow adding users if there are fewer than 3 regular users */}
+              {users.filter(u => u.role === 'user').length < 3 ? (
+                <Button onClick={() => setIsDialogOpen(true)}>
+                  <PlusCircle className="mr-2 h-4 w-4" />
+                  Add User
+                </Button>
+              ) : (
+                <div className="flex items-center">
+                  <UserCog className="h-5 w-5 text-yellow-400 mr-2" />
+                  <span className="text-sm text-yellow-700">
+                    Maximum 3 users limit reached
+                  </span>
+                </div>
+              )}
+
+              {/* Transfer Admin Button - Only for Super Admins and only if there is an admin */}
+              {adminUser && (
+                <Button 
+                  variant="outline"
+                  onClick={() => setIsTransferDialogOpen(true)}
+                >
+                  <ShieldCheck className="mr-2 h-4 w-4" />
+                  Transfer Admin Rights
+                </Button>
+              )}
+            </div>
           </div>
 
-          <div className="flex justify-between items-center mb-6">
-            <div>
-              <p className="text-gray-600">
-                {enterprise.address && <span className="block">{enterprise.address}</span>}
-                {enterprise.email && <span className="block">{enterprise.email}</span>}
-                {enterprise.phone && <span className="block">{enterprise.phone}</span>}
-              </p>
-            </div>
-            <div className="flex gap-2">
-              <Button onClick={() => setIsDialogOpen(true)}>
-                <PlusCircle className="mr-2 h-4 w-4" />
-                Add User
-              </Button>
+          <div className="bg-white shadow rounded-lg p-6 mb-6">
+            <h2 className="text-xl font-semibold mb-4">Enterprise Information</h2>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="space-y-4">
+                <div className="flex items-center">
+                  <Building className="h-5 w-5 text-gray-400 mr-2" />
+                  <div>
+                    <p className="text-base">{enterprise.name}</p>
+                  </div>
+                </div>
+                
+                <div className="flex items-center">
+                  <Mail className="h-5 w-5 text-gray-400 mr-2" />
+                  <div>
+                    <p className="text-base">{enterprise.email || 'Not provided'}</p>
+                  </div>
+                </div>
+                
+                <div className="flex items-center">
+                  <Phone className="h-5 w-5 text-gray-400 mr-2" />
+                  <div>
+                    <p className="text-base">{enterprise.phone || 'Not provided'}</p>
+                  </div>
+                </div>
+              </div>
+              
+              <div className="space-y-4">
+                <div className="flex items-center">
+                  <Globe className="h-5 w-5 text-gray-400 mr-2" />
+                  <div>
+                    <p className="text-base">{enterprise.website || 'Not provided'}</p>
+                  </div>
+                </div>
+                
+                <div className="flex items-center">
+                  <FileText className="h-5 w-5 text-gray-400 mr-2" />
+                  <div>
+                    <p className="text-base"> ICE : {enterprise.ice || 'Not provided'}</p>
+                  </div>
+                </div>
+                
+                <div className="flex items-center">
+                  <FileText className="h-5 w-5 text-gray-400 mr-2" />
+                  <div>
+                    <p className="text-base">RC : {enterprise.rc || 'Not provided'}</p>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
+
+          
 
           <div className="bg-white shadow rounded-lg p-6">
-            <h2 className="text-xl font-semibold mb-4">Enterprise Users</h2>
-            <p className="mb-6">Manage users for this enterprise. You can add both regular users and admin users.</p>
+            <div className="flex justify-between items-center mb-4">
+              <h2 className="text-xl font-semibold">Users for {enterprise.name}</h2>
+            </div>
             
-            <DataTable
+            <DataTable<User>
               columns={columns}
               data={users}
               actions={actions}
               isLoading={isLoading}
+              keyExtractor={(user) => user.id}
+              searchable={true}
               searchPlaceholder="Search users..."
-              searchColumn="name"
             />
           </div>
+
+          
+
+          {users.filter(u => u.role === 'user').length >= 3 && (
+            <div className="bg-yellow-50 border-l-4 border-yellow-400 p-4 mb-6">
+              <div className="flex">
+                <div className="flex-shrink-0">
+                  <UserCog className="h-5 w-5 text-yellow-400" />
+                </div>
+                <div className="ml-3">
+                  <p className="text-sm text-yellow-700">
+                    This enterprise has reached the maximum limit of 3 users.
+                    To add more users, you need to delete existing ones.
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
 
           <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
             <DialogContent>
               <DialogHeader>
                 <DialogTitle>Add New User</DialogTitle>
                 <DialogDescription>
-                  Create a new user for {enterprise.name}.
+                  Add a new user to {enterprise.name}. Fill out the form below.
                 </DialogDescription>
               </DialogHeader>
 
@@ -301,7 +449,6 @@ const EnterpriseUsers = () => {
                       </FormItem>
                     )}
                   />
-
                   <FormField
                     control={form.control}
                     name="email"
@@ -309,13 +456,12 @@ const EnterpriseUsers = () => {
                       <FormItem>
                         <FormLabel>Email</FormLabel>
                         <FormControl>
-                          <Input placeholder="john@example.com" {...field} />
+                          <Input type="email" placeholder="john@example.com" {...field} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>
                     )}
                   />
-
                   <FormField
                     control={form.control}
                     name="password"
@@ -329,37 +475,98 @@ const EnterpriseUsers = () => {
                       </FormItem>
                     )}
                   />
-
                   <FormField
                     control={form.control}
                     name="role"
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>Role</FormLabel>
-                        <Select
-                          onValueChange={field.onChange}
-                          defaultValue={field.value}
-                        >
-                          <FormControl>
+                        <FormControl>
+                          <Select onValueChange={field.onChange} defaultValue={field.value}>
                             <SelectTrigger>
                               <SelectValue placeholder="Select a role" />
                             </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            <SelectItem value="user">User</SelectItem>
-                            <SelectItem value="admin">Admin</SelectItem>
-                          </SelectContent>
-                        </Select>
+                            <SelectContent>
+                              <SelectItem value="user">User</SelectItem>
+                              <SelectItem value="admin">Admin</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </FormControl>
                         <FormMessage />
                       </FormItem>
                     )}
                   />
-
                   <DialogFooter>
-                    <Button type="submit">Create User</Button>
+                    <Button type="submit" disabled={isLoading}>Create User</Button>
                   </DialogFooter>
                 </form>
               </Form>
+            </DialogContent>
+          </Dialog>
+
+          {/* Transfer Admin Dialog */}
+          <Dialog open={isTransferDialogOpen} onOpenChange={setIsTransferDialogOpen}>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Transfer Admin Rights</DialogTitle>
+                <DialogDescription>
+                  Transfer admin rights from {adminUser?.name} to another user.
+                </DialogDescription>
+              </DialogHeader>
+
+              <div className="space-y-4">
+                <div>
+                  <h3 className="text-sm font-medium mb-2">Current Admin:</h3>
+                  <div className="p-3 bg-gray-100 rounded flex items-center">
+                    <UserCog className="h-5 w-5 text-blue-500 mr-2" />
+                    <div>
+                      <p className="font-medium">{adminUser?.name}</p>
+                      <p className="text-sm text-gray-500">{adminUser?.email}</p>
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <h3 className="text-sm font-medium mb-2">New Admin:</h3>
+                  <Select 
+                    onValueChange={(value) => setSelectedUserId(value)}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select a user" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {users
+                        .filter(user => user.role === 'user') // Only regular users can be promoted
+                        .map(user => (
+                          <SelectItem key={user.id} value={user.id}>
+                            {user.name} ({user.email})
+                          </SelectItem>
+                        ))
+                      }
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="bg-amber-50 p-3 rounded border border-amber-200">
+                  <p className="text-sm text-amber-800">
+                    <strong>Warning:</strong> This action will demote the current admin to a regular user and promote the selected user to admin.
+                    This cannot be undone except by another transfer.
+                  </p>
+                </div>
+              </div>
+
+              <DialogFooter>
+                <Button variant="outline" onClick={() => setIsTransferDialogOpen(false)}>
+                  Cancel
+                </Button>
+                <Button 
+                  onClick={handleTransferAdminRights}
+                  disabled={!selectedUserId}
+                  variant="default"
+                >
+                  Transfer Admin Rights
+                </Button>
+              </DialogFooter>
             </DialogContent>
           </Dialog>
         </div>

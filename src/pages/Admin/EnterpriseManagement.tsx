@@ -5,7 +5,7 @@ import { useAuth } from '@/context/AuthContext';
 import RoleBasedAccess from '@/components/RoleBasedAccess';
 import DashboardLayout from '@/components/DashboardLayout';
 import { Button } from '@/components/ui/button';
-import { PlusCircle, Edit, Trash2, Building, Users } from 'lucide-react';
+import { PlusCircle, Users } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -78,7 +78,12 @@ const EnterpriseManagement = () => {
     const fetchEnterprises = async () => {
       try {
         const data = await authService.getAllEnterprises();
-        setEnterprises(data);
+        console.log('Fetched enterprises:', data);
+        if (Array.isArray(data)) {
+          setEnterprises(data);
+        } else {
+          throw new Error('Fetched data is not an array');
+        }
       } catch (error) {
         console.error('Error fetching enterprises:', error);
         toast('Error', {
@@ -94,7 +99,17 @@ const EnterpriseManagement = () => {
 
   const onSubmit = async (data: CreateEnterpriseFormValues) => {
     try {
-      const newEnterprise = await authService.createEnterprise(data);
+      // Ensure that all required fields are included in the request
+      const newEnterprise: EnterpriseRegisterRequest = {
+        name: data.name, // Ensure 'name' is required
+        address: data.address,
+        phone: data.phone,
+        email: data.email,
+        ice: data.ice,
+        rc: data.rc,
+      };
+
+      const createdEnterprise = await authService.createEnterprise(newEnterprise);
       
       toast('Success', {
         description: `Enterprise ${data.name} created successfully.`,
@@ -121,32 +136,40 @@ const EnterpriseManagement = () => {
 
   const columns = [
     {
-      accessorKey: 'name',
+      accessorKey: 'name' as keyof Enterprise,
       header: 'Name',
     },
     {
-      accessorKey: 'email',
+      accessorKey: 'email' as keyof Enterprise,
       header: 'Email',
     },
     {
-      accessorKey: 'phone',
+      accessorKey: 'phone' as keyof Enterprise,
       header: 'Phone',
     },
     {
-      accessorKey: 'createdAt',
+      accessorKey: 'createdAt' as keyof Enterprise,
       header: 'Created At',
-      cell: ({ row }: any) => {
-        const date = new Date(row.original.createdAt);
+      cell: (enterprise: Enterprise) => {
+        const date = new Date(enterprise.createdAt);
         return date.toLocaleDateString();
       },
     },
-  ];
-
-  const actions = [
     {
-      label: 'View Users',
-      icon: <Users className="h-4 w-4" />,
-      onClick: (enterprise: Enterprise) => handleViewUsers(enterprise.id),
+      accessorKey: 'id' as keyof Enterprise,
+      header: 'Actions',
+      cell: (enterprise: Enterprise) => (
+        <div className="flex items-center gap-2">
+          <Button 
+            size="sm" 
+            variant="ghost" 
+            onClick={() => handleViewUsers(enterprise.id)}
+          >
+            <Users className="h-4 w-4 mr-2" />
+            View Users
+          </Button>
+        </div>
+      ),
     },
   ];
 
@@ -157,10 +180,12 @@ const EnterpriseManagement = () => {
           <div className="flex justify-between items-center mb-6">
             <h1 className="text-3xl font-bold">Enterprise Management</h1>
             <div className="flex gap-2">
-              <Button onClick={() => setIsDialogOpen(true)}>
-                <PlusCircle className="mr-2 h-4 w-4" />
-                Add Enterprise
-              </Button>
+              <RoleBasedAccess allowedRoles={['superadmin']}>
+                <Button onClick={() => setIsDialogOpen(true)}>
+                  <PlusCircle className="mr-2 h-4 w-4" />
+                  Add Enterprise
+                </Button>
+              </RoleBasedAccess>
             </div>
           </div>
 
@@ -168,13 +193,13 @@ const EnterpriseManagement = () => {
             <h2 className="text-xl font-semibold mb-4">All Enterprises</h2>
             <p className="mb-6">Manage all enterprises in the system. You can add new enterprises and view their users.</p>
             
-            <DataTable
+            <DataTable<Enterprise>
               columns={columns}
               data={enterprises}
-              actions={actions}
               isLoading={isLoading}
               searchPlaceholder="Search enterprises..."
-              searchColumn="name"
+              keyExtractor={(enterprise) => enterprise.id}
+              searchable={true}
             />
           </div>
 
@@ -288,4 +313,4 @@ const EnterpriseManagement = () => {
   );
 };
 
-export default EnterpriseManagement; 
+export default EnterpriseManagement;

@@ -16,7 +16,7 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form';
-import { Client, useClient } from '@/context/ClientContext';
+import { Client, useClients } from '@/context/ClientContext';
 
 const clientSchema = z.object({
   name: z.string().min(1, 'Nom du client requis'),
@@ -35,7 +35,7 @@ interface ClientFormProps {
 }
 
 const ClientForm: React.FC<ClientFormProps> = ({ client, onClose }) => {
-  const { addClient, updateClient } = useClient();
+  const { addClient, updateClient } = useClients();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { t } = useTranslation();
 

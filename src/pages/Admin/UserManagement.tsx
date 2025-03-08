@@ -43,14 +43,32 @@ const createUserSchema = z.object({
   email: z.string().email('Invalid email').min(1, 'Email is required'),
   password: z.string().min(6, 'Password must be at least 6 characters'),
   role: z.enum(['user', 'admin', 'superadmin']),
+  enterpriseId: z.string().optional(),
+});
+
+const editUserSchema = z.object({
+  name: z.string().min(1, 'Name is required'),
+  email: z.string().email('Invalid email').min(1, 'Email is required'),
+  password: z.string().optional(),
+  role: z.enum(['user', 'admin', 'superadmin']),
+  enterpriseId: z.string().optional(),
 });
 
 type CreateUserFormValues = z.infer<typeof createUserSchema>;
+type EditUserFormValues = z.infer<typeof editUserSchema>;
+
+interface Enterprise {
+  id: string;
+  name: string;
+}
 
 const UserManagement = () => {
   const [users, setUsers] = useState<User[]>([]);
+  const [enterprises, setEnterprises] = useState<Enterprise[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const { user } = useAuth();
   const navigate = useNavigate();
 
@@ -61,6 +79,18 @@ const UserManagement = () => {
       email: '',
       password: '',
       role: 'user',
+      enterpriseId: '_none',
+    },
+  });
+
+  const editForm = useForm<EditUserFormValues>({
+    resolver: zodResolver(editUserSchema),
+    defaultValues: {
+      name: '',
+      email: '',
+      password: '',
+      role: 'user',
+      enterpriseId: '_none',
     },
   });
 
@@ -83,13 +113,63 @@ const UserManagement = () => {
     fetchUsers();
   }, []);
 
+  // Fetch enterprises for dropdown
+  useEffect(() => {
+    const fetchEnterprises = async () => {
+      try {
+        const data = await authService.getAllEnterprises();
+        setEnterprises(data);
+      } catch (error) {
+        console.error('Error fetching enterprises:', error);
+        toast('Error', {
+          description: 'Failed to load enterprises. Please try again.',
+        });
+      }
+    };
+    
+    fetchEnterprises();
+  }, []);
+
+  // When a user is selected for editing, populate the form
+  useEffect(() => {
+    if (selectedUser) {
+      editForm.reset({
+        name: selectedUser.name,
+        email: selectedUser.email,
+        role: selectedUser.role as 'user' | 'admin' | 'superadmin',
+        enterpriseId: selectedUser.enterpriseId || '_none',
+      });
+    }
+  }, [selectedUser, editForm]);
+
+  // Enterprise field should be disabled for superadmin role
+  useEffect(() => {
+    const currentRole = form.watch('role');
+    if (currentRole === 'superadmin') {
+      form.setValue('enterpriseId', '_none');
+    }
+  }, [form.watch('role')]);
+
+  // Also watch edit form role
+  useEffect(() => {
+    const currentRole = editForm.watch('role');
+    if (currentRole === 'superadmin') {
+      editForm.setValue('enterpriseId', '_none');
+    }
+  }, [editForm.watch('role')]);
+
   const onSubmit = async (data: CreateUserFormValues) => {
     try {
+      // Super admins should never be associated with an enterprise
+      const enterpriseId = data.role === 'superadmin' ? null : 
+                          (data.enterpriseId === '_none' ? null : data.enterpriseId);
+      
       await authService.createAdmin({
         name: data.name,
         email: data.email,
         password: data.password,
-        role: data.role
+        role: data.role,
+        enterpriseId: enterpriseId
       });
       toast('Success', {
         description: `User ${data.name} created successfully with role ${data.role}.`,
@@ -108,6 +188,53 @@ const UserManagement = () => {
         description: 'Failed to create user. Please try again.',
       });
     }
+  };
+
+  const onEditSubmit = async (data: EditUserFormValues) => {
+    if (!selectedUser) return;
+
+    try {
+      // Super admins should never be associated with an enterprise
+      const enterpriseId = data.role === 'superadmin' ? null : 
+                          (data.enterpriseId === '_none' ? null : data.enterpriseId);
+      
+      // Only send password if it was changed
+      const updateData: any = {
+        name: data.name,
+        email: data.email,
+        role: data.role,
+        enterpriseId: enterpriseId
+      };
+
+      if (data.password) {
+        updateData.password = data.password;
+      }
+
+      await authService.updateUser(selectedUser.id, updateData);
+      
+      toast('Success', {
+        description: `User ${data.name} updated successfully.`,
+      });
+      
+      // Refresh user list
+      const updatedUsers = await authService.getAllUsers();
+      setUsers(updatedUsers);
+      
+      // Close dialog and reset form
+      setIsEditDialogOpen(false);
+      setSelectedUser(null);
+      editForm.reset();
+    } catch (error) {
+      console.error('Error updating user:', error);
+      toast('Error', {
+        description: 'Failed to update user. Please try again.',
+      });
+    }
+  };
+
+  const handleEditUser = (userToEdit: User) => {
+    setSelectedUser(userToEdit);
+    setIsEditDialogOpen(true);
   };
 
   const handleDeleteUser = async (user: User) => {
@@ -171,12 +298,7 @@ const UserManagement = () => {
   const actions: Action<User>[] = [
     {
       label: 'Edit',
-      onClick: (user) => {
-        // Placeholder for edit functionality
-        toast('Info', {
-          description: `Edit user ${user.name} (not implemented)`,
-        });
-      },
+      onClick: handleEditUser,
       icon: <Edit className="h-4 w-4" />,
     },
     {
@@ -217,79 +339,98 @@ const UserManagement = () => {
                     Add a new user to the system. Fill out the form below.
                   </DialogDescription>
                 </DialogHeader>
-                <Form {...form}>
-                  <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-                    <FormField
-                      control={form.control}
-                      name="name"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Name</FormLabel>
-                          <FormControl>
-                            <Input placeholder="John Doe" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
+                
+                <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+                  <div className="space-y-4">
+                    <div className="grid gap-2">
+                      <label htmlFor="name" className="text-sm font-medium">Name</label>
+                      <Input 
+                        id="name"
+                        placeholder="Name" 
+                        {...form.register("name")}
+                      />
+                      {form.formState.errors.name && (
+                        <p className="text-sm text-red-500">{form.formState.errors.name.message}</p>
                       )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="email"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Email</FormLabel>
-                          <FormControl>
-                            <Input placeholder="john@example.com" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
+                    </div>
+                    
+                    <div className="grid gap-2">
+                      <label htmlFor="email" className="text-sm font-medium">Email</label>
+                      <Input 
+                        id="email"
+                        type="email" 
+                        placeholder="email@example.com" 
+                        {...form.register("email")}
+                      />
+                      {form.formState.errors.email && (
+                        <p className="text-sm text-red-500">{form.formState.errors.email.message}</p>
                       )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="password"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Password</FormLabel>
-                          <FormControl>
-                            <Input type="password" placeholder="******" {...field} />
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
+                    </div>
+                    
+                    <div className="grid gap-2">
+                      <label htmlFor="password" className="text-sm font-medium">Password</label>
+                      <Input 
+                        id="password"
+                        type="password" 
+                        placeholder="••••••••" 
+                        {...form.register("password")}
+                      />
+                      {form.formState.errors.password && (
+                        <p className="text-sm text-red-500">{form.formState.errors.password.message}</p>
                       )}
-                    />
-                    <FormField
-                      control={form.control}
-                      name="role"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>Role</FormLabel>
-                          <Select
-                            onValueChange={field.onChange}
-                            defaultValue={field.value}
-                          >
-                            <FormControl>
-                              <SelectTrigger>
-                                <SelectValue placeholder="Select a role" />
-                              </SelectTrigger>
-                            </FormControl>
-                            <SelectContent>
-                              <SelectItem value="user">User</SelectItem>
-                              <SelectItem value="admin">Admin</SelectItem>
-                              <RoleBasedAccess allowedRoles={['superadmin']}>
-                                <SelectItem value="superadmin">Super Admin</SelectItem>
-                              </RoleBasedAccess>
-                            </SelectContent>
-                          </Select>
-                          <FormMessage />
-                        </FormItem>
+                    </div>
+                    
+                    <div className="grid gap-2">
+                      <label htmlFor="role" className="text-sm font-medium">Role</label>
+                      <Select 
+                        onValueChange={(value) => form.setValue("role", value as "user" | "admin" | "superadmin")}
+                        defaultValue={form.getValues("role")}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select a role" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="user">User</SelectItem>
+                          <SelectItem value="admin">Admin</SelectItem>
+                          {user?.role === 'superadmin' && (
+                            <SelectItem value="superadmin">Super Admin</SelectItem>
+                          )}
+                        </SelectContent>
+                      </Select>
+                      {form.formState.errors.role && (
+                        <p className="text-sm text-red-500">{form.formState.errors.role.message}</p>
                       )}
-                    />
-                    <DialogFooter>
-                      <Button type="submit">Create User</Button>
-                    </DialogFooter>
-                  </form>
-                </Form>
+                    </div>
+                    
+                    <div className="grid gap-2">
+                      <label htmlFor="enterprise" className="text-sm font-medium">Enterprise</label>
+                      <Select 
+                        onValueChange={(value) => form.setValue("enterpriseId", value)}
+                        defaultValue={form.getValues("enterpriseId")}
+                        disabled={form.watch("role") === "superadmin"}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder={form.watch("role") === "superadmin" ? "Not applicable for Super Admin" : "Select an enterprise"} />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="_none">None</SelectItem>
+                          {enterprises.map((enterprise) => (
+                            <SelectItem key={enterprise.id} value={enterprise.id}>
+                              {enterprise.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      {form.formState.errors.enterpriseId && (
+                        <p className="text-sm text-red-500">{form.formState.errors.enterpriseId.message}</p>
+                      )}
+                    </div>
+                  </div>
+                  
+                  <DialogFooter>
+                    <Button type="submit">Create User</Button>
+                  </DialogFooter>
+                </form>
               </DialogContent>
             </Dialog>
           </div>
@@ -307,6 +448,110 @@ const UserManagement = () => {
               keyExtractor={(row) => row.id}
             />
           </div>
+
+          {/* Edit User Dialog */}
+          <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Edit User</DialogTitle>
+                <DialogDescription>
+                  Update user information.
+                </DialogDescription>
+              </DialogHeader>
+
+              <form onSubmit={editForm.handleSubmit(onEditSubmit)} className="space-y-4">
+                <div className="space-y-4">
+                  <div className="grid gap-2">
+                    <label htmlFor="edit-name" className="text-sm font-medium">Name</label>
+                    <Input 
+                      id="edit-name"
+                      placeholder="Name" 
+                      {...editForm.register("name")}
+                    />
+                    {editForm.formState.errors.name && (
+                      <p className="text-sm text-red-500">{editForm.formState.errors.name.message}</p>
+                    )}
+                  </div>
+                  
+                  <div className="grid gap-2">
+                    <label htmlFor="edit-email" className="text-sm font-medium">Email</label>
+                    <Input 
+                      id="edit-email"
+                      type="email" 
+                      placeholder="email@example.com" 
+                      {...editForm.register("email")}
+                    />
+                    {editForm.formState.errors.email && (
+                      <p className="text-sm text-red-500">{editForm.formState.errors.email.message}</p>
+                    )}
+                  </div>
+                  
+                  <div className="grid gap-2">
+                    <label htmlFor="edit-password" className="text-sm font-medium">Password</label>
+                    <Input 
+                      id="edit-password"
+                      type="password" 
+                      placeholder="Leave blank to keep current password" 
+                      {...editForm.register("password")}
+                    />
+                    {editForm.formState.errors.password && (
+                      <p className="text-sm text-red-500">{editForm.formState.errors.password.message}</p>
+                    )}
+                  </div>
+                  
+                  <div className="grid gap-2">
+                    <label htmlFor="edit-role" className="text-sm font-medium">Role</label>
+                    <Select 
+                      onValueChange={(value) => editForm.setValue("role", value as "user" | "admin" | "superadmin")}
+                      defaultValue={editForm.getValues("role")}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select a role" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="user">User</SelectItem>
+                        <SelectItem value="admin">Admin</SelectItem>
+                        {user?.role === 'superadmin' && (
+                          <SelectItem value="superadmin">Super Admin</SelectItem>
+                        )}
+                      </SelectContent>
+                    </Select>
+                    {editForm.formState.errors.role && (
+                      <p className="text-sm text-red-500">{editForm.formState.errors.role.message}</p>
+                    )}
+                  </div>
+                  
+                  <div className="grid gap-2">
+                    <label htmlFor="edit-enterprise" className="text-sm font-medium">Enterprise</label>
+                    <Select 
+                      onValueChange={(value) => editForm.setValue("enterpriseId", value)}
+                      defaultValue={editForm.getValues("enterpriseId")}
+                      disabled={editForm.watch("role") === "superadmin"}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder={editForm.watch("role") === "superadmin" ? "Not applicable for Super Admin" : "Select an enterprise"} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="_none">None</SelectItem>
+                        {enterprises.map((enterprise) => (
+                          <SelectItem key={enterprise.id} value={enterprise.id}>
+                            {enterprise.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {editForm.formState.errors.enterpriseId && (
+                      <p className="text-sm text-red-500">{editForm.formState.errors.enterpriseId.message}</p>
+                    )}
+                  </div>
+                </div>
+                
+                <DialogFooter>
+                  <Button type="submit">Update User</Button>
+                </DialogFooter>
+              </form>
+            </DialogContent>
+          </Dialog>
         </div>
       </RoleBasedAccess>
     </DashboardLayout>

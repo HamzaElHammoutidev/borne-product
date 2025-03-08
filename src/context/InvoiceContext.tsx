@@ -5,6 +5,7 @@ import invoiceService, { Invoice, InvoiceItem, CreateInvoiceRequest, UpdateInvoi
 import { useNumbering } from '@/context/NumberingContext';
 import { useQuote } from './QuoteContext';
 import clientService from '@/services/clientService';
+import userDataService from '@/services/userDataService';
 
 // Export these types so they can be used elsewhere
 export type { Invoice, InvoiceItem };
@@ -39,7 +40,11 @@ export const InvoiceProvider = ({ children }: { children: React.ReactNode }) => 
   const fetchInvoices = async () => {
     setIsLoading(true);
     try {
+      console.log("InvoiceContext: Fetching invoices...");
+      // The service will automatically filter by the user's enterpriseId
+      // using the userDataService instead of localStorage
       const fetchedInvoices = await invoiceService.getAllInvoices();
+      console.log(`InvoiceContext: Fetched ${fetchedInvoices.length} invoices for enterprise`);
       setInvoices(fetchedInvoices);
     } catch (error) {
       console.error("Error fetching invoices:", error);
@@ -176,25 +181,7 @@ export const InvoiceProvider = ({ children }: { children: React.ReactNode }) => 
     setIsLoading(true);
     
     try {
-      const currentInvoice = invoices.find(i => i.id === id);
-      if (!currentInvoice) {
-        throw new Error("Invoice not found");
-      }
-      
-      const updateData: UpdateInvoiceRequest = {
-        clientId: currentInvoice.clientId,
-        date: currentInvoice.date,
-        dueDate: currentInvoice.dueDate,
-        items: currentInvoice.items,
-        totalHT: currentInvoice.totalHT,
-        totalTTC: currentInvoice.totalTTC,
-        notes: currentInvoice.notes,
-        quoteId: currentInvoice.quoteId,
-        status: 'archived',
-        archived: true
-      };
-      
-      await invoiceService.updateInvoice(id, updateData);
+      await invoiceService.archiveInvoice(id);
       
       setInvoices(prev => {
         const updatedInvoices = prev.map(invoice => {
@@ -258,7 +245,43 @@ export const InvoiceProvider = ({ children }: { children: React.ReactNode }) => 
   };
 
   const getInvoiceById = (id: string): Invoice | undefined => {
-    return invoices.find(invoice => invoice.id === id);
+    // First try to find it in already loaded invoices
+    const invoice = invoices.find(invoice => invoice.id === id);
+    
+    if (invoice) {
+      return invoice;
+    }
+    
+    // If not found and we're not already loading, trigger a fetch
+    if (!isLoading) {
+      // Set loading to true to prevent multiple simultaneous fetches
+      setIsLoading(true);
+      
+      // Try to fetch it from the server
+      invoiceService.getInvoice(id)
+        .then(fetchedInvoice => {
+          // Add the fetched invoice to our state
+          setInvoices(prev => {
+            // Check if it's already in the array (might have been added while we were fetching)
+            const alreadyExists = prev.some(i => i.id === fetchedInvoice.id);
+            if (alreadyExists) {
+              return prev.map(i => i.id === fetchedInvoice.id ? fetchedInvoice : i);
+            } else {
+              return [...prev, fetchedInvoice];
+            }
+          });
+        })
+        .catch(error => {
+          console.error("Error fetching invoice by ID:", error);
+        })
+        .finally(() => {
+          setIsLoading(false);
+        });
+    }
+    
+    // We return undefined here, but the UI should handle showing a loading state
+    // until the data is fetched and the component re-renders
+    return undefined;
   };
 
   return (

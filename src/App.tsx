@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { EnterpriseProvider } from './context/EnterpriseContext';
@@ -9,6 +9,7 @@ import { NumberingProvider } from './context/NumberingContext';
 import { TranslationProvider } from './context/TranslationContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import RoleBasedRoute from './components/RoleBasedRoute';
+import userDataService from './services/userDataService';
 
 // Auth Pages
 import Login from './pages/Auth/Login';
@@ -42,6 +43,11 @@ import UserManagement from './pages/Admin/UserManagement';
 import EnterpriseUserManagement from './pages/Admin/EnterpriseUserManagement';
 import EnterpriseManagement from './pages/Admin/EnterpriseManagement';
 import EnterpriseUsers from './pages/Admin/EnterpriseUsers';
+
+// Initialize the user data service before rendering the app
+console.log("App: Initializing userDataService...");
+userDataService.initialize();
+console.log("App: userDataService initialized");
 
 function App() {
   return (

@@ -9,7 +9,7 @@ import {
   ArrowRight
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
-import { useClient } from '@/context/ClientContext';
+import { useClients } from '@/context/ClientContext';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import DashboardLayout from '@/components/DashboardLayout';
@@ -100,7 +100,7 @@ const DashboardCard = ({
 
 const Dashboard = () => {
   const { user } = useAuth();
-  const { clients, isLoading: clientsLoading } = useClient();
+  const { clients, isLoading: clientsLoading } = useClients();
   const { formats, isLoading: formatsLoading } = useNumbering();
   const { quotes, isLoading: quotesLoading } = useQuote();
   const { invoices, isLoading: invoicesLoading } = useInvoice();

@@ -12,14 +12,14 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
-import { Client, useClient } from '@/context/ClientContext';
+import { Client, useClients } from '@/context/ClientContext';
 import ClientForm from '@/components/ClientForm';
 import { DataTable, Column, Action } from '@/components/ui/data-table';
 import { toast } from 'sonner';
 import { useTranslation } from '@/context/TranslationContext';
 
 const ClientManagement = () => {
-  const { clients, isLoading, deleteClient } = useClient();
+  const { clients, isLoading, deleteClient } = useClients();
   const { t, language } = useTranslation();
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [selectedClient, setSelectedClient] = useState<Client | null>(null);

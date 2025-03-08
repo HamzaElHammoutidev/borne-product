@@ -1,5 +1,5 @@
-
 import { toast } from "sonner";
+import userDataService from "./userDataService";
 
 const API_URL = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
     ? 'http://localhost:5000/api'
@@ -12,12 +12,19 @@ async function handleResponse(response: Response) {
     }));
     throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
   }
+  
+  // Check if there's no content (204 status code) or empty response
+  if (response.status === 204 || response.headers.get('Content-Length') === '0') {
+    return null;
+  }
+  
   return response.json();
 }
 
 // Create a reusable fetch function with common options
 async function fetchApi(endpoint: string, options: RequestInit = {}) {
-  const token = localStorage.getItem('authToken');
+  // Get token from userDataService instead of localStorage
+  const token = userDataService.getToken();
   
   const defaultHeaders: HeadersInit = {
     'Content-Type': 'application/json',

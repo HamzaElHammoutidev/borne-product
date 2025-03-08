@@ -1,8 +1,27 @@
-
 const express = require('express');
 const router = express.Router();
 const { v4: uuidv4 } = require('uuid');
-const { db } = require('../database/db');
+const { db, addAuditLog } = require('../database/db');
+const jwt = require('jsonwebtoken');
+
+// Middleware to verify JWT token
+const verifyToken = (req, res, next) => {
+  const authHeader = req.headers.authorization;
+  
+  if (!authHeader) {
+    return res.status(401).json({ message: 'No token provided' });
+  }
+  
+  const token = authHeader.split(' ')[1];
+  
+  try {
+    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'your-secret-key');
+    req.user = decoded;
+    next();
+  } catch (error) {
+    return res.status(401).json({ message: 'Invalid token' });
+  }
+};
 
 // Helper function to get invoice items
 const getInvoiceItems = (invoiceId) => {
@@ -17,302 +36,360 @@ const getInvoiceItems = (invoiceId) => {
   });
 };
 
-// Get all invoices
-router.get('/', (req, res) => {
-  db.all('SELECT * FROM invoices', [], async (err, rows) => {
+// Get all invoices (filtered by enterprise for non-superadmins)
+router.get('/', verifyToken, (req, res) => {
+  // Allow explicit enterpriseId filter from query params to override user's enterpriseId
+  const enterpriseIdFilter = req.query.enterpriseId || (req.user.role !== 'superadmin' ? req.user.enterpriseId : null);
+  
+  console.log('GET /invoices - Enterprise ID from query:', req.query.enterpriseId);
+  console.log('GET /invoices - User enterpriseId:', req.user.enterpriseId);
+  console.log('GET /invoices - Final enterpriseId filter:', enterpriseIdFilter);
+  
+  let query;
+  let params = [];
+  
+  if (enterpriseIdFilter) {
+    query = `
+      SELECT 
+        i.*, 
+        c.name as clientName 
+      FROM 
+        invoices i 
+      LEFT JOIN 
+        clients c ON i.clientId = c.id
+      WHERE 
+        i.enterpriseId = ?
+      ORDER BY 
+        i.date DESC
+    `;
+    params = [enterpriseIdFilter];
+    console.log('Filtering invoices by enterpriseId:', enterpriseIdFilter);
+  } else {
+    // If no enterprise filter and user is superadmin, get all invoices
+    query = `
+      SELECT 
+        i.*, 
+        c.name as clientName 
+      FROM 
+        invoices i 
+      LEFT JOIN 
+        clients c ON i.clientId = c.id
+      ORDER BY 
+        i.date DESC
+    `;
+    console.log('No enterpriseId filter, getting all invoices (superadmin)');
+  }
+  
+  db.all(query, params, (err, invoices) => {
     if (err) {
       console.error('Error fetching invoices:', err);
       return res.status(500).json({ error: 'Error fetching invoices' });
     }
     
-    try {
-      // Get items for each invoice
-      const invoicesWithItems = await Promise.all(
-        rows.map(async (invoice) => {
-          const items = await getInvoiceItems(invoice.id);
-          return { ...invoice, items };
-        })
-      );
-      
-      res.json(invoicesWithItems);
-    } catch (itemsError) {
-      console.error('Error fetching invoice items:', itemsError);
-      return res.status(500).json({ error: 'Error fetching invoice items' });
-    }
+    console.log(`Found ${invoices.length} invoices matching criteria`);
+    
+    // Add compatibility fields for frontend
+    const enhancedInvoices = invoices.map(invoice => ({
+      ...invoice,
+      // Make sure we have both naming conventions
+      totalHT: invoice.totalHT || invoice.subtotal || 0,
+      totalTTC: invoice.totalTTC || invoice.total || 0,
+      subtotal: invoice.subtotal || invoice.totalHT || 0,
+      total: invoice.total || invoice.totalTTC || 0
+    }));
+    
+    // Log the access for audit
+    addAuditLog(
+      'INVOICES_ACCESSED',
+      req.user.id,
+      null,
+      'INVOICES',
+      { count: enhancedInvoices.length },
+      req.ip
+    );
+    
+    res.json(enhancedInvoices);
   });
 });
 
-// Get a specific invoice
-router.get('/:id', (req, res) => {
+// Get a specific invoice (with enterprise check)
+router.get('/:id', verifyToken, (req, res) => {
   const { id } = req.params;
+  // Allow explicit enterpriseId from query params to override user's enterpriseId
+  const enterpriseIdFromQuery = req.query.enterpriseId;
+  const enterpriseIdFromUser = req.user.role !== 'superadmin' ? req.user.enterpriseId : null;
+  const enterpriseIdFilter = enterpriseIdFromQuery || enterpriseIdFromUser;
   
-  db.get('SELECT * FROM invoices WHERE id = ?', [id], async (err, row) => {
+  console.log(`GET /invoices/${id} - Enterprise ID from query:`, enterpriseIdFromQuery);
+  console.log(`GET /invoices/${id} - User's enterpriseId:`, enterpriseIdFromUser);
+  console.log(`GET /invoices/${id} - Final enterpriseId filter:`, enterpriseIdFilter);
+  
+  let query = 'SELECT i.*, c.name as clientName FROM invoices i LEFT JOIN clients c ON i.clientId = c.id WHERE i.id = ?';
+  let params = [id];
+  
+  // If enterpriseId is provided, add it to the filter for security
+  if (enterpriseIdFilter) {
+    query += ' AND i.enterpriseId = ?';
+    params.push(enterpriseIdFilter);
+    console.log('Filtering invoice by enterpriseId:', enterpriseIdFilter);
+  } else if (req.user.role !== 'superadmin') {
+    // If user is not superadmin and has no enterpriseId, deny access
+    console.error('Non-superadmin user without enterpriseId tried to access invoice');
+    return res.status(403).json({ error: 'Not authorized to access this invoice' });
+  } else {
+    console.log('No enterpriseId filter for superadmin');
+  }
+  
+  db.get(query, params, async (err, invoice) => {
     if (err) {
       console.error('Error fetching invoice:', err);
       return res.status(500).json({ error: 'Error fetching invoice' });
     }
     
-    if (!row) {
+    if (!invoice) {
+      console.log(`Invoice not found with ID ${id}${enterpriseIdFilter ? ` and enterpriseId ${enterpriseIdFilter}` : ''}`);
       return res.status(404).json({ error: 'Invoice not found' });
     }
     
+    console.log(`Found invoice ${id}`);
+    
     try {
-      // Get items for the invoice
       const items = await getInvoiceItems(id);
-      const invoiceWithItems = { ...row, items };
       
-      res.json(invoiceWithItems);
-    } catch (itemsError) {
-      console.error('Error fetching invoice items:', itemsError);
+      // Enhance the invoice with items
+      invoice.items = items;
+      
+      // Add compatibility fields for frontend
+      invoice.totalHT = invoice.subtotal || 0;
+      invoice.totalTTC = invoice.total || 0;
+      
+      // Add audit log
+      addAuditLog(
+        'INVOICE_VIEWED',
+        req.user.id,
+        id,
+        'INVOICE',
+        { invoiceNumber: invoice.number },
+        req.ip
+      );
+      
+      res.json(invoice);
+    } catch (error) {
+      console.error('Error fetching invoice items:', error);
       return res.status(500).json({ error: 'Error fetching invoice items' });
     }
   });
 });
 
-// Add a new invoice
-router.post('/', (req, res) => {
-  const { 
-    date, 
+// Create a new invoice
+router.post('/', verifyToken, (req, res) => {
+  console.log('POST /invoices - Request body:', JSON.stringify(req.body, null, 2));
+  
+  const {
+    clientId,
+    date,
     dueDate,
-    clientId, 
-    items, 
-    notes, 
-    status, 
+    status,
+    items,
     totalHT,
-      number,
     totalTTC,
+    notes,
     quoteId,
-    paymentMethod,
-    paymentDate
+    quoteRef,
+    number,
+    enterpriseId
   } = req.body;
   
+  // Check user permissions unless superadmin
+  if (req.user.role !== 'superadmin') {
+    // Use the enterpriseId from request if present, or default to user's enterpriseId
+    const userEnterpriseId = req.user.enterpriseId;
+    
+    // Ensure user is associated with an enterprise
+    if (!userEnterpriseId) {
+      console.error('User without enterpriseId tried to create invoice:', req.user.id);
+      return res.status(403).json({ error: 'No enterprise associated with user' });
+    }
+    
+    // If enterpriseId is provided in request, ensure it matches user's enterpriseId
+    if (enterpriseId && enterpriseId !== userEnterpriseId) {
+      console.error(`User attempted to create invoice for different enterprise. User: ${userEnterpriseId}, Request: ${enterpriseId}`);
+      return res.status(403).json({ error: 'Not authorized to create invoice for this enterprise' });
+    }
+  }
+  
   // Validate required fields
-  if (!date || !dueDate || !clientId || !items || !status || totalHT === undefined || totalTTC === undefined) {
+  if (!clientId || !date || !dueDate || !items || !status) {
+    console.error('Missing required fields for invoice creation');
+    console.log('clientId:', clientId);
+    console.log('date:', date);
+    console.log('dueDate:', dueDate);
+    console.log('items:', items ? `${items.length} items` : 'missing');
+    console.log('status:', status);
     return res.status(400).json({ error: 'Missing required fields' });
   }
   
   // Check if items array is valid
   if (!Array.isArray(items) || items.length === 0) {
+    console.error('Items must be a non-empty array');
     return res.status(400).json({ error: 'Items must be a non-empty array' });
   }
   
-  // Generate an invoice number (simplified)
- // const invoiceNumber = `FACT-${new Date().getFullYear()}-${Math.floor(Math.random() * 10000).toString().padStart(4, '0')}`;
-  
-  const id = uuidv4();
-  const createdAt = new Date().toISOString();
-  
-  // Begin transaction
-  db.serialize(() => {
-    db.run('BEGIN TRANSACTION');
-    
-    db.run(
-      'INSERT INTO invoices (id, number, date, dueDate, clientId, notes, status, totalHT, totalTTC, createdAt, quoteId, paymentMethod, paymentDate) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-      [id, number, date, dueDate, clientId, notes || '', status, totalHT, totalTTC, createdAt, quoteId || null, paymentMethod || null, paymentDate || null],
-      function(err) {
-        if (err) {
-          console.error('Error adding invoice:', err);
-          db.run('ROLLBACK');
-          return res.status(500).json({ error: 'Error adding invoice' });
-        }
-        
-        // Insert invoice items
-        let itemsInserted = 0;
-        const itemsToInsert = items.length;
-        
-        items.forEach(item => {
-          const itemId = uuidv4();
-          
-          db.run(
-            'INSERT INTO invoice_items (id, invoiceId, description, quantity, unitPrice, taxRate) VALUES (?, ?, ?, ?, ?, ?)',
-            [itemId, id, item.description, item.quantity, item.unitPrice, item.taxRate],
-            function(itemErr) {
-              if (itemErr) {
-                console.error('Error adding invoice item:', itemErr);
-                db.run('ROLLBACK');
-                return res.status(500).json({ error: 'Error adding invoice item' });
-              }
-              
-              itemsInserted++;
-              
-              // If all items have been inserted, commit and send response
-              if (itemsInserted === itemsToInsert) {
-                // If this invoice was created from a quote, update the quote's status
-                const updateQuotePromise = quoteId
-                  ? new Promise((resolve, reject) => {
-                      db.run('UPDATE quotes SET status = ? WHERE id = ?', ['accepted', quoteId], function(quoteErr) {
-                        if (quoteErr) {
-                          reject(quoteErr);
-                        } else {
-                          resolve();
-                        }
-                      });
-                    })
-                  : Promise.resolve();
-                
-                updateQuotePromise
-                  .then(() => {
-                    db.run('COMMIT', err => {
-                      if (err) {
-                        console.error('Error committing transaction:', err);
-                        db.run('ROLLBACK');
-                        return res.status(500).json({ error: 'Error creating invoice' });
-                      }
-                      
-                      const newInvoice = {
-                        id,
-                        number: number,
-                        date,
-                        dueDate,
-                        clientId,
-                        items: items.map(item => ({
-                          id: uuidv4(), // Simplified; in reality should match the IDs used when inserting
-                          invoiceId: id,
-                          description: item.description,
-                          quantity: item.quantity,
-                          unitPrice: item.unitPrice,
-                          taxRate: item.taxRate
-                        })),
-                        notes: notes || '',
-                        status,
-                        totalHT,
-                        totalTTC,
-                        createdAt,
-                        quoteId: quoteId || null,
-                        paymentMethod: paymentMethod || null,
-                        paymentDate: paymentDate || null
-                      };
-                      
-                      res.status(201).json(newInvoice);
-                    });
-                  })
-                  .catch(quoteUpdateErr => {
-                    console.error('Error updating quote status:', quoteUpdateErr);
-                    db.run('ROLLBACK');
-                    return res.status(500).json({ error: 'Error updating quote status' });
-                  });
-              }
-            }
-          );
-        });
-      }
-    );
-  });
-});
-
-// Update an invoice
-router.put('/:id', (req, res) => {
-  const { id } = req.params;
-  const { 
-    date, 
-    dueDate,
-    clientId, 
-    items, 
-    notes, 
-    status, 
-    totalHT, 
-    totalTTC,
-    paymentMethod,
-    paymentDate
-  } = req.body;
-  
-  // Validate required fields
-  if (!date || !dueDate || !clientId || !items || !status || totalHT === undefined || totalTTC === undefined) {
-    return res.status(400).json({ error: 'Missing required fields' });
+  // Use user's enterpriseId if none provided in request
+  const effectiveEnterpriseId = enterpriseId || req.user.enterpriseId;
+  if (!effectiveEnterpriseId) {
+    console.error('No enterpriseId available for invoice creation');
+    return res.status(400).json({ error: 'Enterprise ID is required' });
   }
   
-  // Check if invoice exists
-  db.get('SELECT * FROM invoices WHERE id = ?', [id], (err, row) => {
+  console.log(`Creating invoice for enterprise: ${effectiveEnterpriseId}`);
+  
+  // Check if client exists and belongs to the enterprise
+  db.get('SELECT * FROM clients WHERE id = ? AND enterpriseId = ?', [clientId, effectiveEnterpriseId], (err, client) => {
     if (err) {
-      console.error('Error fetching invoice for update:', err);
-      return res.status(500).json({ error: 'Error updating invoice' });
+      console.error('Error checking client:', err);
+      return res.status(500).json({ error: 'Error checking client' });
     }
     
-    if (!row) {
-      return res.status(404).json({ error: 'Invoice not found' });
+    if (!client) {
+      console.error(`Client not found or doesn't belong to enterprise: ${clientId}`);
+      return res.status(404).json({ error: 'Client not found or doesn\'t belong to this enterprise' });
     }
+    
+    // Generate invoice number if not provided
+    const invoiceNumber = number || `INV-${Date.now().toString().substring(5)}`;
+    
+    // Calculate subtotal and tax from totalHT and totalTTC if needed
+    const subtotal = totalHT || 0;
+    const total = totalTTC || 0;
+    const taxAmount = total - subtotal;
+    
+    // Create a new unique invoice ID
+    const id = uuidv4();
+    const createdAt = new Date().toISOString();
+    
+    console.log(`Invoice ID: ${id}, Number: ${invoiceNumber}`);
     
     // Begin transaction
     db.serialize(() => {
       db.run('BEGIN TRANSACTION');
       
-      // Update invoice
+      // Insert invoice
+      const insertInvoiceSql = `
+        INSERT INTO invoices (
+          id, number, clientId, date, dueDate, status, 
+          subtotal, tax, total, notes, quoteId, enterpriseId, createdAt
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `;
+      
       db.run(
-        'UPDATE invoices SET date = ?, dueDate = ?, clientId = ?, notes = ?, status = ?, totalHT = ?, totalTTC = ?, paymentMethod = ?, paymentDate = ? WHERE id = ?',
-        [date, dueDate, clientId, notes || '', status, totalHT, totalTTC, paymentMethod || null, paymentDate || null, id],
-        function(updateErr) {
-          if (updateErr) {
-            console.error('Error updating invoice:', updateErr);
+        insertInvoiceSql,
+        [
+          id, invoiceNumber, clientId, date, dueDate, status,
+          subtotal, taxAmount, total, notes || '', quoteId || null, effectiveEnterpriseId, createdAt
+        ],
+        function(err) {
+          if (err) {
+            console.error('Error creating invoice:', err);
             db.run('ROLLBACK');
-            return res.status(500).json({ error: 'Error updating invoice' });
+            return res.status(500).json({ error: `Error creating invoice: ${err.message}` });
           }
           
-          // Delete existing items
-          db.run('DELETE FROM invoice_items WHERE invoiceId = ?', [id], function(deleteErr) {
-            if (deleteErr) {
-              console.error('Error deleting existing invoice items:', deleteErr);
-              db.run('ROLLBACK');
-              return res.status(500).json({ error: 'Error updating invoice items' });
-            }
+          console.log('Invoice record created, adding items...');
+          
+          // Insert invoice items
+          let itemsInserted = 0;
+          
+          // Create a prepared statement for better performance
+          const insertItemStmt = db.prepare(`
+            INSERT INTO invoice_items (
+              id, invoiceId, description, quantity, unitPrice, tax, amount
+            ) VALUES (?, ?, ?, ?, ?, ?, ?)
+          `);
+          
+          items.forEach(item => {
+            const itemId = uuidv4();
+            const quantity = parseFloat(item.quantity) || 0;
+            const unitPrice = parseFloat(item.unitPrice) || 0;
+            const taxRate = parseFloat(item.taxRate) || 0;
+            const amount = quantity * unitPrice;
             
-            // Insert new items
-            let itemsInserted = 0;
-            const itemsToInsert = items.length;
-            
-            items.forEach(item => {
-              const itemId = uuidv4();
-              
-              db.run(
-                'INSERT INTO invoice_items (id, invoiceId, description, quantity, unitPrice, taxRate) VALUES (?, ?, ?, ?, ?, ?)',
-                [itemId, id, item.description, item.quantity, item.unitPrice, item.taxRate],
-                function(itemErr) {
-                  if (itemErr) {
-                    console.error('Error adding invoice item during update:', itemErr);
+            try {
+              insertItemStmt.run(
+                itemId, id, item.description, quantity, unitPrice, taxRate, amount,
+                function(err) {
+                  if (err) {
+                    console.error('Error inserting invoice item:', err);
                     db.run('ROLLBACK');
-                    return res.status(500).json({ error: 'Error updating invoice items' });
+                    return res.status(500).json({ error: `Error inserting invoice item: ${err.message}` });
                   }
                   
                   itemsInserted++;
                   
                   // If all items have been inserted, commit and send response
-                  if (itemsInserted === itemsToInsert) {
+                  if (itemsInserted === items.length) {
+                    insertItemStmt.finalize();
+                    
                     db.run('COMMIT', err => {
                       if (err) {
                         console.error('Error committing transaction:', err);
                         db.run('ROLLBACK');
-                        return res.status(500).json({ error: 'Error updating invoice' });
+                        return res.status(500).json({ error: 'Error committing transaction' });
                       }
                       
-                      const updatedInvoice = {
+                      // Create response object
+                      const responseData = {
                         id,
-                        number: row.number,
+                        number: invoiceNumber,
+                        clientId,
                         date,
                         dueDate,
-                        clientId,
+                        status,
+                        subtotal,
+                        tax: taxAmount,
+                        total,
+                        notes: notes || '',
+                        quoteId: quoteId || null,
+                        quoteRef: quoteRef || null,
+                        enterpriseId: effectiveEnterpriseId,
+                        createdAt,
                         items: items.map(item => ({
-                          id: uuidv4(), // Simplified
+                          id: uuidv4(), // Just for response
                           invoiceId: id,
                           description: item.description,
-                          quantity: item.quantity,
-                          unitPrice: item.unitPrice,
-                          taxRate: item.taxRate
-                        })),
-                        notes: notes || '',
-                        status,
-                        totalHT,
-                        totalTTC,
-                        createdAt: row.createdAt,
-                        quoteId: row.quoteId,
-                        paymentMethod: paymentMethod || null,
-                        paymentDate: paymentDate || null
+                          quantity: parseFloat(item.quantity) || 0,
+                          unitPrice: parseFloat(item.unitPrice) || 0,
+                          taxRate: parseFloat(item.taxRate) || 0,
+                          amount: (parseFloat(item.quantity) || 0) * (parseFloat(item.unitPrice) || 0)
+                        }))
                       };
                       
-                      res.json(updatedInvoice);
+                      // Add audit log
+                      addAuditLog(
+                        'INVOICE_CREATED',
+                        req.user.id,
+                        id,
+                        'INVOICE',
+                        { 
+                          invoiceNumber,
+                          clientId,
+                          enterpriseId: effectiveEnterpriseId
+                        },
+                        req.ip
+                      );
+                      
+                      console.log('Invoice created successfully');
+                      res.status(201).json(responseData);
                     });
                   }
                 }
               );
-            });
+            } catch (e) {
+              console.error('Error in prepared statement:', e);
+              db.run('ROLLBACK');
+              insertItemStmt.finalize();
+              return res.status(500).json({ error: `Error in prepared statement: ${e.message}` });
+            }
           });
         }
       );
@@ -320,51 +397,331 @@ router.put('/:id', (req, res) => {
   });
 });
 
-// Delete an invoice
-router.delete('/:id', (req, res) => {
+// Archive an invoice (simplified update for archiving only)
+router.put('/:id/archive', verifyToken, (req, res) => {
   const { id } = req.params;
   
-  // Check if invoice exists
-  db.get('SELECT * FROM invoices WHERE id = ?', [id], (err, row) => {
+  // First check if the invoice exists
+  db.get('SELECT * FROM invoices WHERE id = ?', [id], (err, invoice) => {
     if (err) {
-      console.error('Error fetching invoice for deletion:', err);
-      return res.status(500).json({ error: 'Error deleting invoice' });
+      console.error('Error fetching invoice:', err);
+      return res.status(500).json({ error: 'Error fetching invoice' });
     }
     
-    if (!row) {
+    if (!invoice) {
       return res.status(404).json({ error: 'Invoice not found' });
+    }
+    
+    // Check if user has permission
+    if (req.user.role !== 'superadmin' && invoice.enterpriseId !== req.user.enterpriseId) {
+      return res.status(403).json({ error: 'Not authorized to archive this invoice' });
+    }
+    
+    // Update just the archive status and status fields
+    db.run(
+      'UPDATE invoices SET archived = ?, status = ? WHERE id = ?',
+      [true, 'archived', id],
+      function(err) {
+        if (err) {
+          console.error('Error archiving invoice:', err);
+          return res.status(500).json({ error: 'Error archiving invoice' });
+        }
+        
+        // Add audit log
+        addAuditLog(
+          'INVOICE_ARCHIVED',
+          req.user.id,
+          id,
+          'INVOICE',
+          { invoiceNumber: invoice.number },
+          req.ip
+        );
+        
+        res.json({ success: true, message: 'Invoice archived successfully' });
+      }
+    );
+  });
+});
+
+// Update an invoice
+router.put('/:id', verifyToken, (req, res) => {
+  const { id } = req.params;
+  const { 
+    clientId, 
+    date, 
+    dueDate, 
+    status, 
+    totalHT, 
+    totalTTC, 
+    notes, 
+    items,
+    archived
+  } = req.body;
+  
+  // Check if this is just an archive operation
+  if (archived !== undefined && Object.keys(req.body).length <= 3) {
+    // Use the archive endpoint instead
+    return res.redirect(307, `/invoices/${id}/archive`);
+  }
+  
+  // First, check if the invoice exists
+  db.get('SELECT * FROM invoices WHERE id = ?', [id], (err, invoice) => {
+    if (err) {
+      console.error('Error fetching invoice:', err);
+      return res.status(500).json({ error: 'Error fetching invoice' });
+    }
+    
+    if (!invoice) {
+      return res.status(404).json({ error: 'Invoice not found' });
+    }
+    
+    // Check if user has permission
+    if (req.user.role !== 'superadmin' && invoice.enterpriseId !== req.user.enterpriseId) {
+      return res.status(403).json({ error: 'Not authorized to update this invoice' });
     }
     
     // Begin transaction
     db.serialize(() => {
       db.run('BEGIN TRANSACTION');
       
-      // Delete invoice items first (foreign key constraint)
-      db.run('DELETE FROM invoice_items WHERE invoiceId = ?', [id], function(deleteItemsErr) {
-        if (deleteItemsErr) {
-          console.error('Error deleting invoice items:', deleteItemsErr);
-          db.run('ROLLBACK');
+      // Update the invoice with correct field mapping for database
+      const updateSQL = `
+        UPDATE invoices 
+        SET clientId = ?, 
+            date = ?, 
+            dueDate = ?, 
+            status = ?, 
+            subtotal = ?, 
+            tax = ?, 
+            total = ?, 
+            notes = ? 
+        WHERE id = ?
+      `;
+      
+      const taxAmount = totalTTC - totalHT;
+      
+      db.run(
+        updateSQL,
+        [
+          clientId, 
+          date, 
+          dueDate, 
+          status, 
+          totalHT,    // Map to subtotal
+          taxAmount,  // Calculate tax amount
+          totalTTC,   // Map to total
+          notes || '',
+          id
+        ],
+        function(err) {
+          if (err) {
+            console.error('Error updating invoice:', err);
+            db.run('ROLLBACK');
+            return res.status(500).json({ error: 'Error updating invoice' });
+          }
+          
+          // If no items provided, return updated invoice
+          if (!items || !Array.isArray(items)) {
+            // Log invoice update
+            addAuditLog(
+              'INVOICE_UPDATED',
+              req.user.id,
+              id,
+              'INVOICE',
+              { 
+                invoiceNumber: invoice.number,
+                clientId,
+                enterpriseId: invoice.enterpriseId
+              },
+              req.ip
+            );
+            
+            return res.json({
+              id,
+              number: invoice.number,
+              clientId,
+              date,
+              dueDate: dueDate || null,
+              status: status || 'draft',
+              totalHT,
+              totalTTC,
+              createdAt: invoice.createdAt,
+              quoteId: invoice.quoteId,
+              paymentMethod: invoice.paymentMethod,
+              paymentDate: invoice.paymentDate,
+              enterpriseId: invoice.enterpriseId,
+              items: []
+            });
+          }
+          
+          // Delete existing items
+          db.run('DELETE FROM invoice_items WHERE invoiceId = ?', [id], function(err) {
+            if (err) {
+              console.error('Error deleting existing invoice items:', err);
+              db.run('ROLLBACK');
+              return res.status(500).json({ error: 'Error updating invoice items' });
+            }
+            
+            // Insert new items
+            if (items.length === 0) {
+              // Log invoice update with items deleted
+              addAuditLog(
+                'INVOICE_UPDATED',
+                req.user.id,
+                id,
+                'INVOICE',
+                { 
+                  invoiceNumber: invoice.number,
+                  clientId,
+                  enterpriseId: invoice.enterpriseId,
+                  itemsDeleted: true
+                },
+                req.ip
+              );
+              
+              return res.json({
+                id,
+                number: invoice.number,
+                clientId,
+                date,
+                dueDate: dueDate || null,
+                status: status || 'draft',
+                totalHT,
+                totalTTC,
+                createdAt: invoice.createdAt,
+                quoteId: invoice.quoteId,
+                paymentMethod: invoice.paymentMethod,
+                paymentDate: invoice.paymentDate,
+                enterpriseId: invoice.enterpriseId,
+                items: []
+              });
+            }
+            
+            let insertedItems = 0;
+            const invoiceItems = [];
+            
+            for (const item of items) {
+              const itemId = uuidv4();
+              
+              db.run(
+                'INSERT INTO invoice_items (id, invoiceId, description, quantity, unitPrice, taxRate) VALUES (?, ?, ?, ?, ?, ?)',
+                [
+                  itemId, id, item.description, item.quantity, item.unitPrice, item.taxRate
+                ],
+                function(itemErr) {
+                  if (itemErr) {
+                    console.error('Error inserting invoice item:', itemErr);
+                    db.run('ROLLBACK');
+                    return res.status(500).json({ error: 'Error inserting invoice item' });
+                  } else {
+                    invoiceItems.push({
+                      id: itemId,
+                      invoiceId: id,
+                      description: item.description,
+                      quantity: item.quantity,
+                      unitPrice: item.unitPrice,
+                      taxRate: item.taxRate
+                    });
+                  }
+                  
+                  insertedItems++;
+                  
+                  // Return once all items are processed
+                  if (insertedItems === items.length) {
+                    // Log invoice update with new items
+                    addAuditLog(
+                      'INVOICE_UPDATED',
+                      req.user.id,
+                      id,
+                      'INVOICE',
+                      { 
+                        invoiceNumber: invoice.number,
+                        clientId,
+                        enterpriseId: invoice.enterpriseId,
+                        itemCount: items.length
+                      },
+                      req.ip
+                    );
+                    
+                    res.json({
+                      id,
+                      number: invoice.number,
+                      clientId,
+                      date,
+                      dueDate: dueDate || null,
+                      status: status || 'draft',
+                      totalHT,
+                      totalTTC,
+                      createdAt: invoice.createdAt,
+                      quoteId: invoice.quoteId,
+                      paymentMethod: invoice.paymentMethod,
+                      paymentDate: invoice.paymentDate,
+                      enterpriseId: invoice.enterpriseId,
+                      items: invoiceItems
+                    });
+                  }
+                }
+              );
+            }
+          });
+        }
+      );
+    });
+  });
+});
+
+// Delete an invoice (with enterprise check)
+router.delete('/:id', verifyToken, (req, res) => {
+  const { id } = req.params;
+  
+  // Check if invoice exists and belongs to user's enterprise (for non-superadmins)
+  const checkQuery = req.user.role === 'superadmin'
+    ? 'SELECT * FROM invoices WHERE id = ?'
+    : 'SELECT * FROM invoices WHERE id = ? AND enterpriseId = ?';
+  
+  const checkParams = req.user.role === 'superadmin'
+    ? [id]
+    : [id, req.user.enterpriseId];
+  
+  db.get(checkQuery, checkParams, (err, invoice) => {
+    if (err) {
+      console.error('Error checking invoice:', err);
+      return res.status(500).json({ error: 'Error deleting invoice' });
+    }
+    
+    if (!invoice) {
+      return res.status(404).json({ error: 'Invoice not found or access denied' });
+    }
+    
+    // First delete items
+    db.run('DELETE FROM invoice_items WHERE invoiceId = ?', [id], function(err) {
+      if (err) {
+        console.error('Error deleting invoice items:', err);
+        return res.status(500).json({ error: 'Error deleting invoice items' });
+      }
+      
+      // Then delete invoice
+      db.run('DELETE FROM invoices WHERE id = ?', [id], function(err) {
+        if (err) {
+          console.error('Error deleting invoice:', err);
           return res.status(500).json({ error: 'Error deleting invoice' });
         }
         
-        // Delete invoice
-        db.run('DELETE FROM invoices WHERE id = ?', [id], function(deleteInvoiceErr) {
-          if (deleteInvoiceErr) {
-            console.error('Error deleting invoice:', deleteInvoiceErr);
-            db.run('ROLLBACK');
-            return res.status(500).json({ error: 'Error deleting invoice' });
-          }
-          
-          db.run('COMMIT', commitErr => {
-            if (commitErr) {
-              console.error('Error committing transaction:', commitErr);
-              db.run('ROLLBACK');
-              return res.status(500).json({ error: 'Error deleting invoice' });
-            }
-            
-            res.status(204).send();
-          });
-        });
+        // Log invoice deletion
+        addAuditLog(
+          'INVOICE_DELETED',
+          req.user.id,
+          id,
+          'INVOICE',
+          { 
+            invoiceNumber: invoice.number,
+            clientId: invoice.clientId,
+            enterpriseId: invoice.enterpriseId
+          },
+          req.ip
+        );
+        
+        res.json({ message: 'Invoice deleted successfully' });
       });
     });
   });

@@ -1,10 +1,10 @@
-
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from "sonner";
 import quoteService, { Quote, QuoteItem, CreateQuoteRequest, UpdateQuoteRequest } from '@/services/quoteService';
 import { useNumbering } from '@/context/NumberingContext';
 import clientService from '@/services/clientService';
+import userDataService from '@/services/userDataService';
 
 export type { Quote, QuoteItem };
 
@@ -36,7 +36,11 @@ export const QuoteProvider = ({ children }: { children: React.ReactNode }) => {
   const fetchQuotes = async () => {
     setIsLoading(true);
     try {
+      console.log("QuoteContext: Fetching quotes...");
+      // The service will automatically filter by the user's enterpriseId
+      // using the userDataService instead of localStorage
       const fetchedQuotes = await quoteService.getAllQuotes();
+      console.log(`QuoteContext: Fetched ${fetchedQuotes.length} quotes for enterprise`);
       setQuotes(fetchedQuotes);
     } catch (error) {
       console.error("Error fetching quotes:", error);
@@ -170,24 +174,7 @@ export const QuoteProvider = ({ children }: { children: React.ReactNode }) => {
     setIsLoading(true);
     
     try {
-      const currentQuote = quotes.find(q => q.id === id);
-      if (!currentQuote) {
-        throw new Error("Quote not found");
-      }
-      
-      const updateData: UpdateQuoteRequest = {
-        clientId: currentQuote.clientId,
-        date: currentQuote.date,
-        validUntil: currentQuote.validUntil,
-        items: currentQuote.items,
-        totalHT: currentQuote.totalHT,
-        totalTTC: currentQuote.totalTTC,
-        notes: currentQuote.notes,
-        status: 'archived',
-        archived: true
-      };
-      
-      await quoteService.updateQuote(id, updateData);
+      await quoteService.archiveQuote(id);
       
       setQuotes(prev => {
         const updatedQuotes = prev.map(quote => {
@@ -251,7 +238,43 @@ export const QuoteProvider = ({ children }: { children: React.ReactNode }) => {
   };
 
   const getQuoteById = (id: string): Quote | undefined => {
-    return quotes.find(quote => quote.id === id);
+    // First try to find it in already loaded quotes
+    const quote = quotes.find(quote => quote.id === id);
+    
+    if (quote) {
+      return quote;
+    }
+    
+    // If not found and we're not already loading, trigger a fetch
+    if (!isLoading) {
+      // Set loading to true to prevent multiple simultaneous fetches
+      setIsLoading(true);
+      
+      // Try to fetch it from the server
+      quoteService.getQuote(id)
+        .then(fetchedQuote => {
+          // Add the fetched quote to our state
+          setQuotes(prev => {
+            // Check if it's already in the array (might have been added while we were fetching)
+            const alreadyExists = prev.some(q => q.id === fetchedQuote.id);
+            if (alreadyExists) {
+              return prev.map(q => q.id === fetchedQuote.id ? fetchedQuote : q);
+            } else {
+              return [...prev, fetchedQuote];
+            }
+          });
+        })
+        .catch(error => {
+          console.error("Error fetching quote by ID:", error);
+        })
+        .finally(() => {
+          setIsLoading(false);
+        });
+    }
+    
+    // We return undefined here, but the UI should handle showing a loading state
+    // until the data is fetched and the component re-renders
+    return undefined;
   };
 
   return (

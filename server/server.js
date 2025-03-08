@@ -37,9 +37,9 @@ app.use('/api/numbering', numberingRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/clients', clientRoutes);
 
-// API health check
+// Health check endpoint for Docker
 app.get('/api/health', (req, res) => {
-  res.json({ status: 'ok', timestamp: new Date().toISOString() });
+  res.status(200).json({ status: 'ok', timestamp: new Date().toISOString() });
 });
 
 // Start the server

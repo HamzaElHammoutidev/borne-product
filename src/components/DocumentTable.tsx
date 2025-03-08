@@ -33,7 +33,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import DocumentStatusBadge from './DocumentStatusBadge';
-import { useClient } from '@/context/ClientContext';
+import { useClients } from '@/context/ClientContext';
 
 export interface Document {
   id: string;
@@ -71,7 +71,7 @@ const DocumentTable: React.FC<DocumentTableProps> = ({
   selectedItems = [],
   selectMode = false,
 }) => {
-  const { clients } = useClient();
+  const { clients } = useClients();
 
   // Filter out archived documents
   const activeDocuments = documents.filter(doc => !doc.archived && doc.status !== 'archived');

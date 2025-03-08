@@ -1,7 +1,6 @@
 
 import fetchApi from './api';
 import userDataService from './userDataService';
-import { useAuth } from '@/context/AuthContext';
 
 export interface QuoteItem {
   id: string;
@@ -116,6 +115,7 @@ const createQuote = async (quote: CreateQuoteRequest): Promise<Quote> => {
 };
 
 const updateQuote = async (id: string, quote: UpdateQuoteRequest): Promise<void> => {
+  console.log(`Updating quote ${id} with data:`, quote);
   return fetchApi(`/quotes/${id}`, {
     method: 'PUT',
     body: JSON.stringify(quote),
@@ -123,6 +123,7 @@ const updateQuote = async (id: string, quote: UpdateQuoteRequest): Promise<void>
 };
 
 const archiveQuote = async (id: string): Promise<void> => {
+  console.log(`Archiving quote ${id}`);
   // Update the quote with archived status
   return updateQuote(id, {
     archived: true,

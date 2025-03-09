@@ -35,7 +35,7 @@ if [ -f "./data/database.sqlite" ]; then
   
   # Seed demo data for enterprise-based filtering
   echo "Seeding demo data for enterprise filtering..."
-#  node scripts/seed-demo-data.js
+  node scripts/seed-demo-data.js
   
   # Verify the setup
   echo "Verifying enterprise-based filtering setup..."

@@ -1,296 +1,175 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { toast } from "sonner";
-import quoteService from '@/services/quoteService';
-import { useNumbering } from '@/context/NumberingContext';
-import clientService from '@/services/clientService';
-import userDataService from '@/services/userDataService';
-import { Quote, QuoteItem, CreateQuoteInput, UpdateQuoteInput } from '@bizsecure/shared';
 
-export type { Quote, QuoteItem, CreateQuoteInput, UpdateQuoteInput };
+import React, { createContext, useContext, useState, useEffect } from 'react';
+import { useToast } from '@/hooks/use-toast';
+import { useClient } from './ClientContext';
+import { useNumbering } from './NumberingContext';
+
+export interface QuoteItem {
+  id: string;
+  description: string;
+  quantity: number;
+  unitPrice: number;
+  taxRate: number;
+}
+
+export interface Quote {
+  id: string;
+  number: string;
+  date: string;
+  clientId: string;
+  items: QuoteItem[];
+  notes: string;
+  status: 'draft' | 'sent' | 'accepted' | 'rejected' | 'expired';
+  totalHT: number;
+  totalTTC: number;
+  createdAt: Date;
+  validUntil: string;
+}
 
 interface QuoteContextType {
   quotes: Quote[];
-  isLoading: boolean;
-  createQuote: (quote: CreateQuoteInput) => Promise<string>;
-  updateQuote: (id: string, quote: UpdateQuoteInput) => Promise<void>;
+  addQuote: (quote: Omit<Quote, 'id' | 'number' | 'createdAt'>) => Promise<Quote>;
+  updateQuote: (id: string, quote: Partial<Omit<Quote, 'id' | 'number' | 'createdAt'>>) => Promise<Quote>;
   deleteQuote: (id: string) => Promise<void>;
-  archiveQuote: (id: string) => Promise<void>;
-  getQuote: (id: string) => Promise<Quote | undefined>;
   getQuoteById: (id: string) => Quote | undefined;
-  fetchQuotes: () => Promise<void>;
-  addQuote: (quote: CreateQuoteInput) => Promise<string>;
 }
 
 const QuoteContext = createContext<QuoteContextType | undefined>(undefined);
 
-export const QuoteProvider = ({ children }: { children: React.ReactNode }) => {
-  const [quotes, setQuotes] = useState<Quote[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
-  const navigate = useNavigate();
+export const QuoteProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { toast } = useToast();
   const { generateNumber } = useNumbering();
-
+  const [quotes, setQuotes] = useState<Quote[]>([]);
+  
+  // Load quotes from localStorage on initial render
   useEffect(() => {
-    fetchQuotes();
-  }, []);
-
-  const fetchQuotes = async () => {
-    setIsLoading(true);
-    try {
-      console.log("QuoteContext: Fetching quotes...");
-      // The service will automatically filter by the user's enterpriseId
-      // using the userDataService instead of localStorage
-      const fetchedQuotes = await quoteService.getAllQuotes();
-      console.log(`QuoteContext: Fetched ${fetchedQuotes.length} quotes for enterprise`);
-      setQuotes(fetchedQuotes);
-    } catch (error) {
-      console.error("Error fetching quotes:", error);
-      toast("Erreur", {
-        description: error instanceof Error ? error.message : "Impossible de charger les devis."
-      });
-    } finally {
-      setIsLoading(false);
+    const storedQuotes = localStorage.getItem('quotes');
+    if (storedQuotes) {
+      try {
+        // Parse dates properly
+        const parsedQuotes = JSON.parse(storedQuotes, (key, value) => {
+          if (key === 'createdAt') return new Date(value);
+          return value;
+        });
+        setQuotes(parsedQuotes);
+      } catch (error) {
+        console.error('Error parsing quotes from localStorage:', error);
+        setQuotes([]);
+      }
     }
-  };
+  }, []);
+  
+  // Save quotes to localStorage whenever they change
+  useEffect(() => {
+    localStorage.setItem('quotes', JSON.stringify(quotes));
+  }, [quotes]);
 
-  const createQuote = async (quote: CreateQuoteInput): Promise<string> => {
-    setIsLoading(true);
-    
+  const addQuote = async (quoteData: Omit<Quote, 'id' | 'number' | 'createdAt'>): Promise<Quote> => {
     try {
-      // Validate that the client exists
-      try {
-        await clientService.getClient(quote.clientId);
-      } catch (error) {
-        console.error("Error verifying client:", error);
-        throw new Error("Client not found");
-      }
-
-      let documentNumber = '';
-      try {
-        // Generate the document number using the numbering service
-        documentNumber = await generateNumber('Quote');
-        console.log("Generated quote number:", documentNumber);
-      } catch (error) {
-        console.error("Error generating quote number:", error);
-        // Fallback format if generation fails
-        documentNumber = `QT-${new Date().getFullYear()}-${Math.floor(Math.random() * 10000)}`;
-        console.log("Using fallback quote number:", documentNumber);
-      }
+      // Generate a unique quote number using the numbering system
+      const quoteNumber = generateNumber('Quote');
       
-      const data = {
-        ...quote,
-        number: documentNumber,
-        status: 'draft' as 'draft',
-        createdAt: new Date().toISOString()
+      const newQuote: Quote = {
+        id: Date.now().toString(),
+        number: quoteNumber,
+        createdAt: new Date(),
+        ...quoteData,
       };
-      
-      console.log("Creating quote with number:", documentNumber);
-      const newQuote = await quoteService.createQuote(data);
       
       setQuotes(prev => [...prev, newQuote]);
       
-      toast("Devis créé", {
-        description: `Le devis ${newQuote.number} a été créé avec succès.`
+      toast({
+        title: "Devis créé",
+        description: `Le devis ${quoteNumber} a été créé avec succès.`,
       });
       
-      return newQuote.id;
+      return newQuote;
     } catch (error) {
-      console.error("Error creating quote:", error);
-      toast("Erreur", {
-        description: error instanceof Error ? error.message : "Impossible de créer le devis."
+      console.error('Error adding quote:', error);
+      toast({
+        variant: "destructive",
+        title: "Erreur",
+        description: "Impossible de créer le devis.",
       });
-      return '';
-    } finally {
-      setIsLoading(false);
+      throw error;
     }
   };
 
-  const addQuote = async (quote: CreateQuoteInput): Promise<string> => {
-    return createQuote(quote);
-  };
-
-  const updateQuote = async (id: string, quote: UpdateQuoteInput) => {
-    setIsLoading(true);
-    
+  const updateQuote = async (
+    id: string, 
+    quoteData: Partial<Omit<Quote, 'id' | 'number' | 'createdAt'>>
+  ): Promise<Quote> => {
     try {
-      // If clientId is changing, verify the new client exists
-      if (quote.clientId) {
-        try {
-          await clientService.getClient(quote.clientId);
-        } catch (error) {
-          console.error("Error verifying client:", error);
-          throw new Error("New client not found");
-        }
-      }
-
-      const currentQuote = quotes.find(q => q.id === id);
-      if (!currentQuote) {
-        throw new Error("Quote not found");
-      }
+      let updatedQuote: Quote | undefined;
       
-      const updatedQuote = {
-        clientId: quote.clientId || currentQuote.clientId,
-        date: quote.date || currentQuote.date,
-        validUntil: quote.validUntil || currentQuote.validUntil,
-        items: quote.items || currentQuote.items,
-        totalHT: quote.totalHT !== undefined ? quote.totalHT : currentQuote.totalHT,
-        totalTTC: quote.totalTTC !== undefined ? quote.totalTTC : currentQuote.totalTTC,
-        notes: quote.notes !== undefined ? quote.notes : currentQuote.notes,
-        status: quote.status || currentQuote.status,
-        archived: quote.archived !== undefined ? quote.archived : currentQuote.archived
-      };
-      
-      await quoteService.updateQuote(id, updatedQuote);
-      
-      setQuotes(prev => {
-        const updatedQuotes = prev.map(q => {
-          if (q.id === id) {
-            return { 
-              ...q, 
-              ...quote,
-              status: (quote.status as 'draft' | 'sent' | 'accepted' | 'rejected' | 'expired' | 'archived') || q.status
-            };
-          }
-          return q;
-        });
-        return updatedQuotes;
-      });
-      
-      toast("Devis mis à jour", {
-        description: "Le devis a été mis à jour avec succès."
-      });
-      
-      navigate('/quotes');
-    } catch (error) {
-      console.error("Error updating quote:", error);
-      toast("Erreur", {
-        description: error instanceof Error ? error.message : "Impossible de mettre à jour le devis."
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const archiveQuote = async (id: string) => {
-    setIsLoading(true);
-    
-    try {
-      await quoteService.archiveQuote(id);
-      
-      setQuotes(prev => {
-        const updatedQuotes = prev.map(quote => {
+      setQuotes(prev => 
+        prev.map(quote => {
           if (quote.id === id) {
-            return { ...quote, archived: true, status: 'archived' as 'archived' };
+            updatedQuote = { ...quote, ...quoteData };
+            return updatedQuote;
           }
           return quote;
-        });
-        return updatedQuotes;
+        })
+      );
+      
+      if (!updatedQuote) {
+        throw new Error('Quote not found');
+      }
+      
+      toast({
+        title: "Devis mis à jour",
+        description: `Le devis ${updatedQuote.number} a été mis à jour avec succès.`,
       });
       
-      toast("Devis archivé", {
-        description: "Le devis a été archivé avec succès."
-      });
+      return updatedQuote;
     } catch (error) {
-      console.error("Error archiving quote:", error);
-      toast("Erreur", {
-        description: error instanceof Error ? error.message : "Impossible d'archiver le devis."
+      console.error('Error updating quote:', error);
+      toast({
+        variant: "destructive",
+        title: "Erreur",
+        description: "Impossible de mettre à jour le devis.",
       });
-    } finally {
-      setIsLoading(false);
+      throw error;
     }
   };
 
-  const deleteQuote = async (id: string) => {
-    setIsLoading(true);
-    
+  const deleteQuote = async (id: string): Promise<void> => {
     try {
-      await quoteService.deleteQuote(id);
+      const quoteToDelete = quotes.find(quote => quote.id === id);
+      
+      if (!quoteToDelete) {
+        throw new Error('Quote not found');
+      }
       
       setQuotes(prev => prev.filter(quote => quote.id !== id));
       
-      toast("Devis supprimé", {
-        description: "Le devis a été supprimé avec succès."
+      toast({
+        title: "Devis supprimé",
+        description: `Le devis ${quoteToDelete.number} a été supprimé avec succès.`,
       });
     } catch (error) {
-      console.error("Error deleting quote:", error);
-      toast("Erreur", {
-        description: error instanceof Error ? error.message : "Impossible de supprimer le devis."
+      console.error('Error deleting quote:', error);
+      toast({
+        variant: "destructive",
+        title: "Erreur",
+        description: "Impossible de supprimer le devis.",
       });
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const getQuote = async (id: string): Promise<Quote | undefined> => {
-    setIsLoading(true);
-    
-    try {
-      const quote = await quoteService.getQuote(id);
-      return quote;
-    } catch (error) {
-      console.error("Error getting quote:", error);
-      toast("Erreur", {
-        description: error instanceof Error ? error.message : "Impossible de charger le devis."
-      });
-      return undefined;
-    } finally {
-      setIsLoading(false);
+      throw error;
     }
   };
 
   const getQuoteById = (id: string): Quote | undefined => {
-    // First try to find it in already loaded quotes
-    const quote = quotes.find(quote => quote.id === id);
-    
-    if (quote) {
-      return quote;
-    }
-    
-    // If not found and we're not already loading, trigger a fetch
-    if (!isLoading) {
-      // Set loading to true to prevent multiple simultaneous fetches
-      setIsLoading(true);
-      
-      // Try to fetch it from the server
-      quoteService.getQuote(id)
-        .then(fetchedQuote => {
-          // Add the fetched quote to our state
-          setQuotes(prev => {
-            // Check if it's already in the array (might have been added while we were fetching)
-            const alreadyExists = prev.some(q => q.id === fetchedQuote.id);
-            if (alreadyExists) {
-              return prev.map(q => q.id === fetchedQuote.id ? fetchedQuote : q);
-            } else {
-              return [...prev, fetchedQuote];
-            }
-          });
-        })
-        .catch(error => {
-          console.error("Error fetching quote by ID:", error);
-        })
-        .finally(() => {
-          setIsLoading(false);
-        });
-    }
-    
-    // We return undefined here, but the UI should handle showing a loading state
-    // until the data is fetched and the component re-renders
-    return undefined;
+    return quotes.find(quote => quote.id === id);
   };
 
   return (
-    <QuoteContext.Provider
-      value={{
-        quotes,
-        isLoading,
-        createQuote,
-        updateQuote,
+    <QuoteContext.Provider 
+      value={{ 
+        quotes, 
+        addQuote, 
+        updateQuote, 
         deleteQuote,
-        archiveQuote,
-        getQuote,
-        getQuoteById,
-        fetchQuotes,
-        addQuote
+        getQuoteById
       }}
     >
       {children}
@@ -300,8 +179,10 @@ export const QuoteProvider = ({ children }: { children: React.ReactNode }) => {
 
 export const useQuote = () => {
   const context = useContext(QuoteContext);
+  
   if (context === undefined) {
     throw new Error('useQuote must be used within a QuoteProvider');
   }
+  
   return context;
 };

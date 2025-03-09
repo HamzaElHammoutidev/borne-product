@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { format } from 'date-fns';
-import { PlusCircle, Trash2, Plus } from 'lucide-react';
+import { fr } from 'date-fns/locale';
+import { PlusCircle, Trash2 } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Invoice, InvoiceItem, InvoiceStatus, Client, CreateClientInput } from '@bizsecure/shared';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -26,15 +26,6 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import {
   Table,
   TableBody,
   TableCell,
@@ -43,83 +34,61 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { useToast } from '@/hooks/use-toast';
-import { useClients } from '@/context/ClientProvider';
-import { useInvoice } from '@/context/InvoiceProvider';
+import { useClient } from '@/context/ClientContext';
+import { useInvoice, Invoice, InvoiceItem } from '@/context/InvoiceContext';
 import { useQuote } from '@/context/QuoteContext';
 
+// Schema for form validation
 const formSchema = z.object({
   clientId: z.string().min(1, { message: "Sélectionnez un client" }),
   quoteId: z.string().optional(),
   date: z.string().min(1, { message: "La date est requise" }),
   dueDate: z.string().min(1, { message: "La date d'échéance est requise" }),
   notes: z.string().optional(),
-  status: z.enum(["draft", "sent", "paid", "overdue", "cancelled", "archived"], {
+  status: z.enum(["draft", "sent", "paid", "overdue", "cancelled"], {
     required_error: "Sélectionnez un statut",
   }),
 });
 
-const newClientSchema = z.object({
-  name: z.string().min(1, { message: "Le nom est requis" }),
-  email: z.string().email({ message: "Email invalide" }).optional().or(z.literal('')),
-  phone: z.string().optional(),
-  address: z.string().optional(),
-});
-
 type InvoiceFormValues = z.infer<typeof formSchema>;
-type NewClientValues = z.infer<typeof newClientSchema>;
 
 interface InvoiceFormProps {
   isEditing?: boolean;
-  isDialogMode?: boolean;
-  onComplete?: () => void;
 }
 
-const InvoiceForm: React.FC<InvoiceFormProps> = ({ 
-  isEditing = false, 
-  isDialogMode = false,
-  onComplete
-}) => {
+const InvoiceForm: React.FC<InvoiceFormProps> = ({ isEditing = false }) => {
   const { toast } = useToast();
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
-  const { clients, addClient } = useClients();
+  const { clients } = useClient();
   const { addInvoice, updateInvoice, getInvoiceById } = useInvoice();
   const { quotes } = useQuote();
   
   const [items, setItems] = useState<InvoiceItem[]>([]);
   const [totalHT, setTotalHT] = useState(0);
   const [totalTTC, setTotalTTC] = useState(0);
-  const [isNewClientDialogOpen, setIsNewClientDialogOpen] = useState(false);
 
+  // Initialize form with default values or existing invoice data
   const form = useForm<InvoiceFormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
       clientId: "",
       quoteId: "",
       date: format(new Date(), 'yyyy-MM-dd'),
-      dueDate: format(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), 'yyyy-MM-dd'),
+      dueDate: format(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), 'yyyy-MM-dd'), // 30 days from now
       notes: "",
       status: "draft",
     },
   });
 
-  const newClientForm = useForm<NewClientValues>({
-    resolver: zodResolver(newClientSchema),
-    defaultValues: {
-      name: "",
-      email: "",
-      phone: "",
-      address: "",
-    },
-  });
-
+  // Load existing invoice data if editing
   useEffect(() => {
     if (isEditing && id) {
       const invoice = getInvoiceById(id);
       if (invoice) {
         form.reset({
           clientId: invoice.clientId,
-          quoteId: invoice.quoteId || "",
+          quoteId: invoice.quoteId,
           date: invoice.date,
           dueDate: invoice.dueDate,
           notes: invoice.notes,
@@ -137,6 +106,7 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
     }
   }, [isEditing, id, getInvoiceById, form, navigate, toast]);
 
+  // Recalculate totals when items change
   useEffect(() => {
     let sumHT = 0;
     let sumTTC = 0;
@@ -151,21 +121,24 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
     setTotalTTC(sumTTC);
   }, [items]);
 
+  // Handle adding a new item
   const handleAddItem = () => {
     const newItem: InvoiceItem = {
       id: Date.now().toString(),
       description: "",
       quantity: 1,
       unitPrice: 0,
-      taxRate: 20,
+      taxRate: 20, // Default tax rate of 20%
     };
     setItems([...items, newItem]);
   };
 
+  // Handle removing an item
   const handleRemoveItem = (id: string) => {
     setItems(items.filter(item => item.id !== id));
   };
 
+  // Handle changes to an item
   const handleItemChange = (id: string, field: keyof InvoiceItem, value: string | number) => {
     setItems(items.map(item => {
       if (item.id === id) {
@@ -175,35 +148,7 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
     }));
   };
 
-  const handleNewClientSubmit = async (data: NewClientValues) => {
-    try {
-      const newClient = await addClient({
-        name: data.name,
-        email: data.email || "",
-        phone: data.phone || "",
-        address: data.address || "",
-      });
-      
-      form.setValue("clientId", newClient.id);
-      
-      newClientForm.reset();
-      
-      setIsNewClientDialogOpen(false);
-      
-      toast({
-        title: "Client ajouté",
-        description: `${data.name} a été ajouté avec succès.`,
-      });
-    } catch (error) {
-      console.error('Error adding client:', error);
-      toast({
-        variant: "destructive",
-        title: "Erreur",
-        description: "Impossible d'ajouter le client.",
-      });
-    }
-  };
-
+  // Handle form submission
   const onSubmit = async (values: InvoiceFormValues) => {
     if (items.length === 0) {
       toast({
@@ -216,16 +161,12 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
 
     try {
       const invoiceData = {
-        clientId: values.clientId,
-        date: values.date,
-        dueDate: values.dueDate,
-        notes: values.notes || "",
+        ...values,
         items,
         totalHT,
         totalTTC,
         quoteId: values.quoteId || "",
-        status: values.status,
-        number: "TEMP"
+        status: values.status || "draft", // Ensure status is always provided
       };
 
       if (isEditing && id) {
@@ -241,12 +182,7 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
           description: "La facture a été créée avec succès",
         });
       }
-      
-      if (isDialogMode && onComplete) {
-        onComplete();
-      } else {
-        navigate("/invoices");
-      }
+      navigate("/invoices");
     } catch (error) {
       console.error('Error saving invoice:', error);
       toast({
@@ -257,6 +193,7 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
     }
   };
 
+  // Format currency
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('fr-MA', {
       style: 'currency',
@@ -269,111 +206,30 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="space-y-2">
-              <FormField
-                control={form.control}
-                name="clientId"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Client</FormLabel>
-                    <div className="flex items-center space-x-2">
-                      <Select 
-                        value={field.value} 
-                        onValueChange={field.onChange}
-                      >
-                        <FormControl>
-                          <SelectTrigger className="w-full">
-                            <SelectValue placeholder="Sélectionnez un client" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {clients.map((client) => (
-                            <SelectItem key={client.id} value={client.id}>
-                              {client.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <Dialog open={isNewClientDialogOpen} onOpenChange={setIsNewClientDialogOpen}>
-                        <DialogTrigger asChild>
-                          <Button type="button" variant="outline" size="icon">
-                            <Plus className="h-4 w-4" />
-                          </Button>
-                        </DialogTrigger>
-                        <DialogContent>
-                          <DialogHeader>
-                            <DialogTitle>Ajouter un nouveau client</DialogTitle>
-                            <DialogDescription>
-                              Remplissez les informations du client ci-dessous.
-                            </DialogDescription>
-                          </DialogHeader>
-                          <Form {...newClientForm}>
-                            <form onSubmit={newClientForm.handleSubmit(handleNewClientSubmit)} className="space-y-4">
-                              <FormField
-                                control={newClientForm.control}
-                                name="name"
-                                render={({ field }) => (
-                                  <FormItem>
-                                    <FormLabel>Nom</FormLabel>
-                                    <FormControl>
-                                      <Input placeholder="Nom du client" {...field} />
-                                    </FormControl>
-                                    <FormMessage />
-                                  </FormItem>
-                                )}
-                              />
-                              <FormField
-                                control={newClientForm.control}
-                                name="email"
-                                render={({ field }) => (
-                                  <FormItem>
-                                    <FormLabel>Email</FormLabel>
-                                    <FormControl>
-                                      <Input placeholder="Email du client" {...field} />
-                                    </FormControl>
-                                    <FormMessage />
-                                  </FormItem>
-                                )}
-                              />
-                              <FormField
-                                control={newClientForm.control}
-                                name="phone"
-                                render={({ field }) => (
-                                  <FormItem>
-                                    <FormLabel>Téléphone</FormLabel>
-                                    <FormControl>
-                                      <Input placeholder="Téléphone du client" {...field} />
-                                    </FormControl>
-                                    <FormMessage />
-                                  </FormItem>
-                                )}
-                              />
-                              <FormField
-                                control={newClientForm.control}
-                                name="address"
-                                render={({ field }) => (
-                                  <FormItem>
-                                    <FormLabel>Adresse</FormLabel>
-                                    <FormControl>
-                                      <Input placeholder="Adresse du client" {...field} />
-                                    </FormControl>
-                                    <FormMessage />
-                                  </FormItem>
-                                )}
-                              />
-                              <DialogFooter>
-                                <Button type="submit">Ajouter</Button>
-                              </DialogFooter>
-                            </form>
-                          </Form>
-                        </DialogContent>
-                      </Dialog>
-                    </div>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
+            <FormField
+              control={form.control}
+              name="clientId"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Client</FormLabel>
+                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Sélectionnez un client" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {clients.map((client) => (
+                        <SelectItem key={client.id} value={client.id}>
+                          {client.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
             <FormField
               control={form.control}
@@ -381,17 +237,17 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Devis (optionnel)</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
+                  <Select onValueChange={field.onChange} defaultValue={field.value}>
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue placeholder="Sélectionnez un devis" />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      <SelectItem value="no-quote">Aucun devis</SelectItem>
+                      <SelectItem value="">Aucun devis</SelectItem>
                       {quotes.map((quote) => (
                         <SelectItem key={quote.id} value={quote.id}>
-                          {quote.number} - {clients.find(client => client.id === quote.clientId)?.name || 'Client inconnu'}
+                          {quote.id} - {clients.find(client => client.id === quote.clientId)?.name}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -407,7 +263,7 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Statut</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
+                  <Select onValueChange={field.onChange} defaultValue={field.value}>
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue placeholder="Sélectionnez un statut" />
@@ -419,7 +275,6 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
                       <SelectItem value="paid">Payée</SelectItem>
                       <SelectItem value="overdue">En retard</SelectItem>
                       <SelectItem value="cancelled">Annulée</SelectItem>
-                      <SelectItem value="archived">Archivée</SelectItem>
                     </SelectContent>
                   </Select>
                   <FormMessage />
@@ -580,17 +435,7 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
           />
 
           <div className="flex justify-end space-x-4">
-            <Button 
-              type="button" 
-              variant="outline" 
-              onClick={() => {
-                if (isDialogMode && onComplete) {
-                  onComplete();
-                } else {
-                  navigate("/invoices");
-                }
-              }}
-            >
+            <Button type="button" variant="outline" onClick={() => navigate("/invoices")}>
               Annuler
             </Button>
             <Button type="submit">

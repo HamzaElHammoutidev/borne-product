@@ -1,11 +1,12 @@
+
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Eye, EyeOff, Loader2 } from 'lucide-react';
 
-import { useAuth } from '@/context/AuthProvider';
+import { useAuth } from '@/context/AuthContext';
 import AuthLayout from '@/components/AuthLayout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -17,60 +18,36 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form';
-import { useTranslation } from '@/context/TranslationContext';
+
+const loginSchema = z.object({
+  email: z.string().email('Email invalide').min(1, 'Email requis'),
+  password: z.string().min(1, 'Mot de passe requis'),
+});
+
+type LoginFormValues = z.infer<typeof loginSchema>;
 
 const Login = () => {
-  const { login, isLoading, isAuthenticated } = useAuth();
-  const { t } = useTranslation();
+  const { login, isLoading } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
-  const navigate = useNavigate();
-  
-  const loginSchema = z.object({
-    email: z.string().email(t('auth.invalidEmail')).min(1, t('auth.emailRequired')),
-    password: z.string().min(1, t('auth.passwordRequired')),
-    rememberMe: z.boolean().optional(),
-  });
-
-  type LoginFormValues = z.infer<typeof loginSchema>;
   
   const form = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
       email: '',
       password: '',
-      rememberMe: false,
     },
   });
 
   const onSubmit = async (data: LoginFormValues) => {
-    try {
-      await login({
-        email: data.email,
-        password: data.password,
-        remember: data.rememberMe
-      });
-      
-      // Only navigate after successful login
-      navigate('/dashboard');
-    } catch (error) {
-      console.error('Login error:', error);
-      // Error is already handled by the useAuth hook
-    }
+    await login(data.email, data.password);
   };
-
-  // If already authenticated, redirect to dashboard
-  React.useEffect(() => {
-    if (isAuthenticated) {
-      navigate('/dashboard');
-    }
-  }, [isAuthenticated, navigate]);
 
   return (
     <AuthLayout 
-      title={t('auth.login')} 
-      subtitle={t('auth.loginSubtitle')}
-      footerText={t('auth.dontHaveAccount')}
-      footerLink={{ text: t('auth.register'), to: "/register" }}
+      title="Connexion" 
+      subtitle="Accédez à votre espace de gestion"
+      footerText="Pas encore de compte ?"
+      footerLink={{ text: "Créer un compte", to: "/register" }}
     >
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
@@ -79,7 +56,7 @@ const Login = () => {
             name="email"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>{t('auth.email')}</FormLabel>
+                <FormLabel>Email</FormLabel>
                 <FormControl>
                   <Input
                     placeholder="nom@entreprise.com"
@@ -97,7 +74,7 @@ const Login = () => {
             name="password"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>{t('auth.password')}</FormLabel>
+                <FormLabel>Mot de passe</FormLabel>
                 <FormControl>
                   <div className="relative">
                     <Input
@@ -132,7 +109,7 @@ const Login = () => {
               to="/forgot-password" 
               className="text-primary hover:underline transition-all"
             >
-              {t('auth.forgotPassword')}
+              Mot de passe oublié ?
             </Link>
           </div>
           
@@ -144,10 +121,10 @@ const Login = () => {
             {isLoading ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                {t('auth.loggingIn')}
+                Connexion en cours...
               </>
             ) : (
-              t('auth.loginButton')
+              'Se connecter'
             )}
           </Button>
         </form>

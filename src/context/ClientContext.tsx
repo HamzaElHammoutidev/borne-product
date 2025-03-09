@@ -1,143 +1,200 @@
+
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { toast } from "sonner";
-import fetchApi from '@/services/api';
-import clientService from '@/services/clientService';
-import { useAuth } from './AuthProvider';
-import { Client, CreateClientInput, UpdateClientInput } from '@/types/shared';
+import { useToast } from "@/hooks/use-toast";
 
-// Re-export useClients from ClientProvider to ensure compatibility
-export { useClients } from './ClientProvider';
-
-// Also re-export Client types for components that import them from here
-export type { Client, CreateClientInput, UpdateClientInput };
-
-// The rest of this file is kept for backward compatibility
-// but the useClients implementation is now delegated to ClientProvider
+// Define the Client type
+export type Client = {
+  id: string;
+  name: string;
+  createdAt: Date;
+  ice?: string;
+  rc?: string;
+  address?: string;
+  email?: string;
+  phone?: string;
+};
 
 interface ClientContextType {
   clients: Client[];
+  addClient: (client: Omit<Client, 'id' | 'createdAt'>) => Promise<Client>;
+  updateClient: (id: string, client: Partial<Omit<Client, 'id' | 'createdAt'>>) => Promise<Client>;
+  getClient: (id: string) => Client | undefined;
   isLoading: boolean;
-  addClient: (client: CreateClientInput) => Promise<Client>;
-  updateClient: (id: string, client: UpdateClientInput) => Promise<Client>;
-  deleteClient: (id: string) => Promise<void>;
-  getClient: (id: string) => Promise<Client | undefined>;
-  refreshClients: () => Promise<void>;
 }
 
-// Note: This context is no longer directly used by components
-// It's kept for backward compatibility only
 const ClientContext = createContext<ClientContextType | undefined>(undefined);
 
-// This provider is now replaced by ClientProvider from ClientProvider.tsx
-export const ClientProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+export const ClientProvider = ({ children }: { children: React.ReactNode }) => {
   const [clients, setClients] = useState<Client[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
-  const { user } = useAuth();
+  const [isLoading, setIsLoading] = useState(true);
+  const { toast } = useToast();
 
-  const fetchClients = async () => {
-    if (!user) return;
-    
-    setIsLoading(true);
-    try {
-      const data = await clientService.getClients();
-      setClients(data);
-    } catch (error) {
-      console.error('Error fetching clients:', error);
-      toast.error('Failed to load clients');
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  // Fetch clients on mount and when user changes
+  // Initialize with sample clients or from localStorage
   useEffect(() => {
-    if (user) {
-      fetchClients();
-    } else {
-      setClients([]);
-    }
-  }, [user]);
+    const loadClients = () => {
+      setIsLoading(true);
+      const storedClients = localStorage.getItem('clients');
+      
+      if (storedClients) {
+        try {
+          // Parse dates back to Date objects
+          const parsed = JSON.parse(storedClients);
+          const clientsWithDates = parsed.map((client: any) => ({
+            ...client,
+            createdAt: new Date(client.createdAt)
+          }));
+          setClients(clientsWithDates);
+        } catch (error) {
+          console.error('Error parsing clients:', error);
+          // Initialize with sample data if parsing fails
+          initializeSampleClients();
+        }
+      } else {
+        // No stored clients, initialize with sample data
+        initializeSampleClients();
+      }
+      
+      setIsLoading(false);
+    };
 
-  const addClient = async (client: CreateClientInput): Promise<Client> => {
+    const initializeSampleClients = () => {
+      const sampleClients: Client[] = [
+        {
+          id: '1',
+          name: 'ABC Corporation',
+          createdAt: new Date(2024, 0, 15),
+          ice: '001122334455',
+          rc: '12345',
+          address: '123 Business Ave, Casablanca',
+          email: 'contact@abc-corp.com',
+          phone: '+212 522 123 456'
+        },
+        {
+          id: '2',
+          name: 'Maroc Digital',
+          createdAt: new Date(2024, 1, 10),
+          ice: '998877665544',
+          rc: '54321',
+          address: '456 Tech Street, Rabat',
+          email: 'info@marocdigital.ma',
+          phone: '+212 537 987 654'
+        },
+        {
+          id: '3',
+          name: 'Atlas Services',
+          createdAt: new Date(2024, 2, 5),
+          ice: '123456789012',
+          rc: '67890',
+          address: '789 Mountain Road, Marrakech',
+          email: 'service@atlas-services.ma',
+          phone: '+212 524 567 890'
+        }
+      ];
+      
+      setClients(sampleClients);
+      localStorage.setItem('clients', JSON.stringify(sampleClients));
+    };
+
+    loadClients();
+  }, []);
+
+  // Save clients to localStorage whenever the state changes
+  useEffect(() => {
+    if (clients.length > 0) {
+      localStorage.setItem('clients', JSON.stringify(clients));
+    }
+  }, [clients]);
+
+  const addClient = async (clientData: Omit<Client, 'id' | 'createdAt'>): Promise<Client> => {
     setIsLoading(true);
+    
     try {
-      const newClient = await clientService.createClient(client);
+      // Simulate API delay
+      await new Promise(resolve => setTimeout(resolve, 500));
+      
+      const newClient: Client = {
+        ...clientData,
+        id: Date.now().toString(),
+        createdAt: new Date()
+      };
+      
       setClients(prev => [...prev, newClient]);
-      toast.success('Client added successfully');
+      
+      toast({
+        title: "Client ajouté",
+        description: `${newClient.name} a été ajouté avec succès.`,
+      });
+      
       return newClient;
     } catch (error) {
       console.error('Error adding client:', error);
-      toast.error('Failed to add client');
+      toast({
+        variant: "destructive",
+        title: "Erreur",
+        description: "Impossible d'ajouter le client. Veuillez réessayer.",
+      });
       throw error;
     } finally {
       setIsLoading(false);
     }
   };
 
-  const updateClient = async (id: string, client: UpdateClientInput): Promise<Client> => {
+  const updateClient = async (
+    id: string, 
+    clientData: Partial<Omit<Client, 'id' | 'createdAt'>>
+  ): Promise<Client> => {
     setIsLoading(true);
+    
     try {
-      const updatedClient = await clientService.updateClient(id, client);
-      setClients(prev => prev.map(c => c.id === id ? updatedClient : c));
-      toast.success('Client updated successfully');
+      // Simulate API delay
+      await new Promise(resolve => setTimeout(resolve, 500));
+      
+      const existingClient = clients.find(client => client.id === id);
+      
+      if (!existingClient) {
+        throw new Error('Client not found');
+      }
+      
+      const updatedClient: Client = {
+        ...existingClient,
+        ...clientData,
+      };
+      
+      setClients(prev => 
+        prev.map(client => client.id === id ? updatedClient : client)
+      );
+      
+      toast({
+        title: "Client mis à jour",
+        description: `${updatedClient.name} a été mis à jour avec succès.`,
+      });
+      
       return updatedClient;
     } catch (error) {
       console.error('Error updating client:', error);
-      toast.error('Failed to update client');
+      toast({
+        variant: "destructive",
+        title: "Erreur",
+        description: "Impossible de mettre à jour le client. Veuillez réessayer.",
+      });
       throw error;
     } finally {
       setIsLoading(false);
     }
   };
 
-  const deleteClient = async (id: string): Promise<void> => {
-    setIsLoading(true);
-    try {
-      await clientService.deleteClient(id);
-      setClients(prev => prev.filter(c => c.id !== id));
-      toast.success('Client deleted successfully');
-    } catch (error) {
-      console.error('Error deleting client:', error);
-      toast.error('Failed to delete client');
-      throw error;
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const getClient = async (id: string): Promise<Client | undefined> => {
-    try {
-      if (!id) return undefined;
-      
-      // First check if we already have it in state
-      const existingClient = clients.find(c => c.id === id);
-      if (existingClient) {
-        return existingClient;
-      }
-      
-      // If not, fetch it from the API
-      return await clientService.getClient(id);
-    } catch (error) {
-      console.error('Error getting client:', error);
-      toast.error('Failed to get client details');
-      return undefined;
-    }
-  };
-
-  const refreshClients = async (): Promise<void> => {
-    return fetchClients();
+  const getClient = (id: string): Client | undefined => {
+    return clients.find(client => client.id === id);
   };
 
   return (
     <ClientContext.Provider
       value={{
         clients,
-        isLoading,
         addClient,
         updateClient,
-        deleteClient,
         getClient,
-        refreshClients
+        isLoading
       }}
     >
       {children}
@@ -145,13 +202,10 @@ export const ClientProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   );
 };
 
-// This hook is no longer directly used
-// It's replaced by useClients from ClientProvider.tsx
-// But we keep it for backward compatibility
-const _useClientsLegacy = () => {
+export const useClient = () => {
   const context = useContext(ClientContext);
   if (context === undefined) {
-    throw new Error('useClients must be used within a ClientProvider');
+    throw new Error('useClient must be used within a ClientProvider');
   }
   return context;
 };

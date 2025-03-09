@@ -1,299 +1,190 @@
-import React, { useState, useEffect } from 'react';
+
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Download, Eye, Archive, FileText, CheckCircle, Trash2, Edit } from 'lucide-react';
-import JSZip from 'jszip';
-import { saveAs } from 'file-saver';
-import { pdf } from '@react-pdf/renderer';
+import { PlusCircle, Filter, Search } from 'lucide-react';
 
 import DashboardLayout from '@/components/DashboardLayout';
 import { Button } from '@/components/ui/button';
-import DocumentStatusBadge from '@/components/DocumentStatusBadge';
-import { useQuote, Quote } from '@/context/QuoteContext';
-import { useInvoice } from '@/context/InvoiceProvider';
-import { useClients } from '@/context/ClientProvider';
-import QuotePDF from '@/components/pdf/QuotePDF';
-import { toast } from 'sonner';
+import { Input } from '@/components/ui/input';
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
-import { Input } from "@/components/ui/input";
-import QuoteCreationDialog from '@/components/QuoteCreationDialog';
-import { useEnterprise } from '@/context/EnterpriseContext';
-import { DataTable, Column, Action, BulkAction } from '@/components/ui/data-table';
-import { useTranslation } from '@/context/TranslationContext';
-import { Client } from '@/types/client';
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import DocumentTable from '@/components/DocumentTable';
+import { useQuote } from '@/context/QuoteContext';
 
 const Quotes = () => {
+  const { quotes, deleteQuote } = useQuote();
   const navigate = useNavigate();
-  const { quotes, archiveQuote, updateQuote } = useQuote();
-  const { addInvoice, createInvoiceFromQuote } = useInvoice();
-  const { clients } = useClients();
-  const { enterprise } = useEnterprise();
-  const { t, language } = useTranslation();
-  const [selectedQuotes, setSelectedQuotes] = useState<Quote[]>([]);
-  const [isGeneratingPdfs, setIsGeneratingPdfs] = useState(false);
-  const [showCreateInvoiceDialog, setShowCreateInvoiceDialog] = useState(false);
-  const [selectedQuoteForInvoice, setSelectedQuoteForInvoice] = useState<string | null>(null);
-  const [invoiceDueDate, setInvoiceDueDate] = useState('');
+  
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState<string | null>(null);
+  const [sortOrder, setSortOrder] = useState<'newest' | 'oldest' | 'amount'>('newest');
+  const [quoteToDelete, setQuoteToDelete] = useState<string | null>(null);
 
+  // Filter and sort quotes
   const filteredQuotes = quotes.filter(quote => {
-    if (quote.archived) return false;
-    return true;
+    // Filter by search query (quote number)
+    const matchesSearch = quote.number.toLowerCase().includes(searchQuery.toLowerCase());
+    
+    // Filter by status
+    const matchesStatus = !statusFilter || quote.status === statusFilter;
+    
+    return matchesSearch && matchesStatus;
+  }).sort((a, b) => {
+    // Sort by selected order
+    switch (sortOrder) {
+      case 'newest':
+        return new Date(b.date).getTime() - new Date(a.date).getTime();
+      case 'oldest':
+        return new Date(a.date).getTime() - new Date(b.date).getTime();
+      case 'amount':
+        return b.totalTTC - a.totalTTC;
+      default:
+        return 0;
+    }
   });
 
   const handleViewQuote = (id: string) => {
     navigate(`/quotes/${id}`);
   };
 
-  const handleArchiveQuote = async (quote: Quote) => {
-    try {
-      await archiveQuote(quote.id);
-      toast.success(t('quotes.archiveSuccess', { number: quote.number }));
-    } catch (error) {
-      console.error('Error archiving quote:', error);
-      toast.error(t('quotes.archiveError'));
+  const handleDeleteQuote = async () => {
+    if (quoteToDelete) {
+      await deleteQuote(quoteToDelete);
+      setQuoteToDelete(null);
     }
   };
 
-  const handleCreateInvoice = (quoteId: string) => {
-    setSelectedQuoteForInvoice(quoteId);
-    
-    const dueDate = new Date();
-    dueDate.setDate(dueDate.getDate() + 30);
-    setInvoiceDueDate(dueDate.toISOString().slice(0, 10));
-    
-    setShowCreateInvoiceDialog(true);
+  const confirmDelete = (id: string) => {
+    setQuoteToDelete(id);
   };
-
-  const handleCreateInvoiceConfirm = async () => {
-    if (!selectedQuoteForInvoice || !invoiceDueDate) return;
-    
-    try {
-      const invoiceData = await createInvoiceFromQuote(selectedQuoteForInvoice, invoiceDueDate);
-      const invoiceId = await addInvoice(invoiceData);
-      
-      setShowCreateInvoiceDialog(false);
-      setSelectedQuoteForInvoice(null);
-      setInvoiceDueDate('');
-      
-      toast.success(t('quotes.invoiceCreated'));
-      navigate(`/invoices/${invoiceId}`);
-    } catch (error) {
-      console.error('Error creating invoice:', error);
-      toast.error(t('quotes.invoiceCreationError'));
-    }
-  };
-
-  const handleDownloadPdfs = async (quotes: Quote[]) => {
-    if (quotes.length === 0) return;
-    
-    setIsGeneratingPdfs(true);
-    
-    try {
-      const zip = new JSZip();
-      
-      for (const quote of quotes) {
-        const client = clients.find(c => c.id === quote.clientId) as Client;
-        if (!client) continue;
-        
-        const pdfDoc = <QuotePDF quote={quote} client={client} enterprise={enterprise} />;
-        const pdfBlob = await pdf(pdfDoc).toBlob();
-        
-        zip.file(`${t('quotes.quoteFileName')}_${quote.number}.pdf`, pdfBlob);
-      }
-      
-      const zipBlob = await zip.generateAsync({ type: 'blob' });
-      saveAs(zipBlob, `${t('quotes.quotesZipFileName')}.zip`);
-      
-      toast.success(t('quotes.downloadSuccess', { count: quotes.length }));
-    } catch (error) {
-      console.error('Error generating PDFs:', error);
-      toast.error(t('quotes.downloadError'));
-    } finally {
-      setIsGeneratingPdfs(false);
-    }
-  };
-
-  const handleMarkAsAccepted = async (quotes: Quote[]) => {
-    try {
-      for (const quote of quotes) {
-        if (quote.status !== 'accepted') {
-          await updateQuote(quote.id, { status: 'accepted' });
-        }
-      }
-      toast.success(t('quotes.markAsAcceptedSuccess', { count: quotes.length }));
-    } catch (error) {
-      console.error('Error marking quotes as accepted:', error);
-      toast.error(t('quotes.markAsAcceptedError'));
-    }
-  };
-
-  const columns: Column<Quote>[] = [
-    {
-      header: t('quotes.number'),
-      accessorKey: 'number',
-      sortable: true,
-    },
-    {
-      header: t('common.date'),
-      accessorKey: 'date',
-      cell: (row) => new Date(row.date).toLocaleDateString(language === 'fr' ? 'fr-FR' : language === 'ar' ? 'ar-MA' : 'en-US'),
-      sortable: true,
-    },
-    {
-      header: t('quotes.client'),
-      accessorKey: 'clientId',
-      cell: (row) => {
-        const client = clients.find(c => c.id === row.clientId);
-        return client ? client.name : t('quotes.unknownClient');
-      },
-      sortable: true,
-    },
-    {
-      header: t('common.status'),
-      accessorKey: 'status',
-      cell: (row) => <DocumentStatusBadge type="quote" status={row.status} />,
-      sortable: true,
-    },
-    {
-      header: t('quotes.totalHT'),
-      accessorKey: 'totalHT',
-      cell: (row) => {
-        const amount = row.totalHT !== undefined ? row.totalHT : 
-                       row.subtotal !== undefined ? row.subtotal : 0;
-        return new Intl.NumberFormat(
-          language === 'fr' ? 'fr-MA' : language === 'ar' ? 'ar-MA' : 'en-US', 
-          { style: 'currency', currency: 'MAD' }
-        ).format(amount);
-      },
-      sortable: true,
-    },
-    {
-      header: t('quotes.totalTTC'),
-      accessorKey: 'totalTTC',
-      cell: (row) => {
-        const amount = row.totalTTC !== undefined ? row.totalTTC : 
-                       row.total !== undefined ? row.total : 0;
-        return new Intl.NumberFormat(
-          language === 'fr' ? 'fr-MA' : language === 'ar' ? 'ar-MA' : 'en-US', 
-          { style: 'currency', currency: 'MAD' }
-        ).format(amount);
-      },
-      sortable: true,
-    },
-  ];
-
-  const actions: Action<Quote>[] = [
-    {
-      label: t('common.view'),
-      onClick: (quote) => handleViewQuote(quote.id),
-      icon: <Eye className="h-4 w-4" />,
-    },
-    {
-      label: t('common.edit'),
-      onClick: (quote) => navigate(`/quotes/${quote.id}/edit`),
-      icon: <Edit className="h-4 w-4" />,
-    },
-    {
-      label: t('quotes.createInvoice'),
-      onClick: (quote) => handleCreateInvoice(quote.id),
-      icon: <FileText className="h-4 w-4" />,
-    },
-    {
-      label: t('quotes.archive'),
-      onClick: handleArchiveQuote,
-      icon: <Archive className="h-4 w-4" />,
-    },
-  ];
-
-  const bulkActions: BulkAction<Quote>[] = [
-    {
-      label: t('quotes.markAsAccepted'),
-      onClick: handleMarkAsAccepted,
-      icon: <CheckCircle className="h-4 w-4" />,
-      isVisible: (quotes) => quotes.some(quote => quote.status !== 'accepted'),
-    },
-    {
-      label: t('quotes.downloadPdf'),
-      onClick: handleDownloadPdfs,
-      icon: <Download className="h-4 w-4" />,
-    },
-  ];
 
   return (
     <DashboardLayout>
       <div className="container mx-auto py-6">
         <div className="flex justify-between items-center mb-6">
-          <h1 className="text-3xl font-bold">{t('common.quotes')}</h1>
-          <div className="flex space-x-2">
-            <QuoteCreationDialog 
-              trigger={
-                <Button>
-                  <Plus className="mr-2 h-4 w-4" />
-                  {t('quotes.newQuote')}
-                </Button>
-              }
-            />
+          <div>
+            <h1 className="text-3xl font-bold">Devis</h1>
+            <p className="text-muted-foreground">Gérez vos devis et propositions commerciales</p>
           </div>
+          <Button onClick={() => navigate('/quotes/new')}>
+            <PlusCircle className="mr-2 h-4 w-4" />
+            Nouveau Devis
+          </Button>
         </div>
-        
-        <div className="bg-card rounded-lg shadow-sm p-4">
-          <DataTable
-            data={filteredQuotes}
-            columns={columns}
-            actions={actions}
-            bulkActions={bulkActions}
-            isLoading={isGeneratingPdfs}
-            searchable={true}
-            searchPlaceholder={t('quotes.searchPlaceholder')}
-            pagination={true}
-            pageSize={10}
-            keyExtractor={(row) => row.id}
-            selectable={true}
-            onSelectionChange={setSelectedQuotes}
-            onRowClick={(quote) => handleViewQuote(quote.id)}
-          />
-        </div>
-      </div>
 
-      <Dialog open={showCreateInvoiceDialog} onOpenChange={setShowCreateInvoiceDialog}>
-        <DialogContent className="sm:max-w-[425px]">
-          <DialogHeader>
-            <DialogTitle>{t('quotes.createInvoiceFromQuote')}</DialogTitle>
-            <DialogDescription>
-              {t('quotes.createInvoiceDescription')}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="grid gap-4 py-4">
-            <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="dueDate" className="text-right">
-                {t('invoices.dueDate')}
-              </Label>
-              <Input
-                id="dueDate"
-                type="date"
-                value={invoiceDueDate}
-                onChange={(e) => setInvoiceDueDate(e.target.value)}
-                className="col-span-3"
+        <Card>
+          <CardHeader>
+            <CardTitle>Liste des Devis</CardTitle>
+            <CardDescription>
+              {filteredQuotes.length} devis au total
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="flex flex-col space-y-4">
+              <div className="flex flex-col sm:flex-row gap-4">
+                <div className="relative flex-1">
+                  <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    placeholder="Rechercher un devis..."
+                    className="pl-8"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                  />
+                </div>
+                <Select
+                  value={statusFilter || "all"}
+                  onValueChange={(value) => setStatusFilter(value === "all" ? null : value)}
+                >
+                  <SelectTrigger className="w-[180px]">
+                    <SelectValue placeholder="Tous les statuts" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Tous les statuts</SelectItem>
+                    <SelectItem value="draft">Brouillon</SelectItem>
+                    <SelectItem value="sent">Envoyé</SelectItem>
+                    <SelectItem value="accepted">Accepté</SelectItem>
+                    <SelectItem value="rejected">Refusé</SelectItem>
+                    <SelectItem value="expired">Expiré</SelectItem>
+                  </SelectContent>
+                </Select>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="outline" className="w-[160px]">
+                      <Filter className="mr-2 h-4 w-4" />
+                      Trier par
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent className="w-56">
+                    <DropdownMenuLabel>Trier par</DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuRadioGroup value={sortOrder} onValueChange={(value) => setSortOrder(value as any)}>
+                      <DropdownMenuRadioItem value="newest">Plus récents</DropdownMenuRadioItem>
+                      <DropdownMenuRadioItem value="oldest">Plus anciens</DropdownMenuRadioItem>
+                      <DropdownMenuRadioItem value="amount">Montant</DropdownMenuRadioItem>
+                    </DropdownMenuRadioGroup>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
+
+              <DocumentTable
+                documents={filteredQuotes}
+                type="quote"
+                onDelete={confirmDelete}
+                onView={handleViewQuote}
+                emptyMessage="Aucun devis trouvé"
               />
             </div>
-          </div>
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setShowCreateInvoiceDialog(false)}>
-              {t('common.cancel')}
-            </Button>
-            <Button type="button" onClick={handleCreateInvoiceConfirm}>
-              {t('quotes.createInvoice')}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </CardContent>
+        </Card>
+
+        <AlertDialog open={!!quoteToDelete} onOpenChange={(open) => !open && setQuoteToDelete(null)}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Confirmation de suppression</AlertDialogTitle>
+              <AlertDialogDescription>
+                Êtes-vous sûr de vouloir supprimer ce devis ? Cette action est irréversible.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Annuler</AlertDialogCancel>
+              <AlertDialogAction onClick={handleDeleteQuote} className="bg-destructive text-destructive-foreground">
+                Supprimer
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      </div>
     </DashboardLayout>
   );
 };

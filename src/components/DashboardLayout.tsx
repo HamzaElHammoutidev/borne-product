@@ -1,5 +1,6 @@
-import React, { ReactNode, useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+
+import React, { ReactNode } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { 
   LayoutDashboard, 
   FileText, 
@@ -7,35 +8,24 @@ import {
   Users, 
   Settings, 
   LogOut,
-  Hash,
-  Menu,
-  X,
-  UserCog,
-  Building
+  Hash
 } from 'lucide-react';
-import { useAuth } from '@/context/AuthProvider';
+import { useAuth } from '@/context/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
-import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
-import RoleBasedAccess from '@/components/RoleBasedAccess';
-import { cn } from '@/lib/utils';
-import LanguageSelector from '@/components/LanguageSelector';
-import { useTranslation } from '@/context/TranslationContext';
 
 interface SidebarItemProps {
   icon: ReactNode;
   label: string;
   href: string;
   active?: boolean;
-  onClick?: () => void;
 }
 
 const SidebarItem: React.FC<SidebarItemProps> = ({ 
   icon, 
   label, 
   href, 
-  active = false,
-  onClick
+  active = false 
 }) => {
   const navigate = useNavigate();
   
@@ -43,10 +33,7 @@ const SidebarItem: React.FC<SidebarItemProps> = ({
     <Button
       variant={active ? "secondary" : "ghost"}
       className={`w-full justify-start ${active ? 'bg-secondary' : ''}`}
-      onClick={() => {
-        navigate(href);
-        if (onClick) onClick();
-      }}
+      onClick={() => navigate(href)}
     >
       {icon}
       <span className="ml-2">{label}</span>
@@ -62,8 +49,6 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const path = window.location.pathname;
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const { t } = useTranslation();
 
   // If not authenticated, redirect to login
   if (!user) {
@@ -71,128 +56,63 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) => {
     return null;
   }
 
-  const closeMobileMenu = () => setMobileOpen(false);
-
-  const sidebarContent = (
-    <>
-      <div className="p-4">
-        <h1 className="text-xl font-bold">Boune</h1>
-        <p className="text-sm text-muted-foreground">{t('common.dashboard')}</p>
-      </div>
-      <Separator />
-      <div className="flex-1 overflow-auto py-4 px-3 space-y-1">
-        <SidebarItem 
-          icon={<LayoutDashboard className="h-4 w-4" />} 
-          label={t('common.dashboard')} 
-          href="/dashboard" 
-          active={path === '/dashboard'} 
-          onClick={closeMobileMenu}
-        />
-        <SidebarItem 
-          icon={<FileText className="h-4 w-4" />} 
-          label={t('common.quotes')} 
-          href="/quotes" 
-          active={path.startsWith('/quotes')} 
-          onClick={closeMobileMenu}
-        />
-        <SidebarItem 
-          icon={<Receipt className="h-4 w-4" />} 
-          label={t('common.invoices')} 
-          href="/invoices" 
-          active={path.startsWith('/invoices')} 
-          onClick={closeMobileMenu}
-        />
-        <SidebarItem 
-          icon={<Users className="h-4 w-4" />} 
-          label={t('common.clients')} 
-          href="/clients" 
-          active={path === '/clients'} 
-          onClick={closeMobileMenu}
-        />
-        <SidebarItem 
-          icon={<Hash className="h-4 w-4" />} 
-          label={t('common.numbering')} 
-          href="/sequential-numbering" 
-          active={path === '/sequential-numbering'} 
-          onClick={closeMobileMenu}
-        />
-        
-        <SidebarItem 
-          icon={<Settings className="h-4 w-4" />} 
-          label={t('common.settings')} 
-          href="/settings" 
-          active={path === '/settings'} 
-          onClick={closeMobileMenu}
-        />
-        {/* Admin Navigation - Only visible to admins and superadmins */}
-        <RoleBasedAccess allowedRoles={['admin', 'superadmin']}>
-          <h2 className="mb-2 px-4 text-lg font-semibold tracking-tight">
-            {t('common.administration')}
-          </h2>
-          <div className="space-y-1">
-            <RoleBasedAccess allowedRoles={['admin']}>
-              <Link
-                to="/admin/enterprise-users"
-                className={cn(
-                  "flex items-center gap-3 rounded-lg px-3 py-2 text-gray-500 transition-all hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-50",
-                  path === "/admin/enterprise-users" ? "bg-gray-100 text-gray-900 dark:bg-gray-800 dark:text-gray-50" : ""
-                )}
-              >
-                <Users className="h-4 w-4" />
-                <span>{t('common.enterpriseUsers')}</span>
-              </Link>
-            </RoleBasedAccess>
-            
-            <RoleBasedAccess allowedRoles={['superadmin']}>
-              <Link
-                to="/admin/enterprises"
-                className={cn(
-                  "flex items-center gap-3 rounded-lg px-3 py-2 text-gray-500 transition-all hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-50",
-                  path === "/admin/enterprises" ? "bg-gray-100 text-gray-900 dark:bg-gray-800 dark:text-gray-50" : ""
-                )}
-              >
-                <Building className="h-4 w-4" />
-                <span>{t('common.enterprises')}</span>
-              </Link>
-            </RoleBasedAccess>
-            
-            <RoleBasedAccess allowedRoles={['superadmin']}>
-              <Link
-                to="/admin/users"
-                className={cn(
-                  "flex items-center gap-3 rounded-lg px-3 py-2 text-gray-500 transition-all hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-50",
-                  path === "/admin/users" ? "bg-gray-100 text-gray-900 dark:bg-gray-800 dark:text-gray-50" : ""
-                )}
-              >
-                <UserCog className="h-4 w-4" />
-                <span>{t('common.userManagement')}</span>
-              </Link>
-            </RoleBasedAccess>
-          </div>
-        </RoleBasedAccess>
-      </div>
-      <div className="p-4 flex flex-col gap-2">
-        
-        <Button 
-          variant="outline" 
-          className="w-full justify-start text-muted-foreground"
-          onClick={() => {
-            logout();
-            closeMobileMenu();
-          }}
-        >
-          <LogOut className="h-4 w-4 mr-2" />
-          {t('auth.logout')}
-        </Button>
-      </div>
-    </>
-  );
-
   return (
     <div className="flex h-screen overflow-hidden">
-      {/* Desktop Sidebar */}
-      <div className="hidden md:flex md:w-64 flex-col bg-card border-r">
-        {sidebarContent}
+      {/* Sidebar */}
+      <div className="hidden md:flex w-64 flex-col bg-card border-r">
+        <div className="p-4">
+          <h1 className="text-xl font-bold">Business Manager</h1>
+          <p className="text-sm text-muted-foreground">Gestion d'entreprise</p>
+        </div>
+        <Separator />
+        <div className="flex-1 overflow-auto py-4 px-3 space-y-1">
+          <SidebarItem 
+            icon={<LayoutDashboard className="h-4 w-4" />} 
+            label="Tableau de bord" 
+            href="/dashboard" 
+            active={path === '/dashboard'} 
+          />
+          <SidebarItem 
+            icon={<FileText className="h-4 w-4" />} 
+            label="Devis" 
+            href="/quotes" 
+            active={path.startsWith('/quotes')} 
+          />
+          <SidebarItem 
+            icon={<Receipt className="h-4 w-4" />} 
+            label="Factures" 
+            href="/invoices" 
+            active={path.startsWith('/invoices')} 
+          />
+          <SidebarItem 
+            icon={<Users className="h-4 w-4" />} 
+            label="Clients" 
+            href="/clients" 
+            active={path === '/clients'} 
+          />
+          <SidebarItem 
+            icon={<Hash className="h-4 w-4" />} 
+            label="Numérotation" 
+            href="/sequential-numbering" 
+            active={path === '/sequential-numbering'} 
+          />
+          <SidebarItem 
+            icon={<Settings className="h-4 w-4" />} 
+            label="Paramètres" 
+            href="/settings" 
+            active={path === '/settings'} 
+          />
+        </div>
+        <div className="p-4">
+          <Button 
+            variant="outline" 
+            className="w-full justify-start text-muted-foreground"
+            onClick={() => logout()}
+          >
+            <LogOut className="h-4 w-4 mr-2" />
+            Déconnexion
+          </Button>
+        </div>
       </div>
 
       {/* Main content */}
@@ -200,22 +120,12 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) => {
         {/* Mobile top bar */}
         <div className="md:hidden p-4 border-b bg-card">
           <div className="flex items-center justify-between">
-            <h1 className="text-lg font-bold">Boune</h1>
-            <div className="flex items-center gap-2">
-              <LanguageSelector />
-              <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-                <SheetTrigger asChild>
-                  <Button variant="outline" size="icon">
-                    {mobileOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
-                  </Button>
-                </SheetTrigger>
-                <SheetContent side="left" className="p-0">
-                  <div className="flex flex-col h-full">
-                    {sidebarContent}
-                  </div>
-                </SheetContent>
-              </Sheet>
-            </div>
+            <h1 className="text-lg font-bold">Business Manager</h1>
+            <Button variant="outline" size="icon" onClick={() => {/* Toggle mobile menu */}}>
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16m-7 6h7" />
+              </svg>
+            </Button>
           </div>
         </div>
         

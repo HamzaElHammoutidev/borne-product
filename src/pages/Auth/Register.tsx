@@ -1,11 +1,12 @@
-import React, { useState, useEffect } from 'react';
+
+import React, { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Eye, EyeOff, Loader2 } from 'lucide-react';
-import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 
-import { useAuth } from '@/context/AuthProvider';
+import { useAuth } from '@/context/AuthContext';
 import AuthLayout from '@/components/AuthLayout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -25,7 +26,6 @@ const registerSchema = z.object({
     .string()
     .min(8, 'Le mot de passe doit contenir au moins 8 caractères'),
   confirmPassword: z.string().min(1, 'Confirmation requise'),
-  enterpriseId: z.string().min(1, 'ID d\'entreprise requis'),
 }).refine((data) => data.password === data.confirmPassword, {
   message: 'Les mots de passe ne correspondent pas',
   path: ['confirmPassword'],
@@ -34,9 +34,7 @@ const registerSchema = z.object({
 type RegisterFormValues = z.infer<typeof registerSchema>;
 
 const Register = () => {
-  const { register: registerUser, isLoading, isAuthenticated } = useAuth();
-  const navigate = useNavigate();
-  const location = useLocation();
+  const { register, isLoading } = useAuth();
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   
@@ -47,33 +45,12 @@ const Register = () => {
       email: '',
       password: '',
       confirmPassword: '',
-      enterpriseId: '',
     },
   });
 
   const onSubmit = async (data: RegisterFormValues) => {
-    try {
-      await registerUser({
-        email: data.email,
-        password: data.password,
-        name: data.name,
-        enterpriseId: data.enterpriseId
-      });
-      
-      // Navigate to dashboard after successful registration
-      navigate('/dashboard');
-    } catch (error) {
-      console.error('Registration error:', error);
-      // Error is already handled by the useAuth hook
-    }
+    await register(data.email, data.password, data.name);
   };
-
-  // If already authenticated, redirect to dashboard
-  useEffect(() => {
-    if (isAuthenticated) {
-      navigate('/dashboard');
-    }
-  }, [isAuthenticated, navigate]);
 
   return (
     <AuthLayout 
@@ -112,24 +89,6 @@ const Register = () => {
                   <Input
                     placeholder="nom@entreprise.com"
                     type="email"
-                    {...field}
-                    disabled={isLoading}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          
-          <FormField
-            control={form.control}
-            name="enterpriseId"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>ID Entreprise</FormLabel>
-                <FormControl>
-                  <Input
-                    placeholder="ID de votre entreprise"
                     {...field}
                     disabled={isLoading}
                   />
@@ -223,6 +182,15 @@ const Register = () => {
               'Créer mon compte'
             )}
           </Button>
+
+          <div className="mt-4 text-center">
+            <p className="text-sm text-muted-foreground">
+              Vous êtes une entreprise ?{' '}
+              <Link to="/business-registration" className="text-primary hover:underline">
+                Inscrivez votre entreprise
+              </Link>
+            </p>
+          </div>
         </form>
       </Form>
     </AuthLayout>

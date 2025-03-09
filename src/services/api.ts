@@ -2,7 +2,9 @@ import { toast } from "sonner";
 import userDataService from "./userDataService";
 
 // Use environment variables if available, otherwise default to relative path for proxy
-const API_URL = import.meta.env.VITE_API_URL || '/api';
+const API_URL = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+    ? 'http://localhost:5000/api'
+    : 'https://ubermensch-staging.com/api';
 
 // Handle response and errors consistently
 async function handleResponse(response: Response) {

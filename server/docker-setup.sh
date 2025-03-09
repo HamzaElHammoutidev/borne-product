@@ -39,7 +39,7 @@ if [ -f "./data/database.sqlite" ]; then
   
   # Verify the setup
   echo "Verifying enterprise-based filtering setup..."
-#  node scripts/verify-enterprise-setup.js
+  node scripts/verify-enterprise-setup.js
   
   # Create super admin with access to all enterprises
   echo "Creating super admin user..."

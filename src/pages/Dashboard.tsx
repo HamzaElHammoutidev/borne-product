@@ -8,14 +8,14 @@ import {
   BarChart4,
   ArrowRight
 } from 'lucide-react';
-import { useAuth } from '@/context/AuthContext';
-import { useClients } from '@/context/ClientContext';
+import { useAuth } from '@/context/AuthProvider';
+import { useClients } from '@/context/ClientProvider';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import DashboardLayout from '@/components/DashboardLayout';
 import { useNumbering } from '@/context/NumberingContext';
 import { useQuote } from '@/context/QuoteContext';
-import { useInvoice } from '@/context/InvoiceContext';
+import { useInvoice } from '@/context/InvoiceProvider';
 import { Skeleton } from '@/components/ui/skeleton';
 import { 
   Select,

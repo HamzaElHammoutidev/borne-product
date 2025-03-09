@@ -1,67 +1,22 @@
-
 import fetchApi from './api';
 import userDataService from './userDataService';
-
-export interface QuoteItem {
-  id: string;
-  description: string;
-  quantity: number;
-  unitPrice: number;
-  taxRate: number;
-}
-
-export interface Quote {
-  id: string;
-  number: string;
-  clientId: string;
-  date: string;
-  validUntil: string;
-  status: 'draft' | 'sent' | 'accepted' | 'rejected' | 'expired' | 'archived';
-  items: QuoteItem[];
-  totalHT?: number;
-  totalTTC?: number;
-  subtotal?: number;
-  tax?: number;
-  total?: number;
-  notes?: string;
-  createdAt: string;
-  archived?: boolean;
-  enterpriseId: string;
-}
-
-export interface CreateQuoteRequest {
-  clientId: string;
-  date: string;
-  validUntil: string;
-  number: string;
-  status: string;
-  items: QuoteItem[];
-  totalHT: number;
-  totalTTC: number;
-  notes?: string;
-  enterpriseId?: string;
-}
-
-export interface UpdateQuoteRequest {
-  clientId?: string;
-  date?: string;
-  validUntil?: string;
-  status?: string;
-  items?: QuoteItem[];
-  totalHT?: number;
-  totalTTC?: number;
-  notes?: string;
-  archived?: boolean;
-}
+import { Quote, QuoteItem, CreateQuoteInput, UpdateQuoteInput } from '@bizsecure/shared';
 
 // Quote service functions
 const getAllQuotes = async (): Promise<Quote[]> => {
-  // Get the user's enterprise ID from userDataService
+  // Get the user role and enterprise ID
+  const userRole = userDataService.getUserRole();
   const enterpriseId = userDataService.getEnterpriseId();
   
-  console.log("Getting quotes for enterprise:", enterpriseId);
+  console.log("Getting quotes - Role:", userRole, "Enterprise:", enterpriseId);
   
-  // Make sure we have an enterpriseId
+  // Superadmin can see all quotes without filtering by enterprise
+  if (userRole === 'superadmin') {
+    console.log("Superadmin fetching all quotes");
+    return fetchApi('/quotes');
+  }
+  
+  // Make sure regular users and admins have an enterpriseId
   if (!enterpriseId) {
     console.error("CRITICAL: No enterpriseId available when fetching quotes!");
     userDataService.reloadFromStorage();
@@ -93,7 +48,7 @@ const getQuote = async (id: string): Promise<Quote> => {
   return fetchApi(`/quotes/${id}`);
 };
 
-const createQuote = async (quote: CreateQuoteRequest): Promise<Quote> => {
+const createQuote = async (quote: CreateQuoteInput): Promise<Quote> => {
   // Get the user's enterprise ID from userDataService
   const enterpriseId = userDataService.getEnterpriseId();
   
@@ -114,7 +69,7 @@ const createQuote = async (quote: CreateQuoteRequest): Promise<Quote> => {
   });
 };
 
-const updateQuote = async (id: string, quote: UpdateQuoteRequest): Promise<void> => {
+const updateQuote = async (id: string, quote: UpdateQuoteInput): Promise<void> => {
   console.log(`Updating quote ${id} with data:`, quote);
   return fetchApi(`/quotes/${id}`, {
     method: 'PUT',
@@ -124,10 +79,9 @@ const updateQuote = async (id: string, quote: UpdateQuoteRequest): Promise<void>
 
 const archiveQuote = async (id: string): Promise<void> => {
   console.log(`Archiving quote ${id}`);
-  // Update the quote with archived status
-  return updateQuote(id, {
-    archived: true,
-    status: 'archived'
+  // Call the dedicated archive endpoint
+  return fetchApi(`/quotes/${id}/archive`, {
+    method: 'PUT'
   });
 };
 

@@ -1,73 +1,22 @@
-
 import fetchApi from './api';
 import userDataService from './userDataService';
-
-export interface InvoiceItem {
-  id: string;
-  description: string;
-  quantity: number;
-  unitPrice: number;
-  taxRate: number;
-}
-
-export interface Invoice {
-  id: string;
-  number: string;
-  clientId: string;
-  date: string;
-  dueDate: string;
-  status: 'draft' | 'sent' | 'paid' | 'overdue' | 'cancelled' | 'archived';
-  items: InvoiceItem[];
-  totalHT?: number;
-  totalTTC?: number;
-  subtotal?: number;
-  tax?: number;
-  total?: number;
-  notes?: string;
-  quoteId?: string;
-  quoteRef?: string;
-  createdAt: string;
-  archived?: boolean;
-  enterpriseId: string;
-}
-
-export interface CreateInvoiceRequest {
-  clientId: string;
-  date: string;
-  dueDate: string;
-  number: string;
-  status: 'draft' | 'sent' | 'paid' | 'overdue' | 'cancelled' | 'archived';
-  items: InvoiceItem[];
-  totalHT: number;
-  totalTTC: number;
-  notes?: string;
-  quoteId?: string;
-  quoteRef?: string;
-  enterpriseId?: string;
-}
-
-export interface UpdateInvoiceRequest {
-  clientId?: string;
-  date?: string;
-  dueDate?: string;
-  status?: 'draft' | 'sent' | 'paid' | 'overdue' | 'cancelled' | 'archived';
-  items?: InvoiceItem[];
-  totalHT?: number;
-  totalTTC?: number;
-  notes?: string;
-  quoteId?: string;
-  archived?: boolean;
-  paymentDate?: string;
-}
+import { Invoice, InvoiceItem, CreateInvoiceInput, UpdateInvoiceInput } from '@bizsecure/shared';
 
 // Invoice service functions
 const getAllInvoices = async (): Promise<Invoice[]> => {
-  // Get the user's enterprise ID from userDataService
+  // Get the user role and enterprise ID
+  const userRole = userDataService.getUserRole();
   const enterpriseId = userDataService.getEnterpriseId();
   
-  console.log("Getting invoices for enterprise:", enterpriseId);
+  console.log("Getting invoices - Role:", userRole, "Enterprise:", enterpriseId);
   
-  // Make sure we have an enterpriseId
+  // Superadmin can see all invoices without filtering by enterprise
+  if (userRole === 'superadmin') {
+    console.log("Superadmin fetching all invoices");
+    return fetchApi('/invoices');
+  }
+  
+  // Make sure regular users and admins have an enterpriseId
   if (!enterpriseId) {
     console.error("CRITICAL: No enterpriseId available when fetching invoices!");
     userDataService.reloadFromStorage();
@@ -99,7 +48,7 @@ const getInvoice = async (id: string): Promise<Invoice> => {
   return fetchApi(`/invoices/${id}`);
 };
 
-const createInvoice = async (invoice: CreateInvoiceRequest): Promise<Invoice> => {
+const createInvoice = async (invoice: CreateInvoiceInput): Promise<Invoice> => {
   // Get the user's enterprise ID from userDataService
   const enterpriseId = userDataService.getEnterpriseId();
   
@@ -120,7 +69,7 @@ const createInvoice = async (invoice: CreateInvoiceRequest): Promise<Invoice> =>
   });
 };
 
-const updateInvoice = async (id: string, invoice: UpdateInvoiceRequest): Promise<void> => {
+const updateInvoice = async (id: string, invoice: UpdateInvoiceInput): Promise<void> => {
   return fetchApi(`/invoices/${id}`, {
     method: 'PUT',
     body: JSON.stringify(invoice),
@@ -128,10 +77,9 @@ const updateInvoice = async (id: string, invoice: UpdateInvoiceRequest): Promise
 };
 
 const archiveInvoice = async (id: string): Promise<void> => {
-  // Update the invoice with archived status
-  return updateInvoice(id, {
-    archived: true,
-    status: 'archived'
+  // Call the dedicated archive endpoint
+  return fetchApi(`/invoices/${id}/archive`, {
+    method: 'PUT'
   });
 };
 

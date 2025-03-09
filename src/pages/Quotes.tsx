@@ -9,8 +9,8 @@ import DashboardLayout from '@/components/DashboardLayout';
 import { Button } from '@/components/ui/button';
 import DocumentStatusBadge from '@/components/DocumentStatusBadge';
 import { useQuote, Quote } from '@/context/QuoteContext';
-import { useInvoice } from '@/context/InvoiceContext';
-import { useClients } from '@/context/ClientContext';
+import { useInvoice } from '@/context/InvoiceProvider';
+import { useClients } from '@/context/ClientProvider';
 import QuotePDF from '@/components/pdf/QuotePDF';
 import { toast } from 'sonner';
 import {

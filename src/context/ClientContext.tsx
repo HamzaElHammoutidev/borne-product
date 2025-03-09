@@ -1,124 +1,131 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { toast } from "sonner";
 import fetchApi from '@/services/api';
-import clientService, { Client } from '@/services/clientService';
-import { useAuth } from './AuthContext';
+import clientService from '@/services/clientService';
+import { useAuth } from './AuthProvider';
+import { Client, CreateClientInput, UpdateClientInput } from '@/types/shared';
 
-// Define the Client type
-export type Client = {
-  id: string;
-  name: string;
-  createdAt: Date;
-  ice?: string;
-  rc?: string;
-  address?: string;
-  email?: string;
-  phone?: string;
-  enterpriseId?: string;
-};
+// Re-export useClients from ClientProvider to ensure compatibility
+export { useClients } from './ClientProvider';
+
+// Also re-export Client types for components that import them from here
+export type { Client, CreateClientInput, UpdateClientInput };
+
+// The rest of this file is kept for backward compatibility
+// but the useClients implementation is now delegated to ClientProvider
 
 interface ClientContextType {
   clients: Client[];
   isLoading: boolean;
-  addClient: (client: Partial<Client>) => Promise<Client>;
-  updateClient: (id: string, client: Partial<Client>) => Promise<Client>;
+  addClient: (client: CreateClientInput) => Promise<Client>;
+  updateClient: (id: string, client: UpdateClientInput) => Promise<Client>;
   deleteClient: (id: string) => Promise<void>;
   getClient: (id: string) => Promise<Client | undefined>;
   refreshClients: () => Promise<void>;
 }
 
+// Note: This context is no longer directly used by components
+// It's kept for backward compatibility only
 const ClientContext = createContext<ClientContextType | undefined>(undefined);
 
+// This provider is now replaced by ClientProvider from ClientProvider.tsx
 export const ClientProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [clients, setClients] = useState<Client[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(false);
   const { user } = useAuth();
 
   const fetchClients = async () => {
-    if (!user) {
-      setClients([]);
-      setIsLoading(false);
-      return;
-    }
+    if (!user) return;
     
     setIsLoading(true);
     try {
       const data = await clientService.getClients();
-      
-      // Filter clients by enterprise if not a super admin
       setClients(data);
     } catch (error) {
       console.error('Error fetching clients:', error);
-      toast.error('Failed to load clients. Please try again.');
+      toast.error('Failed to load clients');
     } finally {
       setIsLoading(false);
     }
   };
 
+  // Fetch clients on mount and when user changes
   useEffect(() => {
-    fetchClients();
+    if (user) {
+      fetchClients();
+    } else {
+      setClients([]);
+    }
   }, [user]);
 
-  const addClient = async (client: Partial<Client>): Promise<Client> => {
+  const addClient = async (client: CreateClientInput): Promise<Client> => {
+    setIsLoading(true);
     try {
-      // If user is not a super admin, ensure client is associated with user's enterprise
-      if (user && user.role !== 'superadmin' && user.enterpriseId) {
-        client.enterpriseId = user.enterpriseId;
-      }
-      
       const newClient = await clientService.createClient(client);
-      setClients(prevClients => [...prevClients, newClient]);
+      setClients(prev => [...prev, newClient]);
+      toast.success('Client added successfully');
       return newClient;
     } catch (error) {
       console.error('Error adding client:', error);
-      toast.error('Failed to add client. Please try again.');
+      toast.error('Failed to add client');
       throw error;
+    } finally {
+      setIsLoading(false);
     }
   };
 
-  const updateClient = async (id: string, client: Partial<Client>): Promise<Client> => {
+  const updateClient = async (id: string, client: UpdateClientInput): Promise<Client> => {
+    setIsLoading(true);
     try {
       const updatedClient = await clientService.updateClient(id, client);
-      setClients(prevClients =>
-        prevClients.map(c => (c.id === id ? updatedClient : c))
-      );
+      setClients(prev => prev.map(c => c.id === id ? updatedClient : c));
+      toast.success('Client updated successfully');
       return updatedClient;
     } catch (error) {
       console.error('Error updating client:', error);
-      toast.error('Failed to update client. Please try again.');
+      toast.error('Failed to update client');
       throw error;
+    } finally {
+      setIsLoading(false);
     }
   };
 
   const deleteClient = async (id: string): Promise<void> => {
+    setIsLoading(true);
     try {
       await clientService.deleteClient(id);
-      setClients(prevClients => prevClients.filter(c => c.id !== id));
+      setClients(prev => prev.filter(c => c.id !== id));
+      toast.success('Client deleted successfully');
     } catch (error) {
       console.error('Error deleting client:', error);
-      toast.error('Failed to delete client. Please try again.');
+      toast.error('Failed to delete client');
       throw error;
+    } finally {
+      setIsLoading(false);
     }
   };
 
   const getClient = async (id: string): Promise<Client | undefined> => {
     try {
-      const client = await clientService.getClient(id);
-      // If user is not a super admin, ensure they can only access clients from their enterprise
-      if (user && user.role !== 'superadmin' && user.enterpriseId !== client.enterpriseId) {
-        toast.error('You do not have permission to access this client.');
-        return undefined;
+      if (!id) return undefined;
+      
+      // First check if we already have it in state
+      const existingClient = clients.find(c => c.id === id);
+      if (existingClient) {
+        return existingClient;
       }
-      return client;
+      
+      // If not, fetch it from the API
+      return await clientService.getClient(id);
     } catch (error) {
       console.error('Error getting client:', error);
-      toast.error('Failed to get client details. Please try again.');
-      throw error;
+      toast.error('Failed to get client details');
+      return undefined;
     }
   };
 
   const refreshClients = async (): Promise<void> => {
-    await fetchClients();
+    return fetchClients();
   };
 
   return (
@@ -138,7 +145,10 @@ export const ClientProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   );
 };
 
-export const useClients = () => {
+// This hook is no longer directly used
+// It's replaced by useClients from ClientProvider.tsx
+// But we keep it for backward compatibility
+const _useClientsLegacy = () => {
   const context = useContext(ClientContext);
   if (context === undefined) {
     throw new Error('useClients must be used within a ClientProvider');

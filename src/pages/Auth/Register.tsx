@@ -1,12 +1,11 @@
-
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Eye, EyeOff, Loader2 } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 
-import { useAuth } from '@/context/AuthContext';
+import { useAuth } from '@/context/AuthProvider';
 import AuthLayout from '@/components/AuthLayout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -35,7 +34,9 @@ const registerSchema = z.object({
 type RegisterFormValues = z.infer<typeof registerSchema>;
 
 const Register = () => {
-  const { register: registerUser, isLoading } = useAuth();
+  const { register: registerUser, isLoading, isAuthenticated } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   
@@ -51,8 +52,28 @@ const Register = () => {
   });
 
   const onSubmit = async (data: RegisterFormValues) => {
-    await registerUser(data.email, data.password, data.name, data.enterpriseId);
+    try {
+      await registerUser({
+        email: data.email,
+        password: data.password,
+        name: data.name,
+        enterpriseId: data.enterpriseId
+      });
+      
+      // Navigate to dashboard after successful registration
+      navigate('/dashboard');
+    } catch (error) {
+      console.error('Registration error:', error);
+      // Error is already handled by the useAuth hook
+    }
   };
+
+  // If already authenticated, redirect to dashboard
+  useEffect(() => {
+    if (isAuthenticated) {
+      navigate('/dashboard');
+    }
+  }, [isAuthenticated, navigate]);
 
   return (
     <AuthLayout 

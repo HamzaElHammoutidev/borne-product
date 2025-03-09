@@ -4,6 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
+import { Invoice, InvoiceItem, InvoiceStatus, UpdateInvoiceInput } from '@bizsecure/shared';
 
 import {
   Dialog,
@@ -28,15 +29,21 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { X, Plus, Trash2 } from 'lucide-react';
-
-import { useInvoice } from '@/context/InvoiceContext';
-import { useClients } from '@/context/ClientContext';
+import { Button } from '@/components/ui/button';
+import { Calendar } from '@/components/ui/calendar';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover';
+import { CalendarIcon, PlusCircle, Trash2 } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { useInvoice } from '@/context/InvoiceProvider';
+import { useClients } from '@/context/ClientProvider';
 import { useQuote } from '@/context/QuoteContext';
-import { Invoice, InvoiceItem } from '@/services/invoiceService';
+import { useTranslation } from '@/context/TranslationContext';
 
 // Form schema
 const formSchema = z.object({
@@ -315,7 +322,7 @@ const EditInvoiceDialog: React.FC<EditInvoiceDialogProps> = ({
                   size="sm" 
                   onClick={handleAddItem}
                 >
-                  <Plus className="h-4 w-4 mr-2" />
+                  <PlusCircle className="h-4 w-4 mr-2" />
                   Ajouter un article
                 </Button>
               </div>

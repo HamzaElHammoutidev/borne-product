@@ -1,6 +1,5 @@
-
 import React from 'react';
-import { Text } from '@react-pdf/renderer';
+import { Text, TextProps } from '@react-pdf/renderer';
 
 /**
  * Safely renders text content for PDF, ensuring it's a string
@@ -36,10 +35,20 @@ export const renderSafeText = (content: any): string => {
 };
 
 /**
+ * Props for SafeText component
+ */
+export interface SafeTextProps extends Omit<TextProps, 'children'> {
+  children: any;
+}
+
+/**
  * Creates a Text component with safely rendered content
- * @param props - Component props
+ * @param props - Component props including children of any type
  * @returns Text component with safely rendered content
  */
-export const SafeText: React.FC<{ children: any, style?: any }> = ({ children, style }) => {
-  return <Text style={style}>{renderSafeText(children)}</Text>;
+export const SafeText = ({ children, ...textProps }: SafeTextProps): JSX.Element => {
+  const safeContent = renderSafeText(children);
+  return React.createElement(Text, textProps, safeContent);
 };
+
+export default SafeText;

@@ -4,6 +4,17 @@ const { v4: uuidv4 } = require('uuid');
 const { db, addAuditLog } = require('../database/db');
 const jwt = require('jsonwebtoken');
 
+/**
+ * Invoice routes using shared types
+ * Note: In a JavaScript file, we can't directly use the TypeScript types at runtime,
+ * but we can document with JSDoc to get type checking in editors that support it.
+ */
+
+/**
+ * @typedef {import('@bizsecure/shared').Invoice} Invoice
+ * @typedef {import('@bizsecure/shared').InvoiceItem} InvoiceItem
+ */
+
 // Middleware to verify JWT token
 const verifyToken = (req, res, next) => {
   const authHeader = req.headers.authorization;
@@ -36,19 +47,54 @@ const getInvoiceItems = (invoiceId) => {
   });
 };
 
-// Get all invoices (filtered by enterprise for non-superadmins)
+/**
+ * Get all invoices (filtered by enterprise for non-superadmins)
+ * @returns {Invoice[]} List of invoices
+ */
 router.get('/', verifyToken, (req, res) => {
-  // Allow explicit enterpriseId filter from query params to override user's enterpriseId
-  const enterpriseIdFilter = req.query.enterpriseId || (req.user.role !== 'superadmin' ? req.user.enterpriseId : null);
+  // First, determine if we're filtering by enterprise
+  const queriedEnterpriseId = req.query.enterpriseId;
   
-  console.log('GET /invoices - Enterprise ID from query:', req.query.enterpriseId);
-  console.log('GET /invoices - User enterpriseId:', req.user.enterpriseId);
-  console.log('GET /invoices - Final enterpriseId filter:', enterpriseIdFilter);
-  
+  // Logic for different user roles
   let query;
   let params = [];
   
-  if (enterpriseIdFilter) {
+  if (req.user.role === 'superadmin') {
+    // Superadmin: can see all or filter by enterprise
+    if (queriedEnterpriseId) {
+      // Filter by specific enterprise if requested
+      query = `
+        SELECT 
+          i.*, 
+          c.name as clientName 
+        FROM 
+          invoices i 
+        LEFT JOIN 
+          clients c ON i.clientId = c.id
+        WHERE 
+          i.enterpriseId = ?
+        ORDER BY 
+          i.date DESC
+      `;
+      params = [queriedEnterpriseId];
+      console.log('Superadmin filtering invoices by enterpriseId:', queriedEnterpriseId);
+    } else {
+      // No filter - get ALL invoices for superadmin
+      query = `
+        SELECT 
+          i.*, 
+          c.name as clientName 
+        FROM 
+          invoices i 
+        LEFT JOIN 
+          clients c ON i.clientId = c.id
+        ORDER BY 
+          i.date DESC
+      `;
+      console.log('Superadmin getting all invoices');
+    }
+  } else {
+    // Regular user or admin: must filter by their enterprise
     query = `
       SELECT 
         i.*, 
@@ -62,22 +108,8 @@ router.get('/', verifyToken, (req, res) => {
       ORDER BY 
         i.date DESC
     `;
-    params = [enterpriseIdFilter];
-    console.log('Filtering invoices by enterpriseId:', enterpriseIdFilter);
-  } else {
-    // If no enterprise filter and user is superadmin, get all invoices
-    query = `
-      SELECT 
-        i.*, 
-        c.name as clientName 
-      FROM 
-        invoices i 
-      LEFT JOIN 
-        clients c ON i.clientId = c.id
-      ORDER BY 
-        i.date DESC
-    `;
-    console.log('No enterpriseId filter, getting all invoices (superadmin)');
+    params = [req.user.enterpriseId];
+    console.log('User/Admin filtering invoices by their enterpriseId:', req.user.enterpriseId);
   }
   
   db.all(query, params, (err, invoices) => {

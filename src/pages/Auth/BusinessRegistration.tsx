@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from "sonner";
-import authService, { EnterpriseRegisterRequest } from '@/services/authService';
+import authService from '@/services/authService';
 import { useNumbering } from '@/context/NumberingContext';
+import { CreateEnterpriseInput } from '@bizsecure/shared';
 
 interface FormState {
   name: string;
@@ -61,7 +62,7 @@ const BusinessRegistration = () => {
 
     try {
       // Ensure name is not undefined for EnterpriseRegisterRequest
-      const enterpriseData: EnterpriseRegisterRequest = {
+      const enterpriseData: CreateEnterpriseInput = {
         name: formData.name || '', // Ensure name is not undefined
         email: formData.email,
         address: formData.address,

@@ -1,22 +1,5 @@
 import fetchApi from './api';
-import { NumberingFormat, DocumentType } from '@/context/NumberingContext';
-
-// Types for numbering requests/responses
-export interface CreateNumberingFormatRequest {
-  docType: DocumentType;
-  year: number;
-  prefix?: string;
-  startNumber: number;
-  format: string;
-}
-
-export interface UpdateNumberingFormatRequest {
-  docType?: DocumentType;
-  year?: number;
-  prefix?: string;
-  startNumber?: number;
-  format?: string;
-}
+import { NumberingFormat, DocumentType, CreateNumberingFormatInput, UpdateNumberingFormatInput } from '@bizsecure/shared';
 
 // Helper function to format a number according to a pattern
 export const formatNumberWithPattern = (
@@ -40,106 +23,59 @@ export const formatNumberWithPattern = (
     const numberStr = number.toString().padStart(padding, "0");
     result = result.replace(numberMatch[0], numberStr);
   } else {
+    // Default format with no padding specification
     result = result.replace(/{number}/g, number.toString());
   }
   
   return result;
 };
 
-// Numbering service functions
-const numberingService = {
-  // Get all numbering formats
-  getAllFormats: async (): Promise<NumberingFormat[]> => {
-    try {
-      return await fetchApi('/numbering');
-    } catch (error) {
-      console.error("Error getting formats:", error);
-      throw error;
-    }
-  },
-
-  // Get specific numbering format
-  getFormat: async (id: string): Promise<NumberingFormat> => {
-    try {
-      return await fetchApi(`/numbering/${id}`);
-    } catch (error) {
-      console.error("Error getting format:", error);
-      throw error;
-    }
-  },
-
-  // Create numbering format
-  createFormat: async (formatData: CreateNumberingFormatRequest): Promise<NumberingFormat> => {
-    try {
-      return await fetchApi('/numbering', {
-        method: 'POST',
-        body: JSON.stringify(formatData)
-      });
-    } catch (error) {
-      console.error("Error creating format:", error);
-      throw error;
-    }
-  },
-
-  // Update numbering format
-  updateFormat: async (id: string, formatData: UpdateNumberingFormatRequest): Promise<NumberingFormat> => {
-    try {
-      return await fetchApi(`/numbering/${id}`, {
-        method: 'PUT',
-        body: JSON.stringify(formatData)
-      });
-    } catch (error) {
-      console.error("Error updating format:", error);
-      throw error;
-    }
-  },
-
-  // Delete numbering format
-  deleteFormat: async (id: string): Promise<void> => {
-    try {
-      return await fetchApi(`/numbering/${id}`, {
-        method: 'DELETE'
-      });
-    } catch (error) {
-      console.error("Error deleting format:", error);
-      throw error;
-    }
-  },
-
-  // Generate number for document
-  generateNumber: async (docType: DocumentType): Promise<{ number: string, format: NumberingFormat }> => {
-    try {
-      console.log(`Generating number for document type: ${docType}`);
-      const response = await fetchApi('/numbering/generate', {
-        method: 'POST',
-        body: JSON.stringify({ docType })
-      });
-      
-      console.log("Received response from server:", response);
-      
-      // Ensure the formatted number follows the pattern
-      if (response && response.format) {
-        // Double-check that the number is correctly formatted
-        const correctlyFormattedNumber = formatNumberWithPattern(
-          response.format.format,
-          response.format.year,
-          response.format.prefix,
-          response.format.currentNumber
-        );
-        
-        // If server returned a different format, override it
-        if (response.number !== correctlyFormattedNumber) {
-          console.log(`Server returned ${response.number}, correcting to ${correctlyFormattedNumber}`);
-          response.number = correctlyFormattedNumber;
-        }
-      }
-      
-      return response;
-    } catch (error) {
-      console.error("Error in generateNumber:", error);
-      throw error;
-    }
-  },
+// Get all numbering formats
+const getAllFormats = async (): Promise<NumberingFormat[]> => {
+  return fetchApi('/numbering');
 };
 
-export default numberingService;
+// Get a specific numbering format
+const getFormat = async (id: string): Promise<NumberingFormat> => {
+  return fetchApi(`/numbering/${id}`);
+};
+
+// Create a new numbering format
+const createFormat = async (format: CreateNumberingFormatInput): Promise<NumberingFormat> => {
+  return fetchApi('/numbering', {
+    method: 'POST',
+    body: JSON.stringify(format),
+  });
+};
+
+// Update a numbering format
+const updateFormat = async (id: string, format: UpdateNumberingFormatInput): Promise<NumberingFormat> => {
+  return fetchApi(`/numbering/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(format),
+  });
+};
+
+// Delete a numbering format
+const deleteFormat = async (id: string): Promise<void> => {
+  return fetchApi(`/numbering/${id}`, {
+    method: 'DELETE',
+  });
+};
+
+// Generate a new document number
+const generateNumber = async (docType: DocumentType): Promise<string> => {
+  return fetchApi(`/numbering/generate/${docType}`, {
+    method: 'POST',
+  });
+};
+
+export default {
+  getAllFormats,
+  getFormat,
+  createFormat,
+  updateFormat,
+  deleteFormat,
+  generateNumber,
+  formatNumberWithPattern,
+};

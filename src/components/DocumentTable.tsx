@@ -1,8 +1,8 @@
-
 import React from 'react';
 import { Edit, Eye, Archive, MoreHorizontal } from 'lucide-react';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
+import { Quote, Invoice } from '@bizsecure/shared';
 
 import {
   Table,
@@ -33,18 +33,13 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import DocumentStatusBadge from './DocumentStatusBadge';
-import { useClients } from '@/context/ClientContext';
+import { useClients } from '@/context/ClientProvider';
 
-export interface Document {
-  id: string;
-  number: string;
-  date: string;
-  clientId: string;
-  status: 'draft' | 'sent' | 'accepted' | 'rejected' | 'expired' | 'paid' | 'overdue' | 'cancelled' | 'archived';
+// Use a type that combines properties needed for both Quote and Invoice
+export type Document = Pick<Quote | Invoice, 'id' | 'number' | 'date' | 'clientId' | 'status' | 'archived'> & {
   totalHT: number;
   totalTTC: number;
-  archived?: boolean;
-}
+};
 
 export interface DocumentTableProps {
   type: 'quote' | 'invoice';

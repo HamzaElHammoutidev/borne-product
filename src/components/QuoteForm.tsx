@@ -6,6 +6,7 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslation } from '@/context/TranslationContext';
+import { Quote, QuoteItem, QuoteStatus } from '@bizsecure/shared';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -34,9 +35,8 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { useToast } from '@/hooks/use-toast';
-import { useClients } from '@/context/ClientContext';
+import { useClients } from '@/context/ClientProvider';
 import { useQuote } from '@/context/QuoteContext';
-import type { Quote, QuoteItem } from '@/services/quoteService';
 
 const formSchema = z.object({
   clientId: z.string().min(1, { message: "Sélectionnez un client" }),

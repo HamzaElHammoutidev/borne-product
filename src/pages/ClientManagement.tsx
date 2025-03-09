@@ -12,7 +12,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
-import { Client, useClients } from '@/context/ClientContext';
+import { Client, useClients } from '@/context/ClientProvider';
 import ClientForm from '@/components/ClientForm';
 import { DataTable, Column, Action } from '@/components/ui/data-table';
 import { toast } from 'sonner';

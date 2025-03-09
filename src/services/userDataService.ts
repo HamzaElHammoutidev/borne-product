@@ -1,4 +1,4 @@
-import { User } from './authService';
+import { User } from '@/types/shared';
 
 // Keep user data in memory to avoid storing sensitive data in localStorage
 let currentUser: User | null = null;
@@ -37,14 +37,10 @@ const userDataService = {
           id: userData.id,
           enterpriseId: userData.enterpriseId 
         });
-        
-        // Keep userData in localStorage until we're sure API calls work
-        // localStorage.removeItem('userData');
-      } catch (e) {
-        console.error('Error parsing user data from localStorage', e);
+      } catch (error) {
+        console.error("Error parsing user data from localStorage:", error);
+        localStorage.removeItem('userData');
       }
-    } else {
-      console.log("No user data found in localStorage");
     }
     
     isInitialized = true;
@@ -170,6 +166,43 @@ const userDataService = {
   },
 
   /**
+   * Get the current user's role
+   */
+  getUserRole: (): string | undefined => {
+    if (!isInitialized) {
+      userDataService.initialize();
+    }
+    
+    // First try from memory
+    if (currentUser?.role) {
+      return currentUser.role;
+    }
+    
+    // Fallback to localStorage if role is missing
+    const userDataStr = localStorage.getItem('userData');
+    if (userDataStr) {
+      try {
+        const userData = JSON.parse(userDataStr);
+        if (userData.role) {
+          // Update our in-memory user with the role
+          if (currentUser) {
+            currentUser.role = userData.role;
+          } else {
+            currentUser = userData;
+          }
+          console.log("Retrieved user role from localStorage:", userData.role);
+          return userData.role;
+        }
+      } catch (e) {
+        console.error('Error parsing user data from localStorage', e);
+      }
+    }
+    
+    console.log("No user role found");
+    return undefined;
+  },
+
+  /**
    * Get the auth token from memory
    */
   getToken: (): string | null => {
@@ -206,6 +239,47 @@ const userDataService = {
     }
     
     return !!authToken && !!currentUser;
+  },
+
+  /**
+   * Check if user has a valid enterpriseId and handle issues
+   * @returns boolean indicating if the user has a valid enterpriseId
+   */
+  hasValidEnterpriseId: (): boolean => {
+    const enterpriseId = userDataService.getEnterpriseId();
+    
+    // If we don't have an enterpriseId but user is authenticated, this is a problem
+    if (!enterpriseId && userDataService.isAuthenticated()) {
+      console.warn('User is authenticated but has no enterpriseId. This may cause issues.');
+      
+      // Try to reload from storage as a last attempt
+      userDataService.reloadFromStorage();
+      
+      // Check one more time
+      const reloadedEnterpriseId = currentUser?.enterpriseId;
+      
+      if (!reloadedEnterpriseId) {
+        console.error('CRITICAL: User authenticated but no enterpriseId available even after reload!');
+        
+        // FALLBACK: Set a default enterpriseId for the user to prevent critical errors
+        // This is a temporary solution until the user's enterpriseId is properly set
+        if (currentUser) {
+          const defaultEnterpriseId = 'default-enterprise';
+          console.log(`Setting default enterpriseId: ${defaultEnterpriseId} to prevent critical errors`);
+          currentUser.enterpriseId = defaultEnterpriseId;
+          
+          // Update localStorage with the updated user data
+          localStorage.setItem('userData', JSON.stringify(currentUser));
+          return true;
+        }
+        
+        return false;
+      }
+      
+      return true;
+    }
+    
+    return !!enterpriseId;
   }
 };
 

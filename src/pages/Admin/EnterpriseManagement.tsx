@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { toast } from 'sonner';
-import authService, { EnterpriseRegisterRequest } from '@/services/authService';
-import { useAuth } from '@/context/AuthContext';
+import { Enterprise, User } from '@/types/shared';
+import authService from '@/services/authService';
+import { useAuth } from '@/context/AuthProvider';
 import RoleBasedAccess from '@/components/RoleBasedAccess';
 import DashboardLayout from '@/components/DashboardLayout';
 import { Button } from '@/components/ui/button';
-import { PlusCircle, Users } from 'lucide-react';
+import { PlusCircle, Users, UserPlus } from 'lucide-react';
 import {
   Dialog,
   DialogContent,
@@ -23,25 +24,18 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { DataTable } from '@/components/ui/data-table';
+import { DataTable, Column, Action } from '@/components/ui/data-table';
 import { useNavigate } from 'react-router-dom';
-
-interface Enterprise {
-  id: string;
-  name: string;
-  address?: string;
-  phone?: string;
-  email?: string;
-  website?: string;
-  taxId?: string;
-  logo?: string;
-  ice?: string;
-  rc?: string;
-  createdAt: string;
-}
 
 const createEnterpriseSchema = z.object({
   name: z.string().min(1, 'Enterprise name is required'),
@@ -52,12 +46,21 @@ const createEnterpriseSchema = z.object({
   rc: z.string().optional(),
 });
 
+const assignUserSchema = z.object({
+  userId: z.string().min(1, 'User is required'),
+  enterpriseId: z.string().min(1, 'Enterprise is required'),
+});
+
 type CreateEnterpriseFormValues = z.infer<typeof createEnterpriseSchema>;
+type AssignUserFormValues = z.infer<typeof assignUserSchema>;
 
 const EnterpriseManagement = () => {
   const [enterprises, setEnterprises] = useState<Enterprise[]>([]);
+  const [allUsers, setAllUsers] = useState<User[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [isAssignDialogOpen, setIsAssignDialogOpen] = useState(false);
+  const [selectedEnterprise, setSelectedEnterprise] = useState<Enterprise | null>(null);
   const { user } = useAuth();
   const navigate = useNavigate();
 
@@ -73,34 +76,49 @@ const EnterpriseManagement = () => {
     },
   });
 
+  const assignForm = useForm<AssignUserFormValues>({
+    resolver: zodResolver(assignUserSchema),
+    defaultValues: {
+      userId: '',
+      enterpriseId: '',
+    },
+  });
+
   // Fetch enterprises on component mount
   useEffect(() => {
-    const fetchEnterprises = async () => {
+    const fetchData = async () => {
       try {
-        const data = await authService.getAllEnterprises();
-        console.log('Fetched enterprises:', data);
-        if (Array.isArray(data)) {
-          setEnterprises(data);
+        // Fetch enterprises
+        const enterprisesData = await authService.getAllEnterprises();
+        console.log('Fetched enterprises:', enterprisesData);
+        if (Array.isArray(enterprisesData)) {
+          setEnterprises(enterprisesData);
         } else {
           throw new Error('Fetched data is not an array');
         }
+
+        // Fetch all users (for superadmin)
+        if (user?.role === 'superadmin') {
+          const usersData = await authService.getAllUsers();
+          setAllUsers(usersData);
+        }
       } catch (error) {
-        console.error('Error fetching enterprises:', error);
+        console.error('Error fetching data:', error);
         toast('Error', {
-          description: 'Failed to load enterprises. Please try again.',
+          description: 'Failed to load data. Please try again.',
         });
       } finally {
         setIsLoading(false);
       }
     };
 
-    fetchEnterprises();
-  }, []);
+    fetchData();
+  }, [user?.role]);
 
   const onSubmit = async (data: CreateEnterpriseFormValues) => {
     try {
       // Ensure that all required fields are included in the request
-      const newEnterprise: EnterpriseRegisterRequest = {
+      const newEnterprise: CreateEnterpriseInput = {
         name: data.name, // Ensure 'name' is required
         address: data.address,
         phone: data.phone,
@@ -130,46 +148,61 @@ const EnterpriseManagement = () => {
     }
   };
 
-  const handleViewUsers = (enterpriseId: string) => {
-    navigate(`/admin/enterprises/${enterpriseId}/users`);
+  const handleAssignUser = async (data: AssignUserFormValues) => {
+    try {
+      await authService.addUserToEnterprise(data.userId, data.enterpriseId);
+      
+      toast('Success', {
+        description: 'User assigned to enterprise successfully.',
+      });
+      
+      // Refresh user list
+      const updatedUsers = await authService.getAllUsers();
+      setAllUsers(updatedUsers);
+      
+      // Close dialog and reset form
+      setIsAssignDialogOpen(false);
+      assignForm.reset();
+    } catch (error) {
+      console.error('Error assigning user to enterprise:', error);
+      toast('Error', {
+        description: error instanceof Error ? error.message : 'Failed to assign user to enterprise. Please try again.',
+      });
+    }
   };
 
-  const columns = [
+  const handleViewUsers = (enterprise: Enterprise) => {
+    navigate(`/admin/enterprises/${enterprise.id}/users`);
+  };
+
+  const columns: Column<Enterprise>[] = [
     {
-      accessorKey: 'name' as keyof Enterprise,
       header: 'Name',
+      accessorKey: 'name',
     },
     {
-      accessorKey: 'email' as keyof Enterprise,
       header: 'Email',
+      accessorKey: 'email',
     },
     {
-      accessorKey: 'phone' as keyof Enterprise,
       header: 'Phone',
+      accessorKey: 'phone',
     },
     {
-      accessorKey: 'createdAt' as keyof Enterprise,
       header: 'Created At',
-      cell: (enterprise: Enterprise) => {
+      accessorKey: 'createdAt',
+      cell: (enterprise) => {
         const date = new Date(enterprise.createdAt);
         return date.toLocaleDateString();
       },
     },
+  ];
+
+  const actions: Action<Enterprise>[] = [
     {
-      accessorKey: 'id' as keyof Enterprise,
-      header: 'Actions',
-      cell: (enterprise: Enterprise) => (
-        <div className="flex items-center gap-2">
-          <Button 
-            size="sm" 
-            variant="ghost" 
-            onClick={() => handleViewUsers(enterprise.id)}
-          >
-            <Users className="h-4 w-4 mr-2" />
-            View Users
-          </Button>
-        </div>
-      ),
+      label: 'View Users',
+      icon: <Users className="h-4 w-4" />,
+      onClick: handleViewUsers,
     },
   ];
 
@@ -180,12 +213,14 @@ const EnterpriseManagement = () => {
           <div className="flex justify-between items-center mb-6">
             <h1 className="text-3xl font-bold">Enterprise Management</h1>
             <div className="flex gap-2">
-              <RoleBasedAccess allowedRoles={['superadmin']}>
-                <Button onClick={() => setIsDialogOpen(true)}>
-                  <PlusCircle className="mr-2 h-4 w-4" />
-                  Add Enterprise
-                </Button>
-              </RoleBasedAccess>
+              <Button onClick={() => setIsDialogOpen(true)}>
+                <PlusCircle className="mr-2 h-4 w-4" />
+                Add Enterprise
+              </Button>
+              <Button onClick={() => setIsAssignDialogOpen(true)} variant="outline">
+                <UserPlus className="mr-2 h-4 w-4" />
+                Assign User
+              </Button>
             </div>
           </div>
 
@@ -196,6 +231,7 @@ const EnterpriseManagement = () => {
             <DataTable<Enterprise>
               columns={columns}
               data={enterprises}
+              actions={actions}
               isLoading={isLoading}
               searchPlaceholder="Search enterprises..."
               keyExtractor={(enterprise) => enterprise.id}
@@ -203,6 +239,7 @@ const EnterpriseManagement = () => {
             />
           </div>
 
+          {/* Add Enterprise Dialog */}
           <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
             <DialogContent>
               <DialogHeader>
@@ -302,6 +339,84 @@ const EnterpriseManagement = () => {
 
                   <DialogFooter>
                     <Button type="submit">Create Enterprise</Button>
+                  </DialogFooter>
+                </form>
+              </Form>
+            </DialogContent>
+          </Dialog>
+
+          {/* Assign User to Enterprise Dialog */}
+          <Dialog open={isAssignDialogOpen} onOpenChange={setIsAssignDialogOpen}>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Assign User to Enterprise</DialogTitle>
+                <DialogDescription>
+                  Associate an existing user with an enterprise.
+                </DialogDescription>
+              </DialogHeader>
+
+              <Form {...assignForm}>
+                <form onSubmit={assignForm.handleSubmit(handleAssignUser)} className="space-y-4">
+                  <FormField
+                    control={assignForm.control}
+                    name="userId"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>User</FormLabel>
+                        <Select 
+                          onValueChange={field.onChange} 
+                          defaultValue={field.value}
+                        >
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select a user" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {allUsers
+                              .filter(u => u.role !== 'superadmin') // Don't show superadmins
+                              .map(user => (
+                                <SelectItem key={user.id} value={user.id}>
+                                  {user.name} ({user.email}) - {user.enterpriseId ? 'Has Enterprise' : 'No Enterprise'}
+                                </SelectItem>
+                              ))}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={assignForm.control}
+                    name="enterpriseId"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Enterprise</FormLabel>
+                        <Select 
+                          onValueChange={field.onChange} 
+                          defaultValue={field.value}
+                        >
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select an enterprise" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            {enterprises.map(enterprise => (
+                              <SelectItem key={enterprise.id} value={enterprise.id}>
+                                {enterprise.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <DialogFooter>
+                    <Button type="submit">Assign User</Button>
                   </DialogFooter>
                 </form>
               </Form>

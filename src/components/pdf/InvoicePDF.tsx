@@ -1,8 +1,6 @@
 import React from 'react';
 import { Document, Page, Text, View, StyleSheet, Font } from '@react-pdf/renderer';
-import { Invoice, InvoiceItem } from '@/services/invoiceService';
-import { Client } from '@/types/client';
-import { Enterprise } from '@/types/enterprise';
+import { Invoice, InvoiceItem, Client, Enterprise } from '@bizsecure/shared';
 import { renderSafeText, SafeText } from './utils/textUtils';
 
 // Register font

@@ -2,9 +2,7 @@ import React from 'react';
 import { Document, Page, Text, View, StyleSheet, Image } from '@react-pdf/renderer';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
-import { Quote } from '@/context/QuoteContext';
-import { Client } from '@/services/clientService';
-import { Enterprise } from '@/services/enterpriseService';
+import { Quote, Client, Enterprise } from '@bizsecure/shared';
 import { SafeText } from './utils/textUtils';
 
 const styles = StyleSheet.create({

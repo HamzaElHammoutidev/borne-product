@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { Loader2 } from 'lucide-react';
 import { useTranslation } from '@/context/TranslationContext';
+import { Client, CreateClientInput, UpdateClientInput, useClients } from '@/context/ClientProvider';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -16,7 +17,6 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form';
-import { Client, useClients } from '@/context/ClientContext';
 
 const clientSchema = z.object({
   name: z.string().min(1, 'Nom du client requis'),
@@ -35,45 +35,48 @@ interface ClientFormProps {
 }
 
 const ClientForm: React.FC<ClientFormProps> = ({ client, onClose }) => {
+  const { t } = useTranslation();
   const { addClient, updateClient } = useClients();
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const { t } = useTranslation();
-
-  const defaultValues: ClientFormValues = {
-    name: client?.name || '',
-    ice: client?.ice || '',
-    rc: client?.rc || '',
-    address: client?.address || '',
-    email: client?.email || '',
-    phone: client?.phone || '',
-  };
-
+  
   const form = useForm<ClientFormValues>({
     resolver: zodResolver(clientSchema),
-    defaultValues,
+    defaultValues: {
+      name: client?.name || '',
+      ice: client?.ice || '',
+      rc: client?.rc || '',
+      address: client?.address || '',
+      email: client?.email || '',
+      phone: client?.phone || '',
+    },
   });
 
   const onSubmit = async (data: ClientFormValues) => {
     setIsSubmitting(true);
-    
     try {
       if (client) {
         // Update existing client
-        await updateClient(client.id, data as Client);
+        const clientUpdate: UpdateClientInput = {
+          ...data
+        };
+        await updateClient({
+          id: client.id,
+          client: clientUpdate
+        });
       } else {
         // Add new client
-        await addClient({
+        const newClient: CreateClientInput = {
           name: data.name,
-          ice: data.ice || '',
-          rc: data.rc || '',
-          address: data.address || '',
-          email: data.email || '',
-          phone: data.phone || '',
-        });
+          email: data.email,
+          phone: data.phone,
+          address: data.address,
+          enterpriseId: '',  // This will be set by the backend
+        };
+        await addClient(newClient);
       }
       onClose();
     } catch (error) {
-      console.error('Error submitting client form:', error);
+      console.error('Error saving client:', error);
     } finally {
       setIsSubmitting(false);
     }
@@ -87,101 +90,101 @@ const ClientForm: React.FC<ClientFormProps> = ({ client, onClose }) => {
           name="name"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>{t('clients.name')} *</FormLabel>
+              <FormLabel>{t('clients.form.name')}</FormLabel>
               <FormControl>
-                <Input placeholder={t('clients.name')} {...field} />
+                <Input placeholder={t('clients.form.namePlaceholder')} {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
           )}
         />
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        
+        <div className="grid grid-cols-2 gap-4">
           <FormField
             control={form.control}
             name="ice"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>ICE</FormLabel>
+                <FormLabel>{t('clients.form.ice')}</FormLabel>
                 <FormControl>
-                  <Input placeholder="Identifiant Commun de l'Entreprise" {...field} />
+                  <Input placeholder={t('clients.form.icePlaceholder')} {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
             )}
           />
-
+          
           <FormField
             control={form.control}
             name="rc"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>RC</FormLabel>
+                <FormLabel>{t('clients.form.rc')}</FormLabel>
                 <FormControl>
-                  <Input placeholder="Registre de Commerce" {...field} />
+                  <Input placeholder={t('clients.form.rcPlaceholder')} {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
             )}
           />
         </div>
-
+        
         <FormField
           control={form.control}
           name="address"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Adresse</FormLabel>
+              <FormLabel>{t('clients.form.address')}</FormLabel>
               <FormControl>
-                <Textarea placeholder="Adresse complète" {...field} rows={3} />
+                <Textarea placeholder={t('clients.form.addressPlaceholder')} {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
           )}
         />
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        
+        <div className="grid grid-cols-2 gap-4">
           <FormField
             control={form.control}
             name="email"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Email</FormLabel>
+                <FormLabel>{t('clients.form.email')}</FormLabel>
                 <FormControl>
-                  <Input placeholder="Email de contact" type="email" {...field} />
+                  <Input placeholder={t('clients.form.emailPlaceholder')} {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
             )}
           />
-
+          
           <FormField
             control={form.control}
             name="phone"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Téléphone</FormLabel>
+                <FormLabel>{t('clients.form.phone')}</FormLabel>
                 <FormControl>
-                  <Input placeholder="Numéro de téléphone" {...field} />
+                  <Input placeholder={t('clients.form.phonePlaceholder')} {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
             )}
           />
         </div>
-
-        <div className="flex justify-end gap-2 pt-4">
+        
+        <div className="flex justify-end space-x-2 pt-4">
           <Button type="button" variant="outline" onClick={onClose}>
-            Annuler
+            {t('common.cancel')}
           </Button>
           <Button type="submit" disabled={isSubmitting}>
             {isSubmitting ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                {client ? 'Mise à jour...' : 'Création...'}
+                {t('common.saving')}
               </>
             ) : (
-              client ? 'Mettre à jour' : 'Créer'
+              t('common.save')
             )}
           </Button>
         </div>

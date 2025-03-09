@@ -24,9 +24,9 @@ import {
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
-import { useNumbering, DocumentType } from "@/context/NumberingContext";
+import { useNumbering } from "@/context/NumberingContext";
 import { useEnterprise } from "@/context/EnterpriseContext";
-import { UpdateEnterpriseRequest } from "@/services/enterpriseService";
+import { DocumentType, UpdateEnterpriseInput } from '@bizsecure/shared';
 import RoleBasedAccess from '@/components/RoleBasedAccess';
 import { useTranslation } from '@/context/TranslationContext';
 
@@ -151,7 +151,7 @@ const BusinessSettings = () => {
     setIsLoading(true);
     
     try {
-      const updateData: UpdateEnterpriseRequest = {
+      const updateData: UpdateEnterpriseInput = {
         name: data.name,
         address: data.address,
         taxId: data.taxId,

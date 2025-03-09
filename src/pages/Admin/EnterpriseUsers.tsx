@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
-import { User } from '@/services/authService';
+import { User, Enterprise } from '@/types/shared';
 import authService from '@/services/authService';
-import { useAuth } from '@/context/AuthContext';
+import { useAuth } from '@/context/AuthProvider';
 import RoleBasedAccess from '@/components/RoleBasedAccess';
 import DashboardLayout from '@/components/DashboardLayout';
 import { Button } from '@/components/ui/button';
@@ -36,20 +36,6 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { DataTable, Column, Action } from '@/components/ui/data-table';
-
-interface Enterprise {
-  id: string;
-  name: string;
-  address?: string;
-  phone?: string;
-  email?: string;
-  website?: string;
-  taxId?: string;
-  logo?: string;
-  ice?: string;
-  rc?: string;
-  createdAt: string;
-}
 
 const createUserSchema = z.object({
   name: z.string().min(1, 'Name is required'),

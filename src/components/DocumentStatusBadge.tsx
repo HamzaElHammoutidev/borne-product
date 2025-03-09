@@ -1,84 +1,69 @@
 import React from 'react';
 import { Badge } from '@/components/ui/badge';
-import { useTranslation } from '@/context/TranslationContext';
-
-type BadgeVariant = 'outline' | 'default' | 'destructive' | 'secondary';
+import { cn } from '@/lib/utils';
+import { QuoteStatus, InvoiceStatus } from '@bizsecure/shared';
 
 interface DocumentStatusBadgeProps {
   type: 'quote' | 'invoice';
-  status: 'draft' | 'sent' | 'accepted' | 'rejected' | 'expired' | 'paid' | 'overdue' | 'cancelled' | 'archived';
+  status: QuoteStatus | InvoiceStatus;
 }
 
 const DocumentStatusBadge: React.FC<DocumentStatusBadgeProps> = ({ type, status }) => {
-  const { t } = useTranslation();
-  let label: string;
-  let variant: BadgeVariant = 'default';
-
-  // Define status labels and variants based on document type and status
-  if (type === 'quote') {
+  const getStatusColor = () => {
     switch (status) {
       case 'draft':
-        label = t('quotes.draft');
-        variant = 'secondary';
-        break;
+        return 'bg-gray-200 text-gray-700';
       case 'sent':
-        label = t('quotes.sent');
-        variant = 'default';
-        break;
+        return 'bg-blue-100 text-blue-700';
       case 'accepted':
-        label = 'Accepté';
-        variant = 'default';
-        break;
+        return 'bg-green-100 text-green-700';
       case 'rejected':
-        label = 'Refusé';
-        variant = 'destructive';
-        break;
+        return 'bg-red-100 text-red-700';
       case 'expired':
-        label = 'Expiré';
-        variant = 'destructive';
-        break;
+        return 'bg-orange-100 text-orange-700';
+      case 'paid':
+        return 'bg-green-100 text-green-700';
+      case 'overdue':
+        return 'bg-red-100 text-red-700';
+      case 'cancelled':
+        return 'bg-gray-100 text-gray-700';
       case 'archived':
-        label = 'Archivé';
-        variant = 'outline';
-        break;
+        return 'bg-gray-200 text-gray-600';
       default:
-        label = status;
-        variant = 'outline';
+        return 'bg-gray-100 text-gray-700';
     }
-  } else {
-    // Invoice statuses
+  };
+
+  const getStatusLabel = () => {
     switch (status) {
       case 'draft':
-        label = 'Brouillon';
-        variant = 'secondary';
-        break;
+        return 'Brouillon';
       case 'sent':
-        label = 'Envoyée';
-        variant = 'default';
-        break;
+        return 'Envoyé';
+      case 'accepted':
+        return 'Accepté';
+      case 'rejected':
+        return 'Rejeté';
+      case 'expired':
+        return 'Expiré';
       case 'paid':
-        label = 'Payée';
-        variant = 'default';
-        break;
+        return 'Payé';
       case 'overdue':
-        label = 'En retard';
-        variant = 'destructive';
-        break;
+        return 'En retard';
       case 'cancelled':
-        label = 'Annulée';
-        variant = 'destructive';
-        break;
+        return 'Annulé';
       case 'archived':
-        label = 'Archivée';
-        variant = 'outline';
-        break;
+        return 'Archivé';
       default:
-        label = status;
-        variant = 'outline';
+        return status;
     }
-  }
+  };
 
-  return <Badge variant={variant}>{label}</Badge>;
+  return (
+    <Badge className={cn('text-xs font-medium', getStatusColor())}>
+      {getStatusLabel()}
+    </Badge>
+  );
 };
 
 export default DocumentStatusBadge;

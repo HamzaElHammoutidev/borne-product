@@ -1,9 +1,8 @@
-
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import QuoteForm from '@/components/QuoteForm';
 import { useQuote } from '@/context/QuoteContext';
-import type { Quote } from '@/services/quoteService';
+import { Quote } from '@bizsecure/shared';
 
 const EditQuote = () => {
   const { id } = useParams<{ id: string }>();

@@ -1,31 +1,41 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { toast } from "sonner";
 import { useNavigate } from 'react-router-dom';
-import invoiceService, { Invoice, InvoiceItem, CreateInvoiceRequest, UpdateInvoiceRequest } from '@/services/invoiceService';
+import invoiceService from '@/services/invoiceService';
 import { useNumbering } from '@/context/NumberingContext';
 import { useQuote } from './QuoteContext';
 import clientService from '@/services/clientService';
 import userDataService from '@/services/userDataService';
+import { Invoice, InvoiceItem, CreateInvoiceInput, UpdateInvoiceInput } from '@bizsecure/shared';
+
+// Re-export useInvoice from InvoiceProvider to ensure compatibility
+export { useInvoice } from './InvoiceProvider';
 
 // Export these types so they can be used elsewhere
-export type { Invoice, InvoiceItem };
+export type { Invoice, InvoiceItem, CreateInvoiceInput, UpdateInvoiceInput };
+
+// The rest of this file is kept for backward compatibility
+// but the useInvoice implementation is now delegated to InvoiceProvider
 
 interface InvoiceContextType {
   invoices: Invoice[];
   isLoading: boolean;
-  createInvoice: (invoice: CreateInvoiceRequest) => Promise<string>;
-  updateInvoice: (id: string, invoice: UpdateInvoiceRequest) => Promise<void>;
+  createInvoice: (invoice: CreateInvoiceInput) => Promise<string>;
+  updateInvoice: (id: string, invoice: UpdateInvoiceInput) => Promise<void>;
   deleteInvoice: (id: string) => Promise<void>;
   archiveInvoice: (id: string) => Promise<void>;
   getInvoice: (id: string) => Promise<Invoice | undefined>;
   getInvoiceById: (id: string) => Invoice | undefined;
   fetchInvoices: () => Promise<void>;
-  createInvoiceFromQuote: (quoteId: string, dueDate: string) => Promise<CreateInvoiceRequest>;
-  addInvoice: (invoice: CreateInvoiceRequest) => Promise<string>;
+  createInvoiceFromQuote: (quoteId: string, dueDate: string) => Promise<CreateInvoiceInput>;
+  addInvoice: (invoice: CreateInvoiceInput) => Promise<string>;
 }
 
+// Note: This context is no longer directly used by components
+// It's kept for backward compatibility only
 const InvoiceContext = createContext<InvoiceContextType | undefined>(undefined);
 
+// This provider is now replaced by InvoiceProvider from InvoiceProvider.tsx
 export const InvoiceProvider = ({ children }: { children: React.ReactNode }) => {
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -56,42 +66,35 @@ export const InvoiceProvider = ({ children }: { children: React.ReactNode }) => 
     }
   };
 
-  const createInvoiceFromQuote = async (quoteId: string, dueDate: string): Promise<CreateInvoiceRequest> => {
+  const createInvoiceFromQuote = async (quoteId: string, dueDate: string): Promise<CreateInvoiceInput> => {
     const quote = getQuoteById(quoteId);
     
     if (!quote) {
+      toast.error("Quote not found");
       throw new Error("Quote not found");
     }
-
-    // Validate that the client exists
-    try {
-      await clientService.getClient(quote.clientId);
-    } catch (error) {
-      console.error("Error verifying client:", error);
-      throw new Error("Client not found for this quote");
-    }
     
-    // Generate a default number that will be replaced on server-side
+    // Generate a temporary invoice number, this will be replaced with a real one on save
     const tempNumber = `TEMP-${new Date().getTime()}`;
     
-    const invoiceData: CreateInvoiceRequest = {
+    const invoiceData: CreateInvoiceInput = {
       clientId: quote.clientId,
       date: new Date().toISOString().slice(0, 10),
-      dueDate: dueDate,
-      items: quote.items,
-      totalHT: quote.totalHT,
-      totalTTC: quote.totalTTC,
-      notes: quote.notes,
+      dueDate, // use the provided due date
+      number: tempNumber,
       status: 'draft',
+      items: quote.items,
+      totalHT: quote.totalHT || 0,
+      totalTTC: quote.totalTTC || 0,
+      notes: quote.notes,
       quoteId: quote.id,
       quoteRef: quote.number,
-      number: tempNumber // Adding required number property with temporary value
     };
     
     return invoiceData;
   };
 
-  const createInvoice = async (invoice: CreateInvoiceRequest): Promise<string> => {
+  const createInvoice = async (invoice: CreateInvoiceInput): Promise<string> => {
     setIsLoading(true);
     
     try {
@@ -142,11 +145,11 @@ export const InvoiceProvider = ({ children }: { children: React.ReactNode }) => 
     }
   };
 
-  const addInvoice = async (invoice: CreateInvoiceRequest): Promise<string> => {
+  const addInvoice = async (invoice: CreateInvoiceInput): Promise<string> => {
     return createInvoice(invoice);
   };
 
-  const updateInvoice = async (id: string, invoice: UpdateInvoiceRequest) => {
+  const updateInvoice = async (id: string, invoice: UpdateInvoiceInput) => {
     setIsLoading(true);
     
     try {
@@ -305,7 +308,10 @@ export const InvoiceProvider = ({ children }: { children: React.ReactNode }) => 
   );
 };
 
-export const useInvoice = () => {
+// This hook is no longer directly used
+// It's replaced by useInvoice from InvoiceProvider.tsx
+// But we keep it for backward compatibility
+const _useInvoiceLegacy = () => {
   const context = useContext(InvoiceContext);
   if (context === undefined) {
     throw new Error('useInvoice must be used within a InvoiceProvider');

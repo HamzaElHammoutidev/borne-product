@@ -20,7 +20,8 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { useNumbering, DocumentType } from '@/context/NumberingContext';
+import { useNumbering } from '@/context/NumberingContext';
+import { DocumentType, NumberingFormat } from '@bizsecure/shared';
 import { toast } from "sonner";
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import {

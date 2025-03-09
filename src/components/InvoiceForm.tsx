@@ -5,6 +5,7 @@ import { PlusCircle, Trash2, Plus } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { Invoice, InvoiceItem, InvoiceStatus, Client, CreateClientInput } from '@bizsecure/shared';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -42,8 +43,8 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { useToast } from '@/hooks/use-toast';
-import { useClients } from '@/context/ClientContext';
-import { useInvoice, Invoice, InvoiceItem } from '@/context/InvoiceContext';
+import { useClients } from '@/context/ClientProvider';
+import { useInvoice } from '@/context/InvoiceProvider';
 import { useQuote } from '@/context/QuoteContext';
 
 const formSchema = z.object({

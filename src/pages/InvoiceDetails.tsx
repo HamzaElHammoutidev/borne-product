@@ -3,7 +3,10 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import { PDFDownloadLink } from '@react-pdf/renderer';
-import { ArrowLeft, FileDown, Edit, Pencil, Trash } from 'lucide-react';
+import { ArrowLeft, FileDown, Edit, Pencil, Trash, CheckCircle, Printer } from 'lucide-react';
+import { pdf } from '@react-pdf/renderer';
+import { saveAs } from 'file-saver';
+import { Invoice, Client, Enterprise, InvoiceStatus } from '@bizsecure/shared';
 
 import DashboardLayout from '@/components/DashboardLayout';
 import { Button } from '@/components/ui/button';
@@ -24,8 +27,8 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import DocumentStatusBadge from '@/components/DocumentStatusBadge';
-import { useInvoice } from '@/context/InvoiceContext';
-import { useClients } from '@/context/ClientContext';
+import { useInvoice } from '@/context/InvoiceProvider';
+import { useClients } from '@/context/ClientProvider';
 import InvoicePDF from '@/components/pdf/InvoicePDF';
 import { toast } from 'sonner';
 import { useEnterprise } from '@/context/EnterpriseContext';

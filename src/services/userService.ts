@@ -1,26 +1,20 @@
-
 import fetchApi from './api';
-import { User } from './authService';
+import { User, UpdateUserInput } from '@bizsecure/shared';
 
-export interface UserProfileUpdate {
-  name?: string;
-  email?: string;
-  password?: string;
-}
-
-const userService = {
-  // Get user profile
-  getUserProfile: async (userId: string): Promise<User> => {
-    return fetchApi(`/users/${userId}`);
-  },
-
-  // Update user profile
-  updateUserProfile: async (userId: string, profileData: UserProfileUpdate): Promise<User> => {
-    return fetchApi(`/users/${userId}`, {
-      method: 'PUT',
-      body: JSON.stringify(profileData)
-    });
-  },
+// Get user profile
+const getUserProfile = async (): Promise<User> => {
+  return fetchApi('/users/profile');
 };
 
-export default userService;
+// Update user profile
+const updateUserProfile = async (data: UpdateUserInput): Promise<User> => {
+  return fetchApi('/users/profile', {
+    method: 'PUT',
+    body: JSON.stringify(data),
+  });
+};
+
+export default {
+  getUserProfile,
+  updateUserProfile,
+};

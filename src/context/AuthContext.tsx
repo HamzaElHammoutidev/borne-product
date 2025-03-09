@@ -1,8 +1,9 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from "sonner";
-import authService, { User, LoginRequest, RegisterRequest } from '@/services/authService';
+import authService from '@/services/authService';
 import userDataService from '@/services/userDataService';
+import { User, LoginInput, RegisterUserInput, LoginResponse } from '@bizsecure/shared';
 
 interface AuthContextType {
   user: User | null;
@@ -28,62 +29,48 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       // Initialize userDataService
       userDataService.initialize();
       
-      // Try to get user from userDataService first
-      const userData = userDataService.getUser();
-      if (userData) {
-        console.log("AuthContext: Found user in userDataService");
-        setUser(userData);
-        setIsLoading(false);
-        return;
-      }
-      
-      // Check token from userDataService
-      const token = userDataService.getToken();
-      
-      if (token) {
-        console.log("AuthContext: Found token, fetching user data from API");
-        try {
-          const userData = await authService.getCurrentUser();
+      try {
+        // Check if we have user data
+        const userData = userDataService.getUser();
+        
+        if (userData) {
+          console.log("User found in userDataService:", userData.email);
           setUser(userData);
-          userDataService.setUser(userData);
-          console.log("AuthContext: Successfully fetched and set user data");
-        } catch (error) {
-          console.error('Session expired or invalid', error);
-          userDataService.setUser(null);
+        } else {
+          console.log("No user found in userDataService");
         }
-      } else {
-        console.log("AuthContext: No token found, user is not logged in");
+      } catch (error) {
+        console.error("Error checking login status:", error);
+        // On error, ensure user is logged out
+        userDataService.setUser(null);
+      } finally {
+        setIsLoading(false);
       }
-      
-      setIsLoading(false);
     };
-
+    
     checkUserLoggedIn();
   }, []);
 
   const login = async (email: string, password: string) => {
     setIsLoading(true);
-    
     try {
-      console.log("AuthContext: Attempting login...");
-      const response = await authService.login({ email, password });
+      const loginData: LoginInput = { email, password };
+      const response = await authService.login(loginData);
       
-      // Use userDataService to securely store user data
+      // Store token and user data securely
       userDataService.setUser(response.user, response.token);
+      
+      // Update state
       setUser(response.user);
       
-      console.log("AuthContext: Login successful for user:", response.user.email);
-      
-      toast("Connexion réussie", {
-        description: "Bienvenue sur votre espace de gestion.",
-      });
-      
+      // Redirect to dashboard
       navigate('/dashboard');
+      
+      toast.success("Connexion réussie!");
     } catch (error) {
-      console.error('Login error:', error);
-      toast("Erreur de connexion", {
-        description: error instanceof Error ? error.message : "Identifiants incorrects. Veuillez réessayer.",
-      });
+      console.error("Login error:", error);
+      toast.error("Échec de connexion. Vérifiez vos identifiants.");
+      throw error;
     } finally {
       setIsLoading(false);
     }
@@ -91,54 +78,57 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   const register = async (email: string, password: string, name: string, enterpriseId?: string) => {
     setIsLoading(true);
-    
     try {
-      const response = await authService.register({ email, password, name, enterpriseId });
+      const userData: RegisterUserInput = {
+        email,
+        password,
+        name,
+        enterpriseId
+      };
       
-      toast("Compte créé avec succès", {
-        description: "Vous pouvez maintenant vous connecter.",
-      });
+      const response = await authService.register(userData);
       
-      navigate('/login');
+      // Store token and user data securely
+      userDataService.setUser(response.user, response.token);
+      
+      // Update state
+      setUser(response.user);
+      
+      // Redirect to dashboard
+      navigate('/dashboard');
+      
+      toast.success("Inscription réussie!");
     } catch (error) {
-      console.error('Registration error:', error);
-      toast("Erreur d'inscription", {
-        description: error instanceof Error ? error.message : "Impossible de créer le compte. Veuillez réessayer.",
-      });
+      console.error("Registration error:", error);
+      toast.error("Échec de l'inscription. Veuillez réessayer.");
+      throw error;
     } finally {
       setIsLoading(false);
     }
   };
 
   const logout = () => {
-    console.log("AuthContext: Logging out...");
-    
-    // Use userDataService for logout
+    // Clear user data
     userDataService.setUser(null);
+    
+    // Update state
     setUser(null);
     
+    // Redirect to login
     navigate('/login');
-    toast("Déconnexion réussie", {
-      description: "Vous avez été déconnecté avec succès.",
-    });
+    
+    toast.success("Déconnexion réussie!");
   };
 
   const forgotPassword = async (email: string) => {
     setIsLoading(true);
-    
     try {
-      await authService.forgotPassword(email);
-      
-      toast("Email envoyé", {
-        description: "Un lien de réinitialisation a été envoyé à votre adresse email.",
-      });
-      
-      navigate('/login');
+      await authService.requestPasswordReset(email);
+      toast.success("Instructions de réinitialisation envoyées à votre email.");
     } catch (error) {
-      console.error('Forgot password error:', error);
-      toast("Erreur", {
-        description: error instanceof Error ? error.message : "Impossible d'envoyer l'email de réinitialisation.",
-      });
+      console.error("Forgot password error:", error);
+      toast.error("Échec de l'envoi des instructions. Vérifiez votre email.");
+      throw error;
     } finally {
       setIsLoading(false);
     }
@@ -146,20 +136,14 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
   const resetPassword = async (token: string, password: string) => {
     setIsLoading(true);
-    
     try {
       await authService.resetPassword(token, password);
-      
-      toast("Mot de passe réinitialisé", {
-        description: "Votre mot de passe a été mis à jour avec succès.",
-      });
-      
+      toast.success("Mot de passe réinitialisé avec succès. Vous pouvez maintenant vous connecter.");
       navigate('/login');
     } catch (error) {
-      console.error('Reset password error:', error);
-      toast("Erreur", {
-        description: error instanceof Error ? error.message : "Impossible de réinitialiser le mot de passe.",
-      });
+      console.error("Reset password error:", error);
+      toast.error("Échec de la réinitialisation du mot de passe. Veuillez réessayer.");
+      throw error;
     } finally {
       setIsLoading(false);
     }

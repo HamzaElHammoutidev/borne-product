@@ -4,6 +4,18 @@ const { v4: uuidv4 } = require('uuid');
 const { db, addAuditLog } = require('../database/db');
 const jwt = require('jsonwebtoken');
 
+/**
+ * Client routes using shared types
+ * Note: In a JavaScript file, we can't directly use the TypeScript types at runtime,
+ * but we can document with JSDoc to get type checking in editors that support it.
+ */
+
+/**
+ * @typedef {import('@bizsecure/shared').Client} Client
+ * @typedef {import('@bizsecure/shared').CreateClientInput} CreateClientInput
+ * @typedef {import('@bizsecure/shared').UpdateClientInput} UpdateClientInput
+ */
+
 // Middleware to verify JWT token
 const verifyToken = (req, res, next) => {
   const authHeader = req.headers.authorization;
@@ -23,7 +35,10 @@ const verifyToken = (req, res, next) => {
   }
 };
 
-// Get all clients (filtered by enterprise for non-superadmins)
+/**
+ * Get all clients (filtered by enterprise for non-superadmins)
+ * @returns {Client[]} Array of clients
+ */
 router.get('/', verifyToken, (req, res) => {
   // Check if user is superadmin (can see all clients) or regular user/admin (can only see their enterprise's clients)
   const query = req.user.role === 'superadmin'
@@ -41,7 +56,11 @@ router.get('/', verifyToken, (req, res) => {
   });
 });
 
-// Get a specific client (with enterprise check)
+/**
+ * Get a specific client (with enterprise check)
+ * @param {string} req.params.id - Client ID
+ * @returns {Client} Client details
+ */
 router.get('/:id', verifyToken, (req, res) => {
   const { id } = req.params;
   
@@ -68,9 +87,13 @@ router.get('/:id', verifyToken, (req, res) => {
   });
 });
 
-// Add a new client (with enterprise association)
+/**
+ * Add a new client (with enterprise association)
+ * @param {CreateClientInput} req.body - Client data
+ * @returns {Client} Created client
+ */
 router.post('/', verifyToken, (req, res) => {
-  const { name, ice, rc, address, email, phone } = req.body;
+  const { name, ice, rc, address, email, phone, city, postalCode, country } = req.body;
   
   if (!name) {
     return res.status(400).json({ error: 'Client name is required' });
@@ -90,8 +113,8 @@ router.post('/', verifyToken, (req, res) => {
   const createdAt = new Date().toISOString();
   
   db.run(
-    'INSERT INTO clients (id, name, createdAt, ice, rc, address, email, phone, enterpriseId) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-    [id, name, createdAt, ice || '', rc || '', address || '', email || '', phone || '', enterpriseId],
+    'INSERT INTO clients (id, name, createdAt, ice, rc, address, email, phone, city, postalCode, country, enterpriseId) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    [id, name, createdAt, ice || '', rc || '', address || '', email || '', phone || '', city || '', postalCode || '', country || '', enterpriseId],
     function(err) {
       if (err) {
         console.error('Error adding client:', err);
@@ -108,6 +131,7 @@ router.post('/', verifyToken, (req, res) => {
         req.ip
       );
       
+      /** @type {Client} */
       const newClient = {
         id,
         name,
@@ -117,6 +141,9 @@ router.post('/', verifyToken, (req, res) => {
         address: address || '',
         email: email || '',
         phone: phone || '',
+        city: city || '',
+        postalCode: postalCode || '',
+        country: country || '',
         enterpriseId
       };
       
@@ -125,99 +152,151 @@ router.post('/', verifyToken, (req, res) => {
   );
 });
 
-// Update a client (with enterprise check)
+/**
+ * Update a client
+ * @param {string} req.params.id - Client ID
+ * @param {UpdateClientInput} req.body - Updated client data
+ * @returns {Client} Updated client
+ */
 router.put('/:id', verifyToken, (req, res) => {
   const { id } = req.params;
-  const { name, ice, rc, address, email, phone } = req.body;
+  const { name, ice, rc, address, email, phone, city, postalCode, country } = req.body;
   
-  if (!name) {
-    return res.status(400).json({ error: 'Client name is required' });
-  }
-  
-  // First check if the client exists and belongs to user's enterprise (for non-superadmins)
-  const checkQuery = req.user.role === 'superadmin'
+  // Check if the client exists and belongs to user's enterprise
+  const query = req.user.role === 'superadmin'
     ? 'SELECT * FROM clients WHERE id = ?'
     : 'SELECT * FROM clients WHERE id = ? AND enterpriseId = ?';
   
-  const checkParams = req.user.role === 'superadmin'
+  const params = req.user.role === 'superadmin'
     ? [id]
     : [id, req.user.enterpriseId];
   
-  db.get(checkQuery, checkParams, (err, row) => {
+  db.get(query, params, (err, client) => {
     if (err) {
-      console.error('Error fetching client for update:', err);
-      return res.status(500).json({ error: 'Error updating client' });
+      console.error('Error checking client:', err);
+      return res.status(500).json({ error: 'Error checking client' });
     }
     
-    if (!row) {
+    if (!client) {
       return res.status(404).json({ error: 'Client not found or access denied' });
     }
     
-    // For superadmins, allow changing the enterpriseId
-    const enterpriseId = req.user.role === 'superadmin' && req.body.enterpriseId
-      ? req.body.enterpriseId
-      : row.enterpriseId;
+    // Build update query dynamically based on provided fields
+    const updateFields = [];
+    const updateValues = [];
     
-    db.run(
-      'UPDATE clients SET name = ?, ice = ?, rc = ?, address = ?, email = ?, phone = ?, enterpriseId = ? WHERE id = ?',
-      [name, ice || '', rc || '', address || '', email || '', phone || '', enterpriseId, id],
-      function(err) {
+    if (name !== undefined) {
+      updateFields.push('name = ?');
+      updateValues.push(name);
+    }
+    
+    if (ice !== undefined) {
+      updateFields.push('ice = ?');
+      updateValues.push(ice);
+    }
+    
+    if (rc !== undefined) {
+      updateFields.push('rc = ?');
+      updateValues.push(rc);
+    }
+    
+    if (address !== undefined) {
+      updateFields.push('address = ?');
+      updateValues.push(address);
+    }
+    
+    if (email !== undefined) {
+      updateFields.push('email = ?');
+      updateValues.push(email);
+    }
+    
+    if (phone !== undefined) {
+      updateFields.push('phone = ?');
+      updateValues.push(phone);
+    }
+    
+    if (city !== undefined) {
+      updateFields.push('city = ?');
+      updateValues.push(city);
+    }
+    
+    if (postalCode !== undefined) {
+      updateFields.push('postalCode = ?');
+      updateValues.push(postalCode);
+    }
+    
+    if (country !== undefined) {
+      updateFields.push('country = ?');
+      updateValues.push(country);
+    }
+    
+    // If no fields to update, return the client as is
+    if (updateFields.length === 0) {
+      return res.json(client);
+    }
+    
+    // Add the ID to the update values for the WHERE clause
+    updateValues.push(id);
+    
+    const updateQuery = `UPDATE clients SET ${updateFields.join(', ')} WHERE id = ?`;
+    
+    db.run(updateQuery, updateValues, function(err) {
+      if (err) {
+        console.error('Error updating client:', err);
+        return res.status(500).json({ error: 'Error updating client' });
+      }
+      
+      // Log client update
+      addAuditLog(
+        'CLIENT_UPDATED',
+        req.user.id,
+        id,
+        'CLIENT',
+        req.body,
+        req.ip
+      );
+      
+      // Get the updated client
+      db.get('SELECT * FROM clients WHERE id = ?', [id], (err, updatedClient) => {
         if (err) {
-          console.error('Error updating client:', err);
-          return res.status(500).json({ error: 'Error updating client' });
+          console.error('Error fetching updated client:', err);
+          return res.status(500).json({ error: 'Error fetching updated client' });
         }
         
-        // Log client update
-        addAuditLog(
-          'CLIENT_UPDATED',
-          req.user.id,
-          id,
-          'CLIENT',
-          { name, enterpriseId },
-          req.ip
-        );
-        
-        const updatedClient = {
-          id,
-          name,
-          createdAt: row.createdAt,
-          ice: ice || '',
-          rc: rc || '',
-          address: address || '',
-          email: email || '',
-          phone: phone || '',
-          enterpriseId
-        };
-        
         res.json(updatedClient);
-      }
-    );
+      });
+    });
   });
 });
 
-// Delete a client (with enterprise check)
+/**
+ * Delete a client
+ * @param {string} req.params.id - Client ID
+ * @returns {Object} Success message
+ */
 router.delete('/:id', verifyToken, (req, res) => {
   const { id } = req.params;
   
-  // First check if the client exists and belongs to user's enterprise (for non-superadmins)
-  const checkQuery = req.user.role === 'superadmin'
+  // Check if the client exists and belongs to user's enterprise
+  const query = req.user.role === 'superadmin'
     ? 'SELECT * FROM clients WHERE id = ?'
     : 'SELECT * FROM clients WHERE id = ? AND enterpriseId = ?';
   
-  const checkParams = req.user.role === 'superadmin'
+  const params = req.user.role === 'superadmin'
     ? [id]
     : [id, req.user.enterpriseId];
   
-  db.get(checkQuery, checkParams, (err, row) => {
+  db.get(query, params, (err, client) => {
     if (err) {
-      console.error('Error fetching client for deletion:', err);
-      return res.status(500).json({ error: 'Error deleting client' });
+      console.error('Error checking client:', err);
+      return res.status(500).json({ error: 'Error checking client' });
     }
     
-    if (!row) {
+    if (!client) {
       return res.status(404).json({ error: 'Client not found or access denied' });
     }
     
+    // Delete the client
     db.run('DELETE FROM clients WHERE id = ?', [id], function(err) {
       if (err) {
         console.error('Error deleting client:', err);
@@ -230,7 +309,7 @@ router.delete('/:id', verifyToken, (req, res) => {
         req.user.id,
         id,
         'CLIENT',
-        { name: row.name, enterpriseId: row.enterpriseId },
+        { id },
         req.ip
       );
       

@@ -1,31 +1,32 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from "sonner";
-import quoteService, { Quote, QuoteItem, CreateQuoteRequest, UpdateQuoteRequest } from '@/services/quoteService';
+import quoteService from '@/services/quoteService';
 import { useNumbering } from '@/context/NumberingContext';
 import clientService from '@/services/clientService';
 import userDataService from '@/services/userDataService';
+import { Quote, QuoteItem, CreateQuoteInput, UpdateQuoteInput } from '@bizsecure/shared';
 
-export type { Quote, QuoteItem };
+export type { Quote, QuoteItem, CreateQuoteInput, UpdateQuoteInput };
 
 interface QuoteContextType {
   quotes: Quote[];
   isLoading: boolean;
-  createQuote: (quote: CreateQuoteRequest) => Promise<string>;
-  updateQuote: (id: string, quote: UpdateQuoteRequest) => Promise<void>;
+  createQuote: (quote: CreateQuoteInput) => Promise<string>;
+  updateQuote: (id: string, quote: UpdateQuoteInput) => Promise<void>;
   deleteQuote: (id: string) => Promise<void>;
   archiveQuote: (id: string) => Promise<void>;
   getQuote: (id: string) => Promise<Quote | undefined>;
   getQuoteById: (id: string) => Quote | undefined;
   fetchQuotes: () => Promise<void>;
-  addQuote: (quote: CreateQuoteRequest) => Promise<string>;
+  addQuote: (quote: CreateQuoteInput) => Promise<string>;
 }
 
 const QuoteContext = createContext<QuoteContextType | undefined>(undefined);
 
 export const QuoteProvider = ({ children }: { children: React.ReactNode }) => {
   const [quotes, setQuotes] = useState<Quote[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
   const { generateNumber } = useNumbering();
 
@@ -52,7 +53,7 @@ export const QuoteProvider = ({ children }: { children: React.ReactNode }) => {
     }
   };
 
-  const createQuote = async (quote: CreateQuoteRequest): Promise<string> => {
+  const createQuote = async (quote: CreateQuoteInput): Promise<string> => {
     setIsLoading(true);
     
     try {
@@ -104,11 +105,11 @@ export const QuoteProvider = ({ children }: { children: React.ReactNode }) => {
     }
   };
 
-  const addQuote = async (quote: CreateQuoteRequest): Promise<string> => {
+  const addQuote = async (quote: CreateQuoteInput): Promise<string> => {
     return createQuote(quote);
   };
 
-  const updateQuote = async (id: string, quote: UpdateQuoteRequest) => {
+  const updateQuote = async (id: string, quote: UpdateQuoteInput) => {
     setIsLoading(true);
     
     try {

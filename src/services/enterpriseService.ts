@@ -1,30 +1,5 @@
 import fetchApi from './api';
-
-export interface Enterprise {
-  id: string;
-  name: string;
-  address?: string;
-  phone?: string;
-  email?: string;
-  website?: string;
-  taxId?: string;
-  logo?: string;
-  ice?: string;
-  rc?: string;
-  createdAt: string;
-}
-
-export interface UpdateEnterpriseRequest {
-  name?: string;
-  address?: string;
-  phone?: string;
-  email?: string;
-  website?: string;
-  taxId?: string;
-  logo?: string;
-  ice?: string;
-  rc?: string;
-}
+import { Enterprise, UpdateEnterpriseInput } from '@bizsecure/shared';
 
 // Get enterprise details
 const getEnterprise = async (id: string): Promise<Enterprise> => {
@@ -32,7 +7,7 @@ const getEnterprise = async (id: string): Promise<Enterprise> => {
 };
 
 // Update enterprise details
-const updateEnterprise = async (id: string, data: UpdateEnterpriseRequest): Promise<Enterprise> => {
+const updateEnterprise = async (id: string, data: UpdateEnterpriseInput): Promise<Enterprise> => {
   return fetchApi(`/enterprises/${id}`, {
     method: 'PUT',
     body: JSON.stringify(data),

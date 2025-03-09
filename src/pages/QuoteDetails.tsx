@@ -6,6 +6,7 @@ import { ArrowLeft, FileDown, Edit, FileText, Pencil, Trash } from 'lucide-react
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import { PDFDownloadLink } from '@react-pdf/renderer';
+import { Quote, Client, Enterprise, InvoiceStatus } from '@bizsecure/shared';
 
 import DashboardLayout from '@/components/DashboardLayout';
 import { Button } from '@/components/ui/button';
@@ -28,8 +29,8 @@ import {
 import DocumentStatusBadge from '@/components/DocumentStatusBadge';
 import QuotePDF from '@/components/pdf/QuotePDF';
 import { useQuote } from '@/context/QuoteContext';
-import { useClients } from '@/context/ClientContext';
-import { useInvoice } from '@/context/InvoiceContext';
+import { useClients } from '@/context/ClientProvider';
+import { useInvoice } from '@/context/InvoiceProvider';
 import { toast } from 'sonner';
 import {
   Dialog,

@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Eye, EyeOff, Loader2 } from 'lucide-react';
 
-import { useAuth } from '@/context/AuthContext';
+import { useAuth } from '@/context/AuthProvider';
 import AuthLayout from '@/components/AuthLayout';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -20,13 +20,15 @@ import {
 import { useTranslation } from '@/context/TranslationContext';
 
 const Login = () => {
-  const { login, isLoading } = useAuth();
+  const { login, isLoading, isAuthenticated } = useAuth();
   const { t } = useTranslation();
   const [showPassword, setShowPassword] = useState(false);
+  const navigate = useNavigate();
   
   const loginSchema = z.object({
     email: z.string().email(t('auth.invalidEmail')).min(1, t('auth.emailRequired')),
     password: z.string().min(1, t('auth.passwordRequired')),
+    rememberMe: z.boolean().optional(),
   });
 
   type LoginFormValues = z.infer<typeof loginSchema>;
@@ -36,12 +38,32 @@ const Login = () => {
     defaultValues: {
       email: '',
       password: '',
+      rememberMe: false,
     },
   });
 
   const onSubmit = async (data: LoginFormValues) => {
-    await login(data.email, data.password);
+    try {
+      await login({
+        email: data.email,
+        password: data.password,
+        remember: data.rememberMe
+      });
+      
+      // Only navigate after successful login
+      navigate('/dashboard');
+    } catch (error) {
+      console.error('Login error:', error);
+      // Error is already handled by the useAuth hook
+    }
   };
+
+  // If already authenticated, redirect to dashboard
+  React.useEffect(() => {
+    if (isAuthenticated) {
+      navigate('/dashboard');
+    }
+  }, [isAuthenticated, navigate]);
 
   return (
     <AuthLayout 

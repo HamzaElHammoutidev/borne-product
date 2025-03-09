@@ -1,21 +1,52 @@
 import { toast } from "sonner";
 import userDataService from "./userDataService";
 
-const API_URL = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
-    ? 'http://localhost:5000/api'
-    : 'https://ubermensch-staging.com/api';
+// Use environment variables if available, otherwise default to relative path for proxy
+const API_URL = import.meta.env.VITE_API_URL || '/api';
+
 // Handle response and errors consistently
 async function handleResponse(response: Response) {
   if (!response.ok) {
-    const errorData = await response.json().catch(() => ({
-      message: 'An unknown error occurred'
-    }));
-    throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
+    try {
+      // Try to parse as JSON first
+      const contentType = response.headers.get('Content-Type') || '';
+      
+      if (contentType.includes('application/json')) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
+      } else {
+        // If not JSON, might be HTML (like a 404 page)
+        const text = await response.text();
+        console.error('Non-JSON error response:', text.substring(0, 200) + '...');
+        throw new Error(`HTTP error! status: ${response.status}. Server did not return JSON.`);
+      }
+    } catch (error) {
+      if (error instanceof SyntaxError) {
+        console.error('Error parsing error response', error);
+        throw new Error(`HTTP error! status: ${response.status}. Could not parse server response.`);
+      }
+      throw error;
+    }
   }
   
   // Check if there's no content (204 status code) or empty response
   if (response.status === 204 || response.headers.get('Content-Length') === '0') {
     return null;
+  }
+  
+  // Check content type
+  const contentType = response.headers.get('Content-Type') || '';
+  if (!contentType.includes('application/json')) {
+    console.warn('Response is not JSON:', contentType);
+    // Try to parse anyway, but log a warning
+    const text = await response.text();
+    console.warn('Non-JSON response body:', text.substring(0, 200) + '...');
+    try {
+      return JSON.parse(text);
+    } catch (error) {
+      console.error('Failed to parse non-JSON response', error);
+      throw new Error('Server returned a non-JSON response');
+    }
   }
   
   return response.json();

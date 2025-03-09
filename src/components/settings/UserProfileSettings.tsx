@@ -17,9 +17,10 @@ import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useToast } from "@/hooks/use-toast";
 import { toast } from "sonner";
-import { useAuth } from '@/context/AuthContext';
+import { useAuth } from '@/context/AuthProvider';
 import userService from '@/services/userService';
 import { useTranslation } from '@/context/TranslationContext';
+import { User } from '@/types/shared';
 
 const profileFormSchema = z.object({
   name: z.string().min(2, {
@@ -87,8 +88,7 @@ const UserProfileSettings = () => {
       
       await userService.updateUserProfile(user.id, updateData);
       
-      toast({
-        title: t('settings.success'),
+      toast(t('settings.success'), {
         description: t('settings.profileDescription'),
       });
       

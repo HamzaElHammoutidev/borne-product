@@ -1,23 +1,12 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { toast } from "sonner";
 import numberingService, { formatNumberWithPattern } from '@/services/numberingService';
-
-export type DocumentType = "Quote" | "Invoice";
-
-export interface NumberingFormat {
-  id: string;
-  docType: DocumentType;
-  year: number;
-  prefix: string;
-  startNumber: number;
-  currentNumber: number;
-  format: string;
-}
+import { DocumentType, NumberingFormat, CreateNumberingFormatInput, UpdateNumberingFormatInput } from '@bizsecure/shared';
 
 interface NumberingContextType {
   formats: NumberingFormat[];
-  addFormat: (format: Omit<NumberingFormat, 'id' | 'currentNumber'>) => Promise<void>;
-  updateFormat: (id: string, format: Partial<Omit<NumberingFormat, 'id'>>) => Promise<void>;
+  addFormat: (format: CreateNumberingFormatInput) => Promise<void>;
+  updateFormat: (id: string, format: UpdateNumberingFormatInput) => Promise<void>;
   deleteFormat: (id: string) => Promise<void>;
   generateNumber: (docType: DocumentType) => Promise<string>;
   createDefaultFormats: (prefix: string) => Promise<void>;
@@ -38,6 +27,8 @@ const initialFormats: NumberingFormat[] = [
     startNumber: 1,
     currentNumber: 1,
     format: "{year}-{prefix}-{number:00000}",
+    enterpriseId: "",
+    createdAt: new Date(),
   },
   {
     id: "2",
@@ -47,7 +38,9 @@ const initialFormats: NumberingFormat[] = [
     startNumber: 1,
     currentNumber: 1,
     format: "{year}-{prefix}-{number:00000}",
-  },
+    enterpriseId: "",
+    createdAt: new Date(),
+  }
 ];
 
 export const NumberingProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -183,7 +176,7 @@ export const NumberingProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     }
   };
 
-  const addFormat = async (format: Omit<NumberingFormat, 'id' | 'currentNumber'>) => {
+  const addFormat = async (format: CreateNumberingFormatInput) => {
     setIsLoading(true);
     setError(null);
     
@@ -213,7 +206,7 @@ export const NumberingProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     }
   };
 
-  const updateFormat = async (id: string, format: Partial<Omit<NumberingFormat, 'id'>>) => {
+  const updateFormat = async (id: string, format: UpdateNumberingFormatInput) => {
     setIsLoading(true);
     setError(null);
     

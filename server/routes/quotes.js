@@ -1,8 +1,19 @@
 const express = require('express');
 const router = express.Router();
 const { v4: uuidv4 } = require('uuid');
-const { db } = require('../database/db');
+const { db, addAuditLog } = require('../database/db');
 const jwt = require('jsonwebtoken');
+
+/**
+ * Quote routes using shared types
+ * Note: In a JavaScript file, we can't directly use the TypeScript types at runtime,
+ * but we can document with JSDoc to get type checking in editors that support it.
+ */
+
+/**
+ * @typedef {import('@bizsecure/shared').Quote} Quote
+ * @typedef {import('@bizsecure/shared').QuoteItem} QuoteItem
+ */
 
 // Define JWT secret
 const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key';
@@ -54,32 +65,69 @@ const getQuoteItems = (quoteId) => {
   });
 };
 
-// Get all quotes (filtered by enterprise for non-superadmins)
-router.get('/', verifyToken, (req, res) => {
-  // Get the enterprise ID either from query params or user data
-  // For superadmin, allow explicit enterpriseId filter from query params
-  // For admin/user, enforce filtering by their own enterpriseId
-  const enterpriseIdFilter = req.query.enterpriseId || (req.user.role !== 'superadmin' ? req.user.enterpriseId : null);
+/**
+ * Get all quotes (filtered by enterprise for non-superadmins)
+ * @returns {Quote[]} List of quotes
+ */
+router.get('/', verifyToken, async (req, res) => {
+  // First, determine if we're filtering by enterprise
+  const queriedEnterpriseId = req.query.enterpriseId;
   
-  console.log('GET /quotes - Enterprise ID from query:', req.query.enterpriseId);
-  console.log('GET /quotes - User enterpriseId:', req.user.enterpriseId);
-  console.log('GET /quotes - Final enterpriseId filter:', enterpriseIdFilter);
-  
+  // Logic for different user roles
   let sql;
   let params = [];
   
-  if (enterpriseIdFilter) {
-    sql = 'SELECT * FROM quotes WHERE enterpriseId = ?';
-    params.push(enterpriseIdFilter);
-    console.log('Filtering quotes by enterpriseId:', enterpriseIdFilter);
-  } else if (req.user.role === 'superadmin') {
-    // Only superadmin can see all quotes
-    sql = 'SELECT * FROM quotes';
-    console.log('No enterpriseId filter for superadmin, returning all quotes');
+  if (req.user.role === 'superadmin') {
+    // Superadmin: can see all or filter by enterprise
+    if (queriedEnterpriseId) {
+      // Filter by specific enterprise if requested
+      sql = `
+        SELECT 
+          q.*,
+          c.name as clientName 
+        FROM 
+          quotes q
+        LEFT JOIN 
+          clients c ON q.clientId = c.id
+        WHERE 
+          q.enterpriseId = ?
+        ORDER BY 
+          q.date DESC
+      `;
+      params = [queriedEnterpriseId];
+      console.log('Superadmin filtering quotes by enterpriseId:', queriedEnterpriseId);
+    } else {
+      // No filter - get ALL quotes for superadmin
+      sql = `
+        SELECT 
+          q.*,
+          c.name as clientName 
+        FROM 
+          quotes q
+        LEFT JOIN 
+          clients c ON q.clientId = c.id
+        ORDER BY 
+          q.date DESC
+      `;
+      console.log('Superadmin getting all quotes');
+    }
   } else {
-    // If user is not superadmin and has no enterpriseId, deny access
-    console.error('Non-superadmin user without enterpriseId tried to access quotes');
-    return res.status(403).json({ error: 'Not authorized to access quotes without enterprise context' });
+    // Regular user or admin: must filter by their enterprise
+    sql = `
+      SELECT 
+        q.*,
+        c.name as clientName 
+      FROM 
+        quotes q
+      LEFT JOIN 
+        clients c ON q.clientId = c.id
+      WHERE 
+        q.enterpriseId = ?
+      ORDER BY 
+        q.date DESC
+    `;
+    params = [req.user.enterpriseId];
+    console.log('User/Admin filtering quotes by their enterpriseId:', req.user.enterpriseId);
   }
   
   db.all(sql, params, async (err, rows) => {
@@ -98,18 +146,20 @@ router.get('/', verifyToken, (req, res) => {
           
           // Add compatibility fields for frontend
           return { 
-            ...quote, 
+            ...quote,
             items,
             // Make sure we have both naming conventions
-            totalHT: quote.subtotal || 0,
-            totalTTC: quote.total || 0
+            totalHT: quote.totalHT || quote.subtotal || 0,
+            totalTTC: quote.totalTTC || quote.total || 0,
+            subtotal: quote.subtotal || quote.totalHT || 0,
+            total: quote.total || quote.totalTTC || 0
           };
         })
       );
       
       res.json(quotesWithItems);
-    } catch (itemsError) {
-      console.error('Error fetching quote items:', itemsError);
+    } catch (error) {
+      console.error('Error fetching quote items:', error);
       return res.status(500).json({ error: 'Error fetching quote items' });
     }
   });

@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
-import { User } from '@/services/authService';
+import { User, Enterprise } from '@/types/shared';
 import authService from '@/services/authService';
-import { useAuth } from '@/context/AuthContext';
+import { useAuth } from '@/context/AuthProvider';
 import RoleBasedAccess from '@/components/RoleBasedAccess';
 import DashboardLayout from '@/components/DashboardLayout';
 import { Button } from '@/components/ui/button';
@@ -56,11 +56,6 @@ const editUserSchema = z.object({
 
 type CreateUserFormValues = z.infer<typeof createUserSchema>;
 type EditUserFormValues = z.infer<typeof editUserSchema>;
-
-interface Enterprise {
-  id: string;
-  name: string;
-}
 
 const UserManagement = () => {
   const [users, setUsers] = useState<User[]>([]);

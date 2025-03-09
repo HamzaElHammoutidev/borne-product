@@ -5,6 +5,23 @@ const { db, addAuditLog } = require('../database/db');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 
+/**
+ * Auth routes using shared types
+ * Note: In a JavaScript file, we can't directly use the TypeScript types at runtime,
+ * but we can document with JSDoc to get type checking in editors that support it.
+ */
+
+/**
+ * @typedef {import('@bizsecure/shared').User} User
+ * @typedef {import('@bizsecure/shared').LoginInput} LoginInput
+ * @typedef {import('@bizsecure/shared').LoginResponse} LoginResponse
+ * @typedef {import('@bizsecure/shared').RegisterInput} RegisterInput
+ * @typedef {import('@bizsecure/shared').UserRole} UserRole
+ * @typedef {import('@bizsecure/shared').Enterprise} Enterprise
+ * @typedef {import('@bizsecure/shared').CreateEnterpriseInput} CreateEnterpriseInput
+ * @typedef {import('@bizsecure/shared').CreateUserInput} CreateUserInput
+ */
+
 const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key';
 const TOKEN_EXPIRY = '24h';
 
@@ -42,7 +59,11 @@ const checkRole = (roles) => {
   };
 };
 
-// Login
+/**
+ * Login user
+ * @param {LoginInput} req.body - Login credentials
+ * @returns {LoginResponse} User data with token
+ */
 router.post('/login', (req, res) => {
   const { email, password } = req.body;
   
@@ -81,7 +102,8 @@ router.post('/login', (req, res) => {
     // Log successful login
     addAuditLog('LOGIN_SUCCESS', user.id, user.id, 'USER', { email, role: user.role }, req.ip);
     
-    res.json({
+    /** @type {LoginResponse} */
+    const response = {
       token,
       user: {
         id: user.id,
@@ -91,11 +113,17 @@ router.post('/login', (req, res) => {
         enterpriseId: user.enterpriseId || null,
         createdAt: user.createdAt
       }
-    });
+    };
+    
+    res.json(response);
   });
 });
 
-// Register user
+/**
+ * Register a new user
+ * @param {RegisterInput} req.body - User registration data
+ * @returns {LoginResponse} Created user with token
+ */
 router.post('/register', async (req, res) => {
   const { name, email, password, enterpriseId } = req.body;
   
@@ -110,6 +138,7 @@ router.post('/register', async (req, res) => {
     const id = uuidv4();
     const createdAt = new Date().toISOString();
     // Default role is 'user' if not specified
+    /** @type {UserRole} */
     const userRole = 'user';
     
     // Check if user already exists
@@ -136,16 +165,20 @@ router.post('/register', async (req, res) => {
           return res.status(500).json({ message: err.message });
         }
         
-        res.status(201).json({
+        /** @type {LoginResponse} */
+        const response = {
           user: {
             id,
             name,
             email,
             role: userRole,
-            enterpriseId: enterpriseId || null
+            enterpriseId: enterpriseId || null,
+            createdAt
           },
-          token: jwt.sign({ id, email, role: userRole }, JWT_SECRET, { expiresIn: TOKEN_EXPIRY })
-        });
+          token: jwt.sign({ id, email, role: userRole, enterpriseId: enterpriseId || null }, JWT_SECRET, { expiresIn: TOKEN_EXPIRY })
+        };
+        
+        res.status(201).json(response);
       });
     });
   } catch (error) {
@@ -153,7 +186,11 @@ router.post('/register', async (req, res) => {
   }
 });
 
-// Register enterprise
+/**
+ * Register a new enterprise
+ * @param {CreateEnterpriseInput} req.body - Enterprise data
+ * @returns {Enterprise} Created enterprise
+ */
 router.post('/enterprises', (req, res) => {
   const { name, address, phone, email, ice, rc } = req.body;
   
@@ -172,9 +209,19 @@ router.post('/enterprises', (req, res) => {
         return res.status(500).json({ message: err.message });
       }
       
-      res.status(201).json({
-        enterpriseId: id
-      });
+      /** @type {Enterprise} */
+      const enterprise = {
+        id,
+        name,
+        address: address || null,
+        phone: phone || null,
+        email: email || null,
+        ice: ice || null,
+        rc: rc || null,
+        createdAt
+      };
+      
+      res.status(201).json(enterprise);
     }
   );
 });
@@ -307,29 +354,11 @@ router.get('/users', verifyToken, checkRole(['admin', 'superadmin']), (req, res)
   });
 });
 
-// Get users by enterprise (admin only)
-router.get('/enterprises/:enterpriseId/users', verifyToken, checkRole(['admin', 'superadmin']), (req, res) => {
-  const { enterpriseId } = req.params;
-  
-  // Check if admin is requesting users from their own enterprise
-  if (req.user.role === 'admin' && req.user.enterpriseId !== enterpriseId) {
-    return res.status(403).json({ message: 'Forbidden: You can only view users from your own enterprise' });
-  }
-  
-  db.all(
-    'SELECT id, name, email, enterpriseId, role, createdAt FROM users WHERE enterpriseId = ?',
-    [enterpriseId],
-    (err, users) => {
-      if (err) {
-        return res.status(500).json({ message: err.message });
-      }
-      
-      res.json(users);
-    }
-  );
-});
-
-// Create user (admin and superadmin)
+/**
+ * Create a user (admin/superadmin only)
+ * @param {CreateUserInput} req.body - User creation data
+ * @returns {User} Created user
+ */
 router.post('/users', verifyToken, checkRole(['admin', 'superadmin']), async (req, res) => {
   const { name, email, password, role, enterpriseId } = req.body;
   
@@ -441,163 +470,6 @@ router.post('/users', verifyToken, checkRole(['admin', 'superadmin']), async (re
     }
   } catch (error) {
     res.status(500).json({ message: error.message });
-  }
-});
-
-// Create user for enterprise (enterprise admin or superadmin)
-router.post('/enterprises/:enterpriseId/users', verifyToken, checkRole(['admin', 'superadmin']), async (req, res) => {
-  const { enterpriseId } = req.params;
-  const { name, email, password, role } = req.body;
-  
-  if (!name || !email || !password) {
-    return res.status(400).json({ message: 'Name, email, and password are required' });
-  }
-  
-  // Check if admin is creating users for their own enterprise
-  if (req.user.role === 'admin' && req.user.enterpriseId !== enterpriseId) {
-    return res.status(403).json({ message: 'Forbidden: You can only create users for your own enterprise' });
-  }
-  
-  // Validate role - enterprise admins can only create regular users
-  const userRole = req.user.role === 'admin' ? 'user' : (role || 'user');
-  if (req.user.role === 'admin' && role && role !== 'user') {
-    return res.status(403).json({ message: 'Forbidden: Enterprise admins can only create regular users' });
-  }
-
-  // If trying to create an admin, check if enterprise already has an admin
-  if (userRole === 'admin') {
-    try {
-      // Check if enterprise already has an admin user
-      db.get(
-        'SELECT id FROM users WHERE enterpriseId = ? AND role = "admin"',
-        [enterpriseId],
-        (err, existingAdmin) => {
-          if (err) {
-            console.error('Database error when checking for existing admin:', err);
-            return res.status(500).json({ message: err.message });
-          }
-          
-          if (existingAdmin) {
-            console.log(`Admin creation denied: Enterprise ${enterpriseId} already has an admin user`);
-            return res.status(409).json({ 
-              message: 'Enterprise already has an admin user. Only one admin allowed per enterprise.'
-            });
-          }
-          
-          // No existing admin, continue with user creation
-          checkUserLimitAndCreate();
-        }
-      );
-    } catch (error) {
-      console.error('Error checking for existing admin:', error);
-      return res.status(500).json({ message: error.message });
-    }
-  } else {
-    // Not creating an admin, continue with regular checks
-    checkUserLimitAndCreate();
-  }
-  
-  function checkUserLimitAndCreate() {
-    try {
-      // Check if user limit reached for enterprise admins
-      if (req.user.role === 'admin') {
-        db.get(
-          'SELECT COUNT(*) as userCount FROM users WHERE enterpriseId = ? AND role = "user"',
-          [enterpriseId],
-          async (err, result) => {
-            if (err) {
-              console.error('Database error when checking user count:', err);
-              return res.status(500).json({ message: err.message });
-            }
-            
-            if (result.userCount >= 3) {
-              console.log(`User creation denied: Enterprise ${enterpriseId} has reached user limit`);
-              return res.status(403).json({ message: 'User limit reached: Enterprise admins can create up to 3 users' });
-            }
-            
-            // Continue with user creation
-            createUser();
-          }
-        );
-      } else {
-        // No limit for superadmins
-        createUser();
-      }
-    } catch (error) {
-      console.error('Error checking user limit:', error);
-      return res.status(500).json({ message: error.message });
-    }
-  }
-  
-  async function createUser() {
-    try {
-      // Log the user creation attempt
-      console.log(`User creation initiated by ${req.user.role} (${req.user.id}): Creating ${userRole} for enterprise ${enterpriseId}`);
-      
-      // Hash password
-      const hashedPassword = await bcrypt.hash(password, 10);
-      
-      const id = uuidv4();
-      const createdAt = new Date().toISOString();
-      
-      // Check if user already exists
-      db.get('SELECT id FROM users WHERE email = ?', [email], (err, existingUser) => {
-        if (err) {
-          console.error('Database error when checking for existing user:', err);
-          return res.status(500).json({ message: err.message });
-        }
-        
-        if (existingUser) {
-          console.log(`User creation denied: Email ${email} already exists`);
-          return res.status(409).json({ message: 'Email already exists' });
-        }
-        
-        // Insert new user
-        const query = enterpriseId
-          ? 'INSERT INTO users (id, name, email, password, createdAt, role, enterpriseId) VALUES (?, ?, ?, ?, ?, ?, ?)'
-          : 'INSERT INTO users (id, name, email, password, createdAt, role) VALUES (?, ?, ?, ?, ?, ?)';
-        
-        const params = enterpriseId
-          ? [id, name, email, hashedPassword, createdAt, userRole, enterpriseId]
-          : [id, name, email, hashedPassword, createdAt, userRole];
-        
-        db.run(query, params, function(err) {
-          if (err) {
-            console.error('Database error when creating user:', err);
-            return res.status(500).json({ message: err.message });
-          }
-          
-          // Log user creation
-          addAuditLog(
-            'USER_CREATED', 
-            req.user.id, 
-            id, 
-            'USER', 
-            { 
-              name, 
-              email, 
-              role: userRole, 
-              enterpriseId: enterpriseId || null,
-              createdBy: req.user.id,
-              creatorRole: req.user.role
-            }, 
-            req.ip
-          );
-          
-          res.status(201).json({
-            id,
-            name,
-            email,
-            role: userRole,
-            enterpriseId: enterpriseId || null,
-            createdAt
-          });
-        });
-      });
-    } catch (error) {
-      console.error('Error creating user:', error);
-      return res.status(500).json({ message: error.message });
-    }
   }
 });
 
@@ -867,6 +739,47 @@ router.post('/enterprises/:enterpriseId/transfer-admin', verifyToken, checkRole(
     console.error('Error transferring admin rights:', error);
     res.status(500).json({ message: error.message });
   }
+});
+
+/**
+ * Get all enterprises (superadmin only)
+ * @returns {Enterprise[]} List of enterprises
+ */
+router.get('/enterprises', verifyToken, checkRole(['superadmin']), (req, res) => {
+  db.all('SELECT * FROM enterprises', [], (err, enterprises) => {
+    if (err) {
+      return res.status(500).json({ message: err.message });
+    }
+    
+    res.json(enterprises);
+  });
+});
+
+/**
+ * Get a specific enterprise
+ * @param {string} req.params.id - Enterprise ID
+ * @returns {Enterprise} Enterprise details
+ */
+router.get('/enterprises/:id', verifyToken, (req, res) => {
+  const { id } = req.params;
+  
+  // Check if the user has permission to view this enterprise
+  // Superadmins can view any enterprise, otherwise user must belong to the enterprise
+  if (req.user.role !== 'superadmin' && req.user.enterpriseId !== id) {
+    return res.status(403).json({ message: 'Forbidden: You do not have permission to view this enterprise' });
+  }
+  
+  db.get('SELECT * FROM enterprises WHERE id = ?', [id], (err, enterprise) => {
+    if (err) {
+      return res.status(500).json({ message: err.message });
+    }
+    
+    if (!enterprise) {
+      return res.status(404).json({ message: 'Enterprise not found' });
+    }
+    
+    res.json(enterprise);
+  });
 });
 
 module.exports = router;

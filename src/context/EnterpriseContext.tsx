@@ -1,12 +1,13 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { useAuth } from './AuthContext';
-import enterpriseService, { Enterprise, UpdateEnterpriseRequest } from '@/services/enterpriseService';
+import { useAuth } from './AuthProvider';
+import enterpriseService from '@/services/enterpriseService';
 import { toast } from 'sonner';
+import { Enterprise, UpdateEnterpriseInput } from '@/types/shared';
 
 interface EnterpriseContextType {
   enterprise: Enterprise | null;
   isLoading: boolean;
-  updateEnterpriseDetails: (data: UpdateEnterpriseRequest) => Promise<void>;
+  updateEnterpriseDetails: (data: UpdateEnterpriseInput) => Promise<void>;
   refreshEnterpriseData: () => Promise<void>;
 }
 
@@ -15,7 +16,7 @@ const EnterpriseContext = createContext<EnterpriseContextType | undefined>(undef
 export const EnterpriseProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user } = useAuth();
   const [enterprise, setEnterprise] = useState<Enterprise | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(false);
 
   const fetchEnterpriseData = async () => {
     if (!user?.enterpriseId) {
@@ -29,23 +30,24 @@ export const EnterpriseProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       setEnterprise(data);
     } catch (error) {
       console.error('Error fetching enterprise data:', error);
-      toast("Erreur", {
-        description: "Impossible de charger les informations de l'entreprise."
-      });
+      toast.error('Impossible de récupérer les données de l\'entreprise.');
     } finally {
       setIsLoading(false);
     }
   };
 
+  // Fetch enterprise data when user changes
   useEffect(() => {
-    fetchEnterpriseData();
-  }, [user?.enterpriseId]);
+    if (user?.enterpriseId) {
+      fetchEnterpriseData();
+    } else {
+      setEnterprise(null);
+    }
+  }, [user]);
 
-  const updateEnterpriseDetails = async (data: UpdateEnterpriseRequest) => {
+  const updateEnterpriseDetails = async (data: UpdateEnterpriseInput) => {
     if (!user?.enterpriseId || !enterprise) {
-      toast("Erreur", {
-        description: "Informations d'entreprise non disponibles."
-      });
+      toast.error('Aucune entreprise sélectionnée.');
       return;
     }
 
@@ -53,14 +55,10 @@ export const EnterpriseProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     try {
       const updatedEnterprise = await enterpriseService.updateEnterprise(user.enterpriseId, data);
       setEnterprise(updatedEnterprise);
-      toast("Succès", {
-        description: "Informations de l'entreprise mises à jour avec succès."
-      });
+      toast.success('Données de l\'entreprise mises à jour avec succès.');
     } catch (error) {
-      console.error('Error updating enterprise data:', error);
-      toast("Erreur", {
-        description: "Impossible de mettre à jour les informations de l'entreprise."
-      });
+      console.error('Error updating enterprise:', error);
+      toast.error('Erreur lors de la mise à jour des données.');
     } finally {
       setIsLoading(false);
     }

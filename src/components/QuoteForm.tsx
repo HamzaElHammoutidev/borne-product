@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { format, addMonths } from 'date-fns';
 import { fr } from 'date-fns/locale';
-import { PlusCircle, Trash2 } from 'lucide-react';
+import { PlusCircle, Trash2, Search, Plus } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -34,6 +34,12 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { useToast } from '@/hooks/use-toast';
 import { useClient } from '@/context/ClientContext';
 import { useQuote, Quote, QuoteItem } from '@/context/QuoteContext';
@@ -100,6 +106,9 @@ const QuoteForm: React.FC<QuoteFormProps> = ({ isEditing = false }) => {
       vatRate: parseInt(quoteSettings.defaultVatRate),
     },
   });
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const [isProductDropdownOpen, setIsProductDropdownOpen] = useState(false);
 
   useEffect(() => {
     if (isEditing && id) {
@@ -196,6 +205,8 @@ const QuoteForm: React.FC<QuoteFormProps> = ({ isEditing = false }) => {
     if (!form.getValues("vatRate")) {
       form.setValue("vatRate", product.vatRate);
     }
+    
+    setIsProductDropdownOpen(false);
   };
 
   const onSubmit = async (values: QuoteFormValues) => {
@@ -252,6 +263,15 @@ const QuoteForm: React.FC<QuoteFormProps> = ({ isEditing = false }) => {
       currency: 'MAD',
     }).format(amount);
   };
+
+  const filteredProducts = products
+    .filter(product => product.isActive)
+    .filter(product => 
+      product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      product.code.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (product.description && product.description.toLowerCase().includes(searchQuery.toLowerCase()))
+    )
+    .sort((a, b) => a.name.localeCompare(b.name));
 
   return (
     <div className="space-y-6">
@@ -378,30 +398,45 @@ const QuoteForm: React.FC<QuoteFormProps> = ({ isEditing = false }) => {
 
           <div className="mb-6">
             <h3 className="text-lg font-medium mb-2">Sélectionner des produits ou services du catalogue</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">
-              {products
-                .filter(product => product.isActive)
-                .sort((a, b) => a.name.localeCompare(b.name))
-                .map(product => (
-                  <Button
-                    key={product.id}
-                    type="button"
-                    variant="outline"
-                    className="h-auto py-2 justify-start text-left flex flex-col items-start"
-                    onClick={() => handleAddProduct(product)}
-                  >
-                    <div className="font-medium">{product.name}</div>
-                    <div className="text-xs text-muted-foreground">{formatCurrency(product.sellingPrice)} HT</div>
-                    <div className="text-xs">
-                      {product.type === 'product' && (
-                        <span className={product.inStock <= 0 ? 'text-destructive' : ''}>
-                          Stock: {product.inStock}
-                        </span>
-                      )}
-                    </div>
-                  </Button>
-                ))}
-            </div>
+            <Popover open={isProductDropdownOpen} onOpenChange={setIsProductDropdownOpen}>
+              <PopoverTrigger asChild>
+                <Button variant="outline" className="w-full justify-start">
+                  <Search className="mr-2 h-4 w-4" />
+                  <span>Rechercher un produit ou service...</span>
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-full p-0" align="start">
+                <Command>
+                  <CommandInput 
+                    placeholder="Rechercher un produit..." 
+                    value={searchQuery}
+                    onValueChange={setSearchQuery}
+                  />
+                  <CommandList>
+                    <CommandEmpty>Aucun produit trouvé</CommandEmpty>
+                    <CommandGroup>
+                      {filteredProducts.map((product) => (
+                        <CommandItem
+                          key={product.id}
+                          onSelect={() => handleAddProduct(product)}
+                          className="flex flex-col items-start"
+                        >
+                          <div className="font-medium">{product.name}</div>
+                          <div className="text-xs text-muted-foreground">{formatCurrency(product.sellingPrice)} HT</div>
+                          <div className="text-xs">
+                            {product.type === 'product' && (
+                              <span className={product.inStock <= 0 ? 'text-destructive' : ''}>
+                                Stock: {product.inStock}
+                              </span>
+                            )}
+                          </div>
+                        </CommandItem>
+                      ))}
+                    </CommandGroup>
+                  </CommandList>
+                </Command>
+              </PopoverContent>
+            </Popover>
           </div>
 
           <FormField

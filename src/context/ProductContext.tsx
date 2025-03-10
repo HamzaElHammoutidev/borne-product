@@ -269,10 +269,10 @@ export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ child
         
         // Check for low stock alert
         if (product.lowStockThreshold && newStock <= product.lowStockThreshold) {
-          toast({
+          useToastHook({
+            variant: "destructive",
             title: "Alerte de stock",
-            description: `${product.name} est en stock bas (${newStock})`,
-            variant: "destructive"
+            description: `${product.name} est en stock bas (${newStock})`
           });
         }
       }
@@ -304,10 +304,10 @@ export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ child
       
       // Check if we have enough stock for outgoing movement
       if (direction === 'out' && product.inStock < quantity) {
-        toast({
+        useToastHook({
+          variant: "destructive",
           title: "Stock insuffisant",
-          description: `Le stock actuel (${product.inStock}) est inférieur à la quantité demandée (${quantity})`,
-          variant: "destructive"
+          description: `Le stock actuel (${product.inStock}) est inférieur à la quantité demandée (${quantity})`
         });
         throw new Error("Stock insuffisant");
       }

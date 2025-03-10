@@ -30,6 +30,7 @@ import Invoices from "./pages/Invoices";
 import NewInvoice from "./pages/NewInvoice";
 import EditInvoice from "./pages/EditInvoice";
 import ViewInvoice from "./pages/ViewInvoice";
+import ProductManagement from "./pages/ProductManagement";
 import Settings from "./pages/Settings";
 import NotFound from "./pages/NotFound";
 
@@ -66,6 +67,7 @@ const App = () => (
                         <Route path="/invoices/new" element={<NewInvoice />} />
                         <Route path="/invoices/:id" element={<EditInvoice />} />
                         <Route path="/view-invoice/:id" element={<ViewInvoice />} />
+                        <Route path="/products" element={<ProductManagement />} />
                         <Route path="/settings" element={<Settings />} />
                         <Route path="*" element={<NotFound />} />
                       </Routes>

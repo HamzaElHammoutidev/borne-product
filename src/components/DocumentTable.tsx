@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
@@ -62,6 +61,26 @@ const DocumentTable: React.FC<DocumentTableProps> = ({
     }).format(amount);
   };
 
+  const formatDate = (dateString: string) => {
+    try {
+      // Make sure we have a valid date string
+      if (!dateString) return 'Date inconnue';
+      
+      // Parse the date safely
+      const date = new Date(dateString);
+      
+      // Check if date is valid
+      if (isNaN(date.getTime())) {
+        return 'Date invalide';
+      }
+      
+      return format(date, 'dd MMM yyyy', { locale: fr });
+    } catch (error) {
+      console.error('Error formatting date:', error);
+      return 'Date invalide';
+    }
+  };
+
   return (
     <div className="rounded-md border">
       <Table>
@@ -87,7 +106,7 @@ const DocumentTable: React.FC<DocumentTableProps> = ({
               <TableRow key={doc.id} className="cursor-pointer hover:bg-muted/50" onClick={() => onView(doc.id)}>
                 <TableCell className="font-medium">{doc.number}</TableCell>
                 <TableCell>
-                  {format(new Date(doc.date), 'dd MMM yyyy', { locale: fr })}
+                  {formatDate(doc.date)}
                 </TableCell>
                 <TableCell>{getClientName(doc.clientId)}</TableCell>
                 <TableCell>

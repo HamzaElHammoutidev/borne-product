@@ -1,4 +1,3 @@
-
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { useNumbering } from './NumberingContext';
@@ -222,10 +221,10 @@ export const InvoiceProvider: React.FC<{ children: React.ReactNode }> = ({ child
         throw new Error('Quote not found');
       }
       
-      // Create new invoice from quote data
+      // Create new invoice from quote data with proper date formatting
       const newInvoice = await addInvoice({
         clientId: quote.clientId,
-        date: new Date().toISOString().split('T')[0],
+        date: new Date().toISOString().split('T')[0], // Ensures YYYY-MM-DD format
         dueDate,
         items: quote.items,
         notes: quote.notes,

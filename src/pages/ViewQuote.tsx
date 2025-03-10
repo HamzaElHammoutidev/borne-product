@@ -1,4 +1,3 @@
-
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { format } from 'date-fns';
@@ -105,7 +104,20 @@ const ViewQuote = () => {
   };
 
   const formatDate = (dateString: string) => {
-    return format(new Date(dateString), 'dd MMMM yyyy', { locale: fr });
+    try {
+      if (!dateString) return 'Date inconnue';
+      
+      const date = new Date(dateString);
+      
+      if (isNaN(date.getTime())) {
+        return 'Date invalide';
+      }
+      
+      return format(date, 'dd MMMM yyyy', { locale: fr });
+    } catch (error) {
+      console.error('Error formatting date:', error);
+      return 'Date invalide';
+    }
   };
 
   const handleCreateInvoice = async () => {

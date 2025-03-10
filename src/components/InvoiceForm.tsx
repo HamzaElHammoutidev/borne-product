@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { format } from 'date-fns';
@@ -58,15 +57,16 @@ type InvoiceFormValues = z.infer<typeof formSchema>;
 
 interface InvoiceFormProps {
   isEditing?: boolean;
+  quoteId?: string | null;
 }
 
-const InvoiceForm: React.FC<InvoiceFormProps> = ({ isEditing = false }) => {
+const InvoiceForm: React.FC<InvoiceFormProps> = ({ isEditing = false, quoteId = null }) => {
   const { toast } = useToast();
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
   const { clients } = useClient();
   const { addInvoice, updateInvoice, getInvoiceById } = useInvoice();
-  const { quotes } = useQuote();
+  const { quotes, getQuoteById } = useQuote();
   
   const [items, setItems] = useState<InvoiceItem[]>([]);
   const [totalHT, setTotalHT] = useState(0);
@@ -102,7 +102,7 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ isEditing = false }) => {
     },
   });
 
-  // Load existing invoice data if editing
+  // Load existing invoice data if editing or from quote if quoteId is provided
   useEffect(() => {
     if (isEditing && id) {
       const invoice = getInvoiceById(id);
@@ -126,8 +126,31 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ isEditing = false }) => {
         });
         navigate("/invoices");
       }
+    } else if (quoteId) {
+      const quote = getQuoteById(quoteId);
+      if (quote) {
+        form.reset({
+          clientId: quote.clientId,
+          quoteId: quote.id,
+          date: format(new Date(), 'yyyy-MM-dd'),
+          dueDate: format(new Date(Date.now() + parseInt(invoiceSettings.paymentDueInDays) * 24 * 60 * 60 * 1000), 'yyyy-MM-dd'),
+          notes: quote.notes,
+          description: quote.description || "",
+          status: "draft",
+          vatRate: quote.vatRate || parseInt(invoiceSettings.defaultVatRate),
+        });
+        setItems([...quote.items]);
+        setTotalHT(quote.totalHT);
+        setTotalTTC(quote.totalTTC);
+      } else {
+        toast({
+          variant: "destructive",
+          title: "Erreur",
+          description: "Devis non trouvé",
+        });
+      }
     }
-  }, [isEditing, id, getInvoiceById, form, navigate, toast, invoiceSettings.defaultVatRate]);
+  }, [isEditing, id, quoteId, getInvoiceById, getQuoteById, form, navigate, toast, invoiceSettings.defaultVatRate, invoiceSettings.paymentDueInDays]);
 
   // Recalculate totals when items change or VAT rate changes
   useEffect(() => {

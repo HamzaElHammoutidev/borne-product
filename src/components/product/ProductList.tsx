@@ -1,35 +1,21 @@
 
 import React, { useState } from 'react';
-import { useProduct, Product } from '@/context/ProductContext';
+import { useProduct, Product, StockMovement } from '@/context/ProductContext';
 import {
   Table,
-  TableBody,
-  TableCell,
-  TableHead,
   TableHeader,
   TableRow,
+  TableHead,
+  TableBody,
+  TableCell
 } from '@/components/ui/table';
-import { 
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuTrigger,
+  DropdownMenuLabel,
+  DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { 
-  MoreHorizontal, 
-  Edit, 
-  Trash2, 
-  EyeOff, 
-  Eye, 
-  PackageCheck, 
-  Package
-} from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
-import ProductDialog from './ProductDialog';
-import StockMovementDialog from './StockMovementDialog';
-import { useToast } from '@/hooks/use-toast';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -40,71 +26,24 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { toast } from 'sonner';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { MoreHorizontal, Edit, Trash, Package, ArrowDown, ArrowUp } from 'lucide-react';
+import ProductDialog from './ProductDialog';
+import StockMovementDialog from './StockMovementDialog';
+import { format } from 'date-fns';
+import { fr } from 'date-fns/locale';
 
 const ProductList = () => {
-  const { products, toggleProductStatus, deleteProduct, categories } = useProduct();
-  const { toast } = useToast();
-  const [searchTerm, setSearchTerm] = useState('');
-  const [editingProduct, setEditingProduct] = useState<Product | null>(null);
-  const [stockProduct, setStockProduct] = useState<Product | null>(null);
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [isStockDialogOpen, setIsStockDialogOpen] = useState(false);
-  const [productToDelete, setProductToDelete] = useState<Product | null>(null);
-
-  // Filter and sort products
-  const filteredProducts = products
-    .filter(product => 
-      product.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      product.code.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      product.description?.toLowerCase().includes(searchTerm.toLowerCase())
-    )
-    .sort((a, b) => {
-      // Sort by active status first, then by name
-      if (a.isActive !== b.isActive) return a.isActive ? -1 : 1;
-      return a.name.localeCompare(b.name);
-    });
-
-  const handleEdit = (product: Product) => {
-    setEditingProduct(product);
-    setIsDialogOpen(true);
-  };
-
-  const handleManageStock = (product: Product) => {
-    if (product.type === 'service') {
-      toast({
-        variant: "info",
-        title: "Gestion de stock",
-        description: "Les services n'ont pas de gestion de stock.",
-      });
-      return;
-    }
-    
-    setStockProduct(product);
-    setIsStockDialogOpen(true);
-  };
-
-  const handleToggleStatus = async (product: Product) => {
-    try {
-      await toggleProductStatus(product.id);
-    } catch (error) {
-      console.error('Error toggling product status:', error);
-    }
-  };
-
-  const handleDelete = (product: Product) => {
-    setProductToDelete(product);
-  };
-
-  const confirmDelete = async () => {
-    if (!productToDelete) return;
-    
-    try {
-      await deleteProduct(productToDelete.id);
-      setProductToDelete(null);
-    } catch (error) {
-      console.error('Error deleting product:', error);
-    }
-  };
+  const { products, categories, stockMovements, deleteProduct } = useProduct();
+  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [isProductDialogOpen, setIsProductDialogOpen] = useState(false);
+  const [isStockMovementDialogOpen, setIsStockMovementDialogOpen] = useState(false);
+  const [stockDirection, setStockDirection] = useState<'in' | 'out'>('in');
+  const [showDeleteAlert, setShowDeleteAlert] = useState(false);
+  const [productToDelete, setProductToDelete] = useState<string | null>(null);
+  const [showStockHistory, setShowStockHistory] = useState<string | null>(null);
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('fr-MA', {
@@ -113,180 +52,252 @@ const ProductList = () => {
     }).format(amount);
   };
 
-  return (
-    <div className="space-y-4">
-      <div className="flex items-center gap-2">
-        <Input
-          placeholder="Rechercher un produit ou service..."
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-          className="max-w-sm"
-        />
-      </div>
+  const handleEdit = (product: Product) => {
+    setSelectedProduct(product);
+    setIsProductDialogOpen(true);
+  };
 
+  const handleAddStock = (product: Product) => {
+    setSelectedProduct(product);
+    setStockDirection('in');
+    setIsStockMovementDialogOpen(true);
+  };
+
+  const handleRemoveStock = (product: Product) => {
+    setSelectedProduct(product);
+    setStockDirection('out');
+    setIsStockMovementDialogOpen(true);
+  };
+
+  const handleDelete = (id: string) => {
+    setProductToDelete(id);
+    setShowDeleteAlert(true);
+  };
+
+  const confirmDelete = async () => {
+    if (productToDelete) {
+      try {
+        await deleteProduct(productToDelete);
+        toast.success('Produit supprimé avec succès');
+      } catch (error) {
+        toast("Impossible de supprimer ce produit", {
+          description: error instanceof Error ? error.message : "Une erreur est survenue",
+        });
+      }
+      setProductToDelete(null);
+    }
+    setShowDeleteAlert(false);
+  };
+
+  const toggleStockHistory = (productId: string) => {
+    if (showStockHistory === productId) {
+      setShowStockHistory(null);
+    } else {
+      setShowStockHistory(productId);
+    }
+  };
+
+  const getProductStockMovements = (productId: string): StockMovement[] => {
+    return stockMovements
+      .filter(movement => movement.productId === productId)
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  };
+
+  const getReasonLabel = (reason: string): string => {
+    const reasons: Record<string, string> = {
+      purchase: 'Achat',
+      sale: 'Vente',
+      return: 'Retour',
+      adjustment: 'Ajustement',
+      other: 'Autre'
+    };
+    return reasons[reason] || reason;
+  };
+
+  return (
+    <div>
       <div className="rounded-md border">
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="w-[80px]">Code</TableHead>
+              <TableHead>Code</TableHead>
               <TableHead>Nom</TableHead>
               <TableHead>Type</TableHead>
               <TableHead>Catégorie</TableHead>
-              <TableHead className="text-right">Prix de vente</TableHead>
+              <TableHead className="text-right">Prix vente HT</TableHead>
               <TableHead className="text-right">TVA</TableHead>
-              <TableHead className="text-center">Stock</TableHead>
-              <TableHead className="text-center">Statut</TableHead>
-              <TableHead className="w-[100px]">Actions</TableHead>
+              <TableHead className="text-right">Stock</TableHead>
+              <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {filteredProducts.length === 0 ? (
+            {products.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={9} className="h-24 text-center">
-                  Aucun produit trouvé
+                <TableCell colSpan={8} className="text-center py-10 text-muted-foreground">
+                  Aucun produit ou service disponible. Ajoutez-en un pour commencer.
                 </TableCell>
               </TableRow>
             ) : (
-              filteredProducts.map((product) => {
-                const category = categories.find(c => c.id === product.categoryId);
-                
-                return (
-                  <TableRow key={product.id} className={!product.isActive ? "opacity-60" : ""}>
-                    <TableCell className="font-medium">{product.code}</TableCell>
+              products.map(product => (
+                <React.Fragment key={product.id}>
+                  <TableRow className={!product.isActive ? "opacity-50" : ""}>
+                    <TableCell>{product.code}</TableCell>
                     <TableCell>
-                      <div>
-                        <div className="font-medium">{product.name}</div>
-                        {product.description && (
-                          <div className="text-xs text-muted-foreground truncate max-w-xs">
-                            {product.description}
-                          </div>
-                        )}
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      {product.type === 'product' ? (
-                        <Badge variant="outline" className="flex items-center gap-1 w-fit">
-                          <PackageCheck className="h-3 w-3" />
-                          Produit
-                        </Badge>
-                      ) : (
-                        <Badge variant="secondary" className="flex items-center gap-1 w-fit">
-                          <Package className="h-3 w-3" />
-                          Service
-                        </Badge>
+                      <div className="font-medium">{product.name}</div>
+                      {!product.isActive && (
+                        <Badge variant="outline">Inactif</Badge>
                       )}
                     </TableCell>
-                    <TableCell>{category?.name || '—'}</TableCell>
-                    <TableCell className="text-right">{formatCurrency(product.sellingPrice)}</TableCell>
-                    <TableCell className="text-right">{product.vatRate}%</TableCell>
-                    <TableCell className="text-center">
+                    <TableCell>
+                      <Badge variant={product.type === 'product' ? 'default' : 'secondary'}>
+                        {product.type === 'product' ? 'Produit' : 'Service'}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      {product.categoryId ? (
+                        categories.find(c => c.id === product.categoryId)?.name || '-'
+                      ) : (
+                        '-'
+                      )}
+                    </TableCell>
+                    <TableCell className="text-right font-medium">
+                      {formatCurrency(product.sellingPrice)}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      {product.vatRate}%
+                    </TableCell>
+                    <TableCell className="text-right">
                       {product.type === 'product' ? (
-                        <div className={`font-medium ${product.inStock <= 0 ? 'text-destructive' : ''}`}>
-                          {product.inStock}
-                          {product.minStock && product.inStock <= product.minStock && (
-                            <span className="ml-1 text-xs text-warning">⚠️</span>
-                          )}
-                        </div>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => toggleStockHistory(product.id)}
+                          className={product.inStock <= (product.lowStockThreshold || 0) && product.inStock > 0 
+                            ? "text-amber-600" 
+                            : product.inStock <= 0 
+                              ? "text-red-600" 
+                              : ""}
+                        >
+                          {product.inStock} {product.unit || 'unité(s)'}
+                        </Button>
                       ) : (
                         <span className="text-muted-foreground">N/A</span>
                       )}
                     </TableCell>
-                    <TableCell className="text-center">
-                      {product.isActive ? (
-                        <Badge variant="success" className="gap-1">
-                          <Eye className="h-3 w-3" />
-                          Actif
-                        </Badge>
-                      ) : (
-                        <Badge variant="secondary" className="gap-1">
-                          <EyeOff className="h-3 w-3" />
-                          Inactif
-                        </Badge>
-                      )}
-                    </TableCell>
-                    <TableCell>
+                    <TableCell className="text-right">
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                           <Button variant="ghost" size="icon">
                             <MoreHorizontal className="h-4 w-4" />
-                            <span className="sr-only">Actions</span>
+                            <span className="sr-only">Menu</span>
                           </Button>
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="bg-white">
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuLabel>Actions</DropdownMenuLabel>
                           <DropdownMenuItem onClick={() => handleEdit(product)}>
                             <Edit className="mr-2 h-4 w-4" />
                             Modifier
                           </DropdownMenuItem>
-                          
                           {product.type === 'product' && (
-                            <DropdownMenuItem onClick={() => handleManageStock(product)}>
-                              <PackageCheck className="mr-2 h-4 w-4" />
-                              Gestion Stock
-                            </DropdownMenuItem>
+                            <>
+                              <DropdownMenuItem onClick={() => handleAddStock(product)}>
+                                <ArrowDown className="mr-2 h-4 w-4" />
+                                Entrée de stock
+                              </DropdownMenuItem>
+                              <DropdownMenuItem onClick={() => handleRemoveStock(product)}>
+                                <ArrowUp className="mr-2 h-4 w-4" />
+                                Sortie de stock
+                              </DropdownMenuItem>
+                            </>
                           )}
-                          
-                          <DropdownMenuItem onClick={() => handleToggleStatus(product)}>
-                            {product.isActive ? (
-                              <>
-                                <EyeOff className="mr-2 h-4 w-4" />
-                                Désactiver
-                              </>
-                            ) : (
-                              <>
-                                <Eye className="mr-2 h-4 w-4" />
-                                Activer
-                              </>
-                            )}
-                          </DropdownMenuItem>
-                          
-                          <DropdownMenuItem 
-                            onClick={() => handleDelete(product)}
-                            className="text-destructive focus:text-destructive"
-                          >
-                            <Trash2 className="mr-2 h-4 w-4" />
+                          <DropdownMenuItem onClick={() => handleDelete(product.id)}>
+                            <Trash className="mr-2 h-4 w-4" />
                             Supprimer
                           </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </TableCell>
                   </TableRow>
-                )
-              })
+                  {showStockHistory === product.id && product.type === 'product' && (
+                    <TableRow>
+                      <TableCell colSpan={8} className="bg-muted/50 p-0">
+                        <div className="p-4">
+                          <h4 className="mb-2 font-medium flex items-center">
+                            <Package className="mr-2 h-4 w-4" />
+                            Historique des mouvements de stock
+                          </h4>
+                          <div className="rounded border bg-card">
+                            <Table>
+                              <TableHeader>
+                                <TableRow>
+                                  <TableHead>Date</TableHead>
+                                  <TableHead>Type</TableHead>
+                                  <TableHead>Quantité</TableHead>
+                                  <TableHead>Source</TableHead>
+                                  <TableHead>Raison</TableHead>
+                                  <TableHead>Notes</TableHead>
+                                </TableRow>
+                              </TableHeader>
+                              <TableBody>
+                                {getProductStockMovements(product.id).length === 0 ? (
+                                  <TableRow>
+                                    <TableCell colSpan={6} className="text-center py-4 text-muted-foreground">
+                                      Aucun mouvement de stock enregistré
+                                    </TableCell>
+                                  </TableRow>
+                                ) : (
+                                  getProductStockMovements(product.id).map(movement => (
+                                    <TableRow key={movement.id}>
+                                      <TableCell>
+                                        {format(new Date(movement.createdAt), 'PPP', { locale: fr })}
+                                      </TableCell>
+                                      <TableCell>
+                                        <Badge variant={movement.direction === 'in' ? 'default' : 'outline'}>
+                                          {movement.direction === 'in' ? 'Entrée' : 'Sortie'}
+                                        </Badge>
+                                      </TableCell>
+                                      <TableCell>
+                                        {movement.quantity} {product.unit || 'unité(s)'}
+                                      </TableCell>
+                                      <TableCell>{movement.source}</TableCell>
+                                      <TableCell>{getReasonLabel(movement.reason)}</TableCell>
+                                      <TableCell>{movement.notes || '-'}</TableCell>
+                                    </TableRow>
+                                  ))
+                                )}
+                              </TableBody>
+                            </Table>
+                          </div>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </React.Fragment>
+              ))
             )}
           </TableBody>
         </Table>
       </div>
 
-      {/* Edit Product Dialog */}
-      {editingProduct && (
-        <ProductDialog 
-          open={isDialogOpen} 
-          onOpenChange={setIsDialogOpen}
-          product={editingProduct}
-        />
-      )}
+      <ProductDialog
+        open={isProductDialogOpen}
+        onOpenChange={setIsProductDialogOpen}
+        productToEdit={selectedProduct}
+      />
 
-      {/* Stock Management Dialog */}
-      {stockProduct && (
-        <StockMovementDialog
-          open={isStockDialogOpen}
-          onOpenChange={setIsStockDialogOpen}
-          product={stockProduct}
-        />
-      )}
+      <StockMovementDialog
+        open={isStockMovementDialogOpen}
+        onOpenChange={setIsStockMovementDialogOpen}
+        product={selectedProduct}
+        direction={stockDirection}
+      />
 
-      {/* Delete Confirmation Dialog */}
-      <AlertDialog open={!!productToDelete} onOpenChange={(open) => !open && setProductToDelete(null)}>
+      <AlertDialog open={showDeleteAlert} onOpenChange={setShowDeleteAlert}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Êtes-vous sûr de vouloir supprimer ce produit ?</AlertDialogTitle>
+            <AlertDialogTitle>Êtes-vous sûr ?</AlertDialogTitle>
             <AlertDialogDescription>
-              Cette action ne peut pas être annulée. Cela supprimera définitivement {productToDelete?.name}.
-              {productToDelete?.type === 'product' && productToDelete?.inStock > 0 && (
-                <div className="mt-2 text-destructive">
-                  ⚠️ Ce produit a du stock ({productToDelete.inStock}). La suppression affectera votre inventaire.
-                </div>
-              )}
+              Cette action ne peut pas être annulée. Le produit sera définitivement supprimé de la base de données.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

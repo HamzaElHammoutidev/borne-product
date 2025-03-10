@@ -219,7 +219,7 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ isEditing = false, initialQuo
     }
   };
 
-  const handleStockUpdate = async (invoiceData: FormValues, items: InvoiceItem[]) => {
+  const handleStockUpdate = async (invoiceData: InvoiceFormValues, items: InvoiceItem[]) => {
     if (!isEditing || (isEditing && invoiceData.status === 'paid')) {
       const itemsToProcess = items.filter(item => {
         const product = products.find(p => p.name === item.description);

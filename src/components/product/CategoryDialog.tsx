@@ -1,15 +1,15 @@
 
 import React from 'react';
 import { useForm } from 'react-hook-form';
-import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
 import {
   Dialog,
   DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogTitle,
+  DialogTitle
 } from '@/components/ui/dialog';
 import {
   Form,
@@ -17,16 +17,15 @@ import {
   FormField,
   FormItem,
   FormLabel,
-  FormMessage,
+  FormMessage
 } from '@/components/ui/form';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { Button } from '@/components/ui/button';
 import { useProduct, ProductCategory } from '@/context/ProductContext';
 
-// Form validation schema
 const formSchema = z.object({
-  name: z.string().min(1, { message: "Le nom est requis" }),
+  name: z.string().min(1, { message: 'Le nom est requis' }),
   description: z.string().optional(),
 });
 
@@ -35,37 +34,52 @@ type FormValues = z.infer<typeof formSchema>;
 interface CategoryDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  category?: ProductCategory;
+  categoryToEdit?: ProductCategory;
 }
 
-const CategoryDialog: React.FC<CategoryDialogProps> = ({ open, onOpenChange, category }) => {
+const CategoryDialog: React.FC<CategoryDialogProps> = ({
+  open,
+  onOpenChange,
+  categoryToEdit
+}) => {
   const { addCategory, updateCategory } = useProduct();
-  const isEditing = !!category;
-
-  const defaultValues = isEditing
-    ? {
-        ...category,
-        description: category.description || "",
-      }
-    : {
-        name: "",
-        description: "",
-      };
-
+  
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
-    defaultValues,
+    defaultValues: {
+      name: categoryToEdit?.name || '',
+      description: categoryToEdit?.description || '',
+    },
   });
 
-  const onSubmit = async (values: FormValues) => {
+  React.useEffect(() => {
+    if (categoryToEdit) {
+      form.reset({
+        name: categoryToEdit.name,
+        description: categoryToEdit.description || '',
+      });
+    } else {
+      form.reset({
+        name: '',
+        description: '',
+      });
+    }
+  }, [categoryToEdit, form]);
+
+  const onSubmit = async (data: FormValues) => {
     try {
-      if (isEditing) {
-        await updateCategory(category.id, values);
+      if (categoryToEdit) {
+        await updateCategory(categoryToEdit.id, {
+          name: data.name,
+          description: data.description,
+        });
       } else {
-        await addCategory(values);
+        await addCategory({
+          name: data.name,
+          description: data.description,
+        });
       }
       onOpenChange(false);
-      form.reset(defaultValues);
     } catch (error) {
       console.error('Error saving category:', error);
     }
@@ -73,14 +87,17 @@ const CategoryDialog: React.FC<CategoryDialogProps> = ({ open, onOpenChange, cat
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[500px]">
+      <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
-          <DialogTitle>{isEditing ? 'Modifier' : 'Ajouter'} une catégorie</DialogTitle>
+          <DialogTitle>
+            {categoryToEdit ? 'Modifier la catégorie' : 'Nouvelle catégorie'}
+          </DialogTitle>
           <DialogDescription>
-            {isEditing ? 'Modifiez' : 'Créez'} une catégorie pour organiser vos produits et services.
+            {categoryToEdit
+              ? 'Modifiez les détails de la catégorie'
+              : 'Ajoutez une nouvelle catégorie pour organiser vos produits et services'}
           </DialogDescription>
         </DialogHeader>
-
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
             <FormField
@@ -88,39 +105,40 @@ const CategoryDialog: React.FC<CategoryDialogProps> = ({ open, onOpenChange, cat
               name="name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Nom*</FormLabel>
+                  <FormLabel>Nom</FormLabel>
                   <FormControl>
-                    <Input {...field} placeholder="Nom de la catégorie" />
+                    <Input placeholder="Nom de la catégorie" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
-
             <FormField
               control={form.control}
               name="description"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Description</FormLabel>
+                  <FormLabel>Description (optionnelle)</FormLabel>
                   <FormControl>
-                    <Textarea 
-                      {...field} 
-                      placeholder="Description de la catégorie" 
-                      className="h-20"
+                    <Textarea
+                      placeholder="Description de la catégorie"
+                      {...field}
                     />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
-
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+              <Button 
+                type="button" 
+                variant="outline" 
+                onClick={() => onOpenChange(false)}
+              >
                 Annuler
               </Button>
               <Button type="submit">
-                {isEditing ? 'Mettre à jour' : 'Ajouter'}
+                {categoryToEdit ? 'Mettre à jour' : 'Créer'}
               </Button>
             </DialogFooter>
           </form>

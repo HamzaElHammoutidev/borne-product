@@ -1,3 +1,4 @@
+
 import React from 'react';
 import {
   Sheet,
@@ -10,7 +11,7 @@ import {
 import { Separator } from "@/components/ui/separator"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
-import { LayoutDashboard, Building, FileText, Users, Receipt, ClipboardList, Package, Settings, LogOut } from 'lucide-react';
+import { LayoutDashboard, Users, Receipt, ClipboardList, Package, Settings, LogOut } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { Link, useNavigate } from 'react-router-dom';
 
@@ -42,8 +43,8 @@ const items = [
   },
   {
     title: "Numérotation",
-    href: "/numbering",
-    icon: <FileText className="mr-2 h-4 w-4" />,
+    href: "/sequential-numbering",
+    icon: <ClipboardList className="mr-2 h-4 w-4" />,
   },
   {
     title: "Paramètres",
@@ -60,6 +61,9 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
     await logout();
     navigate('/login');
   };
+
+  const userEmail = user?.email || '';
+  const userInitial = userEmail.charAt(0).toUpperCase();
 
   return (
     <div className="min-h-screen bg-gray-100">
@@ -111,13 +115,9 @@ const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
             <DropdownMenuTrigger asChild>
               <button className="flex items-center space-x-2">
                 <Avatar>
-                  {user?.photoURL ? (
-                    <AvatarImage src={user.photoURL} alt={user?.displayName || "Profile"} />
-                  ) : (
-                    <AvatarFallback>{user?.displayName?.charAt(0)}</AvatarFallback>
-                  )}
+                  <AvatarFallback>{userInitial}</AvatarFallback>
                 </Avatar>
-                <span>{user?.displayName}</span>
+                <span>{userEmail}</span>
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">

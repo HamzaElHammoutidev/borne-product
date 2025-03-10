@@ -1,26 +1,19 @@
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { useToast } from '@/hooks/use-toast';
+import { toast } from 'sonner';
+import { v4 as uuidv4 } from 'uuid';
 
-export type ProductType = 'product' | 'service';
-
-export type ProductCategory = {
+// Types
+export interface ProductCategory {
   id: string;
   name: string;
   description?: string;
-};
+  createdAt: string;
+  updatedAt: string;
+}
 
-export type StockMovement = {
-  id: string;
-  productId: string;
-  date: string;
-  type: 'in' | 'out' | 'adjustment';
-  quantity: number;
-  reference?: string;
-  referenceType?: 'purchase' | 'sale' | 'return' | 'inventory' | 'initial';
-  notes?: string;
-  createdAt: Date;
-};
+export type ProductType = 'product' | 'service';
 
 export interface Product {
   id: string;
@@ -32,246 +25,306 @@ export interface Product {
   sellingPrice: number;
   costPrice: number;
   vatRate: number;
-  isActive: boolean;
   inStock: number;
-  minStock?: number;
-  unitOfMeasure?: string;
+  lowStockThreshold?: number;
+  isActive: boolean;
   barcode?: string;
+  unit?: string;
   supplier?: string;
-  createdAt: Date;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface StockMovement {
+  id: string;
+  productId: string;
+  quantity: number;
+  direction: 'in' | 'out';
+  source: string;
+  reason: 'purchase' | 'sale' | 'return' | 'adjustment' | 'other';
+  notes?: string;
+  createdAt: string;
 }
 
 interface ProductContextType {
   products: Product[];
   categories: ProductCategory[];
   stockMovements: StockMovement[];
-  addProduct: (product: Omit<Product, 'id' | 'createdAt'>) => Promise<Product>;
-  updateProduct: (id: string, product: Partial<Omit<Product, 'id' | 'createdAt'>>) => Promise<Product>;
-  toggleProductStatus: (id: string) => Promise<Product>;
+  addProduct: (product: Omit<Product, 'id' | 'createdAt' | 'updatedAt'>) => Promise<Product>;
+  updateProduct: (id: string, product: Partial<Product>) => Promise<void>;
   deleteProduct: (id: string) => Promise<void>;
-  getProductById: (id: string) => Product | undefined;
-  getProductByCode: (code: string) => Product | undefined;
-  addCategory: (category: Omit<ProductCategory, 'id'>) => Promise<ProductCategory>;
-  updateCategory: (id: string, category: Partial<Omit<ProductCategory, 'id'>>) => Promise<ProductCategory>;
+  addCategory: (category: Omit<ProductCategory, 'id' | 'createdAt' | 'updatedAt'>) => Promise<ProductCategory>;
+  updateCategory: (id: string, category: Partial<ProductCategory>) => Promise<void>;
   deleteCategory: (id: string) => Promise<void>;
+  addStockMovement: (movement: Omit<StockMovement, 'id' | 'createdAt'>) => Promise<void>;
+  updateStock: (
+    productId: string,
+    quantity: number,
+    direction: 'in' | 'out',
+    source: string,
+    reason: 'purchase' | 'sale' | 'return' | 'adjustment' | 'other',
+    notes?: string
+  ) => Promise<void>;
+  getProductById: (id: string) => Product | undefined;
   getCategoryById: (id: string) => ProductCategory | undefined;
-  addStockMovement: (movement: Omit<StockMovement, 'id' | 'createdAt'>) => Promise<StockMovement>;
-  getStockMovementsByProductId: (productId: string) => StockMovement[];
-  updateStock: (productId: string, quantity: number, type: 'in' | 'out' | 'adjustment', reference?: string, referenceType?: 'purchase' | 'sale' | 'return' | 'inventory' | 'initial', notes?: string) => Promise<void>;
+  getProductsByCategory: (categoryId: string) => Product[];
+  getStockMovementsByProduct: (productId: string) => StockMovement[];
 }
 
 const ProductContext = createContext<ProductContextType | undefined>(undefined);
 
 export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { toast } = useToast();
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<ProductCategory[]>([]);
   const [stockMovements, setStockMovements] = useState<StockMovement[]>([]);
-  
-  // Load data from localStorage on initial render
+  const { toast: useToastHook } = useToast();
+
   useEffect(() => {
-    const storedProducts = localStorage.getItem('products');
-    if (storedProducts) {
+    // Load data from localStorage on component mount
+    const loadData = () => {
       try {
-        const parsedProducts = JSON.parse(storedProducts, (key, value) => {
-          if (key === 'createdAt') return new Date(value);
-          return value;
+        const savedProducts = localStorage.getItem('products');
+        const savedCategories = localStorage.getItem('productCategories');
+        const savedStockMovements = localStorage.getItem('stockMovements');
+
+        if (savedProducts) {
+          setProducts(JSON.parse(savedProducts));
+        }
+        if (savedCategories) {
+          setCategories(JSON.parse(savedCategories));
+        }
+        if (savedStockMovements) {
+          setStockMovements(JSON.parse(savedStockMovements));
+        }
+      } catch (error) {
+        console.error('Error loading product data:', error);
+        useToastHook({
+          variant: "destructive",
+          title: "Erreur de chargement",
+          description: "Impossible de charger les produits et services",
         });
-        setProducts(parsedProducts);
-      } catch (error) {
-        console.error('Error parsing products from localStorage:', error);
-        setProducts([]);
       }
-    }
-    
-    const storedCategories = localStorage.getItem('productCategories');
-    if (storedCategories) {
-      try {
-        const parsedCategories = JSON.parse(storedCategories);
-        setCategories(parsedCategories);
-      } catch (error) {
-        console.error('Error parsing product categories from localStorage:', error);
-        setCategories([]);
-      }
-    }
-    
-    const storedMovements = localStorage.getItem('stockMovements');
-    if (storedMovements) {
-      try {
-        const parsedMovements = JSON.parse(storedMovements, (key, value) => {
-          if (key === 'createdAt') return new Date(value);
-          return value;
-        });
-        setStockMovements(parsedMovements);
-      } catch (error) {
-        console.error('Error parsing stock movements from localStorage:', error);
-        setStockMovements([]);
-      }
-    }
-  }, []);
-  
-  // Save data to localStorage whenever they change
+    };
+
+    loadData();
+  }, [useToastHook]);
+
+  // Save data to localStorage whenever it changes
   useEffect(() => {
     localStorage.setItem('products', JSON.stringify(products));
   }, [products]);
-  
+
   useEffect(() => {
     localStorage.setItem('productCategories', JSON.stringify(categories));
   }, [categories]);
-  
+
   useEffect(() => {
     localStorage.setItem('stockMovements', JSON.stringify(stockMovements));
   }, [stockMovements]);
 
-  const addProduct = async (productData: Omit<Product, 'id' | 'createdAt'>): Promise<Product> => {
+  const addProduct = async (productData: Omit<Product, 'id' | 'createdAt' | 'updatedAt'>): Promise<Product> => {
     try {
-      // Check if product code already exists
-      const existingProduct = products.find(p => p.code === productData.code);
-      if (existingProduct) {
-        throw new Error('Un produit avec ce code existe déjà');
-      }
-      
+      const timestamp = new Date().toISOString();
       const newProduct: Product = {
-        id: Date.now().toString(),
-        createdAt: new Date(),
         ...productData,
+        id: uuidv4(),
+        createdAt: timestamp,
+        updatedAt: timestamp,
       };
+
+      setProducts(prevProducts => [...prevProducts, newProduct]);
       
-      setProducts(prev => [...prev, newProduct]);
-      
-      // If it's a product (not a service) and has initial stock, create an initial stock movement
-      if (productData.type === 'product' && productData.inStock > 0) {
-        await updateStock(
-          newProduct.id,
-          productData.inStock,
-          'in',
-          'Initial stock',
-          'initial',
-          'Initial stock when creating product'
-        );
-      }
-      
-      toast({
-        title: "Produit créé",
-        description: `Le produit ${productData.name} a été créé avec succès.`,
-      });
-      
+      toast.success("Produit ajouté avec succès");
       return newProduct;
     } catch (error) {
       console.error('Error adding product:', error);
-      toast({
-        variant: "destructive",
-        title: "Erreur",
-        description: error instanceof Error ? error.message : "Impossible de créer le produit.",
-      });
+      toast.error("Erreur lors de l'ajout du produit");
       throw error;
     }
   };
 
-  const updateProduct = async (
-    id: string, 
-    productData: Partial<Omit<Product, 'id' | 'createdAt'>>
-  ): Promise<Product> => {
+  const updateProduct = async (id: string, productData: Partial<Product>): Promise<void> => {
     try {
-      // Check if updating the code and if it already exists
-      if (productData.code) {
-        const existingProduct = products.find(p => p.code === productData.code && p.id !== id);
-        if (existingProduct) {
-          throw new Error('Un produit avec ce code existe déjà');
-        }
-      }
-      
-      let updatedProduct: Product | undefined;
-      
-      setProducts(prev => 
-        prev.map(product => {
-          if (product.id === id) {
-            updatedProduct = { ...product, ...productData };
-            return updatedProduct;
-          }
-          return product;
-        })
+      setProducts(prevProducts => 
+        prevProducts.map(product => 
+          product.id === id 
+            ? { 
+                ...product, 
+                ...productData, 
+                updatedAt: new Date().toISOString() 
+              } 
+            : product
+        )
       );
       
-      if (!updatedProduct) {
-        throw new Error('Produit non trouvé');
-      }
-      
-      toast({
-        title: "Produit mis à jour",
-        description: `Le produit ${updatedProduct.name} a été mis à jour avec succès.`,
-      });
-      
-      return updatedProduct;
+      toast.success("Produit mis à jour avec succès");
     } catch (error) {
       console.error('Error updating product:', error);
-      toast({
-        variant: "destructive",
-        title: "Erreur",
-        description: error instanceof Error ? error.message : "Impossible de mettre à jour le produit.",
-      });
-      throw error;
-    }
-  };
-
-  const toggleProductStatus = async (id: string): Promise<Product> => {
-    try {
-      const product = products.find(p => p.id === id);
-      
-      if (!product) {
-        throw new Error('Produit non trouvé');
-      }
-      
-      const updatedProduct = await updateProduct(id, { isActive: !product.isActive });
-      
-      toast({
-        title: updatedProduct.isActive ? "Produit activé" : "Produit désactivé",
-        description: `Le produit ${updatedProduct.name} a été ${updatedProduct.isActive ? 'activé' : 'désactivé'} avec succès.`,
-      });
-      
-      return updatedProduct;
-    } catch (error) {
-      console.error('Error toggling product status:', error);
+      toast.error("Erreur lors de la mise à jour du produit");
       throw error;
     }
   };
 
   const deleteProduct = async (id: string): Promise<void> => {
     try {
-      const productToDelete = products.find(product => product.id === id);
-      
-      if (!productToDelete) {
-        throw new Error('Produit non trouvé');
-      }
-      
-      // Check if product has stock movements
+      // Check if product is used in any stock movements
       const hasMovements = stockMovements.some(movement => movement.productId === id);
       
       if (hasMovements) {
-        // Instead of deleting, set to inactive
-        await toggleProductStatus(id);
-        
-        toast({
-          title: "Produit archivé",
-          description: `Le produit ${productToDelete.name} a des mouvements de stock et ne peut pas être supprimé. Il a été désactivé à la place.`,
-        });
-        
+        // Instead of deleting, mark as inactive
+        await updateProduct(id, { isActive: false });
+        toast.success("Le produit a été désactivé car il a des mouvements de stock");
         return;
       }
       
-      setProducts(prev => prev.filter(product => product.id !== id));
-      
-      toast({
-        title: "Produit supprimé",
-        description: `Le produit ${productToDelete.name} a été supprimé avec succès.`,
-      });
+      setProducts(prevProducts => prevProducts.filter(product => product.id !== id));
+      toast.success("Produit supprimé avec succès");
     } catch (error) {
       console.error('Error deleting product:', error);
-      toast({
-        variant: "destructive",
-        title: "Erreur",
-        description: error instanceof Error ? error.message : "Impossible de supprimer le produit.",
+      toast.error("Erreur lors de la suppression du produit");
+      throw error;
+    }
+  };
+
+  const addCategory = async (categoryData: Omit<ProductCategory, 'id' | 'createdAt' | 'updatedAt'>): Promise<ProductCategory> => {
+    try {
+      const timestamp = new Date().toISOString();
+      const newCategory: ProductCategory = {
+        ...categoryData,
+        id: uuidv4(),
+        createdAt: timestamp,
+        updatedAt: timestamp,
+      };
+
+      setCategories(prevCategories => [...prevCategories, newCategory]);
+      
+      toast.success("Catégorie ajoutée avec succès");
+      return newCategory;
+    } catch (error) {
+      console.error('Error adding category:', error);
+      toast.error("Erreur lors de l'ajout de la catégorie");
+      throw error;
+    }
+  };
+
+  const updateCategory = async (id: string, categoryData: Partial<ProductCategory>): Promise<void> => {
+    try {
+      setCategories(prevCategories => 
+        prevCategories.map(category => 
+          category.id === id 
+            ? { 
+                ...category, 
+                ...categoryData, 
+                updatedAt: new Date().toISOString() 
+              } 
+            : category
+        )
+      );
+      
+      toast.success("Catégorie mise à jour avec succès");
+    } catch (error) {
+      console.error('Error updating category:', error);
+      toast.error("Erreur lors de la mise à jour de la catégorie");
+      throw error;
+    }
+  };
+
+  const deleteCategory = async (id: string): Promise<void> => {
+    try {
+      // Check if category is used by any products
+      const hasProducts = products.some(product => product.categoryId === id);
+      
+      if (hasProducts) {
+        throw new Error("Cette catégorie est utilisée par des produits et ne peut pas être supprimée");
+      }
+      
+      setCategories(prevCategories => prevCategories.filter(category => category.id !== id));
+      toast.success("Catégorie supprimée avec succès");
+    } catch (error) {
+      console.error('Error deleting category:', error);
+      toast.error(error instanceof Error ? error.message : "Erreur lors de la suppression de la catégorie");
+      throw error;
+    }
+  };
+
+  const addStockMovement = async (movementData: Omit<StockMovement, 'id' | 'createdAt'>): Promise<void> => {
+    try {
+      const newMovement: StockMovement = {
+        ...movementData,
+        id: uuidv4(),
+        createdAt: new Date().toISOString(),
+      };
+
+      setStockMovements(prevMovements => [...prevMovements, newMovement]);
+      
+      // Update product stock
+      const product = products.find(p => p.id === movementData.productId);
+      
+      if (product) {
+        const newStock = movementData.direction === 'in' 
+          ? product.inStock + movementData.quantity
+          : product.inStock - movementData.quantity;
+        
+        await updateProduct(product.id, { inStock: newStock });
+        
+        // Check for low stock alert
+        if (product.lowStockThreshold && newStock <= product.lowStockThreshold) {
+          toast({
+            title: "Alerte de stock",
+            description: `${product.name} est en stock bas (${newStock})`,
+            variant: "destructive"
+          });
+        }
+      }
+    } catch (error) {
+      console.error('Error adding stock movement:', error);
+      toast.error("Erreur lors de l'ajout du mouvement de stock");
+      throw error;
+    }
+  };
+
+  const updateStock = async (
+    productId: string,
+    quantity: number,
+    direction: 'in' | 'out',
+    source: string,
+    reason: 'purchase' | 'sale' | 'return' | 'adjustment' | 'other',
+    notes?: string
+  ): Promise<void> => {
+    try {
+      const product = products.find(p => p.id === productId);
+      
+      if (!product) {
+        throw new Error("Produit non trouvé");
+      }
+      
+      if (product.type !== 'product') {
+        throw new Error("Ce n'est pas un produit physique. La gestion de stock n'est pas applicable.");
+      }
+      
+      // Check if we have enough stock for outgoing movement
+      if (direction === 'out' && product.inStock < quantity) {
+        toast({
+          title: "Stock insuffisant",
+          description: `Le stock actuel (${product.inStock}) est inférieur à la quantité demandée (${quantity})`,
+          variant: "destructive"
+        });
+        throw new Error("Stock insuffisant");
+      }
+      
+      await addStockMovement({
+        productId,
+        quantity,
+        direction,
+        source,
+        reason,
+        notes
       });
+      
+      toast.success(`Mouvement de stock enregistré pour ${product.name}`);
+    } catch (error) {
+      console.error('Error updating stock:', error);
+      toast.error(error instanceof Error ? error.message : "Erreur lors de la mise à jour du stock");
       throw error;
     }
   };
@@ -280,257 +333,47 @@ export const ProductProvider: React.FC<{ children: React.ReactNode }> = ({ child
     return products.find(product => product.id === id);
   };
 
-  const getProductByCode = (code: string): Product | undefined => {
-    return products.find(product => product.code === code);
-  };
-
-  // Category management
-  const addCategory = async (categoryData: Omit<ProductCategory, 'id'>): Promise<ProductCategory> => {
-    try {
-      // Check if category name already exists
-      const existingCategory = categories.find(c => c.name.toLowerCase() === categoryData.name.toLowerCase());
-      if (existingCategory) {
-        throw new Error('Une catégorie avec ce nom existe déjà');
-      }
-      
-      const newCategory: ProductCategory = {
-        id: Date.now().toString(),
-        ...categoryData,
-      };
-      
-      setCategories(prev => [...prev, newCategory]);
-      
-      toast({
-        title: "Catégorie créée",
-        description: `La catégorie ${categoryData.name} a été créée avec succès.`,
-      });
-      
-      return newCategory;
-    } catch (error) {
-      console.error('Error adding category:', error);
-      toast({
-        variant: "destructive",
-        title: "Erreur",
-        description: error instanceof Error ? error.message : "Impossible de créer la catégorie.",
-      });
-      throw error;
-    }
-  };
-
-  const updateCategory = async (
-    id: string, 
-    categoryData: Partial<Omit<ProductCategory, 'id'>>
-  ): Promise<ProductCategory> => {
-    try {
-      // Check if updating the name and if it already exists
-      if (categoryData.name) {
-        const existingCategory = categories.find(c => 
-          c.name.toLowerCase() === categoryData.name?.toLowerCase() && c.id !== id
-        );
-        if (existingCategory) {
-          throw new Error('Une catégorie avec ce nom existe déjà');
-        }
-      }
-      
-      let updatedCategory: ProductCategory | undefined;
-      
-      setCategories(prev => 
-        prev.map(category => {
-          if (category.id === id) {
-            updatedCategory = { ...category, ...categoryData };
-            return updatedCategory;
-          }
-          return category;
-        })
-      );
-      
-      if (!updatedCategory) {
-        throw new Error('Catégorie non trouvée');
-      }
-      
-      toast({
-        title: "Catégorie mise à jour",
-        description: `La catégorie ${updatedCategory.name} a été mise à jour avec succès.`,
-      });
-      
-      return updatedCategory;
-    } catch (error) {
-      console.error('Error updating category:', error);
-      toast({
-        variant: "destructive",
-        title: "Erreur",
-        description: error instanceof Error ? error.message : "Impossible de mettre à jour la catégorie.",
-      });
-      throw error;
-    }
-  };
-
-  const deleteCategory = async (id: string): Promise<void> => {
-    try {
-      const categoryToDelete = categories.find(category => category.id === id);
-      
-      if (!categoryToDelete) {
-        throw new Error('Catégorie non trouvée');
-      }
-      
-      // Check if any products are using this category
-      const productsUsingCategory = products.filter(product => product.categoryId === id);
-      
-      if (productsUsingCategory.length > 0) {
-        throw new Error(`Cette catégorie est utilisée par ${productsUsingCategory.length} produit(s) et ne peut pas être supprimée.`);
-      }
-      
-      setCategories(prev => prev.filter(category => category.id !== id));
-      
-      toast({
-        title: "Catégorie supprimée",
-        description: `La catégorie ${categoryToDelete.name} a été supprimée avec succès.`,
-      });
-    } catch (error) {
-      console.error('Error deleting category:', error);
-      toast({
-        variant: "destructive",
-        title: "Erreur",
-        description: error instanceof Error ? error.message : "Impossible de supprimer la catégorie.",
-      });
-      throw error;
-    }
-  };
-
   const getCategoryById = (id: string): ProductCategory | undefined => {
     return categories.find(category => category.id === id);
   };
 
-  // Stock movement management
-  const addStockMovement = async (
-    movementData: Omit<StockMovement, 'id' | 'createdAt'>
-  ): Promise<StockMovement> => {
-    try {
-      const newMovement: StockMovement = {
-        id: Date.now().toString(),
-        createdAt: new Date(),
-        ...movementData,
-      };
-      
-      setStockMovements(prev => [...prev, newMovement]);
-      
-      return newMovement;
-    } catch (error) {
-      console.error('Error adding stock movement:', error);
-      throw error;
-    }
+  const getProductsByCategory = (categoryId: string): Product[] => {
+    return products.filter(product => product.categoryId === categoryId);
   };
 
-  const getStockMovementsByProductId = (productId: string): StockMovement[] => {
-    return stockMovements.filter(movement => movement.productId === productId);
-  };
-
-  const updateStock = async (
-    productId: string,
-    quantity: number,
-    type: 'in' | 'out' | 'adjustment',
-    reference?: string,
-    referenceType?: 'purchase' | 'sale' | 'return' | 'inventory' | 'initial',
-    notes?: string
-  ): Promise<void> => {
-    try {
-      const product = getProductById(productId);
-      
-      if (!product) {
-        throw new Error('Produit non trouvé');
-      }
-      
-      // If it's a service, we don't update stock
-      if (product.type === 'service') {
-        return;
-      }
-      
-      // Calculate new stock based on movement type
-      let newStockQuantity = product.inStock;
-      
-      if (type === 'in') {
-        newStockQuantity += quantity;
-      } else if (type === 'out') {
-        newStockQuantity -= quantity;
-      } else if (type === 'adjustment') {
-        newStockQuantity = quantity; // Set directly to the new value
-      }
-      
-      // Check if stock would go negative and product has a policy against it
-      if (newStockQuantity < 0) {
-        // For now, we allow negative stock but show a warning
-        toast({
-          variant: "warning",
-          title: "Stock négatif",
-          description: `Le stock du produit ${product.name} est désormais négatif (${newStockQuantity}).`,
-        });
-      }
-      
-      // Update product stock
-      await updateProduct(productId, { inStock: newStockQuantity });
-      
-      // Create stock movement record
-      await addStockMovement({
-        productId,
-        date: new Date().toISOString().split('T')[0],
-        type,
-        quantity,
-        reference,
-        referenceType,
-        notes,
-      });
-      
-      // Check if stock is below minimum threshold
-      if (product.minStock !== undefined && newStockQuantity < product.minStock) {
-        toast({
-          variant: "warning",
-          title: "Stock bas",
-          description: `Le stock du produit ${product.name} est désormais en dessous du seuil minimum (${newStockQuantity}/${product.minStock}).`,
-        });
-      }
-    } catch (error) {
-      console.error('Error updating stock:', error);
-      toast({
-        variant: "destructive",
-        title: "Erreur",
-        description: error instanceof Error ? error.message : "Impossible de mettre à jour le stock.",
-      });
-      throw error;
-    }
+  const getStockMovementsByProduct = (productId: string): StockMovement[] => {
+    return stockMovements
+      .filter(movement => movement.productId === productId)
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   };
 
   return (
-    <ProductContext.Provider 
-      value={{ 
-        products, 
-        categories,
-        stockMovements,
-        addProduct, 
-        updateProduct,
-        toggleProductStatus,
-        deleteProduct,
-        getProductById,
-        getProductByCode,
-        addCategory,
-        updateCategory,
-        deleteCategory,
-        getCategoryById,
-        addStockMovement,
-        getStockMovementsByProductId,
-        updateStock
-      }}
-    >
+    <ProductContext.Provider value={{
+      products,
+      categories,
+      stockMovements,
+      addProduct,
+      updateProduct,
+      deleteProduct,
+      addCategory,
+      updateCategory,
+      deleteCategory,
+      addStockMovement,
+      updateStock,
+      getProductById,
+      getCategoryById,
+      getProductsByCategory,
+      getStockMovementsByProduct,
+    }}>
       {children}
     </ProductContext.Provider>
   );
 };
 
-export const useProduct = () => {
+export const useProduct = (): ProductContextType => {
   const context = useContext(ProductContext);
-  
   if (context === undefined) {
     throw new Error('useProduct must be used within a ProductProvider');
   }
-  
   return context;
 };

@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { PlusCircle, Filter, Search } from 'lucide-react';
@@ -75,7 +74,7 @@ const Invoices = () => {
   });
 
   const handleViewInvoice = (id: string) => {
-    navigate(`/invoices/${id}`);
+    navigate(`/view-invoice/${id}`);
   };
 
   const handleDeleteInvoice = async () => {

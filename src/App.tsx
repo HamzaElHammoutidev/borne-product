@@ -22,9 +22,11 @@ import ClientManagement from "./pages/ClientManagement";
 import Quotes from "./pages/Quotes";
 import NewQuote from "./pages/NewQuote";
 import EditQuote from "./pages/EditQuote";
+import ViewQuote from "./pages/ViewQuote";
 import Invoices from "./pages/Invoices";
 import NewInvoice from "./pages/NewInvoice";
 import EditInvoice from "./pages/EditInvoice";
+import ViewInvoice from "./pages/ViewInvoice";
 import Settings from "./pages/Settings";
 import NotFound from "./pages/NotFound";
 
@@ -54,9 +56,11 @@ const App = () => (
                     <Route path="/quotes" element={<Quotes />} />
                     <Route path="/quotes/new" element={<NewQuote />} />
                     <Route path="/quotes/:id" element={<EditQuote />} />
+                    <Route path="/view-quote/:id" element={<ViewQuote />} />
                     <Route path="/invoices" element={<Invoices />} />
                     <Route path="/invoices/new" element={<NewInvoice />} />
                     <Route path="/invoices/:id" element={<EditInvoice />} />
+                    <Route path="/view-invoice/:id" element={<ViewInvoice />} />
                     <Route path="/settings" element={<Settings />} />
                     <Route path="*" element={<NotFound />} />
                   </Routes>

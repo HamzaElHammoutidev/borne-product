@@ -68,11 +68,11 @@ const DocumentTable: React.FC<DocumentTableProps> = ({
         <TableHeader>
           <TableRow>
             <TableHead>Numéro</TableHead>
-            <TableHead>Date</TableHead>
+            <TableHead>Date de création</TableHead>
             <TableHead>Client</TableHead>
             <TableHead>Statut</TableHead>
             <TableHead className="text-right">Montant</TableHead>
-            <TableHead className="w-[80px]"></TableHead>
+            <TableHead className="w-[80px]">Actions</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -104,7 +104,7 @@ const DocumentTable: React.FC<DocumentTableProps> = ({
                     <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
                       <Button variant="ghost" className="h-8 w-8 p-0">
                         <span className="sr-only">Menu</span>
-                        <MoreHorizontal className="h-4 w-4" />
+                        <MoreHorizontal className="" />
                       </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end">

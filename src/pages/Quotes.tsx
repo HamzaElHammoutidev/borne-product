@@ -1,4 +1,3 @@
-
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { PlusCircle, Filter, Search } from 'lucide-react';
@@ -75,7 +74,7 @@ const Quotes = () => {
   });
 
   const handleViewQuote = (id: string) => {
-    navigate(`/quotes/${id}`);
+    navigate(`/view-quote/${id}`);
   };
 
   const handleDeleteQuote = async () => {

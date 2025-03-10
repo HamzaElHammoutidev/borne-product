@@ -73,7 +73,7 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ isEditing = false }) => {
     resolver: zodResolver(formSchema),
     defaultValues: {
       clientId: "",
-      quoteId: "",
+      quoteId: "none",
       date: format(new Date(), 'yyyy-MM-dd'),
       dueDate: format(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), 'yyyy-MM-dd'), // 30 days from now
       notes: "",
@@ -88,7 +88,7 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ isEditing = false }) => {
       if (invoice) {
         form.reset({
           clientId: invoice.clientId,
-          quoteId: invoice.quoteId,
+          quoteId: invoice.quoteId || "none",
           date: invoice.date,
           dueDate: invoice.dueDate,
           notes: invoice.notes,
@@ -165,8 +165,12 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ isEditing = false }) => {
         items,
         totalHT,
         totalTTC,
-        quoteId: values.quoteId || "",
+        quoteId: values.quoteId === "none" ? "" : values.quoteId || "",
         status: values.status || "draft", // Ensure status is always provided
+        clientId: values.clientId, // Explicitly ensure clientId is included and required
+        date: values.date,
+        dueDate: values.dueDate,
+        notes: values.notes || "",
       };
 
       if (isEditing && id) {
@@ -244,10 +248,10 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ isEditing = false }) => {
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      <SelectItem value="">Aucun devis</SelectItem>
+                      <SelectItem value="none">Aucun devis</SelectItem>
                       {quotes.map((quote) => (
                         <SelectItem key={quote.id} value={quote.id}>
-                          {quote.id} - {clients.find(client => client.id === quote.clientId)?.name}
+                          {quote.number} - {clients.find(client => client.id === quote.clientId)?.name}
                         </SelectItem>
                       ))}
                     </SelectContent>

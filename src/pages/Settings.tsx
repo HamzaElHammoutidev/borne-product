@@ -1,11 +1,12 @@
 
-import React, { useState } from 'react';
+import React from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import DashboardLayout from '@/components/DashboardLayout';
 import UserProfileSettings from '@/components/settings/UserProfileSettings';
 import BusinessSettings from '@/components/settings/BusinessSettings';
 import AppearanceSettings from '@/components/settings/AppearanceSettings';
+import DocumentSettings from '@/components/settings/DocumentSettings';
 
 const Settings = () => {
   return (
@@ -17,9 +18,10 @@ const Settings = () => {
         </div>
         
         <Tabs defaultValue="profile" className="space-y-4">
-          <TabsList className="grid w-full md:w-auto grid-cols-3 h-auto">
+          <TabsList className="grid w-full md:w-auto grid-cols-4 h-auto">
             <TabsTrigger value="profile">Profil</TabsTrigger>
             <TabsTrigger value="business">Entreprise</TabsTrigger>
+            <TabsTrigger value="documents">Documents</TabsTrigger>
             <TabsTrigger value="appearance">Apparence</TabsTrigger>
           </TabsList>
           
@@ -47,6 +49,20 @@ const Settings = () => {
               </CardHeader>
               <CardContent>
                 <BusinessSettings />
+              </CardContent>
+            </Card>
+          </TabsContent>
+          
+          <TabsContent value="documents">
+            <Card>
+              <CardHeader>
+                <CardTitle>Paramètres des Documents</CardTitle>
+                <CardDescription>
+                  Configurez les paramètres par défaut pour les devis et factures
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <DocumentSettings />
               </CardContent>
             </Card>
           </TabsContent>

@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { format } from 'date-fns';
+import { format, addMonths } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import { PlusCircle, Trash2 } from 'lucide-react';
 import { useForm } from 'react-hook-form';
@@ -47,6 +47,7 @@ const formSchema = z.object({
   status: z.enum(["draft", "sent", "accepted", "rejected", "expired"], {
     required_error: "Sélectionnez un statut",
   }),
+  validityPeriod: z.string().optional(),
 });
 
 type QuoteFormValues = z.infer<typeof formSchema>;
@@ -65,6 +66,25 @@ const QuoteForm: React.FC<QuoteFormProps> = ({ isEditing = false }) => {
   const [items, setItems] = useState<QuoteItem[]>([]);
   const [totalHT, setTotalHT] = useState(0);
   const [totalTTC, setTotalTTC] = useState(0);
+  
+  // Récupérer les paramètres de devis
+  const getQuoteSettings = () => {
+    const savedSettings = localStorage.getItem('quoteSettings');
+    if (savedSettings) {
+      return JSON.parse(savedSettings);
+    }
+    return {
+      defaultValidityPeriod: "1",
+      defaultNotes: "",
+    };
+  };
+  
+  const quoteSettings = getQuoteSettings();
+  
+  // Calculer la date d'échéance basée sur la période de validité
+  const calculateValidUntilDate = (startDate: Date, months: number) => {
+    return format(addMonths(startDate, months), 'yyyy-MM-dd');
+  };
 
   // Initialize form with default values or existing quote data
   const form = useForm<QuoteFormValues>({
@@ -72,9 +92,10 @@ const QuoteForm: React.FC<QuoteFormProps> = ({ isEditing = false }) => {
     defaultValues: {
       clientId: "",
       date: format(new Date(), 'yyyy-MM-dd'),
-      validUntil: format(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), 'yyyy-MM-dd'), // 30 days from now
-      notes: "",
+      validUntil: calculateValidUntilDate(new Date(), parseInt(quoteSettings.defaultValidityPeriod)),
+      notes: quoteSettings.defaultNotes,
       status: "draft",
+      validityPeriod: quoteSettings.defaultValidityPeriod,
     },
   });
 
@@ -89,6 +110,7 @@ const QuoteForm: React.FC<QuoteFormProps> = ({ isEditing = false }) => {
           validUntil: quote.validUntil,
           notes: quote.notes,
           status: quote.status,
+          validityPeriod: quoteSettings.defaultValidityPeriod, // Use default since we don't store this value
         });
         setItems([...quote.items]);
       } else {
@@ -100,7 +122,32 @@ const QuoteForm: React.FC<QuoteFormProps> = ({ isEditing = false }) => {
         navigate("/quotes");
       }
     }
-  }, [isEditing, id, getQuoteById, form, navigate, toast]);
+  }, [isEditing, id, getQuoteById, form, navigate, toast, quoteSettings.defaultValidityPeriod]);
+
+  // Update validUntil when date or validityPeriod changes
+  useEffect(() => {
+    const dateValue = form.watch("date");
+    const validityPeriodValue = form.watch("validityPeriod");
+    
+    if (dateValue && validityPeriodValue) {
+      const newValidUntil = calculateValidUntilDate(
+        new Date(dateValue), 
+        parseInt(validityPeriodValue)
+      );
+      form.setValue("validUntil", newValidUntil);
+      
+      // Update notes with automatic validity message if needed
+      const currentNotes = form.watch("notes") || "";
+      if (!currentNotes.includes("Devis valide jusqu'au")) {
+        const formattedValidUntil = format(new Date(newValidUntil), 'dd MMMM yyyy', { locale: fr });
+        const validityMessage = `Devis valide jusqu'au ${formattedValidUntil}`;
+        const newNotes = quoteSettings.defaultNotes 
+          ? `${quoteSettings.defaultNotes}\n\n${validityMessage}`
+          : validityMessage;
+        form.setValue("notes", newNotes);
+      }
+    }
+  }, [form.watch("date"), form.watch("validityPeriod")]);
 
   // Recalculate totals when items change
   useEffect(() => {
@@ -156,12 +203,16 @@ const QuoteForm: React.FC<QuoteFormProps> = ({ isEditing = false }) => {
     }
 
     try {
-      const quoteData = {
-        ...values,
+      // Prepare quote data for submission, ensuring all required fields are present
+      const quoteData: Omit<Quote, "id" | "number" | "createdAt"> = {
+        date: values.date,
+        clientId: values.clientId,
+        validUntil: values.validUntil,
+        notes: values.notes || "",
+        status: values.status,
         items,
         totalHT,
         totalTTC,
-        status: values.status || "draft", // Ensure status is always provided
       };
 
       if (isEditing && id) {
@@ -260,6 +311,32 @@ const QuoteForm: React.FC<QuoteFormProps> = ({ isEditing = false }) => {
                   <FormControl>
                     <Input type="date" {...field} />
                   </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="validityPeriod"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Durée de validité</FormLabel>
+                  <Select 
+                    onValueChange={field.onChange} 
+                    defaultValue={field.value}
+                  >
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Sélectionnez une durée" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      <SelectItem value="1">1 Mois</SelectItem>
+                      <SelectItem value="2">2 Mois</SelectItem>
+                      <SelectItem value="3">3 Mois</SelectItem>
+                    </SelectContent>
+                  </Select>
                   <FormMessage />
                 </FormItem>
               )}

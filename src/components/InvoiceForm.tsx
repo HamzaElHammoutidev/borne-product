@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { format } from 'date-fns';
@@ -39,8 +38,8 @@ import { useToast } from '@/hooks/use-toast';
 import { useClient } from '@/context/ClientContext';
 import { useInvoice, Invoice, InvoiceItem } from '@/context/InvoiceContext';
 import { useQuote } from '@/context/QuoteContext';
+import { useProduct, Product } from '@/context/ProductContext';
 
-// Schema for form validation
 const formSchema = z.object({
   clientId: z.string().min(1, { message: "Sélectionnez un client" }),
   quoteId: z.string().optional(),
@@ -68,12 +67,12 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ isEditing = false, initialQuo
   const { clients } = useClient();
   const { addInvoice, updateInvoice, getInvoiceById } = useInvoice();
   const { quotes, getQuoteById } = useQuote();
+  const { products, updateStock } = useProduct();
   
   const [items, setItems] = useState<InvoiceItem[]>([]);
   const [totalHT, setTotalHT] = useState(0);
   const [totalTTC, setTotalTTC] = useState(0);
 
-  // Get default invoice settings
   const getInvoiceSettings = () => {
     const savedSettings = localStorage.getItem('invoiceSettings');
     if (savedSettings) {
@@ -88,7 +87,6 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ isEditing = false, initialQuo
 
   const invoiceSettings = getInvoiceSettings();
 
-  // Initialize form with default values or existing invoice data
   const form = useForm<InvoiceFormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -103,7 +101,6 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ isEditing = false, initialQuo
     },
   });
 
-  // Load existing invoice data if editing or from quote if initialQuoteId is provided
   useEffect(() => {
     if (isEditing && id) {
       const invoice = getInvoiceById(id);
@@ -151,31 +148,20 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ isEditing = false, initialQuo
     }
   }, [isEditing, id, initialQuoteId, getInvoiceById, getQuoteById, form, navigate, toast, invoiceSettings.defaultVatRate, invoiceSettings.paymentDueInDays]);
 
-  // Handle quote selection change
   const handleQuoteChange = (quoteId: string) => {
     form.setValue("quoteId", quoteId);
     
     if (quoteId === "none") {
-      // If "none" is selected, don't change anything else
       return;
     }
     
     const quote = getQuoteById(quoteId);
     if (quote) {
-      // Update client ID
       form.setValue("clientId", quote.clientId);
-      
-      // Update description and notes
       form.setValue("description", quote.description || "");
       form.setValue("notes", quote.notes || "");
-      
-      // Update VAT rate
       form.setValue("vatRate", quote.vatRate || parseInt(invoiceSettings.defaultVatRate));
-      
-      // Update items
       setItems([...quote.items]);
-      
-      // Show success toast
       toast({
         title: "Devis sélectionné",
         description: `Les informations du devis ${quote.number} ont été importées.`,
@@ -183,7 +169,6 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ isEditing = false, initialQuo
     }
   };
 
-  // Recalculate totals when items change or VAT rate changes
   useEffect(() => {
     let sumHT = 0;
     const vatRate = form.watch("vatRate") || 0;
@@ -197,7 +182,6 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ isEditing = false, initialQuo
     setTotalTTC(sumHT * (1 + vatRate / 100));
   }, [items, form.watch("vatRate")]);
 
-  // Handle adding a new item
   const handleAddItem = () => {
     const newItem: InvoiceItem = {
       id: Date.now().toString(),
@@ -208,12 +192,10 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ isEditing = false, initialQuo
     setItems([...items, newItem]);
   };
 
-  // Handle removing an item
   const handleRemoveItem = (id: string) => {
     setItems(items.filter(item => item.id !== id));
   };
 
-  // Handle changes to an item
   const handleItemChange = (id: string, field: keyof InvoiceItem, value: string | number) => {
     setItems(items.map(item => {
       if (item.id === id) {
@@ -223,7 +205,47 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ isEditing = false, initialQuo
     }));
   };
 
-  // Handle form submission
+  const handleAddProduct = (product: Product) => {
+    const newItem: InvoiceItem = {
+      id: Date.now().toString(),
+      description: product.name,
+      quantity: 1,
+      unitPrice: product.sellingPrice,
+    };
+    setItems([...items, newItem]);
+    
+    if (!form.getValues("vatRate")) {
+      form.setValue("vatRate", product.vatRate);
+    }
+  };
+
+  const handleStockUpdate = async (invoiceData: FormValues, items: InvoiceItem[]) => {
+    if (!isEditing || (isEditing && invoiceData.status === 'paid')) {
+      const itemsToProcess = items.filter(item => {
+        const product = products.find(p => p.name === item.description);
+        return product && product.type === 'product';
+      });
+      
+      for (const item of itemsToProcess) {
+        const product = products.find(p => p.name === item.description);
+        if (product && product.type === 'product') {
+          try {
+            await updateStock(
+              product.id,
+              item.quantity,
+              'out',
+              `Facture ${invoiceData.quoteId ? `(Devis: ${invoiceData.quoteId})` : ''}`,
+              'sale',
+              `Vente sur facture`
+            );
+          } catch (error) {
+            console.error(`Error updating stock for product ${product.name}:`, error);
+          }
+        }
+      }
+    }
+  };
+
   const onSubmit = async (values: InvoiceFormValues) => {
     if (items.length === 0) {
       toast({
@@ -252,12 +274,23 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ isEditing = false, initialQuo
 
       if (isEditing && id) {
         await updateInvoice(id, invoiceData);
+        
+        const currentInvoice = getInvoiceById(id);
+        if (currentInvoice && currentInvoice.status !== 'paid' && values.status === 'paid') {
+          await handleStockUpdate(values, items);
+        }
+        
         toast({
           title: "Facture mise à jour",
           description: "La facture a été modifiée avec succès",
         });
       } else {
-        await addInvoice(invoiceData);
+        const newInvoice = await addInvoice(invoiceData);
+        
+        if (values.status === 'paid') {
+          await handleStockUpdate(values, items);
+        }
+        
         toast({
           title: "Facture créée",
           description: "La facture a été créée avec succès",
@@ -274,7 +307,6 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ isEditing = false, initialQuo
     }
   };
 
-  // Format currency
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('fr-MA', {
       style: 'currency',
@@ -406,6 +438,34 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ isEditing = false, initialQuo
                 </FormItem>
               )}
             />
+          </div>
+
+          <div className="mb-6">
+            <h3 className="text-lg font-medium mb-2">Sélectionner des produits ou services du catalogue</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">
+              {products
+                .filter(product => product.isActive)
+                .sort((a, b) => a.name.localeCompare(b.name))
+                .map(product => (
+                  <Button
+                    key={product.id}
+                    type="button"
+                    variant="outline"
+                    className="h-auto py-2 justify-start text-left flex flex-col items-start"
+                    onClick={() => handleAddProduct(product)}
+                  >
+                    <div className="font-medium">{product.name}</div>
+                    <div className="text-xs text-muted-foreground">{formatCurrency(product.sellingPrice)} HT</div>
+                    <div className="text-xs">
+                      {product.type === 'product' && (
+                        <span className={product.inStock <= 0 ? 'text-destructive' : ''}>
+                          Stock: {product.inStock}
+                        </span>
+                      )}
+                    </div>
+                  </Button>
+                ))}
+            </div>
           </div>
 
           <FormField

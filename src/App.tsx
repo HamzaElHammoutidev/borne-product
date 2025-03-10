@@ -2,12 +2,14 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "./context/AuthContext";
 import { NumberingProvider } from "./context/NumberingContext";
 import { ClientProvider } from "./context/ClientContext";
 import { QuoteProvider } from "./context/QuoteContext";
 import { InvoiceProvider } from "./context/InvoiceContext";
+import { ProductProvider } from './context/ProductContext';
+import { ThemeProvider } from 'next-themes';
 
 // Pages
 import Index from "./pages/Index";
@@ -33,45 +35,49 @@ import NotFound from "./pages/NotFound";
 const queryClient = new QueryClient();
 
 const App = () => (
-  <QueryClientProvider client={queryClient}>
-    <TooltipProvider>
-      <Toaster />
-      <Sonner />
-      <BrowserRouter>
+  <ThemeProvider defaultTheme="light" storageKey="theme">
+    <QueryClientProvider client={queryClient}>
+      <TooltipProvider>
+        <Toaster />
+        <Sonner />
         <AuthProvider>
-          <NumberingProvider>
-            <ClientProvider>
-              <QuoteProvider>
-                <InvoiceProvider>
-                  <Routes>
-                    <Route path="/" element={<Index />} />
-                    <Route path="/login" element={<Login />} />
-                    <Route path="/register" element={<Register />} />
-                    <Route path="/business-registration" element={<BusinessRegistration />} />
-                    <Route path="/forgot-password" element={<ForgotPassword />} />
-                    <Route path="/reset-password/:token" element={<ResetPassword />} />
-                    <Route path="/dashboard" element={<Dashboard />} />
-                    <Route path="/sequential-numbering" element={<SequentialNumbering />} />
-                    <Route path="/clients" element={<ClientManagement />} />
-                    <Route path="/quotes" element={<Quotes />} />
-                    <Route path="/quotes/new" element={<NewQuote />} />
-                    <Route path="/quotes/:id" element={<EditQuote />} />
-                    <Route path="/view-quote/:id" element={<ViewQuote />} />
-                    <Route path="/invoices" element={<Invoices />} />
-                    <Route path="/invoices/new" element={<NewInvoice />} />
-                    <Route path="/invoices/:id" element={<EditInvoice />} />
-                    <Route path="/view-invoice/:id" element={<ViewInvoice />} />
-                    <Route path="/settings" element={<Settings />} />
-                    <Route path="*" element={<NotFound />} />
-                  </Routes>
-                </InvoiceProvider>
-              </QuoteProvider>
-            </ClientProvider>
-          </NumberingProvider>
+          <ClientProvider>
+            <QuoteProvider>
+              <InvoiceProvider>
+                <ProductProvider>
+                  <NumberingProvider>
+                    <Router>
+                      <Routes>
+                        <Route path="/" element={<Index />} />
+                        <Route path="/login" element={<Login />} />
+                        <Route path="/register" element={<Register />} />
+                        <Route path="/business-registration" element={<BusinessRegistration />} />
+                        <Route path="/forgot-password" element={<ForgotPassword />} />
+                        <Route path="/reset-password/:token" element={<ResetPassword />} />
+                        <Route path="/dashboard" element={<Dashboard />} />
+                        <Route path="/sequential-numbering" element={<SequentialNumbering />} />
+                        <Route path="/clients" element={<ClientManagement />} />
+                        <Route path="/quotes" element={<Quotes />} />
+                        <Route path="/quotes/new" element={<NewQuote />} />
+                        <Route path="/quotes/:id" element={<EditQuote />} />
+                        <Route path="/view-quote/:id" element={<ViewQuote />} />
+                        <Route path="/invoices" element={<Invoices />} />
+                        <Route path="/invoices/new" element={<NewInvoice />} />
+                        <Route path="/invoices/:id" element={<EditInvoice />} />
+                        <Route path="/view-invoice/:id" element={<ViewInvoice />} />
+                        <Route path="/settings" element={<Settings />} />
+                        <Route path="*" element={<NotFound />} />
+                      </Routes>
+                    </Router>
+                  </NumberingProvider>
+                </ProductProvider>
+              </InvoiceProvider>
+            </QuoteProvider>
+          </ClientProvider>
         </AuthProvider>
-      </BrowserRouter>
-    </TooltipProvider>
-  </QueryClientProvider>
+      </TooltipProvider>
+    </QueryClientProvider>
+  </ThemeProvider>
 );
 
 export default App;

@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { format, addMonths } from 'date-fns';
@@ -38,8 +37,8 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { useClient } from '@/context/ClientContext';
 import { useQuote, Quote, QuoteItem } from '@/context/QuoteContext';
+import { useProduct, Product } from '@/context/ProductContext';
 
-// Schema for form validation
 const formSchema = z.object({
   clientId: z.string().min(1, { message: "Sélectionnez un client" }),
   date: z.string().min(1, { message: "La date est requise" }),
@@ -65,12 +64,12 @@ const QuoteForm: React.FC<QuoteFormProps> = ({ isEditing = false }) => {
   const { id } = useParams<{ id: string }>();
   const { clients } = useClient();
   const { addQuote, updateQuote, getQuoteById } = useQuote();
+  const { products } = useProduct();
   
   const [items, setItems] = useState<QuoteItem[]>([]);
   const [totalHT, setTotalHT] = useState(0);
   const [totalTTC, setTotalTTC] = useState(0);
   
-  // Récupérer les paramètres de devis
   const getQuoteSettings = () => {
     const savedSettings = localStorage.getItem('quoteSettings');
     if (savedSettings) {
@@ -84,12 +83,10 @@ const QuoteForm: React.FC<QuoteFormProps> = ({ isEditing = false }) => {
   
   const quoteSettings = getQuoteSettings();
   
-  // Calculer la date d'échéance basée sur la période de validité
   const calculateValidUntilDate = (startDate: Date, months: number) => {
     return format(addMonths(startDate, months), 'yyyy-MM-dd');
   };
 
-  // Initialize form with default values or existing quote data
   const form = useForm<QuoteFormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -104,7 +101,6 @@ const QuoteForm: React.FC<QuoteFormProps> = ({ isEditing = false }) => {
     },
   });
 
-  // Load existing quote data if editing
   useEffect(() => {
     if (isEditing && id) {
       const quote = getQuoteById(id);
@@ -116,7 +112,7 @@ const QuoteForm: React.FC<QuoteFormProps> = ({ isEditing = false }) => {
           notes: quote.notes,
           description: quote.description || "",
           status: quote.status,
-          validityPeriod: quoteSettings.validityPeriod, // Use default since we don't store this value
+          validityPeriod: quoteSettings.validityPeriod,
           vatRate: quote.vatRate || parseInt(quoteSettings.defaultVatRate),
         });
         setItems([...quote.items]);
@@ -131,7 +127,6 @@ const QuoteForm: React.FC<QuoteFormProps> = ({ isEditing = false }) => {
     }
   }, [isEditing, id, getQuoteById, form, navigate, toast, quoteSettings.validityPeriod]);
 
-  // Update validUntil when date or validityPeriod changes
   useEffect(() => {
     const dateValue = form.watch("date");
     const validityPeriodValue = form.watch("validityPeriod");
@@ -143,7 +138,6 @@ const QuoteForm: React.FC<QuoteFormProps> = ({ isEditing = false }) => {
       );
       form.setValue("validUntil", newValidUntil);
       
-      // Update notes with automatic validity message if needed
       const currentNotes = form.watch("notes") || "";
       if (!currentNotes.includes("Devis valide jusqu'au")) {
         const formattedValidUntil = format(new Date(newValidUntil), 'dd MMMM yyyy', { locale: fr });
@@ -154,7 +148,6 @@ const QuoteForm: React.FC<QuoteFormProps> = ({ isEditing = false }) => {
     }
   }, [form.watch("date"), form.watch("validityPeriod")]);
 
-  // Recalculate totals when items change or VAT rate changes
   useEffect(() => {
     let sumHT = 0;
     const vatRate = form.watch("vatRate") || 0;
@@ -168,7 +161,6 @@ const QuoteForm: React.FC<QuoteFormProps> = ({ isEditing = false }) => {
     setTotalTTC(sumHT * (1 + vatRate / 100));
   }, [items, form.watch("vatRate")]);
 
-  // Handle adding a new item
   const handleAddItem = () => {
     const newItem: QuoteItem = {
       id: Date.now().toString(),
@@ -179,12 +171,10 @@ const QuoteForm: React.FC<QuoteFormProps> = ({ isEditing = false }) => {
     setItems([...items, newItem]);
   };
 
-  // Handle removing an item
   const handleRemoveItem = (id: string) => {
     setItems(items.filter(item => item.id !== id));
   };
 
-  // Handle changes to an item
   const handleItemChange = (id: string, field: keyof QuoteItem, value: string | number) => {
     setItems(items.map(item => {
       if (item.id === id) {
@@ -194,7 +184,20 @@ const QuoteForm: React.FC<QuoteFormProps> = ({ isEditing = false }) => {
     }));
   };
 
-  // Handle form submission
+  const handleAddProduct = (product: Product) => {
+    const newItem: QuoteItem = {
+      id: Date.now().toString(),
+      description: product.name,
+      quantity: 1,
+      unitPrice: product.sellingPrice,
+    };
+    setItems([...items, newItem]);
+    
+    if (!form.getValues("vatRate")) {
+      form.setValue("vatRate", product.vatRate);
+    }
+  };
+
   const onSubmit = async (values: QuoteFormValues) => {
     if (items.length === 0) {
       toast({
@@ -206,7 +209,6 @@ const QuoteForm: React.FC<QuoteFormProps> = ({ isEditing = false }) => {
     }
 
     try {
-      // Prepare quote data for submission, ensuring all required fields are present
       const quoteData: Omit<Quote, "id" | "number" | "createdAt"> = {
         date: values.date,
         clientId: values.clientId,
@@ -244,7 +246,6 @@ const QuoteForm: React.FC<QuoteFormProps> = ({ isEditing = false }) => {
     }
   };
 
-  // Format currency
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('fr-MA', {
       style: 'currency',
@@ -373,6 +374,34 @@ const QuoteForm: React.FC<QuoteFormProps> = ({ isEditing = false }) => {
                 </FormItem>
               )}
             />
+          </div>
+
+          <div className="mb-6">
+            <h3 className="text-lg font-medium mb-2">Sélectionner des produits ou services du catalogue</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">
+              {products
+                .filter(product => product.isActive)
+                .sort((a, b) => a.name.localeCompare(b.name))
+                .map(product => (
+                  <Button
+                    key={product.id}
+                    type="button"
+                    variant="outline"
+                    className="h-auto py-2 justify-start text-left flex flex-col items-start"
+                    onClick={() => handleAddProduct(product)}
+                  >
+                    <div className="font-medium">{product.name}</div>
+                    <div className="text-xs text-muted-foreground">{formatCurrency(product.sellingPrice)} HT</div>
+                    <div className="text-xs">
+                      {product.type === 'product' && (
+                        <span className={product.inStock <= 0 ? 'text-destructive' : ''}>
+                          Stock: {product.inStock}
+                        </span>
+                      )}
+                    </div>
+                  </Button>
+                ))}
+            </div>
           </div>
 
           <FormField
@@ -523,3 +552,4 @@ const QuoteForm: React.FC<QuoteFormProps> = ({ isEditing = false }) => {
 };
 
 export default QuoteForm;
+

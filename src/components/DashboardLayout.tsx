@@ -1,138 +1,136 @@
-
-import React, { ReactNode } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { 
-  LayoutDashboard, 
-  FileText, 
-  Receipt, 
-  Users, 
-  Settings, 
-  LogOut,
-  Hash
-} from 'lucide-react';
+import React from 'react';
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet"
+import { Separator } from "@/components/ui/separator"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { LayoutDashboard, Building, FileText, Users, Receipt, ClipboardList, Package, Settings, LogOut } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
-import { Button } from '@/components/ui/button';
-import { Separator } from '@/components/ui/separator';
+import { Link, useNavigate } from 'react-router-dom';
 
-interface SidebarItemProps {
-  icon: ReactNode;
-  label: string;
-  href: string;
-  active?: boolean;
-}
+const items = [
+  {
+    title: "Tableau de bord",
+    href: "/dashboard",
+    icon: <LayoutDashboard className="mr-2 h-4 w-4" />,
+  },
+  {
+    title: "Clients",
+    href: "/clients",
+    icon: <Users className="mr-2 h-4 w-4" />,
+  },
+  {
+    title: "Devis",
+    href: "/quotes",
+    icon: <ClipboardList className="mr-2 h-4 w-4" />,
+  },
+  {
+    title: "Factures",
+    href: "/invoices",
+    icon: <Receipt className="mr-2 h-4 w-4" />,
+  },
+  {
+    title: "Produits & Services",
+    href: "/products",
+    icon: <Package className="mr-2 h-4 w-4" />,
+  },
+  {
+    title: "Numérotation",
+    href: "/numbering",
+    icon: <FileText className="mr-2 h-4 w-4" />,
+  },
+  {
+    title: "Paramètres",
+    href: "/settings",
+    icon: <Settings className="mr-2 h-4 w-4" />,
+  },
+]
 
-const SidebarItem: React.FC<SidebarItemProps> = ({ 
-  icon, 
-  label, 
-  href, 
-  active = false 
-}) => {
-  const navigate = useNavigate();
-  
-  return (
-    <Button
-      variant={active ? "secondary" : "ghost"}
-      className={`w-full justify-start ${active ? 'bg-secondary' : ''}`}
-      onClick={() => navigate(href)}
-    >
-      {icon}
-      <span className="ml-2">{label}</span>
-    </Button>
-  );
-};
-
-interface DashboardLayoutProps {
-  children: ReactNode;
-}
-
-const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) => {
+const DashboardLayout = ({ children }: { children: React.ReactNode }) => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
-  const path = window.location.pathname;
 
-  // If not authenticated, redirect to login
-  if (!user) {
+  const handleLogout = async () => {
+    await logout();
     navigate('/login');
-    return null;
-  }
+  };
 
   return (
-    <div className="flex h-screen overflow-hidden">
-      {/* Sidebar */}
-      <div className="hidden md:flex w-64 flex-col bg-card border-r">
-        <div className="p-4">
-          <h1 className="text-xl font-bold">Business Manager</h1>
-          <p className="text-sm text-muted-foreground">Gestion d'entreprise</p>
+    <div className="min-h-screen bg-gray-100">
+      <Sheet>
+        <SheetTrigger asChild>
+          <button className="md:hidden fixed top-4 left-4 bg-white rounded-full p-2 shadow">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="lucide lucide-menu"><line x1="4" x2="20" y1="12" y2="12" /><line x1="4" x2="20" y1="6" y2="6" /><line x1="4" x2="20" y1="18" y2="18" /></svg>
+          </button>
+        </SheetTrigger>
+        <SheetContent className="w-full sm:w-64">
+          <SheetHeader className="text-left">
+            <SheetTitle>Menu</SheetTitle>
+            <SheetDescription>
+              Navigation du tableau de bord
+            </SheetDescription>
+          </SheetHeader>
+          <Separator className="my-4" />
+          <div className="flex flex-col space-y-2">
+            {items.map((item) => (
+              <Link key={item.title} to={item.href} className="flex items-center space-x-2 px-4 py-2 rounded-md hover:bg-gray-100">
+                {item.icon}
+                <span>{item.title}</span>
+              </Link>
+            ))}
+          </div>
+          <Separator className="my-4" />
+          <button onClick={handleLogout} className="flex items-center space-x-2 px-4 py-2 rounded-md hover:bg-gray-100">
+            <LogOut className="mr-2 h-4 w-4" />
+            <span>Se déconnecter</span>
+          </button>
+        </SheetContent>
+      </Sheet>
+
+      <div className="hidden md:flex flex-col w-64 fixed top-0 left-0 h-full bg-white border-r shadow-sm">
+        <div className="flex items-center justify-center h-16 border-b">
+          <span className="font-bold text-lg">Gestionnaire</span>
+        </div>
+        <div className="flex flex-col space-y-2 p-4">
+          {items.map((item) => (
+            <Link key={item.title} to={item.href} className="flex items-center space-x-2 px-4 py-2 rounded-md hover:bg-gray-100">
+              {item.icon}
+              <span>{item.title}</span>
+            </Link>
+          ))}
         </div>
         <Separator />
-        <div className="flex-1 overflow-auto py-4 px-3 space-y-1">
-          <SidebarItem 
-            icon={<LayoutDashboard className="h-4 w-4" />} 
-            label="Tableau de bord" 
-            href="/dashboard" 
-            active={path === '/dashboard'} 
-          />
-          <SidebarItem 
-            icon={<FileText className="h-4 w-4" />} 
-            label="Devis" 
-            href="/quotes" 
-            active={path.startsWith('/quotes')} 
-          />
-          <SidebarItem 
-            icon={<Receipt className="h-4 w-4" />} 
-            label="Factures" 
-            href="/invoices" 
-            active={path.startsWith('/invoices')} 
-          />
-          <SidebarItem 
-            icon={<Users className="h-4 w-4" />} 
-            label="Clients" 
-            href="/clients" 
-            active={path === '/clients'} 
-          />
-          <SidebarItem 
-            icon={<Hash className="h-4 w-4" />} 
-            label="Numérotation" 
-            href="/sequential-numbering" 
-            active={path === '/sequential-numbering'} 
-          />
-          <SidebarItem 
-            icon={<Settings className="h-4 w-4" />} 
-            label="Paramètres" 
-            href="/settings" 
-            active={path === '/settings'} 
-          />
-        </div>
-        <div className="p-4">
-          <Button 
-            variant="outline" 
-            className="w-full justify-start text-muted-foreground"
-            onClick={() => logout()}
-          >
-            <LogOut className="h-4 w-4 mr-2" />
-            Déconnexion
-          </Button>
+        <div className="p-4 mt-auto">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button className="flex items-center space-x-2">
+                <Avatar>
+                  {user?.photoURL ? (
+                    <AvatarImage src={user.photoURL} alt={user?.displayName || "Profile"} />
+                  ) : (
+                    <AvatarFallback>{user?.displayName?.charAt(0)}</AvatarFallback>
+                  )}
+                </Avatar>
+                <span>{user?.displayName}</span>
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={handleLogout}>
+                Se déconnecter
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
 
-      {/* Main content */}
-      <div className="flex-1 flex flex-col overflow-hidden bg-background">
-        {/* Mobile top bar */}
-        <div className="md:hidden p-4 border-b bg-card">
-          <div className="flex items-center justify-between">
-            <h1 className="text-lg font-bold">Business Manager</h1>
-            <Button variant="outline" size="icon" onClick={() => {/* Toggle mobile menu */}}>
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16m-7 6h7" />
-              </svg>
-            </Button>
-          </div>
-        </div>
-        
-        {/* Content area */}
-        <main className="flex-1 overflow-y-auto">
-          {children}
-        </main>
+      <div className="md:ml-64 p-4">
+        {children}
       </div>
     </div>
   );

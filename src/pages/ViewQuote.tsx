@@ -1,16 +1,15 @@
+
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
-import { ArrowLeft, Printer, FileText, Edit } from 'lucide-react';
+import { ArrowLeft, Printer, FileText, Edit, Download } from 'lucide-react';
 
 import DashboardLayout from '@/components/DashboardLayout';
 import { Button } from '@/components/ui/button';
 import {
   Card,
   CardContent,
-  CardDescription,
-  CardFooter,
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
@@ -134,21 +133,21 @@ const ViewQuote = () => {
 
   return (
     <DashboardLayout>
-      <div className="container mx-auto py-6">
-        <div className="flex justify-between items-center mb-6">
-          <div className="flex items-center gap-2">
+      <div className="container mx-auto py-6 animate-fade-in">
+        {/* Header */}
+        <div className="bg-white rounded-lg shadow-soft p-4 mb-6 flex justify-between items-center print:hidden">
+          <div className="flex items-center gap-3">
             <Button 
               variant="outline" 
               size="icon"
               onClick={() => navigate('/quotes')}
-              className="print:hidden"
             >
               <ArrowLeft size={18} />
             </Button>
             <h1 className="text-3xl font-bold">Devis {quote.number}</h1>
             <QuoteStatusBadge status={quote.status} />
           </div>
-          <div className="flex gap-2 print:hidden">
+          <div className="flex gap-2">
             <Button 
               variant="outline" 
               onClick={handlePrint}
@@ -174,115 +173,88 @@ const ViewQuote = () => {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>Informations du devis</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div>
-                <p className="text-sm font-medium text-muted-foreground">Numéro</p>
-                <p>{quote.number}</p>
+        {/* Document */}
+        <div className="bg-white rounded-lg shadow-soft p-8 mb-6">
+          {/* Document Header */}
+          <div className="flex justify-between pb-6 mb-8 border-b">
+            <div>
+              <h2 className="text-3xl font-bold mb-6 text-primary">Devis #{quote.number}</h2>
+              <div className="space-y-2">
+                <div className="flex gap-2">
+                  <p className="font-medium text-muted-foreground">Statut:</p>
+                  <QuoteStatusBadge status={quote.status} />
+                </div>
+                <div>
+                  <p className="font-medium text-muted-foreground">Date d'émission:</p>
+                  <p>{formatDate(quote.date)}</p>
+                </div>
+                <div>
+                  <p className="font-medium text-muted-foreground">Valide jusqu'au:</p>
+                  <p>{formatDate(quote.validUntil)}</p>
+                </div>
               </div>
-              <div>
-                <p className="text-sm font-medium text-muted-foreground">Date</p>
-                <p>{formatDate(quote.date)}</p>
-              </div>
-              <div>
-                <p className="text-sm font-medium text-muted-foreground">Date de validité</p>
-                <p>{formatDate(quote.validUntil)}</p>
-              </div>
-              <div>
-                <p className="text-sm font-medium text-muted-foreground">Statut</p>
-                <QuoteStatusBadge status={quote.status} />
-              </div>
-            </CardContent>
-          </Card>
+            </div>
+            <div className="text-right">
+              <h3 className="font-semibold text-lg mb-2">Client</h3>
+              <p className="font-bold text-lg">{client.name}</p>
+              {client.ice && <p className="text-muted-foreground">ICE: {client.ice}</p>}
+              {client.address && <p className="text-muted-foreground">{client.address}</p>}
+              {client.email && <p className="text-muted-foreground">{client.email}</p>}
+            </div>
+          </div>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Client</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div>
-                <p className="text-sm font-medium text-muted-foreground">Nom</p>
-                <p>{client.name}</p>
+          {/* Table */}
+          <div className="mb-8">
+            <h3 className="font-semibold text-lg mb-3">Articles</h3>
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader className="bg-secondary">
+                  <TableRow>
+                    <TableHead className="w-[400px]">Description</TableHead>
+                    <TableHead>Quantité</TableHead>
+                    <TableHead>Prix unitaire</TableHead>
+                    <TableHead>TVA</TableHead>
+                    <TableHead className="text-right">Total HT</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {quote.items.map((item: any) => {
+                    const lineTotal = item.quantity * item.unitPrice;
+                    return (
+                      <TableRow key={item.id} className="hover:bg-secondary/30">
+                        <TableCell>{item.description}</TableCell>
+                        <TableCell>{item.quantity}</TableCell>
+                        <TableCell>{formatCurrency(item.unitPrice)}</TableCell>
+                        <TableCell>{item.taxRate}%</TableCell>
+                        <TableCell className="text-right">{formatCurrency(lineTotal)}</TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+                <TableFooter>
+                  <TableRow>
+                    <TableCell colSpan={4} className="text-right font-medium">Total HT</TableCell>
+                    <TableCell className="text-right">{formatCurrency(quote.totalHT)}</TableCell>
+                  </TableRow>
+                  <TableRow className="bg-primary/10">
+                    <TableCell colSpan={4} className="text-right font-bold">Total TTC</TableCell>
+                    <TableCell className="text-right font-bold text-lg">{formatCurrency(quote.totalTTC)}</TableCell>
+                  </TableRow>
+                </TableFooter>
+              </Table>
+            </div>
+          </div>
+
+          {/* Notes */}
+          {quote.notes && (
+            <div className="mb-4">
+              <h3 className="font-semibold text-lg mb-3">Notes</h3>
+              <div className="bg-gray-50 p-4 rounded-md">
+                <p className="whitespace-pre-line text-gray-700">{quote.notes}</p>
               </div>
-              {client.ice && (
-                <div>
-                  <p className="text-sm font-medium text-muted-foreground">ICE</p>
-                  <p>{client.ice}</p>
-                </div>
-              )}
-              {client.address && (
-                <div>
-                  <p className="text-sm font-medium text-muted-foreground">Adresse</p>
-                  <p>{client.address}</p>
-                </div>
-              )}
-              {client.email && (
-                <div>
-                  <p className="text-sm font-medium text-muted-foreground">Email</p>
-                  <p>{client.email}</p>
-                </div>
-              )}
-            </CardContent>
-          </Card>
+            </div>
+          )}
         </div>
-
-        <Card className="mb-6">
-          <CardHeader>
-            <CardTitle>Articles</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-[400px]">Description</TableHead>
-                  <TableHead>Quantité</TableHead>
-                  <TableHead>Prix unitaire</TableHead>
-                  <TableHead>TVA</TableHead>
-                  <TableHead className="text-right">Total HT</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {quote.items.map((item: any) => {
-                  const lineTotal = item.quantity * item.unitPrice;
-                  return (
-                    <TableRow key={item.id}>
-                      <TableCell>{item.description}</TableCell>
-                      <TableCell>{item.quantity}</TableCell>
-                      <TableCell>{formatCurrency(item.unitPrice)}</TableCell>
-                      <TableCell>{item.taxRate}%</TableCell>
-                      <TableCell className="text-right">{formatCurrency(lineTotal)}</TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-              <TableFooter>
-                <TableRow>
-                  <TableCell colSpan={4} className="text-right font-medium">Total HT</TableCell>
-                  <TableCell className="text-right">{formatCurrency(quote.totalHT)}</TableCell>
-                </TableRow>
-                <TableRow>
-                  <TableCell colSpan={4} className="text-right font-medium">Total TTC</TableCell>
-                  <TableCell className="text-right">{formatCurrency(quote.totalTTC)}</TableCell>
-                </TableRow>
-              </TableFooter>
-            </Table>
-          </CardContent>
-        </Card>
-
-        {quote.notes && (
-          <Card>
-            <CardHeader>
-              <CardTitle>Notes</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="whitespace-pre-line">{quote.notes}</p>
-            </CardContent>
-          </Card>
-        )}
       </div>
     </DashboardLayout>
   );

@@ -27,6 +27,9 @@ export interface Invoice {
   quoteId?: string;
   paymentMethod?: string;
   paymentDate?: string;
+  advanceAmount?: number;
+  advancePercent?: number;
+  advanceDate?: string;
 }
 
 interface InvoiceContextType {
@@ -36,6 +39,7 @@ interface InvoiceContextType {
   deleteInvoice: (id: string) => Promise<void>;
   getInvoiceById: (id: string) => Invoice | undefined;
   createInvoiceFromQuote: (quoteId: string, dueDate: string) => Promise<Invoice>;
+  addAdvancePayment: (id: string, data: {amount?: number, percent?: number}) => Promise<Invoice>;
 }
 
 const InvoiceContext = createContext<InvoiceContextType | undefined>(undefined);
@@ -138,6 +142,47 @@ export const InvoiceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     }
   };
 
+  const addAdvancePayment = async (
+    id: string,
+    data: {amount?: number, percent?: number}
+  ): Promise<Invoice> => {
+    try {
+      const invoice = invoices.find(invoice => invoice.id === id);
+      
+      if (!invoice) {
+        throw new Error('Invoice not found');
+      }
+      
+      // Can't add advance to paid invoices
+      if (invoice.status === 'paid') {
+        throw new Error('Cannot add advance to paid invoice');
+      }
+      
+      const updatedInvoice = await updateInvoice(id, {
+        advanceAmount: data.amount,
+        advancePercent: data.percent,
+        advanceDate: new Date().toISOString().split('T')[0],
+        // If advance is 100% of the invoice, mark as paid
+        status: data.percent === 100 || data.amount === invoice.totalTTC ? 'paid' : invoice.status,
+      });
+      
+      toast({
+        title: "Avance enregistrée",
+        description: `L'avance a été enregistrée avec succès sur la facture ${invoice.number}.`,
+      });
+      
+      return updatedInvoice;
+    } catch (error) {
+      console.error('Error adding advance payment:', error);
+      toast({
+        variant: "destructive",
+        title: "Erreur",
+        description: "Impossible d'enregistrer l'avance sur la facture.",
+      });
+      throw error;
+    }
+  };
+
   const deleteInvoice = async (id: string): Promise<void> => {
     try {
       const invoiceToDelete = invoices.find(invoice => invoice.id === id);
@@ -216,7 +261,8 @@ export const InvoiceProvider: React.FC<{ children: React.ReactNode }> = ({ child
         updateInvoice, 
         deleteInvoice,
         getInvoiceById,
-        createInvoiceFromQuote
+        createInvoiceFromQuote,
+        addAdvancePayment
       }}
     >
       {children}

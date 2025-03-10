@@ -3,7 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
-import { ArrowLeft, Printer, Edit, FileText, Download } from 'lucide-react';
+import { ArrowLeft, Printer, Edit, FileText, Download, CreditCard } from 'lucide-react';
 
 import DashboardLayout from '@/components/DashboardLayout';
 import { Button } from '@/components/ui/button';
@@ -28,6 +28,7 @@ import { Separator } from '@/components/ui/separator';
 import { useInvoice } from '@/context/InvoiceContext';
 import { useClient } from '@/context/ClientContext';
 import { useQuote } from '@/context/QuoteContext';
+import AdvancePaymentDialog from '@/components/invoice/AdvancePaymentDialog';
 
 const InvoiceStatusBadge = ({ status }: { status: string }) => {
   const getVariant = () => {
@@ -78,8 +79,9 @@ const ViewInvoice = () => {
   const [invoice, setInvoice] = useState<any>(null);
   const [client, setClient] = useState<any>(null);
   const [quote, setQuote] = useState<any>(null);
+  const [showAdvanceDialog, setShowAdvanceDialog] = useState(false);
 
-  useEffect(() => {
+  const loadInvoiceData = () => {
     if (id) {
       const invoiceData = getInvoiceById(id);
       if (invoiceData) {
@@ -95,6 +97,10 @@ const ViewInvoice = () => {
         navigate('/invoices');
       }
     }
+  };
+
+  useEffect(() => {
+    loadInvoiceData();
   }, [id, getInvoiceById, getQuoteById, clients, navigate]);
 
   if (!invoice || !client) {
@@ -122,6 +128,14 @@ const ViewInvoice = () => {
     window.print();
   };
 
+  const canAddAdvance = invoice.status !== 'paid' && invoice.status !== 'cancelled';
+  
+  // Calculate the remaining amount to pay
+  const getRemainingAmount = () => {
+    if (!invoice.advanceAmount) return invoice.totalTTC;
+    return invoice.totalTTC - invoice.advanceAmount;
+  };
+
   return (
     <DashboardLayout>
       <div className="container mx-auto py-6 animate-fade-in">
@@ -146,6 +160,15 @@ const ViewInvoice = () => {
               <Printer className="mr-2 h-4 w-4" />
               Imprimer
             </Button>
+            {canAddAdvance && (
+              <Button
+                variant="outline"
+                onClick={() => setShowAdvanceDialog(true)}
+              >
+                <CreditCard className="mr-2 h-4 w-4" />
+                Ajouter une avance
+              </Button>
+            )}
             <Button
               variant="outline"
               onClick={() => navigate(`/invoices/${invoice.id}`)}
@@ -207,6 +230,32 @@ const ViewInvoice = () => {
             </div>
           </div>
 
+          {/* Advance Payment Info (if exists) */}
+          {(invoice.advanceAmount || invoice.advancePercent) && (
+            <div className="mb-6 p-4 bg-primary/5 rounded-md border border-primary/20">
+              <h3 className="font-semibold text-lg mb-2">Informations de paiement</h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <p className="text-sm text-muted-foreground">Avance reçue:</p>
+                  <p className="font-medium">
+                    {formatCurrency(invoice.advanceAmount || 0)}
+                    {invoice.advancePercent && ` (${invoice.advancePercent}%)`}
+                  </p>
+                  {invoice.advanceDate && (
+                    <>
+                      <p className="text-sm text-muted-foreground mt-2">Date de l'avance:</p>
+                      <p>{formatDate(invoice.advanceDate)}</p>
+                    </>
+                  )}
+                </div>
+                <div>
+                  <p className="text-sm text-muted-foreground">Reste à payer:</p>
+                  <p className="font-medium">{formatCurrency(getRemainingAmount())}</p>
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* Table */}
           <div className="mb-8">
             <h3 className="font-semibold text-lg mb-3">Articles</h3>
@@ -259,9 +308,18 @@ const ViewInvoice = () => {
             </div>
           )}
         </div>
+        
+        {/* Advance Payment Dialog */}
+        <AdvancePaymentDialog
+          invoiceId={invoice.id}
+          invoiceTotal={invoice.totalTTC}
+          open={showAdvanceDialog}
+          onOpenChange={setShowAdvanceDialog}
+          onSuccess={loadInvoiceData}
+        />
       </div>
     </DashboardLayout>
   );
 };
 
-export default ViewInvoice; 
+export default ViewInvoice;

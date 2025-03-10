@@ -1,155 +1,147 @@
 
-import React, { useState } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import React from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Card, CardContent } from "@/components/ui/card";
+import { Form, FormField, FormItem, FormLabel, FormControl, FormDescription } from "@/components/ui/form";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { Textarea } from "@/components/ui/textarea";
+import { useForm } from 'react-hook-form';
+import { z } from 'zod';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useToast } from '@/hooks/use-toast';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
-import { useToast } from "@/hooks/use-toast";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { z } from "zod";
 
+// Form schema for quote settings
 const quoteSettingsSchema = z.object({
-  defaultValidityPeriod: z.string(),
-  defaultNotes: z.string().optional(),
+  validityPeriod: z.enum(['1', '2', '3'], {
+    required_error: "Sélectionnez une période de validité",
+  }),
 });
 
+// Form schema for invoice settings
 const invoiceSettingsSchema = z.object({
-  defaultPaymentTerms: z.string(),
-  defaultNotes: z.string().optional(),
+  paymentDueInDays: z.string().min(1, "Requis").regex(/^\d+$/, "Doit être un nombre"),
 });
 
-type QuoteSettingsFormValues = z.infer<typeof quoteSettingsSchema>;
-type InvoiceSettingsFormValues = z.infer<typeof invoiceSettingsSchema>;
+type QuoteSettingsValues = z.infer<typeof quoteSettingsSchema>;
+type InvoiceSettingsValues = z.infer<typeof invoiceSettingsSchema>;
 
 const DocumentSettings = () => {
   const { toast } = useToast();
-  
-  // Load saved settings from localStorage
-  const loadQuoteSettings = () => {
+
+  // Get saved settings from localStorage or use defaults
+  const getDefaultQuoteSettings = (): QuoteSettingsValues => {
     const savedSettings = localStorage.getItem('quoteSettings');
     if (savedSettings) {
-      return JSON.parse(savedSettings);
+      try {
+        return JSON.parse(savedSettings);
+      } catch (error) {
+        console.error('Error parsing quote settings:', error);
+      }
     }
-    return {
-      defaultValidityPeriod: "1",
-      defaultNotes: "",
-    };
+    return { validityPeriod: '1' };
   };
-  
-  const loadInvoiceSettings = () => {
+
+  const getDefaultInvoiceSettings = (): InvoiceSettingsValues => {
     const savedSettings = localStorage.getItem('invoiceSettings');
     if (savedSettings) {
-      return JSON.parse(savedSettings);
+      try {
+        return JSON.parse(savedSettings);
+      } catch (error) {
+        console.error('Error parsing invoice settings:', error);
+      }
     }
-    return {
-      defaultPaymentTerms: "30",
-      defaultNotes: "",
-    };
+    return { paymentDueInDays: '30' };
   };
-  
-  // Initialize forms with saved settings
-  const quoteForm = useForm<QuoteSettingsFormValues>({
+
+  // Quote form
+  const quoteForm = useForm<QuoteSettingsValues>({
     resolver: zodResolver(quoteSettingsSchema),
-    defaultValues: loadQuoteSettings(),
+    defaultValues: getDefaultQuoteSettings(),
   });
-  
-  const invoiceForm = useForm<InvoiceSettingsFormValues>({
+
+  // Invoice form
+  const invoiceForm = useForm<InvoiceSettingsValues>({
     resolver: zodResolver(invoiceSettingsSchema),
-    defaultValues: loadInvoiceSettings(),
+    defaultValues: getDefaultInvoiceSettings(),
   });
-  
-  // Handle form submissions
-  const onQuoteSettingsSubmit = (data: QuoteSettingsFormValues) => {
+
+  // Save quote settings
+  const saveQuoteSettings = (data: QuoteSettingsValues) => {
     localStorage.setItem('quoteSettings', JSON.stringify(data));
     toast({
-      title: "Paramètres enregistrés",
-      description: "Les paramètres des devis ont été mis à jour avec succès.",
+      title: "Paramètres des devis enregistrés",
+      description: "Les paramètres des devis ont été mis à jour avec succès."
     });
   };
-  
-  const onInvoiceSettingsSubmit = (data: InvoiceSettingsFormValues) => {
+
+  // Save invoice settings
+  const saveInvoiceSettings = (data: InvoiceSettingsValues) => {
     localStorage.setItem('invoiceSettings', JSON.stringify(data));
     toast({
-      title: "Paramètres enregistrés",
-      description: "Les paramètres des factures ont été mis à jour avec succès.",
+      title: "Paramètres des factures enregistrés",
+      description: "Les paramètres des factures ont été mis à jour avec succès."
     });
   };
-  
+
   return (
-    <Tabs defaultValue="quotes" className="space-y-4">
-      <TabsList className="grid w-full grid-cols-2">
+    <Tabs defaultValue="quotes" className="w-full">
+      <TabsList className="mb-4">
         <TabsTrigger value="quotes">Devis</TabsTrigger>
         <TabsTrigger value="invoices">Factures</TabsTrigger>
       </TabsList>
       
       <TabsContent value="quotes">
         <Card>
-          <CardHeader>
-            <CardTitle>Paramètres des Devis</CardTitle>
-            <CardDescription>
-              Configurez les paramètres par défaut pour tous les nouveaux devis
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
+          <CardContent className="pt-6">
             <Form {...quoteForm}>
-              <form onSubmit={quoteForm.handleSubmit(onQuoteSettingsSubmit)} className="space-y-6">
+              <form onSubmit={quoteForm.handleSubmit(saveQuoteSettings)} className="space-y-6">
                 <FormField
                   control={quoteForm.control}
-                  name="defaultValidityPeriod"
+                  name="validityPeriod"
                   render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Durée de validité par défaut</FormLabel>
-                      <Select 
-                        onValueChange={field.onChange} 
-                        defaultValue={field.value}
-                      >
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Sélectionnez une durée" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          <SelectItem value="1">1 Mois</SelectItem>
-                          <SelectItem value="2">2 Mois</SelectItem>
-                          <SelectItem value="3">3 Mois</SelectItem>
-                        </SelectContent>
-                      </Select>
-                      <FormDescription>
-                        Cette durée sera utilisée pour calculer automatiquement la date d'échéance des nouveaux devis.
-                      </FormDescription>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                
-                <FormField
-                  control={quoteForm.control}
-                  name="defaultNotes"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Notes par défaut</FormLabel>
+                    <FormItem className="space-y-3">
+                      <FormLabel>Durée de validité des devis</FormLabel>
                       <FormControl>
-                        <Textarea
-                          placeholder="Notes à inclure automatiquement dans tous les devis..."
-                          className="h-24"
-                          {...field}
-                        />
+                        <RadioGroup
+                          onValueChange={field.onChange}
+                          defaultValue={field.value}
+                          className="flex flex-col space-y-1"
+                        >
+                          <FormItem className="flex items-center space-x-3 space-y-0">
+                            <FormControl>
+                              <RadioGroupItem value="1" />
+                            </FormControl>
+                            <FormLabel className="font-normal">
+                              1 mois
+                            </FormLabel>
+                          </FormItem>
+                          <FormItem className="flex items-center space-x-3 space-y-0">
+                            <FormControl>
+                              <RadioGroupItem value="2" />
+                            </FormControl>
+                            <FormLabel className="font-normal">
+                              2 mois
+                            </FormLabel>
+                          </FormItem>
+                          <FormItem className="flex items-center space-x-3 space-y-0">
+                            <FormControl>
+                              <RadioGroupItem value="3" />
+                            </FormControl>
+                            <FormLabel className="font-normal">
+                              3 mois
+                            </FormLabel>
+                          </FormItem>
+                        </RadioGroup>
                       </FormControl>
                       <FormDescription>
-                        Ces notes seront ajoutées à tous les nouveaux devis. La mention de validité sera automatiquement ajoutée.
+                        La durée de validité sera utilisée pour calculer automatiquement la date d'échéance des devis.
                       </FormDescription>
-                      <FormMessage />
                     </FormItem>
                   )}
                 />
-                
-                <Button type="submit">Enregistrer les paramètres</Button>
+                <Button type="submit">Enregistrer</Button>
               </form>
             </Form>
           </CardContent>
@@ -158,59 +150,25 @@ const DocumentSettings = () => {
       
       <TabsContent value="invoices">
         <Card>
-          <CardHeader>
-            <CardTitle>Paramètres des Factures</CardTitle>
-            <CardDescription>
-              Configurez les paramètres par défaut pour toutes les nouvelles factures
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
+          <CardContent className="pt-6">
             <Form {...invoiceForm}>
-              <form onSubmit={invoiceForm.handleSubmit(onInvoiceSettingsSubmit)} className="space-y-6">
+              <form onSubmit={invoiceForm.handleSubmit(saveInvoiceSettings)} className="space-y-6">
                 <FormField
                   control={invoiceForm.control}
-                  name="defaultPaymentTerms"
+                  name="paymentDueInDays"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Conditions de paiement par défaut (jours)</FormLabel>
+                      <FormLabel>Délai de paiement (jours)</FormLabel>
                       <FormControl>
-                        <Input
-                          type="number"
-                          min="1"
-                          max="365"
-                          {...field}
-                        />
+                        <Input type="number" min="1" max="365" {...field} />
                       </FormControl>
                       <FormDescription>
-                        Ce délai sera utilisé pour calculer automatiquement la date d'échéance des nouvelles factures.
+                        Le nombre de jours par défaut pour le paiement des factures.
                       </FormDescription>
-                      <FormMessage />
                     </FormItem>
                   )}
                 />
-                
-                <FormField
-                  control={invoiceForm.control}
-                  name="defaultNotes"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Notes par défaut</FormLabel>
-                      <FormControl>
-                        <Textarea
-                          placeholder="Notes à inclure automatiquement dans toutes les factures..."
-                          className="h-24"
-                          {...field}
-                        />
-                      </FormControl>
-                      <FormDescription>
-                        Ces notes seront ajoutées à toutes les nouvelles factures.
-                      </FormDescription>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                
-                <Button type="submit">Enregistrer les paramètres</Button>
+                <Button type="submit">Enregistrer</Button>
               </form>
             </Form>
           </CardContent>

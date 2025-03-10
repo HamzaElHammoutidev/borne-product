@@ -9,7 +9,6 @@ export interface InvoiceItem {
   description: string;
   quantity: number;
   unitPrice: number;
-  taxRate: number;
 }
 
 export interface Invoice {
@@ -20,7 +19,8 @@ export interface Invoice {
   clientId: string;
   items: InvoiceItem[];
   notes: string;
-  status: 'draft' | 'sent' | 'paid' | 'overdue' | 'cancelled';
+  description: string;
+  status: 'draft' | 'paid' | 'overdue' | 'cancelled';
   totalHT: number;
   totalTTC: number;
   createdAt: Date;
@@ -30,6 +30,7 @@ export interface Invoice {
   advanceAmount?: number;
   advancePercent?: number;
   advanceDate?: string;
+  vatRate: number;
 }
 
 interface InvoiceContextType {
@@ -83,6 +84,7 @@ export const InvoiceProvider: React.FC<{ children: React.ReactNode }> = ({ child
         number: invoiceNumber,
         createdAt: new Date(),
         ...invoiceData,
+        description: invoiceData.description || "",
       };
       
       setInvoices(prev => [...prev, newInvoice]);
@@ -227,10 +229,12 @@ export const InvoiceProvider: React.FC<{ children: React.ReactNode }> = ({ child
         dueDate,
         items: quote.items,
         notes: quote.notes,
+        description: quote.description || "",
         status: 'draft',
         totalHT: quote.totalHT,
         totalTTC: quote.totalTTC,
-        quoteId: quote.id
+        quoteId: quote.id,
+        vatRate: quote.vatRate
       });
       
       // Update quote status to accepted

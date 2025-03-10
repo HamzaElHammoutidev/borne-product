@@ -34,8 +34,6 @@ const QuoteStatusBadge = ({ status }: { status: string }) => {
     switch (status) {
       case 'draft':
         return 'secondary';
-      case 'sent':
-        return 'default';
       case 'accepted':
         return 'success';
       case 'rejected':
@@ -51,8 +49,6 @@ const QuoteStatusBadge = ({ status }: { status: string }) => {
     switch (status) {
       case 'draft':
         return 'Brouillon';
-      case 'sent':
-        return 'Envoyé';
       case 'accepted':
         return 'Accepté';
       case 'rejected':
@@ -162,7 +158,7 @@ const ViewQuote = () => {
               <Edit className="mr-2 h-4 w-4" />
               Modifier
             </Button>
-            {quote.status === 'sent' || quote.status === 'accepted' ? (
+            {quote.status === 'accepted' ? (
               <Button 
                 onClick={handleCreateInvoice}
               >
@@ -203,6 +199,16 @@ const ViewQuote = () => {
             </div>
           </div>
 
+          {/* Description */}
+          {quote.description && (
+            <div className="mb-8">
+              <h3 className="font-semibold text-lg mb-3">Description</h3>
+              <div className="bg-gray-50 p-4 rounded-md">
+                <p className="whitespace-pre-line text-gray-700">{quote.description}</p>
+              </div>
+            </div>
+          )}
+
           {/* Table */}
           <div className="mb-8">
             <h3 className="font-semibold text-lg mb-3">Articles</h3>
@@ -210,10 +216,9 @@ const ViewQuote = () => {
               <Table>
                 <TableHeader className="bg-secondary">
                   <TableRow>
-                    <TableHead className="w-[400px]">Description</TableHead>
+                    <TableHead className="w-[60%]">Description</TableHead>
                     <TableHead>Quantité</TableHead>
                     <TableHead>Prix unitaire</TableHead>
-                    <TableHead>TVA</TableHead>
                     <TableHead className="text-right">Total HT</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -225,7 +230,6 @@ const ViewQuote = () => {
                         <TableCell>{item.description}</TableCell>
                         <TableCell>{item.quantity}</TableCell>
                         <TableCell>{formatCurrency(item.unitPrice)}</TableCell>
-                        <TableCell>{item.taxRate}%</TableCell>
                         <TableCell className="text-right">{formatCurrency(lineTotal)}</TableCell>
                       </TableRow>
                     );
@@ -233,11 +237,15 @@ const ViewQuote = () => {
                 </TableBody>
                 <TableFooter>
                   <TableRow>
-                    <TableCell colSpan={4} className="text-right font-medium">Total HT</TableCell>
+                    <TableCell colSpan={3} className="text-right font-medium">Total HT</TableCell>
                     <TableCell className="text-right">{formatCurrency(quote.totalHT)}</TableCell>
                   </TableRow>
+                  <TableRow>
+                    <TableCell colSpan={3} className="text-right font-medium">TVA ({quote.vatRate || 0}%)</TableCell>
+                    <TableCell className="text-right">{formatCurrency(quote.totalHT * (quote.vatRate || 0) / 100)}</TableCell>
+                  </TableRow>
                   <TableRow className="bg-primary/10">
-                    <TableCell colSpan={4} className="text-right font-bold">Total TTC</TableCell>
+                    <TableCell colSpan={3} className="text-right font-bold">Total TTC</TableCell>
                     <TableCell className="text-right font-bold text-lg">{formatCurrency(quote.totalTTC)}</TableCell>
                   </TableRow>
                 </TableFooter>

@@ -30,6 +30,7 @@ import {
   Table,
   TableBody,
   TableCell,
+  TableFooter,
   TableHead,
   TableHeader,
   TableRow,
@@ -44,10 +45,12 @@ const formSchema = z.object({
   date: z.string().min(1, { message: "La date est requise" }),
   validUntil: z.string().min(1, { message: "La date d'expiration est requise" }),
   notes: z.string().optional(),
-  status: z.enum(["draft", "sent", "accepted", "rejected", "expired"], {
+  description: z.string().optional(),
+  status: z.enum(["draft", "accepted", "rejected", "expired"], {
     required_error: "Sélectionnez un statut",
   }),
   validityPeriod: z.string().optional(),
+  vatRate: z.coerce.number().min(0).max(100),
 });
 
 type QuoteFormValues = z.infer<typeof formSchema>;
@@ -74,8 +77,8 @@ const QuoteForm: React.FC<QuoteFormProps> = ({ isEditing = false }) => {
       return JSON.parse(savedSettings);
     }
     return {
-      defaultValidityPeriod: "1",
-      defaultNotes: "",
+      validityPeriod: "1",
+      defaultVatRate: "20",
     };
   };
   
@@ -92,10 +95,12 @@ const QuoteForm: React.FC<QuoteFormProps> = ({ isEditing = false }) => {
     defaultValues: {
       clientId: "",
       date: format(new Date(), 'yyyy-MM-dd'),
-      validUntil: calculateValidUntilDate(new Date(), parseInt(quoteSettings.defaultValidityPeriod)),
-      notes: quoteSettings.defaultNotes,
+      validUntil: calculateValidUntilDate(new Date(), parseInt(quoteSettings.validityPeriod)),
+      notes: "",
+      description: "",
       status: "draft",
-      validityPeriod: quoteSettings.defaultValidityPeriod,
+      validityPeriod: quoteSettings.validityPeriod,
+      vatRate: parseInt(quoteSettings.defaultVatRate),
     },
   });
 
@@ -109,8 +114,10 @@ const QuoteForm: React.FC<QuoteFormProps> = ({ isEditing = false }) => {
           date: quote.date,
           validUntil: quote.validUntil,
           notes: quote.notes,
+          description: quote.description || "",
           status: quote.status,
-          validityPeriod: quoteSettings.defaultValidityPeriod, // Use default since we don't store this value
+          validityPeriod: quoteSettings.validityPeriod, // Use default since we don't store this value
+          vatRate: quote.vatRate || parseInt(quoteSettings.defaultVatRate),
         });
         setItems([...quote.items]);
       } else {
@@ -122,7 +129,7 @@ const QuoteForm: React.FC<QuoteFormProps> = ({ isEditing = false }) => {
         navigate("/quotes");
       }
     }
-  }, [isEditing, id, getQuoteById, form, navigate, toast, quoteSettings.defaultValidityPeriod]);
+  }, [isEditing, id, getQuoteById, form, navigate, toast, quoteSettings.validityPeriod]);
 
   // Update validUntil when date or validityPeriod changes
   useEffect(() => {
@@ -141,28 +148,25 @@ const QuoteForm: React.FC<QuoteFormProps> = ({ isEditing = false }) => {
       if (!currentNotes.includes("Devis valide jusqu'au")) {
         const formattedValidUntil = format(new Date(newValidUntil), 'dd MMMM yyyy', { locale: fr });
         const validityMessage = `Devis valide jusqu'au ${formattedValidUntil}`;
-        const newNotes = quoteSettings.defaultNotes 
-          ? `${quoteSettings.defaultNotes}\n\n${validityMessage}`
-          : validityMessage;
+        const newNotes = currentNotes ? `${currentNotes}\n\n${validityMessage}` : validityMessage;
         form.setValue("notes", newNotes);
       }
     }
   }, [form.watch("date"), form.watch("validityPeriod")]);
 
-  // Recalculate totals when items change
+  // Recalculate totals when items change or VAT rate changes
   useEffect(() => {
     let sumHT = 0;
-    let sumTTC = 0;
+    const vatRate = form.watch("vatRate") || 0;
 
     items.forEach(item => {
       const lineTotal = item.quantity * item.unitPrice;
       sumHT += lineTotal;
-      sumTTC += lineTotal * (1 + item.taxRate / 100);
     });
 
     setTotalHT(sumHT);
-    setTotalTTC(sumTTC);
-  }, [items]);
+    setTotalTTC(sumHT * (1 + vatRate / 100));
+  }, [items, form.watch("vatRate")]);
 
   // Handle adding a new item
   const handleAddItem = () => {
@@ -171,7 +175,6 @@ const QuoteForm: React.FC<QuoteFormProps> = ({ isEditing = false }) => {
       description: "",
       quantity: 1,
       unitPrice: 0,
-      taxRate: 20, // Default tax rate of 20%
     };
     setItems([...items, newItem]);
   };
@@ -209,10 +212,12 @@ const QuoteForm: React.FC<QuoteFormProps> = ({ isEditing = false }) => {
         clientId: values.clientId,
         validUntil: values.validUntil,
         notes: values.notes || "",
+        description: values.description || "",
         status: values.status,
         items,
         totalHT,
         totalTTC,
+        vatRate: values.vatRate,
       };
 
       if (isEditing && id) {
@@ -291,7 +296,6 @@ const QuoteForm: React.FC<QuoteFormProps> = ({ isEditing = false }) => {
                     </FormControl>
                     <SelectContent>
                       <SelectItem value="draft">Brouillon</SelectItem>
-                      <SelectItem value="sent">Envoyé</SelectItem>
                       <SelectItem value="accepted">Accepté</SelectItem>
                       <SelectItem value="rejected">Refusé</SelectItem>
                       <SelectItem value="expired">Expiré</SelectItem>
@@ -355,7 +359,39 @@ const QuoteForm: React.FC<QuoteFormProps> = ({ isEditing = false }) => {
                 </FormItem>
               )}
             />
+
+            <FormField
+              control={form.control}
+              name="vatRate"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Taux de TVA (%)</FormLabel>
+                  <FormControl>
+                    <Input type="number" min="0" max="100" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
           </div>
+
+          <FormField
+            control={form.control}
+            name="description"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Description</FormLabel>
+                <FormControl>
+                  <Textarea
+                    placeholder="Description générale du devis..."
+                    className="h-24"
+                    {...field}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
 
           <div>
             <h3 className="text-lg font-medium mb-2">Articles</h3>
@@ -363,26 +399,23 @@ const QuoteForm: React.FC<QuoteFormProps> = ({ isEditing = false }) => {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="w-[40%]">Description</TableHead>
+                    <TableHead className="w-[60%]">Description</TableHead>
                     <TableHead>Quantité</TableHead>
                     <TableHead>Prix unitaire</TableHead>
-                    <TableHead>TVA (%)</TableHead>
                     <TableHead>Total HT</TableHead>
-                    <TableHead>Total TTC</TableHead>
                     <TableHead></TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {items.length === 0 && (
                     <TableRow>
-                      <TableCell colSpan={7} className="h-24 text-center">
+                      <TableCell colSpan={5} className="h-24 text-center">
                         Aucun article ajouté
                       </TableCell>
                     </TableRow>
                   )}
                   {items.map((item) => {
                     const lineTotal = item.quantity * item.unitPrice;
-                    const lineTotalTTC = lineTotal * (1 + item.taxRate / 100);
                     return (
                       <TableRow key={item.id}>
                         <TableCell>
@@ -411,18 +444,7 @@ const QuoteForm: React.FC<QuoteFormProps> = ({ isEditing = false }) => {
                             className="w-24"
                           />
                         </TableCell>
-                        <TableCell>
-                          <Input
-                            type="number"
-                            min="0"
-                            max="100"
-                            value={item.taxRate}
-                            onChange={(e) => handleItemChange(item.id, 'taxRate', parseFloat(e.target.value) || 0)}
-                            className="w-20"
-                          />
-                        </TableCell>
                         <TableCell>{formatCurrency(lineTotal)}</TableCell>
-                        <TableCell>{formatCurrency(lineTotalTTC)}</TableCell>
                         <TableCell>
                           <Button
                             type="button"
@@ -437,6 +459,23 @@ const QuoteForm: React.FC<QuoteFormProps> = ({ isEditing = false }) => {
                     );
                   })}
                 </TableBody>
+                <TableFooter>
+                  <TableRow>
+                    <TableCell colSpan={3} className="text-right font-medium">Total HT</TableCell>
+                    <TableCell className="text-right">{formatCurrency(totalHT)}</TableCell>
+                    <TableCell></TableCell>
+                  </TableRow>
+                  <TableRow>
+                    <TableCell colSpan={3} className="text-right font-medium">TVA ({form.watch("vatRate")}%)</TableCell>
+                    <TableCell className="text-right">{formatCurrency(totalHT * (form.watch("vatRate") / 100))}</TableCell>
+                    <TableCell></TableCell>
+                  </TableRow>
+                  <TableRow className="bg-primary/10">
+                    <TableCell colSpan={3} className="text-right font-bold">Total TTC</TableCell>
+                    <TableCell className="text-right font-bold text-lg">{formatCurrency(totalTTC)}</TableCell>
+                    <TableCell></TableCell>
+                  </TableRow>
+                </TableFooter>
               </Table>
             </div>
             <Button
@@ -449,17 +488,6 @@ const QuoteForm: React.FC<QuoteFormProps> = ({ isEditing = false }) => {
               <PlusCircle className="mr-2 h-4 w-4" />
               Ajouter un article
             </Button>
-
-            <div className="flex justify-end space-x-4 text-right">
-              <div>
-                <p className="text-sm text-muted-foreground">Total HT</p>
-                <p className="text-xl font-semibold">{formatCurrency(totalHT)}</p>
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Total TTC</p>
-                <p className="text-xl font-semibold">{formatCurrency(totalTTC)}</p>
-              </div>
-            </div>
           </div>
 
           <FormField

@@ -3,7 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
-import { ArrowLeft, Printer, Edit, FileText, Download, CreditCard } from 'lucide-react';
+import { ArrowLeft, Printer, Edit, FileText, CreditCard } from 'lucide-react';
 
 import DashboardLayout from '@/components/DashboardLayout';
 import { Button } from '@/components/ui/button';
@@ -35,8 +35,6 @@ const InvoiceStatusBadge = ({ status }: { status: string }) => {
     switch (status) {
       case 'draft':
         return 'secondary';
-      case 'sent':
-        return 'default';
       case 'paid':
         return 'success';
       case 'overdue':
@@ -52,8 +50,6 @@ const InvoiceStatusBadge = ({ status }: { status: string }) => {
     switch (status) {
       case 'draft':
         return 'Brouillon';
-      case 'sent':
-        return 'Envoyée';
       case 'paid':
         return 'Payée';
       case 'overdue':
@@ -230,6 +226,16 @@ const ViewInvoice = () => {
             </div>
           </div>
 
+          {/* Description */}
+          {invoice.description && (
+            <div className="mb-8">
+              <h3 className="font-semibold text-lg mb-3">Description</h3>
+              <div className="bg-gray-50 p-4 rounded-md">
+                <p className="whitespace-pre-line text-gray-700">{invoice.description}</p>
+              </div>
+            </div>
+          )}
+
           {/* Advance Payment Info (if exists) */}
           {(invoice.advanceAmount || invoice.advancePercent) && (
             <div className="mb-6 p-4 bg-primary/5 rounded-md border border-primary/20">
@@ -263,10 +269,9 @@ const ViewInvoice = () => {
               <Table>
                 <TableHeader className="bg-secondary">
                   <TableRow>
-                    <TableHead className="w-[400px]">Description</TableHead>
+                    <TableHead className="w-[60%]">Description</TableHead>
                     <TableHead>Quantité</TableHead>
                     <TableHead>Prix unitaire</TableHead>
-                    <TableHead>TVA</TableHead>
                     <TableHead className="text-right">Total HT</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -278,7 +283,6 @@ const ViewInvoice = () => {
                         <TableCell>{item.description}</TableCell>
                         <TableCell>{item.quantity}</TableCell>
                         <TableCell>{formatCurrency(item.unitPrice)}</TableCell>
-                        <TableCell>{item.taxRate}%</TableCell>
                         <TableCell className="text-right">{formatCurrency(lineTotal)}</TableCell>
                       </TableRow>
                     );
@@ -286,11 +290,15 @@ const ViewInvoice = () => {
                 </TableBody>
                 <TableFooter>
                   <TableRow>
-                    <TableCell colSpan={4} className="text-right font-medium">Total HT</TableCell>
+                    <TableCell colSpan={3} className="text-right font-medium">Total HT</TableCell>
                     <TableCell className="text-right">{formatCurrency(invoice.totalHT)}</TableCell>
                   </TableRow>
+                  <TableRow>
+                    <TableCell colSpan={3} className="text-right font-medium">TVA ({invoice.vatRate || 0}%)</TableCell>
+                    <TableCell className="text-right">{formatCurrency(invoice.totalHT * (invoice.vatRate || 0) / 100)}</TableCell>
+                  </TableRow>
                   <TableRow className="bg-primary/10">
-                    <TableCell colSpan={4} className="text-right font-bold">Total TTC</TableCell>
+                    <TableCell colSpan={3} className="text-right font-bold">Total TTC</TableCell>
                     <TableCell className="text-right font-bold text-lg">{formatCurrency(invoice.totalTTC)}</TableCell>
                   </TableRow>
                 </TableFooter>

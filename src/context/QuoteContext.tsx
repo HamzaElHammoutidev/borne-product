@@ -1,4 +1,3 @@
-
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { useClient } from './ClientContext';
@@ -9,7 +8,6 @@ export interface QuoteItem {
   description: string;
   quantity: number;
   unitPrice: number;
-  taxRate: number;
 }
 
 export interface Quote {
@@ -19,11 +17,13 @@ export interface Quote {
   clientId: string;
   items: QuoteItem[];
   notes: string;
-  status: 'draft' | 'sent' | 'accepted' | 'rejected' | 'expired';
+  description: string;
+  status: 'draft' | 'accepted' | 'rejected' | 'expired';
   totalHT: number;
   totalTTC: number;
   createdAt: Date;
   validUntil: string;
+  vatRate: number;
 }
 
 interface QuoteContextType {
@@ -41,12 +41,10 @@ export const QuoteProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const { generateNumber } = useNumbering();
   const [quotes, setQuotes] = useState<Quote[]>([]);
   
-  // Load quotes from localStorage on initial render
   useEffect(() => {
     const storedQuotes = localStorage.getItem('quotes');
     if (storedQuotes) {
       try {
-        // Parse dates properly
         const parsedQuotes = JSON.parse(storedQuotes, (key, value) => {
           if (key === 'createdAt') return new Date(value);
           return value;
@@ -59,14 +57,12 @@ export const QuoteProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   }, []);
   
-  // Save quotes to localStorage whenever they change
   useEffect(() => {
     localStorage.setItem('quotes', JSON.stringify(quotes));
   }, [quotes]);
 
   const addQuote = async (quoteData: Omit<Quote, 'id' | 'number' | 'createdAt'>): Promise<Quote> => {
     try {
-      // Generate a unique quote number using the numbering system
       const quoteNumber = generateNumber('Quote');
       
       const newQuote: Quote = {
@@ -74,6 +70,7 @@ export const QuoteProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         number: quoteNumber,
         createdAt: new Date(),
         ...quoteData,
+        description: quoteData.description || "",
       };
       
       setQuotes(prev => [...prev, newQuote]);

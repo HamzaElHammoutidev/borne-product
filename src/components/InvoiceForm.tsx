@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { format } from 'date-fns';
@@ -29,6 +30,7 @@ import {
   Table,
   TableBody,
   TableCell,
+  TableFooter,
   TableHead,
   TableHeader,
   TableRow,
@@ -45,9 +47,11 @@ const formSchema = z.object({
   date: z.string().min(1, { message: "La date est requise" }),
   dueDate: z.string().min(1, { message: "La date d'échéance est requise" }),
   notes: z.string().optional(),
-  status: z.enum(["draft", "sent", "paid", "overdue", "cancelled"], {
+  description: z.string().optional(),
+  status: z.enum(["draft", "paid", "overdue", "cancelled"], {
     required_error: "Sélectionnez un statut",
   }),
+  vatRate: z.coerce.number().min(0).max(100),
 });
 
 type InvoiceFormValues = z.infer<typeof formSchema>;
@@ -68,6 +72,21 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ isEditing = false }) => {
   const [totalHT, setTotalHT] = useState(0);
   const [totalTTC, setTotalTTC] = useState(0);
 
+  // Get default invoice settings
+  const getInvoiceSettings = () => {
+    const savedSettings = localStorage.getItem('invoiceSettings');
+    if (savedSettings) {
+      try {
+        return JSON.parse(savedSettings);
+      } catch (error) {
+        console.error('Error parsing invoice settings:', error);
+      }
+    }
+    return { paymentDueInDays: '30', defaultVatRate: '20' };
+  };
+
+  const invoiceSettings = getInvoiceSettings();
+
   // Initialize form with default values or existing invoice data
   const form = useForm<InvoiceFormValues>({
     resolver: zodResolver(formSchema),
@@ -75,9 +94,11 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ isEditing = false }) => {
       clientId: "",
       quoteId: "none",
       date: format(new Date(), 'yyyy-MM-dd'),
-      dueDate: format(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), 'yyyy-MM-dd'), // 30 days from now
+      dueDate: format(new Date(Date.now() + parseInt(invoiceSettings.paymentDueInDays) * 24 * 60 * 60 * 1000), 'yyyy-MM-dd'),
       notes: "",
+      description: "",
       status: "draft",
+      vatRate: parseInt(invoiceSettings.defaultVatRate),
     },
   });
 
@@ -92,7 +113,9 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ isEditing = false }) => {
           date: invoice.date,
           dueDate: invoice.dueDate,
           notes: invoice.notes,
+          description: invoice.description || "",
           status: invoice.status,
+          vatRate: invoice.vatRate || parseInt(invoiceSettings.defaultVatRate),
         });
         setItems([...invoice.items]);
       } else {
@@ -104,22 +127,21 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ isEditing = false }) => {
         navigate("/invoices");
       }
     }
-  }, [isEditing, id, getInvoiceById, form, navigate, toast]);
+  }, [isEditing, id, getInvoiceById, form, navigate, toast, invoiceSettings.defaultVatRate]);
 
-  // Recalculate totals when items change
+  // Recalculate totals when items change or VAT rate changes
   useEffect(() => {
     let sumHT = 0;
-    let sumTTC = 0;
+    const vatRate = form.watch("vatRate") || 0;
 
     items.forEach(item => {
       const lineTotal = item.quantity * item.unitPrice;
       sumHT += lineTotal;
-      sumTTC += lineTotal * (1 + item.taxRate / 100);
     });
 
     setTotalHT(sumHT);
-    setTotalTTC(sumTTC);
-  }, [items]);
+    setTotalTTC(sumHT * (1 + vatRate / 100));
+  }, [items, form.watch("vatRate")]);
 
   // Handle adding a new item
   const handleAddItem = () => {
@@ -128,7 +150,6 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ isEditing = false }) => {
       description: "",
       quantity: 1,
       unitPrice: 0,
-      taxRate: 20, // Default tax rate of 20%
     };
     setItems([...items, newItem]);
   };
@@ -166,11 +187,13 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ isEditing = false }) => {
         totalHT,
         totalTTC,
         quoteId: values.quoteId === "none" ? "" : values.quoteId || "",
-        status: values.status || "draft", // Ensure status is always provided
-        clientId: values.clientId, // Explicitly ensure clientId is included and required
+        status: values.status || "draft",
+        clientId: values.clientId,
         date: values.date,
         dueDate: values.dueDate,
         notes: values.notes || "",
+        description: values.description || "",
+        vatRate: values.vatRate,
       };
 
       if (isEditing && id) {
@@ -275,7 +298,6 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ isEditing = false }) => {
                     </FormControl>
                     <SelectContent>
                       <SelectItem value="draft">Brouillon</SelectItem>
-                      <SelectItem value="sent">Envoyée</SelectItem>
                       <SelectItem value="paid">Payée</SelectItem>
                       <SelectItem value="overdue">En retard</SelectItem>
                       <SelectItem value="cancelled">Annulée</SelectItem>
@@ -313,7 +335,39 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ isEditing = false }) => {
                 </FormItem>
               )}
             />
+
+            <FormField
+              control={form.control}
+              name="vatRate"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Taux de TVA (%)</FormLabel>
+                  <FormControl>
+                    <Input type="number" min="0" max="100" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
           </div>
+
+          <FormField
+            control={form.control}
+            name="description"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Description</FormLabel>
+                <FormControl>
+                  <Textarea
+                    placeholder="Description générale de la facture..."
+                    className="h-24"
+                    {...field}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
 
           <div>
             <h3 className="text-lg font-medium mb-2">Articles</h3>
@@ -321,26 +375,23 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ isEditing = false }) => {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="w-[40%]">Description</TableHead>
+                    <TableHead className="w-[60%]">Description</TableHead>
                     <TableHead>Quantité</TableHead>
                     <TableHead>Prix unitaire</TableHead>
-                    <TableHead>TVA (%)</TableHead>
                     <TableHead>Total HT</TableHead>
-                    <TableHead>Total TTC</TableHead>
                     <TableHead></TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {items.length === 0 && (
                     <TableRow>
-                      <TableCell colSpan={7} className="h-24 text-center">
+                      <TableCell colSpan={5} className="h-24 text-center">
                         Aucun article ajouté
                       </TableCell>
                     </TableRow>
                   )}
                   {items.map((item) => {
                     const lineTotal = item.quantity * item.unitPrice;
-                    const lineTotalTTC = lineTotal * (1 + item.taxRate / 100);
                     return (
                       <TableRow key={item.id}>
                         <TableCell>
@@ -369,18 +420,7 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ isEditing = false }) => {
                             className="w-24"
                           />
                         </TableCell>
-                        <TableCell>
-                          <Input
-                            type="number"
-                            min="0"
-                            max="100"
-                            value={item.taxRate}
-                            onChange={(e) => handleItemChange(item.id, 'taxRate', parseFloat(e.target.value) || 0)}
-                            className="w-20"
-                          />
-                        </TableCell>
                         <TableCell>{formatCurrency(lineTotal)}</TableCell>
-                        <TableCell>{formatCurrency(lineTotalTTC)}</TableCell>
                         <TableCell>
                           <Button
                             type="button"
@@ -395,6 +435,23 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ isEditing = false }) => {
                     );
                   })}
                 </TableBody>
+                <TableFooter>
+                  <TableRow>
+                    <TableCell colSpan={3} className="text-right font-medium">Total HT</TableCell>
+                    <TableCell className="text-right">{formatCurrency(totalHT)}</TableCell>
+                    <TableCell></TableCell>
+                  </TableRow>
+                  <TableRow>
+                    <TableCell colSpan={3} className="text-right font-medium">TVA ({form.watch("vatRate")}%)</TableCell>
+                    <TableCell className="text-right">{formatCurrency(totalHT * (form.watch("vatRate") / 100))}</TableCell>
+                    <TableCell></TableCell>
+                  </TableRow>
+                  <TableRow className="bg-primary/10">
+                    <TableCell colSpan={3} className="text-right font-bold">Total TTC</TableCell>
+                    <TableCell className="text-right font-bold text-lg">{formatCurrency(totalTTC)}</TableCell>
+                    <TableCell></TableCell>
+                  </TableRow>
+                </TableFooter>
               </Table>
             </div>
             <Button
@@ -407,17 +464,6 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ isEditing = false }) => {
               <PlusCircle className="mr-2 h-4 w-4" />
               Ajouter un article
             </Button>
-
-            <div className="flex justify-end space-x-4 text-right">
-              <div>
-                <p className="text-sm text-muted-foreground">Total HT</p>
-                <p className="text-xl font-semibold">{formatCurrency(totalHT)}</p>
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Total TTC</p>
-                <p className="text-xl font-semibold">{formatCurrency(totalTTC)}</p>
-              </div>
-            </div>
           </div>
 
           <FormField

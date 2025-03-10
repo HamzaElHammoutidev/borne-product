@@ -17,11 +17,13 @@ const quoteSettingsSchema = z.object({
   validityPeriod: z.enum(['1', '2', '3'], {
     required_error: "Sélectionnez une période de validité",
   }),
+  defaultVatRate: z.string().min(1, "Requis").regex(/^\d+$/, "Doit être un nombre")
 });
 
 // Form schema for invoice settings
 const invoiceSettingsSchema = z.object({
   paymentDueInDays: z.string().min(1, "Requis").regex(/^\d+$/, "Doit être un nombre"),
+  defaultVatRate: z.string().min(1, "Requis").regex(/^\d+$/, "Doit être un nombre")
 });
 
 type QuoteSettingsValues = z.infer<typeof quoteSettingsSchema>;
@@ -40,7 +42,7 @@ const DocumentSettings = () => {
         console.error('Error parsing quote settings:', error);
       }
     }
-    return { validityPeriod: '1' };
+    return { validityPeriod: '1', defaultVatRate: '20' };
   };
 
   const getDefaultInvoiceSettings = (): InvoiceSettingsValues => {
@@ -52,7 +54,7 @@ const DocumentSettings = () => {
         console.error('Error parsing invoice settings:', error);
       }
     }
-    return { paymentDueInDays: '30' };
+    return { paymentDueInDays: '30', defaultVatRate: '20' };
   };
 
   // Quote form
@@ -141,6 +143,23 @@ const DocumentSettings = () => {
                     </FormItem>
                   )}
                 />
+
+                <FormField
+                  control={quoteForm.control}
+                  name="defaultVatRate"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Taux de TVA par défaut (%)</FormLabel>
+                      <FormControl>
+                        <Input type="number" min="0" max="100" {...field} />
+                      </FormControl>
+                      <FormDescription>
+                        Le taux de TVA par défaut qui sera appliqué à tous les articles d'un devis.
+                      </FormDescription>
+                    </FormItem>
+                  )}
+                />
+                
                 <Button type="submit">Enregistrer</Button>
               </form>
             </Form>
@@ -168,6 +187,23 @@ const DocumentSettings = () => {
                     </FormItem>
                   )}
                 />
+
+                <FormField
+                  control={invoiceForm.control}
+                  name="defaultVatRate"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Taux de TVA par défaut (%)</FormLabel>
+                      <FormControl>
+                        <Input type="number" min="0" max="100" {...field} />
+                      </FormControl>
+                      <FormDescription>
+                        Le taux de TVA par défaut qui sera appliqué à tous les articles d'une facture.
+                      </FormDescription>
+                    </FormItem>
+                  )}
+                />
+                
                 <Button type="submit">Enregistrer</Button>
               </form>
             </Form>

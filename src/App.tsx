@@ -1,15 +1,16 @@
+
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
+import { ThemeProvider } from 'next-themes';
 import { AuthProvider } from "./context/AuthContext";
 import { NumberingProvider } from "./context/NumberingContext";
 import { ClientProvider } from "./context/ClientContext";
 import { QuoteProvider } from "./context/QuoteContext";
 import { InvoiceProvider } from "./context/InvoiceContext";
 import { ProductProvider } from './context/ProductContext';
-import { ThemeProvider } from 'next-themes';
 
 // Pages
 import Index from "./pages/Index";
@@ -40,13 +41,13 @@ const App = () => (
       <TooltipProvider>
         <Toaster />
         <Sonner />
-        <AuthProvider>
-          <ClientProvider>
-            <QuoteProvider>
-              <InvoiceProvider>
+        <Router>
+          <AuthProvider>
+            <NumberingProvider>
+              <ClientProvider>
                 <ProductProvider>
-                  <NumberingProvider>
-                    <Router>
+                  <QuoteProvider>
+                    <InvoiceProvider>
                       <Routes>
                         <Route path="/" element={<Index />} />
                         <Route path="/login" element={<Login />} />
@@ -68,13 +69,13 @@ const App = () => (
                         <Route path="/settings" element={<Settings />} />
                         <Route path="*" element={<NotFound />} />
                       </Routes>
-                    </Router>
-                  </NumberingProvider>
+                    </InvoiceProvider>
+                  </QuoteProvider>
                 </ProductProvider>
-              </InvoiceProvider>
-            </QuoteProvider>
-          </ClientProvider>
-        </AuthProvider>
+              </ClientProvider>
+            </NumberingProvider>
+          </AuthProvider>
+        </Router>
       </TooltipProvider>
     </QueryClientProvider>
   </ThemeProvider>

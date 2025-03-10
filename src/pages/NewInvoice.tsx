@@ -4,7 +4,7 @@ import { useSearchParams } from 'react-router-dom';
 import DashboardLayout from '@/components/DashboardLayout';
 import InvoiceForm from '@/components/InvoiceForm';
 import { useQuote } from '@/context/QuoteContext';
-import { useClient } from '@/context/ClientContext';
+import { Quote } from '@/context/QuoteContext';
 import { useToast } from '@/hooks/use-toast';
 
 const NewInvoice = () => {
@@ -12,7 +12,7 @@ const NewInvoice = () => {
   const quoteId = searchParams.get('quoteId');
   const { getQuoteById } = useQuote();
   const { toast } = useToast();
-  const [quote, setQuote] = useState(null);
+  const [quote, setQuote] = useState<Quote | null>(null);
 
   useEffect(() => {
     if (quoteId) {

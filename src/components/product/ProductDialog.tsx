@@ -42,8 +42,8 @@ const formSchema = z.object({
   costPrice: z.coerce.number().min(0, { message: "Le coût doit être positif" }),
   vatRate: z.coerce.number().min(0, { message: "Le taux de TVA doit être positif" }),
   inStock: z.coerce.number().min(0, { message: "Le stock initial doit être positif" }).optional(),
-  minStock: z.coerce.number().min(0, { message: "Le stock minimum doit être positif" }).optional(),
-  unitOfMeasure: z.string().optional(),
+  lowStockThreshold: z.coerce.number().min(0, { message: "Le stock minimum doit être positif" }).optional(),
+  unit: z.string().optional(),
   barcode: z.string().optional(),
   supplier: z.string().optional(),
   isActive: z.boolean().default(true),
@@ -54,20 +54,21 @@ type FormValues = z.infer<typeof formSchema>;
 interface ProductDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  product?: Product;
+  productToEdit?: Product | null;
 }
 
-const ProductDialog: React.FC<ProductDialogProps> = ({ open, onOpenChange, product }) => {
+const ProductDialog: React.FC<ProductDialogProps> = ({ open, onOpenChange, productToEdit }) => {
   const { addProduct, updateProduct, categories } = useProduct();
-  const isEditing = !!product;
+  const isEditing = !!productToEdit;
+  const product = productToEdit || null;
 
-  const defaultValues = isEditing
+  const defaultValues = isEditing && product
     ? {
         ...product,
         // Convert undefined values to empty strings for the form
         categoryId: product.categoryId || "",
         description: product.description || "",
-        unitOfMeasure: product.unitOfMeasure || "",
+        unit: product.unit || "",
         barcode: product.barcode || "",
         supplier: product.supplier || "",
       }
@@ -81,8 +82,8 @@ const ProductDialog: React.FC<ProductDialogProps> = ({ open, onOpenChange, produ
         costPrice: 0,
         vatRate: 20, // Default TVA rate
         inStock: 0,
-        minStock: 0,
-        unitOfMeasure: "",
+        lowStockThreshold: 0,
+        unit: "",
         barcode: "",
         supplier: "",
         isActive: true,
@@ -97,10 +98,10 @@ const ProductDialog: React.FC<ProductDialogProps> = ({ open, onOpenChange, produ
 
   const onSubmit = async (values: FormValues) => {
     try {
-      if (isEditing) {
+      if (isEditing && product) {
         await updateProduct(product.id, values);
       } else {
-        await addProduct(values as Omit<Product, 'id' | 'createdAt'>);
+        await addProduct(values as Omit<Product, 'id' | 'createdAt' | 'updatedAt'>);
       }
       onOpenChange(false);
       form.reset(defaultValues);
@@ -242,7 +243,7 @@ const ProductDialog: React.FC<ProductDialogProps> = ({ open, onOpenChange, produ
 
               <FormField
                 control={form.control}
-                name="unitOfMeasure"
+                name="unit"
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>Unité de mesure</FormLabel>
@@ -272,7 +273,7 @@ const ProductDialog: React.FC<ProductDialogProps> = ({ open, onOpenChange, produ
 
                   <FormField
                     control={form.control}
-                    name="minStock"
+                    name="lowStockThreshold"
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>Seuil d'alerte / Stock minimum</FormLabel>

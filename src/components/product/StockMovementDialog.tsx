@@ -56,19 +56,43 @@ type FormValues = z.infer<typeof formSchema>;
 interface StockMovementDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  product: Product;
+  product: Product | null;
+  direction?: 'in' | 'out';
 }
 
-const StockMovementDialog: React.FC<StockMovementDialogProps> = ({ open, onOpenChange, product }) => {
-  const { updateStock, getStockMovementsByProductId } = useProduct();
+const StockMovementDialog: React.FC<StockMovementDialogProps> = ({ 
+  open, 
+  onOpenChange, 
+  product, 
+  direction = 'in' 
+}) => {
+  const { updateStock, getStockMovementsByProduct } = useProduct();
   const [activeTab, setActiveTab] = useState("add-movement");
   
-  // Get product stock movements
-  const stockMovements = getStockMovementsByProductId(product.id)
-    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  // Safely handle if product is null
+  if (!product && open) {
+    return (
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Erreur</DialogTitle>
+            <DialogDescription>
+              Aucun produit sélectionné.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button onClick={() => onOpenChange(false)}>Fermer</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    );
+  }
+  
+  // Get product stock movements - only if product exists
+  const stockMovements = product ? getStockMovementsByProduct(product.id) : [];
 
   const defaultValues = {
-    type: "in" as const,
+    type: direction as const,
     quantity: 1,
     reference: "",
     referenceType: "purchase" as const,
@@ -84,22 +108,24 @@ const StockMovementDialog: React.FC<StockMovementDialogProps> = ({ open, onOpenC
 
   const onSubmit = async (values: FormValues) => {
     try {
-      await updateStock(
-        product.id,
-        values.quantity,
-        values.type,
-        values.reference || undefined,
-        values.referenceType,
-        values.notes || undefined
-      );
-      form.reset(defaultValues);
-      setActiveTab("movement-history");
+      if (product) {
+        await updateStock(
+          product.id,
+          values.quantity,
+          values.type as 'in' | 'out',
+          values.reference || "",
+          values.referenceType as 'purchase' | 'sale' | 'return' | 'adjustment' | 'other',
+          values.notes || undefined
+        );
+        form.reset(defaultValues);
+        setActiveTab("movement-history");
+      }
     } catch (error) {
       console.error('Error updating stock:', error);
     }
   };
 
-  const getMovementTypeLabel = (type: StockMovement['type']) => {
+  const getMovementTypeLabel = (type: string) => {
     switch (type) {
       case 'in': return "Entrée";
       case 'out': return "Sortie";
@@ -108,7 +134,7 @@ const StockMovementDialog: React.FC<StockMovementDialogProps> = ({ open, onOpenC
     }
   };
 
-  const getReferenceTypeLabel = (type?: StockMovement['referenceType']) => {
+  const getReferenceTypeLabel = (type?: string) => {
     if (!type) return "";
     
     switch (type) {
@@ -121,16 +147,20 @@ const StockMovementDialog: React.FC<StockMovementDialogProps> = ({ open, onOpenC
     }
   };
 
+  if (!product) {
+    return null;
+  }
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[700px] max-h-[85vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Gestion du stock - {product.name}</DialogTitle>
           <DialogDescription>
-            Stock actuel: <span className="font-bold">{product.inStock}</span> {product.unitOfMeasure || "unités"}
-            {product.minStock && product.inStock <= product.minStock && (
+            Stock actuel: <span className="font-bold">{product.inStock}</span> {product.unit || "unités"}
+            {product.lowStockThreshold && product.inStock <= product.lowStockThreshold && (
               <span className="ml-2 text-amber-600 font-medium">
-                ⚠️ Stock en dessous du seuil minimum ({product.minStock})
+                ⚠️ Stock en dessous du seuil minimum ({product.lowStockThreshold})
               </span>
             )}
           </DialogDescription>
@@ -302,34 +332,34 @@ const StockMovementDialog: React.FC<StockMovementDialogProps> = ({ open, onOpenC
                     {stockMovements.map((movement) => (
                       <TableRow key={movement.id}>
                         <TableCell>
-                          {format(new Date(movement.date), 'dd/MM/yyyy')}
+                          {format(new Date(movement.createdAt), 'dd/MM/yyyy')}
                         </TableCell>
                         <TableCell>
                           <div className="flex items-center gap-1">
-                            {movement.type === 'in' && (
+                            {movement.direction === 'in' && (
                               <ArrowUpCircle className="h-4 w-4 text-green-600" />
                             )}
-                            {movement.type === 'out' && (
+                            {movement.direction === 'out' && (
                               <ArrowDownCircle className="h-4 w-4 text-red-600" />
                             )}
-                            {movement.type === 'adjustment' && (
+                            {movement.direction === 'adjustment' && (
                               <Pencil className="h-4 w-4 text-blue-600" />
                             )}
-                            {getMovementTypeLabel(movement.type)}
+                            {getMovementTypeLabel(movement.direction)}
                           </div>
                         </TableCell>
                         <TableCell className={
-                          movement.type === 'in' ? 'text-green-600 font-medium' : 
-                          movement.type === 'out' ? 'text-red-600 font-medium' : 
+                          movement.direction === 'in' ? 'text-green-600 font-medium' : 
+                          movement.direction === 'out' ? 'text-red-600 font-medium' : 
                           'text-blue-600 font-medium'
                         }>
-                          {movement.type === 'in' ? '+' : movement.type === 'out' ? '-' : '='}{movement.quantity}
+                          {movement.direction === 'in' ? '+' : movement.direction === 'out' ? '-' : '='}{movement.quantity}
                         </TableCell>
                         <TableCell>
-                          {getReferenceTypeLabel(movement.referenceType)}
+                          {getReferenceTypeLabel(movement.reason)}
                         </TableCell>
                         <TableCell>
-                          {movement.reference || '—'}
+                          {movement.source || '—'}
                         </TableCell>
                         <TableCell>
                           {movement.notes || '—'}

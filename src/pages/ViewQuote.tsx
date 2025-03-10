@@ -122,7 +122,6 @@ const ViewQuote = () => {
 
   const handleCreateInvoice = async () => {
     try {
-      // Set due date to 30 days from now
       const dueDate = format(
         new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), 
         'yyyy-MM-dd'
@@ -280,4 +279,4 @@ const ViewQuote = () => {
   );
 };
 
-export default ViewQuote; 
+export default ViewQuote;

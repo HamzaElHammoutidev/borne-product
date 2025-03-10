@@ -138,7 +138,6 @@ const ViewInvoice = () => {
 
   const canAddAdvance = invoice.status !== 'paid' && invoice.status !== 'cancelled';
   
-  // Calculate the remaining amount to pay
   const getRemainingAmount = () => {
     if (!invoice.advanceAmount) return invoice.totalTTC;
     return invoice.totalTTC - invoice.advanceAmount;
@@ -147,7 +146,6 @@ const ViewInvoice = () => {
   return (
     <DashboardLayout>
       <div className="container mx-auto py-6 animate-fade-in">
-        {/* Header */}
         <div className="bg-white rounded-lg shadow-soft p-4 mb-6 flex justify-between items-center print:hidden">
           <div className="flex items-center gap-3">
             <Button 
@@ -196,9 +194,7 @@ const ViewInvoice = () => {
           </div>
         </div>
 
-        {/* Document */}
         <div className="bg-white rounded-lg shadow-soft p-8 mb-6">
-          {/* Document Header */}
           <div className="flex justify-between pb-6 mb-8 border-b">
             <div>
               <h2 className="text-3xl font-bold mb-6 text-primary">Facture #{invoice.number}</h2>
@@ -238,7 +234,6 @@ const ViewInvoice = () => {
             </div>
           </div>
 
-          {/* Description */}
           {invoice.description && (
             <div className="mb-8">
               <h3 className="font-semibold text-lg mb-3">Description</h3>
@@ -248,7 +243,6 @@ const ViewInvoice = () => {
             </div>
           )}
 
-          {/* Advance Payment Info (if exists) */}
           {(invoice.advanceAmount || invoice.advancePercent) && (
             <div className="mb-6 p-4 bg-primary/5 rounded-md border border-primary/20">
               <h3 className="font-semibold text-lg mb-2">Informations de paiement</h3>
@@ -274,7 +268,6 @@ const ViewInvoice = () => {
             </div>
           )}
 
-          {/* Table */}
           <div className="mb-8">
             <h3 className="font-semibold text-lg mb-3">Articles</h3>
             <div className="overflow-x-auto">
@@ -318,7 +311,6 @@ const ViewInvoice = () => {
             </div>
           </div>
 
-          {/* Notes */}
           {invoice.notes && (
             <div className="mb-4">
               <h3 className="font-semibold text-lg mb-3">Notes</h3>
@@ -329,7 +321,6 @@ const ViewInvoice = () => {
           )}
         </div>
         
-        {/* Advance Payment Dialog */}
         <AdvancePaymentDialog
           invoiceId={invoice.id}
           invoiceTotal={invoice.totalTTC}

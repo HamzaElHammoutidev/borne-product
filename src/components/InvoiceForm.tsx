@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { format } from 'date-fns';
@@ -57,10 +58,10 @@ type InvoiceFormValues = z.infer<typeof formSchema>;
 
 interface InvoiceFormProps {
   isEditing?: boolean;
-  quoteId?: string | null;
+  initialQuoteId?: string | null;
 }
 
-const InvoiceForm: React.FC<InvoiceFormProps> = ({ isEditing = false, quoteId = null }) => {
+const InvoiceForm: React.FC<InvoiceFormProps> = ({ isEditing = false, initialQuoteId = null }) => {
   const { toast } = useToast();
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
@@ -92,7 +93,7 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ isEditing = false, quoteId = 
     resolver: zodResolver(formSchema),
     defaultValues: {
       clientId: "",
-      quoteId: "none",
+      quoteId: initialQuoteId || "none",
       date: format(new Date(), 'yyyy-MM-dd'),
       dueDate: format(new Date(Date.now() + parseInt(invoiceSettings.paymentDueInDays) * 24 * 60 * 60 * 1000), 'yyyy-MM-dd'),
       notes: "",
@@ -102,7 +103,7 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ isEditing = false, quoteId = 
     },
   });
 
-  // Load existing invoice data if editing or from quote if quoteId is provided
+  // Load existing invoice data if editing or from quote if initialQuoteId is provided
   useEffect(() => {
     if (isEditing && id) {
       const invoice = getInvoiceById(id);
@@ -126,8 +127,8 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ isEditing = false, quoteId = 
         });
         navigate("/invoices");
       }
-    } else if (quoteId) {
-      const quote = getQuoteById(quoteId);
+    } else if (initialQuoteId) {
+      const quote = getQuoteById(initialQuoteId);
       if (quote) {
         form.reset({
           clientId: quote.clientId,
@@ -140,8 +141,6 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ isEditing = false, quoteId = 
           vatRate: quote.vatRate || parseInt(invoiceSettings.defaultVatRate),
         });
         setItems([...quote.items]);
-        setTotalHT(quote.totalHT);
-        setTotalTTC(quote.totalTTC);
       } else {
         toast({
           variant: "destructive",
@@ -150,7 +149,39 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ isEditing = false, quoteId = 
         });
       }
     }
-  }, [isEditing, id, quoteId, getInvoiceById, getQuoteById, form, navigate, toast, invoiceSettings.defaultVatRate, invoiceSettings.paymentDueInDays]);
+  }, [isEditing, id, initialQuoteId, getInvoiceById, getQuoteById, form, navigate, toast, invoiceSettings.defaultVatRate, invoiceSettings.paymentDueInDays]);
+
+  // Handle quote selection change
+  const handleQuoteChange = (quoteId: string) => {
+    form.setValue("quoteId", quoteId);
+    
+    if (quoteId === "none") {
+      // If "none" is selected, don't change anything else
+      return;
+    }
+    
+    const quote = getQuoteById(quoteId);
+    if (quote) {
+      // Update client ID
+      form.setValue("clientId", quote.clientId);
+      
+      // Update description and notes
+      form.setValue("description", quote.description || "");
+      form.setValue("notes", quote.notes || "");
+      
+      // Update VAT rate
+      form.setValue("vatRate", quote.vatRate || parseInt(invoiceSettings.defaultVatRate));
+      
+      // Update items
+      setItems([...quote.items]);
+      
+      // Show success toast
+      toast({
+        title: "Devis sélectionné",
+        description: `Les informations du devis ${quote.number} ont été importées.`,
+      });
+    }
+  };
 
   // Recalculate totals when items change or VAT rate changes
   useEffect(() => {
@@ -287,7 +318,10 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({ isEditing = false, quoteId = 
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Devis (optionnel)</FormLabel>
-                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                  <Select 
+                    onValueChange={(value) => handleQuoteChange(value)} 
+                    defaultValue={field.value}
+                  >
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue placeholder="Sélectionnez un devis" />

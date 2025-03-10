@@ -42,7 +42,7 @@ const NewInvoice = () => {
           )}
         </div>
         
-        <InvoiceForm quoteId={quoteId} />
+        <InvoiceForm initialQuoteId={quoteId} />
       </div>
     </DashboardLayout>
   );

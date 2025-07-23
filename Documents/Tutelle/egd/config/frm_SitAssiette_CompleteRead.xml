@@ -1,0 +1,308 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+  <localhost>
+    <user>
+
+	<passageSession>
+		<nom>PersonneId,ObligationId,BienId,CompteBancaireId</nom>
+		<valeur>0,0,0,0</valeur>
+	</passageSession>
+
+<!-- ****************************************************
+*********  Configuration Zend du formulaire  ************
+********************************************************* -->
+<formConfig>
+	<name>frm_SitAssiette_CompleteRead</name>
+	<method>post</method>
+	<elements>
+		<!-- Elements -->
+		<e_fil_intitule>
+			<type>textarea</type>
+		</e_fil_intitule>
+		<e_DescriptionAssiette>
+			<type>textarea</type>
+			<options>
+			<label>Année</label>	
+				<readonly/>
+				<cols>130</cols><rows>6</rows>
+			</options>
+		</e_DescriptionAssiette>
+		<liste_tableau>
+			<type>textarea</type>
+		</liste_tableau>
+
+		<e_AssietteAnnuelle>
+			<type>textarea</type>
+			<options>
+			<label>Assiette annuelle : </label>	
+				<readonly/>
+				<cols>100</cols><rows>1</rows>
+			</options>
+		</e_AssietteAnnuelle>
+		<e_AssietteMensuelle>
+			<type>textarea</type>
+			<options>
+			<label>Assiette mensuelle :</label>
+				<readonly/>
+				<cols>100</cols><rows>1</rows>
+			</options>
+		</e_AssietteMensuelle>
+
+		<e_Supprimer>
+			<type>select</type>
+			<options>
+				<readonly/>
+				<cols>100</cols><rows>3</rows>
+			</options>
+		</e_Supprimer>
+		<e_ajoutComposante1>
+			<type>textarea</type>
+			<options>
+				<readonly/>
+				<cols>100</cols><rows>1</rows>
+			</options>
+		</e_ajoutComposante1>
+		<e_ajoutComposante2>
+			<type>textarea</type>
+			<options>
+				<readonly/>
+				<cols>100</cols><rows>3</rows>
+			</options>
+		</e_ajoutComposante2>
+		<e_ajoutComposante3>
+			<type>textarea</type>
+			<options>
+				<readonly/>
+				<cols>100</cols><rows>3</rows>
+			</options>
+		</e_ajoutComposante3>
+		<e_ajoutComposante4>
+			<type>textarea</type>
+			<options>
+				<readonly/>
+				<cols>100</cols><rows>3</rows>
+			</options>
+		</e_ajoutComposante4>
+
+		<e_xStatut>
+            <type>select</type>
+            <options>
+              <label>Statut de validation</label>
+              <required>True</required>
+            </options>
+		</e_xStatut>
+
+		<!-- Boutons action -->
+		<submitSauver>
+			<type>submit</type>
+			<options>
+				<label>Sauver</label>
+			</options>
+		</submitSauver>
+		<submitAnnuler>
+			<type>submit</type>
+			<options>
+				<label>Annuler</label>
+			</options>
+		</submitAnnuler>
+
+	</elements>
+</formConfig>
+
+
+<!-- **************************************************
+*******  Comportement "métier" du formulaire    *******
+******************************************************* -->
+<formConfigSql>
+
+	<defaultValues>
+		<!-- ______  SQL de lecture de l'objet affiche  ___________ -->
+		<champsTexte>
+			<!-- "for" indique la zone a ecrire (indispensable) et le tag "liste" (='liste') indique qu'il s'agit d'une liste a afficher  -->
+			<defautValue>
+				<sql>
+		SELECT CONCAT(	(SELECT IFNULL(p.Denomination,'') FROM peprotegee_shortread p
+												WHERE p.fkClient=%SESSION_ClientId% AND p.fkDossier=%SESSION_DossierId%)
+									, "\nRessources "
+									, (SELECT YEAR(DDebIncluse) FROM asscon_situation WHERE Id=%SESSION_SitAssietteId%)
+									, "\n"
+									, "\nPour déterminer l'assiette de calcul de la contribution du majeur, inscrivez dans le tableau ci-dessous :"
+									, "\n- l'ensemble des revenus de l'année ", Annee
+									, "\n- et l'ensemble des éléments du patrimoine au 31/12/", Annee, "."
+									, "\nL'assiette sera déterminée automatiquement en fonction de la nature de chaque ressource."
+									) AS e_DescriptionAssiette
+					, CONCAT('Total assiette annuelle :    ', IFNULL(FORMAT(SUM(Assiette),2),'0.00'),' €') AS e_AssietteAnnuelle
+					, CONCAT('Total assiette mensuelle :    ', IFNULL(FORMAT(SUM(Assiette)/12,2),'0.00'),' €') AS e_AssietteMensuelle
+				FROM redetaillee
+				WHERE fkClient=%SESSION_ClientId% AND fkDossier=%SESSION_DossierId% 
+					AND Annee=(SELECT YEAR(DDebIncluse) FROM asscon_situation WHERE Id=%SESSION_SitAssietteId%)
+				GROUP BY Annee;
+				</sql>
+			</defautValue>
+			<defautValue for="liste_tableau" liste="liste">
+				<sql>
+SELECT r.Id AS donneeListe
+			, CONCAT(IFNULL(r.xType_LibelleCourt,''),' : ',IFNULL(r.xNature_LibelleCourt,'')) AS 'Nature'
+			, CONCAT(IFNULL(r.Intitule,''),'|',IFNULL(r.Commentaires,'')) AS 'Intitule|Commentaires'
+			, FormaterMontant(r.Montant) AS 'Montant'
+			, FormaterMontant(r.Montant*ra_taux.Taux/100) AS 'Assiette'
+			, r.xStatut AS 'Statut'
+		<!--	, fkObligation AS 'fkOb'	-->
+			, CONCAT('DOWN:act_', r.xType, '_Update') AS 'META_NAVIGATION'
+			, CONCAT('DOWN:act_', r.xType, '_Update') AS 'META_NAVIGATION_UPDATE'
+			, CONCAT('DOWN:act_', r.xType, '_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', Id) AS 'META_NAVIGATION_DELETE'
+	FROM redetaillee r
+			LEFT JOIN asscon_regle ra_taux
+					ON (    ra_taux.xVersion = 'Ass2011-6'
+							AND ra_taux.xType = 'RegTauxRessource'
+							AND ra_taux.xCritere1 = r.xType
+							AND ra_taux.xCritere2 = r.xNature
+							)
+		WHERE r.fkClient=%SESSION_ClientId% AND r.fkDossier=%SESSION_DossierId% 
+			AND r.Annee=(SELECT YEAR(DDebIncluse) FROM asscon_situation WHERE Id=%SESSION_SitAssietteId%)
+		ORDER BY r.xType_LibelleCourt, r.xNature_LibelleCourt;
+					</sql>
+				<liste>donneeListe</liste>
+			</defautValue>
+			<defautValue>
+				<sql>	SELECT s.xValidationStatut AS e_xStatut	FROM asscon_situation s
+						WHERE s.fkClient=%SESSION_ClientId% AND s.fkDossier=%SESSION_DossierId% AND s.Id=%SESSION_SitAssietteId%;
+				</sql>
+			</defautValue>
+    </champsTexte>
+
+    <!-- _______  SQL d'alimentation des listes deroulantes  ________ -->
+    <listesReference>
+			<e_xStatut>
+				<sql>
+SELECT Name, LibelleLong 
+		FROM nmstatutinfo
+		ORDER BY Ordre, Name;
+				</sql>
+				<valueCol>Name</valueCol>
+				<labelCol>LibelleLong</labelCol>
+			</e_xStatut>
+		</listesReference>
+	</defaultValues>
+
+	<defautValuesHtml>
+
+		<defautValue for="e_CumulAssiette">
+			<sql>
+SELECT  CONCAT(IFNULL(FORMAT(SUM(r.Montant),2),'0.00'),' €') AS v_RessourcesAnnuelles
+			, CONCAT(IFNULL(FORMAT(SUM(r.Montant*ra_taux.Taux/100),2),'0.00'),' €') AS v_AssietteAnnuelle
+			, CONCAT(IFNULL(FORMAT(SUM(r.Montant)/12,2),'0.00'),' €') AS v_RessourcesMensuelles
+			, CONCAT(IFNULL(FORMAT(SUM(r.Montant*ra_taux.Taux/100)/12,2),'0.00'),' €') AS v_AssietteMensuelle
+	FROM asscon_situation s
+			LEFT JOIN redetaillee r
+					ON (		r.fkClient = s.fkClient 
+							AND r.fkDossier = s.fkDossier
+							AND r.Annee=YEAR(s.DDebIncluse)
+							)
+			LEFT JOIN asscon_regle ra_taux
+					ON (    ra_taux.xVersion = 'Ass2011-6'
+							AND ra_taux.xType = 'RegTauxRessource'
+							AND ra_taux.xCritere1 = r.xType
+							AND ra_taux.xCritere2 = r.xNature
+							)
+				WHERE s.fkClient=%SESSION_ClientId%
+					AND s.fkDossier=%SESSION_DossierId% 
+					AND s.Id=%SESSION_SitAssietteId%
+				GROUP BY s.Id
+				;
+			</sql>
+			<html>
+				<div class="font_default_color">
+					<table style="border-collapse:collapse; border: 1px solid white;">
+						<tr style="text-align:center;color:black;">
+							<td style="width:5%;border: 1px solid white; padding:5px;color:black;font-weight:bold;" rowspan="3"><p style="-webkit-transform : rotate(-90deg); -moz-transform : rotate(-90deg);">TOTAL</p></td>
+							<td style="width:60%;border: 1px solid white; padding:5px;color:black;font-weight:bold;"></td>
+							<td style="width:15%;border: 1px solid white; padding:5px;color:black;font-weight:bold;">Assiette</td>
+							<td style="width:20%;border: 1px solid white; padding:5px;color:black;font-weight:bold;"></td>
+						</tr>
+						<tr style="text-align:center;">
+							<td style="border: 1px solid white; padding:5px;">Annuel</td>
+							<td style="border: 1px solid white; padding:5px;"><var>v_AssietteAnnuelle</var></td>
+							<td style="border: 1px solid white; padding:5px;"></td>
+						</tr>
+						<tr style="text-align:center;">
+							<td style="border: 1px solid white; padding:5px;">Mensuel</td>
+							<td style="border: 1px solid white; padding:5px;"><var>v_AssietteMensuelle</var></td>
+							<td style="border: 1px solid white; padding:5px;"></td>
+						</tr>
+					</table>
+				</div>
+			</html>
+		</defautValue>
+
+	</defautValuesHtml>
+
+	<!-- ________  SQL de definition des listes de liens  _____ -->
+	<liens>
+	</liens>
+
+	<!-- ________   SQL des actions   _________ -->
+	<actions>
+		<submitSauver>
+			<validation>
+				<sql>CALL PS_SitAssiette_ChgtStatut_Val(@xml, %SESSION_UserId%, %SESSION_ClientId%
+                                                   , %SESSION_SitAssietteId%, %FIELD_e_xStatut%, '');
+						SELECT @xml;
+				</sql>
+			</validation>
+		</submitSauver>
+	</actions>
+
+</formConfigSql>
+
+
+<!-- ****************************************************
+*************  Mise en page du formulaire  **************
+********************************************************* -->
+<formConfigLayout delete="DOWN:act_SitAssiette_Delete?SESSION_HierarchiqueRetourN=1#et#POST_id2delete=%SESSION_SitAssietteId%">
+	 <gauche>
+		<nouvellesActions>
+		</nouvellesActions>
+		<dossiers>
+		</dossiers>
+	 </gauche>
+	<zone titre="Ressources prises en compte pour le calcul de la contribution du majeur" id="zone1">
+		<groupement alignement="vertical" >
+			<input id="e_DescriptionAssiette" type="note" />
+		</groupement>
+		<groupement>
+			<input id="liste_tableau" liste="liste" popup="true" espace="0" droite="3,4" espaceColonne="1" />
+		</groupement>
+		<groupement>
+			<html id="e_CumulAssiette" />
+		</groupement>
+		<groupement>
+			<input id="e_ajoutComposante1" bouton="bas">
+				<!-- PAV Anomalie : si on met url="#" avec les params alors le bouton s'affiche en haut à droite de la page !! -->
+				<lienPopup libelle="+ Nouvelle ressource (saisie détaillée)" url="#" idForm="act_ReDetaillee_Create">
+		<!--		<params>
+						<param>
+							<paramName>dossier_id</paramName>
+							<paramValue>%SESSION_DossierId%</paramValue>
+						</param>
+					</params>	-->
+				</lienPopup>
+			</input>
+			<input id="e_ajoutComposante2" bouton="bas">
+				<lienPopup libelle="+ Nouvelles ressources (saisie rapide)" url="#" idForm="act_ReDetaillee_CreateMulti" />
+			</input> 
+		</groupement>
+	</zone>
+	<zone titre="Validité de l'information" id="zone2">
+		<groupement alignement="vertical" >
+			<input id="e_xStatut" />
+		</groupement>
+	</zone>
+</formConfigLayout>
+
+
+
+
+    </user>
+  </localhost>
+</form>

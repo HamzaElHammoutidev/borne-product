@@ -1,0 +1,302 @@
+	<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="fr" lang="fr">
+
+	<head>
+
+		<title><?php echo $this->escape($this->title); ?></title>
+		<meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+		<?php
+		$baseUrl = str_replace("/index/index", "", $this->baseUrl());
+
+		function autoVer($url)
+		{
+			$path = pathinfo($url);
+			$ver = '.' . filemtime($_SERVER['DOCUMENT_ROOT'] . $url);
+			return $path['dirname'] . '/' . preg_replace('#(\.(css|js))$#', $ver . '$1', $path['basename']);
+		}
+		?>
+		<link type="text/css" rel="stylesheet" href="<?php echo $baseUrl; ?>/js/dhtmlgoodies_calendar/dhtmlgoodies_calendar.css" mce_href="<?php echo $baseUrl; ?>/js/dhtmlgoodies_calendar/dhtmlgoodies_calendar.css" media="screen">
+		</link>
+		<script type="text/javascript">
+			var pathToImages = '<?php echo $baseUrl; ?>/img/';
+		</script>
+		<script type="text/javascript" src="<?php echo $baseUrl; ?>/js/dhtmlgoodies_calendar/dhtmlgoodies_calendar.js" mce_src="<?php echo $baseUrl; ?>/js/dhtmlgoodies_calendar/dhtmlgoodies_calendar.js"></script>
+		<link rel="stylesheet" type="text/css" href="<?php echo autoVer($baseUrl . "/css/styles.css") ?>" media="screen, print" />
+		<link rel="stylesheet" type="text/css" href="<?php echo autoVer($baseUrl . "/js/jquery-ui-1.12.1/jquery-ui.min.css"); ?>" />
+		<link rel="stylesheet" type="text/css" href="<?php echo autoVer($baseUrl . "/js/jquery-ui-timepicker-addon.min.css"); ?>" />
+		<?php
+		// Initialisation du tableau contenant l'action et le controller à utiliser pour les fichiers XML
+		$arrayLien = array('action' => 'index', 'controller' => 'index');
+
+		$session = Zend_Registry::get('session');
+		$controller = ContextsManager::getInstance()->getLiveRequest()->getControllerName();
+		if ($session->Profil == 'PAR' && ($controller == 'accueil' || $controller == 'protege')) {
+
+			?>
+			<link rel="stylesheet" type="text/css" href="<?php echo $baseUrl; ?>/css/styles2.css" media="screen" />
+		<?php
+		}
+		?>
+		<!--[if lte IE 6.5]> <link type='text/css' rel='stylesheet' href='<?php echo $baseUrl; ?>/css/styles_ie6.css' /> <![endif]-->
+		<script type="text/javascript" src="<?php echo autoVer($baseUrl . "/js/jquery-latest.js") ?>"></script>
+		<!-- <script src="https://code.jquery.com/jquery-migrate-3.0.1.js"></script> -->
+		<script type="text/javascript" src="<?php echo autoVer($baseUrl . "/js/jquery-printer.js") ?>"></script>
+		<script type="text/javascript" src="<?php echo autoVer($baseUrl . "/js/tablesorter/jquery.tablesorter.min.js") ?>"></script>
+		<script type="text/javascript" src="<?php echo autoVer($baseUrl . "/js/scripts.js") ?>"></script>
+		<script type="text/javascript" src="<?php echo autoVer($baseUrl . "/js/jquery.maskedinput.min.js") ?>"></script>
+		<script type="text/javascript" src="<?php echo autoVer($baseUrl . "/js/jquery.hoverIntent.js") ?>"></script> <!-- optional INFO BULLE-->
+
+		<script type="text/javascript" src="<?php echo autoVer($baseUrl . "/js/jquery-ui-1.12.1/jquery-ui.min.js"); ?>"></script>
+		<script type="text/javascript" src="<?php echo autoVer($baseUrl . "/js/jquery-ui-timepicker-addon.min.js"); ?>"></script>
+		<script type="text/javascript" src="<?php echo autoVer($baseUrl . "/js/jquery-ui-sliderAccess.js"); ?>"></script>
+		<script type="text/javascript" src="<?php echo autoVer($baseUrl . "/js/jquery-ui-timepicker-fr.js"); ?>"></script>
+
+		<script type="text/javascript">
+			//window.history.forward();
+			function chargerPage(page) {
+				window.location.replace(page);
+			}
+
+			function voile() {
+				if (!document.getElementsByTagName) {
+					return;
+				}
+				var divs = document.getElementsByTagName("div");
+
+				for (var i = 0; i < divs.length; i++) {
+					var div = divs[i];
+					var title = div.title;
+					title = title.split("&link=");
+					if (title[0] == "voilage") {
+						div.style.position = "relative";
+						div.title = "";
+						var divvoile = document.createElement('div');
+						divvoile.className = 'voilage';
+						divvoile.style.height = div.offsetHeight + "px";
+						div.appendChild(divvoile);
+						var divvoile2 = document.createElement('div');
+						divvoile2.style.height = divvoile.offsetHeight + "px";
+						divvoile.appendChild(divvoile2);
+						divvoile2.title = title[1];
+						divvoile2.onclick = function(event) {
+							document.location.href = this.title;
+						}
+					}
+				}
+			}
+		</script>
+
+		<!-- 08/07/2016 : Ajout FULLSTORY LCH -->
+		<script>
+			window['_fs_debug'] = false;
+			window['_fs_host'] = 'www.fullstory.com';
+			window['_fs_org'] = '1GE1K';
+			window['_fs_namespace'] = 'FS';
+			(function(m, n, e, t, l, o, g, y) {
+				if (e in m && m.console && m.console.log) {
+					m.console.log('FullStory namespace conflict. Please set window["_fs_namespace"].');
+					return;
+				}
+				g = m[e] = function(a, b) {
+					g.q ? g.q.push([a, b]) : g._api(a, b);
+				};
+				g.q = [];
+				o = n.createElement(t);
+				o.async = 1;
+				o.src = 'https://' + _fs_host + '/s/fs.js';
+				//y = n.getElementsByTagName(t)[0];
+				//y.parentNode.insertBefore(o, y);
+				g.identify = function(i, v) {
+					g(l, {
+						uid: i
+					});
+					if (v) g(l, v)
+				};
+				g.setUserVars = function(v) {
+					g(l, v)
+				};
+				g.identifyAccount = function(i, v) {
+					o = 'account';
+					v = v || {};
+					v.acctId = i;
+					g(o, v)
+				};
+				g.clearUserCookie = function(d, i) {
+					d = n.domain;
+					while (1) {
+						n.cookie = 'fs_uid=;domain=' + d +
+							';path=/;expires=' + new Date(0);
+						i = d.indexOf('.');
+						if (i < 0) break;
+						d = d.slice(i + 1)
+					}
+				}
+			})(window, document, window['_fs_namespace'], 'script', 'user');
+
+			// This is an example script - don't forget to change it!
+			FS.identify('<?php echo $session->ClientId . '.' . $session->UserId ?>', {
+				displayName: '<?php echo 'User ' . $session->ClientId . '.' . $session->UserId ?>',
+				email: 'danielfalko@example.com'
+			});
+		</script>
+		<!-- 08/07/2016 : Fin ajout LCH -->
+
+
+		<?php echo $this->headScript() ?>
+		<?php echo $this->headStyle() ?>
+		<?php
+
+		//affichage d'une alerte quand tout est bon!
+		$request_message = (int) ContextsManager::getInstance()->getRequest()->getParam('message');
+		if ($request_message == 1) {
+			$message = "Vos informations ont bien été enregistrées";
+
+			?>
+			<script type="text/javascript">
+				alert("<?php echo $message ?>");
+			</script>
+		<?php
+		}
+
+		// Recherche de la RUBRIQUE dans laquelle on se trouve:
+		$nom_fichier_xml = $this->xmlParam;
+		// var_dump($nom_fichier_xml);die;
+	
+		// Requete SQL pour trouver la valeur:
+		$requete = "SELECT rubrique FROM nav_ecran WHERE ecran_courant = '$nom_fichier_xml';";
+		$requete2 = "SELECT rubrique FROM nav_ecran WHERE ecran_courant = '" . base64_encode($nom_fichier_xml) . "';";
+		//die(base64_encode($nom_fichier_xml));
+		$db = Zend_Registry::getInstance()->get('db');
+		try {
+			$resultat = $db->fetchAll($requete);
+		} catch (Zend_Exception $e) {
+			$resultat = $db->fetchAll($requete2);
+		}
+		$rubrique = $resultat[0]['rubrique'];
+
+		if (!empty($this->uploadged) && $this->uploadged == 'uploadged') { ?>
+			<script type="text/javascript" src="<?php echo $baseUrl; ?>/js/prototype.js"></script>
+			<script type="text/javascript" src="<?php echo $baseUrl; ?>/js/scriptaculous.js"></script>
+			<script type="text/javascript" src="<?php echo $baseUrl; ?>/js/effects.js"></script>
+			<script type="text/javascript" src="<?php echo $baseUrl; ?>/js/multiupload.js"></script>
+		<?php } 
+		
+	
+		?>
+		<script type="text/javascript" src="<?php echo $baseUrl; ?>/js/multiupload.js"></script>
+	
+	</head>
+	<?php
+	if (strtoupper($session->Profil) == 'PROLIGHT' && ($controller == 'accueil' || $controller == 'protege')) {
+		?>
+
+		<body onload="init();">
+		<?php
+		} else {
+
+			?>
+
+			<body <?php if (!empty($this->uploadged) && $this->uploadged == 'uploadged') {
+								echo "onload=\"javascript:init();\"";
+							} ?>>
+			<?php
+			}
+			?>
+			<!-- [Debug] $this->baseUrl() : <?php echo $baseUrl; ?> -->
+
+			<script text="type/javascript">
+				if ((navigator.userAgent.indexOf("MSIE") != -1) || (!!document.documentMode == true)) {
+					var ie = '<div style="line-height : 4px; text-align: center; background: #FE642E; font-size: 1.12em; color: #fff; padding: 1px; " id="bandeau-IE">' +
+						'<p><b>Nous vous informons que l\'Espace de Gestion Proxima est compatible avec les navigateurs Internet suivants : <a href="http://www.google.fr/chrome" target="_blank">Google Chrome</a> et <a href="http://www.mozilla.org/fr/firefox/" target="_blank">Mozilla Firefox</a>.</b></p>' +
+						'<p><b>Vous utilisez actuellement Internet Explorer. Vous risquez de rencontrer des problèmes d\'affichage et de fonctionnalité.</b></p>' +
+						'<p><b>En conséquence merci d\'utiliser l\'un des navigateurs cités ci-dessus pour naviguer dans Proxima.</b></p>' +
+						'</div>'
+					document.write(ie);
+				} else if ((window.navigator.language).toLowerCase() != "fr" && (window.navigator.language).toLowerCase() != "fr-fr") {
+					if (navigator.userAgent.indexOf("Firefox") != -1) {
+						var f = '<div style="line-height : 4px; text-align: center; background: #FE642E; font-size: 1.12em; color: #fff; padding: 1px; " id="bandeau-IE">' +
+							'<p><b>Information Proxima :</b></p>' +
+							'<p><b>Votre navigateur n\'est pas configuré en langue française, les saisies de dates seront donc faussées.</b></p>' +
+							'<p><b>Il est impératif de changer la langue de votre navigateur avant de poursuivre dans Proxima.</b></p>' +
+							'<p><b> Voici la procédure à suivre : Sur la barre d\'adresse, en bout de ligne, cliquez sur le bouton représentant 3 lignes horizontales puis "Options" > "Contenu" > "Langues" > "Choisir".</b></p>' +
+							// '<p><b>Voici la procédure à suivre : <a href="faq TAQ" target="_blank">Modifier la langue pour Mozilla Firefox</a></b></p>' +
+							'</div>'
+						document.write(f);
+					} else if (navigator.userAgent.indexOf("Chrome") != -1) {
+						var c = '<div style="line-height : 4px; text-align: center; background: #FE642E; font-size: 1.12em; color: #fff; padding: 1px; " id="bandeau-IE">' +
+							'<p><b>Information Proxima :</b></p>' +
+							'<p><b>Votre navigateur n\'est pas configuré en langue française, les saisies de dates seront donc faussées.</b></p>' +
+							'<p><b>Il est impératif de changer la langue de votre navigateur avant de poursuivre dans Proxima.</b></p>' +
+							'<p><b>Voici la procédure à suivre : Sur la barre d\'adresse, en bout de ligne, cliquez sur le bouton représentant 3 lignes horizontales puis "Paramètres" > "Langues" > "Paramètres de langues et de saisie".</b></p>' +
+							// '<p><b>Voici la procédure à suivre : <a href="faq TAQ" target="_blank">Modifier la langue pour Google Chrome</a></b></p>' +
+							'</div>'
+						document.write(c);
+					} else {
+						var x = '<div style="line-height : 4px; text-align: center; background: #FE642E; font-size: 1.12em; color: #fff; padding: 1px; " id="bandeau-IE">' +
+							'<p><b>Information Proxima :</b></p>' +
+							'<p><b>Votre navigateur n\'est pas configuré en langue française, les saisies de dates seront donc faussées.</b></p>' +
+							'<p><b>Il est impératif de changer la langue de votre navigateur avant de poursuivre dans Proxima.</b></p>' +
+							'</div>'
+						document.write(x);
+					}
+				} else {}
+			</script>
+
+			<!--[if IE]>
+<div style="line-height : 4px; text-align: center; background: #FE642E; font-size: 1.12em; color: #fff; padding: 1px; " id="bandeau-IE">
+	<p><b>Nous vous informons que l'Espace de Gestion Proxima est compatible avec les navigateurs Internet suivants : <a href="http://www.google.fr/chrome" target="_blank">Google Chrome</a> et <a href="http://www.mozilla.org/fr/firefox/" target="_blank">Mozilla Firefox</a>.</b></p>
+	<p><b>Vous utilisez actuellement Internet Explorer. Vous risquez de rencontrer des problèmes d'affichage et de fonctionnalité.</b></p>
+	<p><b>En conséquence merci d'utiliser l'un des navigateurs cités ci-dessus pour naviguer dans Proxima.</b></p>
+</div>
+<![endif]-->
+
+			<?php
+			$db = Zend_Db_Table_Abstract::getDefaultAdapter();
+
+			$connectionStatus = empty($_SESSION["EGD"]["ClientId"]) ? 'deconnecte' : 'connecte';
+			$ignoredAlerts = array_key_exists('alert_ignore', $_SESSION) ? $_SESSION['alert_ignore'] : null;
+			$query = "SELECT *".
+			" FROM egd.banniere_info b".
+			" LEFT JOIN ecommerce.compte_client c ON c.ccl_id=".$_SESSION["EGD"]["ClientId"].
+			" WHERE ZoneAffichage IN ('proxima', 'tous')".
+			" AND DateDebut < NOW()".
+			" AND (DateFin IS NULL OR DateFin > NOW() )".
+			" AND StatutConnexion IN ('".$connectionStatus."', 'tous')".
+			" AND (b.OptionsConcernees = '*' OR FIND_IN_SET(b.OptionsConcernees, c.Options) > 0)";
+			if ($ignoredAlerts !== null)
+				$query .= "AND Id NOT IN (" . implode(',', $ignoredAlerts) . ")";
+			$banners = $db->fetchAll($query);
+			?>
+
+			<?php foreach ($banners as $banner) : ?>
+				<div id="banner-<?= $banner['Id'] ?>" class="banner alert alert-<?= $banner['Niveau'] ?>">
+					<p><?= $banner['Texte'] ?></p>
+					<span class="close"><img src="/img/cross.png" data-id="<?= $banner['Id'] ?>"></span>
+				</div>
+			<?php endforeach; ?>
+
+			<?php
+			if (!$this->isPopup) {
+				// echo '<pre>' . print_r($_SESSION, true). '</pre>';
+				echo '<div id="conteneur">',
+					'<div id="entete">',
+					'<a href="' . path_portail . '" class="map"></a>',
+					'<img src="' . $baseUrl . '/img/titre_espace_gestion.gif" alt="Espace gestion" class="titre"/>';
+
+				/** LPO menu dynamique VIOLET **/
+				echo $this->menu()->render('menu1');
+
+				echo '<div id="chemin">',
+					/** div ouvrant fil ariane */
+					$this->breadcrumb()->render(),
+					/** fil d'ariane */
+					'</div>';
+				/** div fermant fil d\'ariane */
+				$action = strtolower($session->typeAction);
+				if ($session->erreurTrouvee != 1 && $action != "monbureau" && $action != 'accueil')
+					include_once 'menu.phtml';
+				else
+					unset($session->erreurTrouvee);
+
+				echo '<!-- entete -->';
+			}
+			?>

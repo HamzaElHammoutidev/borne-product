@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+  <localhost>
+    <user>
+
+	<passageSession>
+		<nom>ObligationId</nom>
+		<valeur>%POST_id2update%</valeur>
+	</passageSession>
+
+<!-- ****************************************************
+*********  Configuration Zend du formulaire  ************
+********************************************************* -->
+<formConfig>
+	<name>frm_AshComposante_List</name>
+	<method>post</method>
+	<elements>
+		<!-- Elements -->
+		<tout_sur_obligation>
+			<type>textarea</type>
+			<options>
+				<readonly/><cols>100</cols> <rows>4</rows>
+			</options>
+		</tout_sur_obligation>
+		<liste_tableau>
+			<type>textarea</type>
+		</liste_tableau>
+
+		<e_ajoutCompDynOb>
+			<type>textarea</type>
+			<options>
+				<readonly/><cols>100</cols><rows>3</rows>
+			</options>
+		</e_ajoutCompDynOb>
+		<e_ajoutCompFixe>
+			<type>textarea</type>
+			<options>
+				<readonly/><cols>100</cols><rows>3</rows>
+			</options>
+		</e_ajoutCompFixe>
+
+		<!-- Boutons action -->
+		<!-- <submitSauver>
+			<type>submit</type>
+			<options>
+				<label>Sauver</label>
+			</options>
+		</submitSauver>
+		<submitAnnuler>
+			<type>submit</type>
+			<options>
+				<label>Annuler</label>
+			</options>
+		</submitAnnuler> -->
+
+	</elements>
+</formConfig>
+
+
+<!-- **************************************************
+*******  Comportement "metier" du formulaire    *******
+******************************************************* -->
+<formConfigSql>
+
+	<defaultValues>
+		<!-- ______  SQL de lecture de l'objet affiche  ___________ -->
+		<champsTexte>
+			<defautValue>
+				<sql>
+					SELECT CONCAT('Contrat "'
+							, IFNULL(o.Intitule, ' ? ')
+							, '" ('
+							, IFNULL(ot.LibelleLong, ' # Type inconnu #'),') \n'
+							, IFNULL(o.TiersRelation, 'Fournisseur inconnu')
+							, '\n\nRéférence : ', IFNULL(o.Reference, ' Aucune ')
+							, ' - Droits ouvert du '
+							, IFNULL(DATE_FORMAT(o.DateDebut, '%%d%/%%m%/%%Y'), '?')
+							, ' au '
+							, IFNULL(DATE_FORMAT(o.DateFin, '%%d%/%%m%/%%Y'), '?')
+							, '\nCommentaire(s) : ', IFNULL(o.Commentaires, ' Aucun '))
+    					      AS tout_sur_obligation
+					FROM    obgenerique_completeread o
+							LEFT JOIN mm_entite ot ON ot.Name = o.xType
+					WHERE o.Id=%SESSION_ObligationId% AND o.fkClient=%SESSION_ClientId%;
+  				</sql>
+			</defautValue>
+			<!-- "for" indique la zone a ecrire (indispensable) et le tag "liste" (='liste') indique qu'il s'agit d'une liste a afficher  -->
+            		<defautValue for="liste_tableau" liste="liste">
+              		<sql>SELECT Id AS donneeListe
+					, n_LibelleCourt AS 'Objet'
+					, Ordre As 'Ordre'
+					, e_LibelleCourt AS 'Type'
+					, (CASE xType	WHEN 'AshCompDynOb' THEN CONCAT(Intitule, '\n(', o_Intitule,')')
+							WHEN 'AshCompFixe' THEN Intitule END) AS 'Intitule\n(Contrat)'
+					, (CASE xType	WHEN 'AshCompDynOb' THEN CONCAT(TauxPrisEnCompte,' %%')
+							WHEN 'AshCompFixe' THEN CONCAT(Montant,' e') END) AS 'Taux ou\nMontant'
+					, CONCAT('act_', xType, '_Update') AS ACTION_FORM
+					FROM ashcomposante 
+					WHERE fkClient=%SESSION_ClientId% AND fkDossier=%SESSION_DossierId% AND fkContratAsh=%SESSION_ObligationId%
+					ORDER BY n_Groupe, n_Ordre, Ordre;</sql>
+		              <liste>donneeListe</liste>
+			</defautValue>
+      		</champsTexte>
+
+          	<!-- _______  SQL d'alimentation des listes deroulantes  ________ -->
+       	<listesReference>
+		</listesReference>
+	</defaultValues>
+
+	<!-- ________  SQL de definition des listes de liens  _____ -->
+	<liens>
+	</liens>
+
+	<!-- ________   SQL des actions   _________ -->
+	<actions>
+		<submitSauver>
+			<validation></validation>
+		</submitSauver>
+	</actions>
+
+</formConfigSql>
+
+
+<!-- ****************************************************
+*************  Mise en page du formulaire  **************
+********************************************************* -->
+<formConfigLayout>
+	 <gauche>
+		<nouvellesActions>
+			<input libelle="Nouvelle ressource ou charge" lien="act_AshCompDynOb_Create" />
+			<input libelle="Nouvelle composante fixe" lien="act_AshCompFixe_Create" />
+		</nouvellesActions>
+		<dossiers>
+		</dossiers>
+	 </gauche>
+	<zone titre="Configuration de l'Aide Sociale a l'Hebergement" id="zone1">
+		<groupement>
+			<input id="tout_sur_obligation" type="note" />
+		</groupement>
+	</zone>
+	<zone titre="Composantes" id="zone2">
+		<groupement>
+<!-- ********************************************************* -->
+<!--		RAF : Signaler anomalie => lorsqu'on indique nom="xxx" (cf ci-dessous) la liste ne s'affiche pas alors qu'elle devrait !!!!
+			<input id="liste_tableau" liste="liste" nom="donneeListe" espace="1" popup="true" droite="2" espaceColonne="1" iconeSelection="true" />
+-->
+			<input id="liste_tableau" liste="liste" />
+			<input id="e_ajoutCompDynOb" bouton="bas">
+				<lienPopup libelle="+ Créer une composante basee sur un contrat" url="#" idForm="frm_AshCompDynOb_Create">
+				</lienPopup>
+			</input>
+			<input id="e_ajoutCompFixe" bouton="bas">
+				<lienPopup libelle="+ Créer une composante montant fixe" url="#" idForm="frm_AshCompFixe_Create">
+				</lienPopup>
+			</input>
+		</groupement>
+	</zone>
+</formConfigLayout>
+
+
+
+
+    </user>
+  </localhost>
+</form>

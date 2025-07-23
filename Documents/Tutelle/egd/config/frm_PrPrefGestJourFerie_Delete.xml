@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+<!-- ______________________________________________________
+
+      Configuration Zend du formulaire
+______________________________________________________ -->
+
+<formConfig>
+  <name>frm_PrPrefGestJourFerie_Delete</name><!-- L'id html du formulaire : <form id="...  -->
+  <method>post</method>
+  <elements>
+
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+    <xType>
+      <type>hidden</type>
+    </xType>
+  <!-- Les boutons de niveau formulaire -->
+    <submitValider>
+      <type>submit</type>
+      <options>
+        <label>Supprimer</label>
+      </options>
+    </submitValider>
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Annuler</label>
+      </options>
+    </submitAnnuler>
+  </elements>
+</formConfig>
+<!-- ________________ Configuration "métier" spécifique du formulaire ______________________ -->
+<formConfigSql>
+  <defaultValues>
+    <!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+    <champsTexte>
+        <defautValue>
+          <sql>
+  SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+          , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+          , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+          , ' ; Id2Delete=',IFNULL('%SESSION_Id2Delete%','null')
+              ) AS variables_session;
+          </sql>
+        </defautValue>
+    </champsTexte>
+    <!-- _________________ SQL d'alimentation des listes de références _________________________ -->
+
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+  <defautValuesHtml>
+    <defautValue for="Denomination">
+      <sql>
+  SELECT CONCAT('Voulez-vous vraiment supprimer le jour de fermeture &lt;b&gt;"'
+       , IFNULL(c.Commentaires,'-'), '"&lt;/b&gt; '
+       ,'à la date du &lt;b&gt;', Date_LongueFR_v2(c.jour_ferie),'&lt;/b&gt; ?') AS v_Denomination
+    FROM tr_calendrier_ferie c
+    WHERE c.Commentaires = ExtractString('%SESSION_Id2Delete%', '|', 1) AND c.jour_ferie = ExtractString('%SESSION_Id2Delete%', '|', 2) 
+    AND c.fkClient = %SESSION_ClientId% 
+      </sql>
+      <html>
+        <div class="font_default_color">
+          <var>v_Denomination</var>
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+  <!-- ______________________	SQL d'alimentation des liens __________________________________ -->
+<!--	<liens>
+  </liens>		-->
+  <!-- ______________________	SQL d'execution des actions ___________________________________ -->
+  <actions>
+    <submitValider>
+      <validation>
+        <sql>
+  CALL PS_PrPrefGestJourFerie_Delete_Val( @xml
+                                        , %SESSION_UserId% 
+                                        , %SESSION_ClientId%
+                                        , ExtractString('%SESSION_Id2Delete%', '|', 2)
+                                        , ExtractString('%SESSION_Id2Delete%', '|', 1)
+                                        );
+  SELECT @xml;
+        </sql>
+      </validation>
+    </submitValider>
+  </actions>
+</formConfigSql>
+
+<!-- _________________________________________________________________________
+        Mise en page du formulaire
+______________________________________________________________________________ -->
+<formConfigLayout>
+  <zone titre="Suppression" id="zone1">
+  <!-- Pour voir les variables_session en mode debug: -->
+  <!--<groupement alignement="vertical"><input id="variables_session" /></groupement>-->
+    <groupement type="static">
+      <html id="Denomination" />
+    </groupement>
+  </zone>
+</formConfigLayout>
+</user>
+</localhost>
+</form>
+

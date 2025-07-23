@@ -1,0 +1,313 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><!-- Le nom de la balise principale n'a pas d'impact -->
+<localhost><!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+<user><!-- On pourra réduire d'un niveau ici -->
+
+<!-- ______________________________________________________
+
+      Configuration Zend du formulaire
+
+______________________________________________________ -->
+
+<formConfig>
+  <name>frm_DoDossier_Gestion</name><!-- L'id html du formulaire : <form id="...  -->
+  <method>post</method>
+  <elements>
+    <!-- ______________________________________________________
+          FICHE PERSONNE
+    ______________________________________________________ -->
+    
+                    
+    <listePhotos>
+      <type>textarea</type>
+    </listePhotos>
+    
+    <ajoutPhotoProtege>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>145</cols>
+        <rows>3</rows>
+      </options>
+    </ajoutPhotoProtege>
+    
+    <e_ModifGestion>
+      <type>textarea</type>
+    </e_ModifGestion>
+    
+    <e_Archivage>
+      <type>hidden</type>
+    </e_Archivage>
+    
+    <e_Suppression>
+      <type>textarea</type>
+    </e_Suppression>
+              
+    <!-- <submitValider> -->
+      <!-- <type>submit</type> -->
+      <!-- <options> -->
+        <!-- <label>Valider</label> -->
+      <!-- </options> -->
+    <!-- </submitValider> -->
+  </elements>
+</formConfig>
+
+<!-- ______________________________________________________
+
+    Configuration "métier" spécifique du formulaire
+
+______________________________________________________ -->
+
+<formConfigSql><!-- Exemple d'architecture pour les requêtes SQL -->
+
+  <!-- _____________________________________________
+        Alimentation des champs
+  _____________________________________________ -->
+  <defaultValues>	
+    <champsTexte>
+      <defautValue for="listePhotos" liste="liste">
+        <sql>	SELECT Id AS photoId
+            , Intitule AS 'Intitulé'
+            , DATE_FORMAT(DCreation, '%%d%/%%m%/%%Y') AS 'Date de chargement'
+            , TailleFichier AS 'Taille(ko)'
+            , IF(xFormatFichier IN('jpg', 'jpeg', 'gif', 'png'), xFormatFichier, 'Invalide') AS 'Extension'
+            , CONCAT('DOWN:act_DcGenerique_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', d.Id) AS 'META_NAVIGATION_DELETE'
+            , CONCAT('NONE:act_DownloadFile?SESSION_id2download=',d.Id) AS 'META_NAVIGATION_DOWNLOAD'
+            FROM tr_document d
+            WHERE fkClient=%SESSION_ClientId%
+            AND fkDossier=%SESSION_DossierId%
+            AND xType = 'DcMedia'
+            AND xNature = 'Photo'
+            AND TopSuppr != 1
+            ORDER BY DCreation DESC;
+        </sql>
+        <liste>photoId</liste>
+      </defautValue>
+      <defautValue for="liste_tableau" liste="liste">
+        <sql>
+          SELECT t.Id AS 'donneeListe'
+              , IFNULL(DATE_FORMAT(t.DEcheance,'%%d/%%m/%%Y'),'') AS  'Date'
+              , u.denomination_PN AS 'Utilisateur'
+              , n.LibelleLong  AS 'Nature'
+              ,  t.Libelle 'Description'
+              -- , t.Annotation 'Commentaire'
+              , CONCAT('{'
+                ,''
+                ,'"icon":['
+                ,IFNULL(CONCAT('{"type" : "UPDATE" , "action" : "DOWN:act_BpEvenementAdmin_Update?POST_id2update=', t.Id, '", "legend" : "Modifier le commentaire" , "mode" : "popup"}'),'{}')
+              ,']}'		) AS 'ICON_ACTION'
+              , CONCAT('{"Description" : "',REPLACE(t.Annotation,'"',"''"),'"}') AS 'INFO_BULLE'
+          FROM egd.bp_tache t
+          JOIN nmbpeveadminnature n ON n.Name=t.xNature
+          JOIN peusers_shortread u ON u.fkClient=t.fkClient AND u.jos_users_id=t.fkUserOwner
+          WHERE t.fkClient=%SESSION_ClientId% AND t.fkDossier=%SESSION_DossierId% AND t.xType='BpEvenementAdmin'
+          ORDER BY t.DEcheance DESC, t.id DESC;
+        </sql>
+        <liste>donneeListe</liste>
+        <tri>
+          <champ libelle="Date">
+            <champsql ordre="croissant">t.DEcheance ASC</champsql>
+            <champsql ordre="decroissant">t.DEcheance DESC</champsql>
+          </champ>
+        </tri>
+      </defautValue>
+    </champsTexte>
+    <!-- _____________________________________________
+          Champs simples
+    _____________________________________________ -->
+    
+    <!-- _____________________________________________
+          Liste de références
+    _____________________________________________ -->
+  </defaultValues>
+  <defautValuesHtml>
+    <defautValue for="e_InfosDossier_Statut">
+      <sql>
+        SELECT IF( topArchive=1, CONCAT('ARCHIVÉ depuis le ', DATE_FORMAT(DateArchive, '%%d%/%%m%/%%Y'),'.'),'ACTIF.') AS d_Etat_Dossier
+        FROM do_dossier
+        WHERE Id=%SESSION_DossierId% and fkClient=%SESSION_ClientId%;
+      </sql>
+      <html>
+        <div class="font_default_color"><p>Le dossier est <b><var>d_Etat_Dossier</var></b>.</p></div>
+      </html>
+    </defautValue>
+    <defautValue for="e_InfosDossier_DateCreation">
+      <sql>
+        SELECT DATE_FORMAT(Crea_Date, '%%d%/%%m%/%%Y') AS d_Date_Creation 
+        FROM do_dossier
+        WHERE Id=%SESSION_DossierId% and fkClient=%SESSION_ClientId%;
+      </sql>
+      <html>
+        <div class="font_default_color"><p>Le dossier a été créé le <b><var>d_Date_Creation</var></b>.</p></div>
+      </html>
+    </defautValue>
+    <defautValue for="e_Note_Photo">
+      <html>
+        
+        <div class="font_default_color noteEncadre">
+          <p>
+          Fichiers autorisés : jpg, jpeg, gif, png. Résolution idéale : Hauteur 55px - Largeur 43px.
+          <br/>Les fichiers de résolution supérieure seront automatiquement redimensionnés. Seule la photo en haut de liste sera affichée.
+          </p>
+        </div>
+      </html>
+    </defautValue>
+    <defautValue for="e_Note_Archivage">
+      <html>
+        <div class="font_default_color noteEncadre">
+          <p>
+            L'option d'archivage considère que le dossier n'est plus géré par le mandataire. 
+            Un dossier archivé est donc masqué sur la page d'accueil et dans les différents écrans et rapports globaux (il reste accessible via le menu violet "Personnes Protégées").
+          </p>
+        </div>
+      </html>
+    </defautValue>
+    <defautValue for="e_Note_Suppression">
+      <html>
+        <div class="font_default_color noteEncadre">
+          <p>
+            La suppression d'un dossier implique la suppression définitive de tous les éléments qui lui sont rattachés (mesures de protection, contrats, comptes bancaires, courriers, documents chargés, rapports, mails reçus,  ...).
+            Dans le cas où un dossier devait être supprimé par erreur, nous proposons un service de récupération du dossier (prestation complémentaire payante). Nous contacter en effectuant une demande de support depuis Proxima.  									
+          </p>
+        </div>
+      </html>
+    </defautValue>
+    <defautValue for="infosGestionDossier">
+      <sql>
+        SELECT  en.LibelleCourt AS v_Entite
+              , j1.Denomination_NP_initiale AS v_Delegue
+              , IF(ISNULL(d.fkUserAdmin), '-',j2.Denomination_NP_initiale) AS v_Gestion
+              , IF(ISNULL(d.fkUserCompta), '-',j3.Denomination_NP_initiale) AS v_Ccmptabilite
+              , IF(ISNULL(d.fkUserPatrim), '-',j4.Denomination_NP_initiale) AS v_Patrimoine
+              , IF(ISNULL(d.fkUserJuridi), '-',j5.Denomination_NP_initiale) AS v_Juridique
+              , d.Ref AS v_Reference
+              , d.Ref2 AS v_Reference2
+              , CONCAT('Dossier créé le : ',DATE_FORMAT(d.DCreation, '%%d%/%%m%/%%Y')) AS v_Dossier
+              , IF(d.topArchive=1
+                  , CONCAT('Le dossier est ARCHIVÉ depuis le ', DATE_FORMAT(d.DateArchive, '%%d%/%%m%/%%Y'),'.')
+                  , 'Le dossier est ACTIF.'
+                ) AS v_Archivage
+        FROM do_dossier d
+        LEFT JOIN do_entite en ON en.fkClient=d.fkClient AND en.Id=d.fkEntite
+        LEFT JOIN peusers_shortread j1 ON j1.fkClient=d.fkClient AND j1.jos_users_id=d.fkUserTuteur
+        LEFT JOIN peusers_shortread j2 ON j2.fkClient=d.fkClient AND j2.jos_users_id=d.fkUserAdmin
+        LEFT JOIN peusers_shortread j3 ON j3.fkClient=d.fkClient AND j3.jos_users_id=d.fkUserCompta
+        LEFT JOIN peusers_shortread j4 ON j4.fkClient=d.fkClient AND j4.jos_users_id=d.fkUserPatrim
+        LEFT JOIN peusers_shortread j5 ON j5.fkClient=d.fkClient AND j5.jos_users_id=d.fkUserJuridi
+        WHERE d.Id=%SESSION_DossierId% and d.fkClient=%SESSION_ClientId%;
+      </sql>
+      <html>
+        <br/>
+        <hr/>
+        <div id="zoneRappelInfo" class="font_default_color">
+            <br/><b><u>Rappel des informations de gestion du dossier</u> : </b>
+            <fieldset>
+              <ul class="column lineSpacing-5">
+                <li><span class="label">Entité : </span><span class="data"><var>v_Entite</var></span></li>										
+                <li><span class="label">Mandataire : </span><span class="data"><var>v_Delegue</var></span></li>
+                <li><span class="label">Administratif : </span><span class="data"><var>v_Gestion</var></span></li>
+                <li><span class="label">Comptabilité : </span><span class="data"><var>v_Ccmptabilite</var></span></li>
+              </ul>
+              <ul class="column lineSpacing-5">					
+                <li><span class="label">Réf. interne : </span><span class="data"><var>v_Reference</var></span></li>											
+                <li><span class="label">Réf. externe : </span><span class="data"><var>v_Reference2</var></span></li>		
+                <li><span class="label">Patrimoine : </span><span class="data"><var>v_Patrimoine</var></span></li>
+                <li><span class="label">Juridique : </span><span class="data"><var>v_Juridique</var></span></li>
+              </ul>
+            </fieldset>
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+  <liens>
+  </liens>
+  <!-- _____________________________________________
+          SQL des actions
+  _____________________________________________ -->
+  <actions>
+    <submitValider>
+      <validation>
+        <sql>
+        </sql>
+      </validation>
+    </submitValider>
+  </actions>
+</formConfigSql>
+<!-- ______________________________________________________
+
+    Mise en page du formulaire
+
+______________________________________________________ -->
+<formConfigLayout>
+  <!-- Dans ce genre de formulaire avec des boutons popup, il est important d'indiquer quel est le numéro de la zone où on se trouve: cela servira à positionner le bouton -->
+  <!--
+  <zone titre="Archivage du dossier" id="DoDossier_Gestion_Zone1">
+    <groupement type="static">
+      <html id="e_Note_Archivage" />
+      <input id="e_Archivage" bouton="bas">
+        <lienPopup libelle="Archiver / Désarchiver le dossier" url="NOPOPUP" idForm="DOWN:act_DoDossier_Archive?POST_id2archive=%SESSION_DossierId"  />
+      </input>
+    </groupement>
+  </zone>
+  -->
+  <gauche>
+    <sql>
+    SELECT
+      'Nouvelles actions' AS groupement
+      ,'monProxima'  AS libelle
+      ,'DOWN://act_cfgUsrCanal_List'  AS lien					  
+      ,''  AS infoBulle
+      ,  0 AS popup
+    FROM (SELECT 1) a
+    WHERE FIND_IN_SET('MAIL_MP','%SESSION_Options%') > 0;
+    </sql>
+  </gauche>
+  <zone titre="Gestion du dossier" id="DoDossier_Gestion_Zone1">
+    <groupement type="static">
+      <html id="e_InfosDossier_DateCreation" />
+      <html id="e_InfosDossier_Statut" />
+      <html id="infosGestionDossier" />
+      <input id="e_ModifGestion" bouton="bas">
+        <lienPopup libelle="Modifier la gestion" url="NOPOPUP" idForm="act_DoDossier_Gestion_Update"  />
+      </input>
+    </groupement>
+  </zone>
+  <zone titre="Historique des mouvements administratifs" id="zone2">
+    <groupement>
+      <input id="liste_tableau" liste="liste" nom="donneeListe"/>
+    </groupement>
+  </zone>
+  <zone titre="Photos du dossier" id="DoDossier_Gestion_Zone3">
+    <groupement type="static">
+      <input id="listePhotos" liste="liste" nom="photoId"/>
+    </groupement>
+    <groupement>
+      <input id="ajoutPhotoProtege" bouton="bas">
+        <lienPopup libelle="Charger une photo" url="#" idForm="DOWN:act_DcDocRecus_Chargement?SESSION_UploadDcDocType=DcMedia#et#SESSION_UploadDcDocNature=Photo#et#POST_Popup=true" />							
+      </input>
+      <html id="e_Note_Photo" />
+    </groupement>
+  </zone>
+  <zone titre="Archivage / désarchivage du dossier" id="DoDossier_Gestion_Zone4">
+    <groupement type="static">
+      <html id="e_InfosDossier_Statut" />
+      <input id="e_Archivage" bouton="bas">
+        <lienPopup libelle="Archiver / Désarchiver le dossier" url="NOPOPUP" idForm="DOWN:act_DoDossier_Archive?POST_id2archive=%SESSION_DossierId"  />
+      </input>	
+      <html id="e_Note_Archivage" />
+    </groupement>
+  </zone>
+  <zone titre="Suppression du dossier" id="DoDossier_Gestion_Zone5">
+    <groupement type="static">
+      <html id="e_InfosDossier_DateCreation" />
+      <input id="e_Suppression" bouton="bas">
+        <lienPopup libelle="Supprimer le dossier" url="NOPOPUP" idForm="DOWN:act_DoDossier_Delete?POST_id2delete=%SESSION_DossierId"  />
+      </input>
+      <html id="e_Note_Suppression" />
+    </groupement>
+  </zone>
+</formConfigLayout>
+
+</user>
+</localhost>
+</form>

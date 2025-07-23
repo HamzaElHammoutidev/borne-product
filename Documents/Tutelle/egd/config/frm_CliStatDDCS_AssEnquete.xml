@@ -1,0 +1,729 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+	<!-- Le nom de la balise principale n'a pas d'impact -->
+	<localhost>
+		<!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+		<user>
+			<passageSession>
+				<nom>PersonneId,ObligationId,BienId,CompteBancaireId</nom>
+				<valeur>0,0,0,0</valeur>
+			</passageSession>
+<!-- _________	Configuration Zend du formulaire   _______________ -->
+<formConfig>
+	<name>frm_CliStatDDCS_AssEnquete</name>
+	<!-- L'id html du formulaire : <form id="...  -->
+	<method>post</method>
+	<elements>
+		<variables_session>
+			<type>textarea</type>
+			<options>
+				<readonly/>
+				<value>Var session = ?</value>
+				<cols>100</cols>
+				<rows>1</rows>
+			</options>
+		</variables_session>
+		
+    <e_ModifFiltre>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>100</cols>
+        <rows>3</rows>
+      </options>
+    </e_ModifFiltre>
+
+					<!-- ______________________________   ZONE DE TABLEAU CLIQUABLE   ______________________________________ -->
+					<!-- ____	liste_tableau contiendra par la suite le tableau. Il faut toujours un type "textarea"	_____-->
+					<Activite1_StockFlux>
+						<type>textarea</type>
+					</Activite1_StockFlux>
+          
+          <Activite2_IssuesRev>
+            <type>textarea</type>
+          </Activite2_IssuesRev>
+
+					<Activite3_MotifsFin>
+						<type>textarea</type>
+					</Activite3_MotifsFin>
+
+					<Populations1_AgeSexeMesure>
+						<type>textarea</type>
+					</Populations1_AgeSexeMesure>
+          
+					<Populations2_Anciennete>
+						<type>textarea</type>
+					</Populations2_Anciennete>
+
+					<Populations3_Etablissement>
+						<type>textarea</type>
+					</Populations3_Etablissement>
+
+					<Ressources>
+						<type>textarea</type>
+					</Ressources>
+
+					<detail>
+						<type>textarea</type>
+					</detail>
+					<!-- <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Annuler</label>
+            </options>
+          </submitAnnuler>	-->
+				</elements>
+			</formConfig>
+			<!-- ______________________________________________________________________
+
+					Configuration "métier" spécifique du formulaire
+			____________________________________________________________________________ -->
+			<formConfigSql>
+				<!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+				<defaultValues>
+					<!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+					<champsTexte>
+						<defautValue>
+							<sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+								, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+								, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+								, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+								, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+								<!--	, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')	-->
+								) AS variables_session;
+							</sql>
+						</defautValue>
+
+						<defautValue for="Activite1_StockFlux" liste="liste">
+							<sql>
+(
+SELECT CONCAT(Annee, '|', NatureMesure, '|', NatureHebergement) AS liste_Activite1_StockFlux
+    , IF(ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 2) != '', Ent_LibelleCourt, 'Toutes') AS 'Entité'
+    , Annee AS 'Année'
+    , NatureMesure AS 'Nature de la mesure'
+    , NatureHebergement AS Hébergement
+    , SUM(Debut) AS 'Mesures\nau 01/01/N'
+    , SUM(Nouvelles) AS 'Mesures\nnouvelles'
+    , SUM(Sorties) AS 'Sorties de\n mesures'
+    , SUM(Fin) AS 'Mesures\nau 31/12/N'
+FROM (
+      (
+      SELECT da.Ent_LibelleCourt
+          , da.Annee
+          , da.Deb_NatureMesure       AS NatureMesure
+          , da.Deb_OrdreNatureMesure  AS Ordre
+          , da.Deb_NatureHebergement  AS NatureHebergement
+          , SUM(da.TopDebut) AS Debut
+          , SUM(IF(da.TopDebut=1, 0, 1)) AS Nouvelles
+          , 0 AS Sorties
+          , 0 AS Fin
+      FROM ddcsstats_asscptadm2012 da  
+        WHERE da.fkClient = %SESSION_ClientId%
+					<!-- Critere Annee (position 1) -->
+          AND da.Annee = ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 1)
+					<!-- Critere Entite (position 2) -->
+					AND (CASE
+								 WHEN ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 2) != ''
+								 THEN da.fkEntite = ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 2)
+								 ELSE 1 = 1
+							END)
+        GROUP BY Annee, NatureMesure, NatureHebergement
+      )
+UNION
+      (
+      SELECT da.Ent_LibelleCourt
+          , da.Annee
+          , da.Fin_NatureMesure       AS NatureMesure
+          , da.Fin_OrdreNatureMesure  AS Ordre
+          , da.Fin_NatureHebergement  AS NatureHebergement
+          , 0 AS Debut
+          , 0 AS Nouvelles
+          , SUM(IF(da.TopFin=1, 0, 1)) AS Sorties
+          , SUM(da.TopFin) AS Fin
+      FROM ddcsstats_asscptadm2012 da  
+        WHERE da.fkClient = %SESSION_ClientId%
+					<!-- Critere Annee (position 1) -->
+          AND da.Annee = ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 1)
+					<!-- Critere Entite (position 2) -->
+					AND (CASE
+								 WHEN ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 2) != ''
+								 THEN da.fkEntite = ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 2)
+								 ELSE 1 = 1
+							END)
+        GROUP BY Annee, NatureMesure, NatureHebergement
+      )
+    ) tmp
+    
+  GROUP BY Annee, NatureMesure, NatureHebergement
+	ORDER BY Annee, Ordre, NatureHebergement DESC
+)
+UNION
+(
+SELECT CONCAT(Annee, '|', '*', '|', '*') AS liste_Activite1_StockFlux
+    , IF(ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 2) != '', da.Ent_LibelleCourt, 'Toutes') AS 'Entité'
+    , da.Annee AS 'Année'
+    , '-----' AS 'Nature de la mesure'
+    , '----  TOTAL  ----' AS Hébergement
+    , SUM(da.TopDebut) AS 'Mesures\nau 01/01/N'
+    , SUM(IF(da.TopDebut=1, 0, 1)) AS 'Mesures\nnouvelles'
+    , SUM(IF(da.TopFin=1, 0, 1)) AS 'Sorties de\n mesures'
+    , SUM(da.TopFin) AS 'Mesures\nau 31/12/N'
+FROM ddcsstats_asscptadm2012 da  
+  WHERE da.fkClient = %SESSION_ClientId%
+		<!-- Critere Annee (position 1) -->
+		AND da.Annee = ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 1)
+		<!-- Critere Entite (position 2) -->
+		AND (CASE
+					 WHEN ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 2) != ''
+					 THEN da.fkEntite = ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 2)
+					 ELSE 1 = 1
+				END)
+  GROUP BY Annee
+)
+;
+							</sql>
+							<liste>liste_Activite1_StockFlux</liste>
+						</defautValue>
+
+						<defautValue for="Activite2_IssuesRev" liste="liste">
+							<sql>
+SELECT  da.Annee                                 AS liste_Activite2_IssuesRev
+    , IF(ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 2) != '', da.Ent_LibelleCourt, 'Toutes') AS 'Entité'
+    , da.Annee AS 'Année'
+    
+    , SUM(IF(   da.TopFin=0
+            AND da.Fin_IndMiss_Valeur NOT IN ('ObMASP')
+            AND da.Fin_xMotifFin NOT IN ('Décès','ChgtTribunal', 'ChgtTuteur', 'Autre')
+            , 1, 0))                                                      AS 'Mainlevée\n(hors MASP)'
+    , SUM(IF(   da.TopFin=1
+            AND da.Fin_IndMiss_Valeur='ObMASP',1,0))                      AS 'MASP'
+    , SUM(IF(   da.TopFin=1
+            AND da.Fin_IndMiss_Valeur!='ObMASP'
+            AND da.Fin_IndMiss_Valeur=da.Deb_IndMiss_Valeur, 1, 0))       AS 'Reconduction'
+    , SUM(IF(   da.TopFin=1
+            AND da.Fin_IndMiss_Valeur!='ObMASP'
+            AND da.Fin_IndMiss_Valeur!=da.Deb_IndMiss_Valeur, 1, 0))      AS 'Chgt mesure'
+    , SUM(IF(   da.TopFin=0
+            AND da.Fin_xMotifFin IN ('ChgtTribunal', 'ChgtTuteur', 'Autre'),1,0))  AS 'Autre \n(transfert)'
+    
+/*  NB : Si on voulait une participation complète des situations on calculerait toutes ces populations :
+        COUNT(da.fkDossier)                                                 AS Nb_Total
+      , SUM(IF(   da.TopFin=0
+              AND da.Fin_xMotifFin IS NULL,1,0))                            AS NbFinSansMotif
+      , SUM(IF(   da.TopFin=0
+              AND da.Fin_xMotifFin = 'Décès',1,0))                          AS NbFinDeces
+      , SUM(IF(   da.TopFin=0
+              AND da.Fin_xMotifFin IN ('ChgtTribunal', 'ChgtTuteur', 'Autre'),1,0))  AS NbFinTransfert
+      , SUM(IF(   da.TopFin=0
+              AND da.Fin_IndMiss_Valeur NOT IN ('ObMASP')
+              AND da.Fin_xMotifFin NOT IN ('Décès','ChgtTribunal', 'ChgtTuteur', 'Autre')
+              -- NB : Au 27/02/2019 cela couvre les motifs suivants : ('Caduque','NonJustifie', 'Nonlieu', 'NonRenouvele', 'Revision', 'Changement')
+              , 1, 0))                                                                            AS NbFinLeveeHorsMasp
+      , SUM(IF(   da.TopFin=0
+              AND da.Fin_IndMiss_Valeur IN ('ObMASP')
+              AND da.Fin_xMotifFin NOT IN ('Décès','ChgtTribunal', 'ChgtTuteur', 'Autre')
+              , 1, 0))                                                                            AS NbFinLeveeMasp
+      , SUM(IF(   da.TopFin=1
+              AND da.Fin_IndMiss_Valeur='ObMASP',1,0))                                                        AS NbRevMASP
+      , SUM(IF(   da.TopFin=1
+              AND da.Fin_IndMiss_Valeur!='ObMASP'
+              AND da.Fin_IndMiss_Valeur=da.Deb_IndMiss_Valeur, 1, 0))                                                     AS NbRevIdem
+      , SUM(IF(   da.TopFin=1
+              AND da.Fin_IndMiss_Valeur!='ObMASP'
+              AND da.Fin_IndMiss_Valeur!=da.Deb_IndMiss_Valeur, 1, 0))                                                    AS NbRevModif
+*/
+  FROM ddcsstats_asscptadm2019 da
+  WHERE da.fkClient = %SESSION_ClientId%
+    <!-- Critere Annee (position 1) -->
+    AND da.Annee = ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 1)
+    <!-- Critere Entite (position 2) -->
+    AND (CASE
+           WHEN ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 2) != ''
+           THEN da.fkEntite = ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 2)
+           ELSE 1 = 1
+        END)
+    <!-- On s'intéresse aux missions qui ont changé de contrat (renouvellement) ou qui se sont terminées -->
+    AND (da.Deb_IndMiss_Id != da.Fin_IndMiss_Id OR da.TopFin = 0)
+    
+							</sql>
+							<liste>liste_Activite2_IssuesRev</liste>
+						</defautValue>
+
+						<defautValue for="Activite3_MotifsFin" liste="liste">
+							<sql>
+(
+SELECT CONCAT(da.Annee, '|', da.Fin_MotifFin) AS liste_Activite3_MotifsFin
+    , IF(ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 2) != '', da.Ent_LibelleCourt, 'Toutes') AS 'Entité'
+    , da.Annee AS 'Année'
+    , da.Fin_MotifFin AS 'Motif de fin'
+    , SUM(IF(da.TopFin=1, 0, 1)) AS 'Nombre de\n mesures'
+    
+  FROM ddcsstats_asscptadm2012 da
+        
+  WHERE da.fkClient = %SESSION_ClientId%
+		<!-- Critere Annee (position 1) -->
+		AND da.Annee = ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 1)
+		<!-- Critere Entite (position 2) -->
+		AND (CASE
+					 WHEN ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 2) != ''
+					 THEN da.fkEntite = ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 2)
+					 ELSE 1 = 1
+				END)
+    AND da.TopFin=0
+    
+  GROUP BY da.Annee, da.Fin_MotifFin
+  ORDER BY da.Annee, da.Fin_MotifFin
+)
+UNION
+(
+SELECT CONCAT(da.Annee, '|TOTAL') AS liste_Activite3_MotifsFin
+    , IF(ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 2) != '', da.Ent_LibelleCourt, 'Toutes') AS 'Entité'
+    , da.Annee AS 'Année'
+    , '----  TOTAL  ----' AS 'Motif de fin'
+    , SUM(IF(da.TopFin=1, 0, 1)) AS 'Nombre de\n mesures'
+  FROM ddcsstats_asscptadm2012 da
+  WHERE da.fkClient = %SESSION_ClientId%
+		<!-- Critere Annee (position 1) -->
+		AND da.Annee = ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 1)
+		<!-- Critere Entite (position 2) -->
+		AND (CASE
+					 WHEN ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 2) != ''
+					 THEN da.fkEntite = ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 2)
+					 ELSE 1 = 1
+				END)
+    AND da.TopFin=0
+  GROUP BY da.Annee
+);
+							</sql>
+							<liste>liste_Activite3_MotifsFin</liste>
+						</defautValue>
+            
+						<defautValue for="Populations1_AgeSexeMesure" liste="liste">
+							<sql>
+(
+SELECT CONCAT(da.Annee, '|', da.Fin_NatureMesure, '|', da.xSexe) AS liste_Populations1_AgeSexeMesure
+    , IF(ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 2) != '', da.Ent_LibelleCourt, 'Toutes') AS 'Entité'
+    , CONCAT('31/12/', da.Annee) AS 'Âge au'
+    , da.Fin_NatureMesure AS 'Nature de la mesure'
+    , da.xSexe AS Sexe
+    , SUM(IF( (Age #inf# 25), 1, 0)) AS 'Inf.25ans'
+    , SUM(IF(((Age #sup# 25 OR Age=25) AND Age #inf# 40), 1, 0)) AS "25-39 ans"
+    , SUM(IF(((Age #sup# 40 OR Age=40) AND Age #inf# 60), 1, 0)) AS "40-59 ans"
+    , SUM(IF(((Age #sup# 60 OR Age=60) AND Age #inf# 75), 1, 0)) AS "60-74 ans"
+    , SUM(IF( (Age #sup# 75 OR Age=75)                  , 1, 0)) AS "75 et +"
+
+FROM ddcsstats_asscptadm2012 da
+  WHERE da.fkClient = %SESSION_ClientId%
+		<!-- Critere Annee (position 1) -->
+		AND da.Annee = ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 1)
+		<!-- Critere Entite (position 2) -->
+		AND (CASE
+					 WHEN ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 2) != ''
+					 THEN da.fkEntite = ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 2)
+					 ELSE 1 = 1
+				END)
+    AND da.TopFin=1
+    
+  GROUP BY da.Annee, da.Fin_NatureMesure, da.xSexe
+  ORDER BY da.Annee, da.Fin_OrdreNatureMesure, da.xSexe DESC
+)
+UNION
+(
+SELECT CONCAT(da.Annee, '|TOTAL') AS liste_Populations1_AgeSexeMesure
+    , IF(ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 2) != '', da.Ent_LibelleCourt, 'Toutes') AS 'Entité'
+    , CONCAT('31/12/', da.Annee) AS 'Âge au'
+    , '----  TOTAL ----' AS 'Nature de la mesure'
+    , da.xSexe AS Sexe
+    , SUM(IF( (Age #inf# 25), 1, 0)) AS 'Inf.25ans'
+    , SUM(IF(((Age #sup# 25 OR Age=25) AND Age #inf# 40), 1, 0)) AS "25-39 ans"
+    , SUM(IF(((Age #sup# 40 OR Age=40) AND Age #inf# 60), 1, 0)) AS "40-59 ans"
+    , SUM(IF(((Age #sup# 60 OR Age=60) AND Age #inf# 75), 1, 0)) AS "60-74 ans"
+    , SUM(IF( (Age #sup# 75 OR Age=75)                  , 1, 0)) AS "75 et +"
+FROM ddcsstats_asscptadm2012 da
+  WHERE da.fkClient = %SESSION_ClientId%
+		<!-- Critere Annee (position 1) -->
+		AND da.Annee = ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 1)
+		<!-- Critere Entite (position 2) -->
+		AND (CASE
+					 WHEN ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 2) != ''
+					 THEN da.fkEntite = ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 2)
+					 ELSE 1 = 1
+				END)
+    AND da.TopFin=1
+  GROUP BY da.Annee, da.xSexe
+  ORDER BY da.Annee, da.xSexe DESC
+);
+							</sql>
+							<liste>liste_Populations1_AgeSexeMesure</liste>
+						</defautValue>
+
+						<defautValue for="Populations2_Anciennete" liste="liste">
+							<sql>
+(
+SELECT CONCAT(da.Annee, '|', da.Fin_NatureMesure) AS liste_Populations2_Anciennete
+    , IF(ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 2) != '', da.Ent_LibelleCourt, 'Toutes') AS 'Entité'
+    , CONCAT('31/12/', da.Annee) AS 'Ancienneté au'
+    , da.Fin_NatureMesure AS 'Nature de la mesure'
+    , SUM(IF( (Anciennete #inf# 1), 1, 0)) AS "Inf 1 an"
+    , SUM(IF(((Anciennete #sup# 1 OR Anciennete=1) AND Anciennete #inf# 3), 1, 0)) AS "1-3 ans"
+    , SUM(IF(((Anciennete #sup# 3 OR Anciennete=3) AND Anciennete #inf# 5), 1, 0)) AS "3-5 ans"
+    , SUM(IF(((Anciennete #sup# 5 OR Anciennete=5) AND Anciennete #inf# 10), 1, 0)) AS "5-10 ans"
+    , SUM(IF( (Anciennete #sup# 10 OR Anciennete=10)                      , 1, 0)) AS "10 et +"
+
+FROM ddcsstats_asscptadm2012 da
+  WHERE da.fkClient = %SESSION_ClientId%
+		<!-- Critere Annee (position 1) -->
+		AND da.Annee = ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 1)
+		<!-- Critere Entite (position 2) -->
+		AND (CASE
+					 WHEN ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 2) != ''
+					 THEN da.fkEntite = ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 2)
+					 ELSE 1 = 1
+				END)
+    AND da.TopFin=1
+    
+  GROUP BY da.Annee, da.Fin_NatureMesure
+  ORDER BY da.Annee, da.Fin_OrdreNatureMesure
+)
+UNION
+(
+SELECT CONCAT(da.Annee, '|TOTAL') AS liste_Populations2_Anciennete
+    , IF(ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 2) != '', da.Ent_LibelleCourt, 'Toutes') AS 'Entité'
+    , CONCAT('31/12/', da.Annee) AS 'Ancienneté au'
+    , '----  TOTAL ----' AS 'Nature de la mesure'
+    , SUM(IF( (Anciennete #inf# 1), 1, 0)) AS "Inf 1 an"
+    , SUM(IF(((Anciennete #sup# 1 OR Anciennete=1) AND Anciennete #inf# 3), 1, 0)) AS "1-3 ans"
+    , SUM(IF(((Anciennete #sup# 3 OR Anciennete=3) AND Anciennete #inf# 5), 1, 0)) AS "3-5 ans"
+    , SUM(IF(((Anciennete #sup# 5 OR Anciennete=5) AND Anciennete #inf# 10), 1, 0)) AS "5-10 ans"
+    , SUM(IF( (Anciennete #sup# 10 OR Anciennete=10)                      , 1, 0)) AS "10 et +"
+FROM ddcsstats_asscptadm2012 da
+  WHERE da.fkClient = %SESSION_ClientId%
+		<!-- Critere Annee (position 1) -->
+		AND da.Annee = ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 1)
+		<!-- Critere Entite (position 2) -->
+		AND (CASE
+					 WHEN ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 2) != ''
+					 THEN da.fkEntite = ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 2)
+					 ELSE 1 = 1
+				END)
+    AND da.TopFin=1
+  GROUP BY da.Annee
+);
+							</sql>
+							<liste>liste_Populations2_Anciennete</liste>
+						</defautValue>
+            
+						<defautValue for="Populations3_Etablissement" liste="liste">
+							<sql>
+SELECT CONCAT(da.Annee, '|', da.Fin_IndHeb_TypEtab) AS liste_Populations3_Etablissement
+    , IF(ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 2) != '', da.Ent_LibelleCourt, 'Toutes') AS 'Entité'
+    , CONCAT('31/12/', da.Annee) AS 'Nb pers. au'
+    , IFNULL(CONCAT(da.Fin_IndHeb_TypEtab_Grp, ' : ', da.Fin_IndHeb_TypEtab_Lib),'DONNEE MANQUANTE') AS 'Type établissement'
+    , SUM(IF(Fin_xNatureMesure ='Tutelle', 1, 0)) AS 'Tutelle'
+    , SUM(IF(Fin_xNatureMesure ='CurRenf', 1, 0)) AS 'Curatelle\nrenforcée'
+    , SUM(IF(Fin_xNatureMesure ='CurSimple', 1, 0)) AS 'Curatelle\nsimple'
+    , SUM(IF(Fin_xNatureMesure IN('Tpsa','Maj'), 1, 0)) AS 'MAJ \n(ex-TPSA)'
+    , SUM(IF(Fin_xNatureMesure IN('SauvJust'), 1, 0)) AS 'Sauvegarde'
+    , SUM(IF(Fin_xNatureMesure IN('TutCurBien','TutCurPers','Subroge','AdHoc'), 1, 0)) AS 'Autres mesures\n(ad hoc, aux biens,...)'
+           
+FROM ddcsstats_asscptadm2012 da
+  WHERE da.fkClient = %SESSION_ClientId%
+		<!-- Critere Annee (position 1) -->
+		AND da.Annee = ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 1)
+		<!-- Critere Entite (position 2) -->
+		AND (CASE
+					 WHEN ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 2) != ''
+					 THEN da.fkEntite = ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 2)
+					 ELSE 1 = 1
+				END)
+    AND da.TopFin=1
+    AND da.Fin_IndHeb_Valeur IN ('ET','ETDOM')
+    
+  GROUP BY da.Annee, da.Fin_IndHeb_TypEtab_Lib
+	ORDER BY da.Annee, da.Fin_IndHeb_TypEtab_Ordre;
+							</sql>
+							<liste>liste_Populations3_Etablissement</liste>
+						</defautValue>
+            
+						<defautValue for="Ressources" liste="liste">
+							<sql>
+SELECT CONCAT(da.Annee, '|', da.RessourcesTranche) AS liste_Ressources
+    , IF(ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 2) != '', da.Ent_LibelleCourt, 'Toutes') AS 'Entité'
+    , da.Annee AS 'Ressources pour\n participation année'
+    , da.RessourcesTranche AS 'Tranche de\n ressources'
+    , SUM(IF(Fin_xNatureMesure ='Tutelle', 1, 0)) AS 'Tutelle'
+    , SUM(IF(Fin_xNatureMesure ='CurRenf', 1, 0)) AS 'Curatelle\nrenforcée'
+    , SUM(IF(Fin_xNatureMesure ='CurSimple', 1, 0)) AS 'Curatelle\nsimple'
+    , SUM(IF(Fin_xNatureMesure IN('SauvJust'), 1, 0)) AS 'Sauvegarde'
+    , SUM(IF(Fin_xNatureMesure IN('Tpsa','Maj'), 1, 0)) AS 'MAJ \n(ex-TPSA)'
+    , SUM(IF(Fin_xNatureMesure IN('TutCurBien','TutCurPers','Subroge','AdHoc'), 1, 0)) AS 'Autres mesures\n(ad hoc, aux biens,...)'
+           
+FROM ddcsstats_asscptadm2012 da
+  WHERE da.fkClient = %SESSION_ClientId%
+		<!-- Critere Annee (position 1) -->
+		AND da.Annee = ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 1)
+		<!-- Critere Entite (position 2) -->
+		AND (CASE
+					 WHEN ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 2) != ''
+					 THEN da.fkEntite = ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 2)
+					 ELSE 1 = 1
+				END)
+    AND da.TopFin=1
+    
+  GROUP BY da.Annee, da.RessourcesTranche
+	ORDER BY da.Annee, da.RessourcesTranche;
+							</sql>
+							<liste>liste_Ressources</liste>
+						</defautValue>
+
+						<defautValue for="detail" liste="liste">
+							<sql>
+SELECT da.fkDossier AS detail
+  , CONCAT(IFNULL(da.MJPM,''), '|', IFNULL(da.Ent_LibelleCourt,'')
+          , '|', IFNULL(da.Annee,'')) AS `MJPM|Entité|Année`
+  , da.Denomination_NP AS 'Pers. protégée'
+  , da.xSexe AS Sexe
+  
+  , IF(da.TopDebut=1
+      , 'Oui'
+      , CONCAT('Non ', DATE_FORMAT(da.An_DDebIncluse,'%%d/%%m'))
+      ) AS 'Actif au\n01/01 ?'
+  , CONCAT( IFNULL(e1.LibelleCourt,''), ' ', IFNULL(couv1.LibelleCourt,'')
+          , '|', IFNULL(da.Deb_NatureMesure,'DONNEE MANQUANTE')
+          ) AS 'Miss 01/01 Proxima|Cat. miss 01/01'
+  , CONCAT( IFNULL(heb1.LibelleCourt,'')
+          , '|', IFNULL(da.Deb_NatureHebergement,'DONNEE MANQUANTE')
+          ) AS 'Hébergt 01/01 Proxima|Cat. hébergt 01/01'
+    
+  , CONCAT(IFNULL(IF( da.TopFin=1
+                    , 'Oui'
+                    , CONCAT('Non ', DATE_FORMAT(DATE_SUB(da.An_DFinExcluse, INTERVAL 1 DAY),'%%d/%%m')))
+                  , '')
+          , '|', IFNULL(IF(da.TopFin=0, da.Fin_xMotifFin,''), '')
+          , '|', IFNULL(IF(da.TopFin=0, da.Fin_MotifFin,''), '')
+          ) AS 'Actif au 31/12 ?|Motif fin Proxima|Cat. motif fin'
+  , CONCAT( IFNULL(e2.LibelleCourt,''), ' ', IFNULL(couv2.LibelleCourt,'')
+          , '|', IFNULL(da.Fin_NatureMesure,'DONNEE MANQUANTE')
+          ) AS 'Miss 31/12 Proxima|Cat. miss 31/12'
+  , CONCAT( IFNULL(heb2.LibelleCourt,'')
+          , '|', IFNULL(da.Fin_NatureHebergement,'DONNEE MANQUANTE')
+          ) AS 'Hébergt 31/12 Proxima|Cat. hébergt 31/12'
+  , CONCAT( IFNULL(nm.LibelleCourt,'')
+          , '|', IFNULL(CONCAT(da.Fin_IndHeb_TypEtab_Grp, ' : ', da.Fin_IndHeb_TypEtab_Lib), IF(da.Fin_IndHeb_Valeur IN ('ET','ETDOM'),'DONNEE MANQUANTE',''))
+          ) AS 'Etab 31/12 Proxima|Cat. Etab 31/12'
+      
+  , CONCAT(IFNULL(DateNaissance,''),'|',IFNULL(Age,''),'|',IFNULL(da.AgeTranche,'')) AS 'Né(e) le|Age exact|Cat. âge'
+  , CONCAT(IFNULL(DDebProtection,''),'|',IFNULL(da.Anciennete,''),'|',IFNULL(da.AncienneteTranche,'')) AS 'Début prot.|Anc. exacte|Cat. ancienneté'
+  , CONCAT(IFNULL(da.Ressources,''),' (', IFNULL(da.RessourcesAnnee,''),')', '|', IFNULL(da.RessourcesTranche,''),'|') AS 'Ress. exactes|Cat. ressources'
+
+FROM  ddcsstats_asscptadm2012 da
+      
+  LEFT JOIN mm_entite e1
+    ON    e1.Name = da.Deb_IndMiss_Valeur
+  LEFT JOIN nmobmesurecouverture couv1
+    ON    couv1.Name = da.Deb_IndMiss_Couv
+  LEFT JOIN nmsithebergement heb1
+    ON    heb1.Name = da.Deb_IndHeb_Valeur
+    
+  LEFT JOIN mm_entite e2
+    ON    e2.Name = da.Fin_IndMiss_Valeur
+  LEFT JOIN nmobmesurecouverture couv2
+    ON    couv2.Name = da.Fin_IndMiss_Couv
+  LEFT JOIN nmsithebergement heb2
+    ON    heb2.Name = da.Fin_IndHeb_Valeur
+    
+  LEFT JOIN tr_nomenclatures nm
+    ON    nm.fkClient = 0
+      AND nm.xType = 'NmSitHebTypEtab'
+      AND nm.Name = da.Fin_IndHeb_TypEtab
+
+WHERE da.fkClient = %SESSION_ClientId%
+		<!-- Critere Annee (position 1) -->
+		AND da.Annee = ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 1)
+		<!-- Critere Entite (position 2) -->
+		AND (CASE
+					 WHEN ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 2) != ''
+					 THEN da.fkEntite = ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 2)
+					 ELSE 1 = 1
+				END)
+
+ORDER BY da.Ent_LibelleCourt, da.Annee, da.Denomination_NP;
+							</sql>
+							<liste>detail</liste>
+						</defautValue>
+            </champsTexte>
+					<!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+					<listesReference/>
+				</defaultValues>
+        
+	<defautValuesHtml>
+		<defautValue for="e_Introduction">
+      <sql>SELECT ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 1) AS v_Annee
+								, IF(	ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 2)=''
+										, 'Toutes'
+										, ( SELECT e.LibelleCourt
+													FROM do_entite e
+													WHERE e.fkClient=%SESSION_ClientId%
+														AND e.Id=ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 2)	)
+										) AS v_Entite;
+			</sql>
+			<html>
+				<div class="font_default_color">
+					<p>Les tableaux ci-dessous fournissent les informations nécessaires pour renseigner le questionnaire de l'enquête DDETS annuelle.</p>
+					<p>  - NB : Si le libellé "DONNEE MANQUANTE" ou un libellé vide apparaît alors cliquer sur "Données de détail" dans menu de gauche pour trouver les dossiers qui ne sont pas complets.</p>
+					<p>  Une fois identifiée l'information manquante il vous suffit d'aller la compléter dans le dossier concerné.</p>
+          <p></p>
+          <table style="width:40%;border-collapse:collapse; border: 0px solid; margin:auto;">
+            <tr>
+              <td style="width:20%;padding:5px;">Année affichée :</td>
+              <td style="width:20%;padding:5px;"><b><var>v_Annee</var></b></td>
+            </tr>
+            <tr>
+              <td style="width:20%;padding:5px;">Entité :</td>
+              <td style="width:20%;padding:5px;"><b><var>v_Entite</var></b></td>
+            </tr>
+          </table>
+				</div>
+			</html>
+		</defautValue>
+		<defautValue for="e_Activite1">
+			<sql>SELECT ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 1) AS v_Annee;</sql>
+			<html>
+				<h4>1 - Nombre de mesures au 1er janvier et 31 décembre <var>v_Annee</var> et flux <var>v_Annee</var></h4>
+			</html>
+		</defautValue>
+		<defautValue for="e_Activite2">
+			<sql>SELECT 'e' AS void;</sql>
+			<html>
+				<h4>2- Informations relatives aux révisions de mesures et aux sorties de mesures</h4>
+				<h4>2.1 - Issues des révisions de mesures</h4>
+			</html>
+		</defautValue>
+		<defautValue for="e_Activite3">
+			<sql>SELECT 'e' AS void;</sql>
+			<html>
+				<h4>2.2 - Motifs des sorties de mesure</h4>
+			</html>
+		</defautValue>
+		<defautValue for="e_Population1">
+			<sql>SELECT ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 1) AS v_Annee;</sql>
+			<html>
+				<h4>1- Répartition des personnes au 31/12/<var>v_Annee</var> selon leur âge, leur sexe et la nature de leur mesure</h4>
+			</html>
+		</defautValue>
+		<defautValue for="e_Population2">
+			<sql>SELECT ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 1) AS v_Annee;</sql>
+			<html>
+				<h4>2- Répartition des personnes au 31/12/<var>v_Annee</var> selon l'ancienneté de prise en charge et la nature de la mesure</h4>
+			</html>
+		</defautValue>
+		<defautValue for="e_Population3">
+			<sql>SELECT ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 1) AS v_Annee;</sql>
+			<html>
+				<h4>3- Répartition des personnes en établissement au 31/12/<var>v_Annee</var> selon la catégorie d'établissement dans laquelle elles sont accueillies et la nature de la mesure</h4>
+				<div class="font_default_color">
+					<p></p>
+				</div>
+			</html>
+		</defautValue>
+	</defautValuesHtml>
+				<!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+				<liens/>
+				<!-- _________________________________    SQL des actions     _____________________________________________ -->
+				<actions>
+					<submitSauver>
+						<validation/>
+					</submitSauver>
+				</actions>
+			</formConfigSql>
+			<!-- 	_____________________________________________________________________
+							Mise en page du formulaire
+			_____________________________________________________________________ -->
+			<formConfigLayout>
+				<gauche>
+					<nouvellesActions>
+            <input libelle="Retour Tableau de Bord" lien="TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_CliTableauBord" />
+					</nouvellesActions>
+					<dossiers>
+						<input libelle="--------  STATISTIQUES  ------------" lien="TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_CliTableauBord" />
+						<input libelle="Synthèse des mesures" lien="TRANS://..//act_AssTr_TableauDDCS01_List?SESSION_FiltreName=||||" />
+						<input libelle="Toutes les mesures actives" lien="TRANS:/../act_CliObMesureProtection_List?SESSION_ctxActCliObMesureProtection=|||1#et#SESSION_ctxActCliObMesureProtection_sqlString=%SESSION_ctxActCliObMesureProtection_sqlStringInit%" />
+            <input libelle="Anomalies mesures" lien="frm_AssTr_DossMesAno_List" />
+            <input libelle="Statistiques DDETS" lien="TRANS:/../act_CliStatDDCS_List" />
+            <input libelle="Statistiques DDETS Enquête" lien="frm_CliStatDDCS_AssEnquete" />
+            <input libelle="Données de détail" lien="frm_CliStatDDCSDet_List_Ass" />
+<!--						<input libelle="Statistiques diverses" lien="frm_CliStatDiverses" />
+-->
+					</dossiers>
+				</gauche>
+        
+        <zone titre="Enquête annuelle DDETS" id="zone0">
+          <groupement>
+            <html id="e_Introduction" />  
+          </groupement>
+					<groupement type="static">
+						<input id="e_ModifFiltre" bouton="bas">
+							<lienPopup libelle="Modifier l'année et/ou l'entité" url="#" idForm="frm_CliStatDDCS_filtre" />
+						</input>
+					</groupement>
+        </zone>
+				<zone titre='Onglet "Activité et flux"' id="zone1">
+					<groupement>
+						<!--	<input id="variables_session" type="note" />
+       -->     <!-- Il faut indiquer que l'on traite une liste (par  liste="liste" )
+						 et le nom du fichier vers lequel on va se rediriger grace au tag "lien" -->
+            <html id="e_Activite1" />
+					</groupement>
+					<groupement>
+						<input id="Activite1_StockFlux" liste="liste" nom="liste_Activite1_StockFlux" droite="5,6,7,8" />
+					</groupement>
+					<groupement>
+            <html id="e_Activite2" />
+					</groupement>
+					<groupement>
+						<input id="Activite2_IssuesRev" liste="liste" nom="liste_Activite2_IssuesRev" droite="3,4,5,6,7" />
+					</groupement>
+					<groupement>
+            <html id="e_Activite3" />
+					</groupement>
+					<groupement>
+						<input id="Activite3_MotifsFin" liste="liste" nom="liste_Activite3_MotifsFin" droite="4" />
+					</groupement>
+				</zone>
+        
+				<zone titre='Onglet "Populations"' id="zone2">
+					<groupement>
+            <html id="e_Population1" />
+					</groupement>
+					<groupement>
+						<input id="Populations1_AgeSexeMesure" liste="liste" nom="liste_Populations1_AgeSexeMesure" droite="5,6,7,8,9" />
+					</groupement>
+					<groupement>
+            <html id="e_Population2" />
+					</groupement>
+					<groupement>
+						<input id="Populations2_Anciennete" liste="liste" nom="liste_Populations2_Anciennete" droite="4,5,6,7,8" />
+					</groupement>
+					<groupement>
+            <html id="e_Population3" />
+					</groupement>
+					<groupement>
+						<input id="Populations3_Etablissement" liste="liste" nom="liste_Populations3_Etablissement" droite="4,5,6,7,8,9" />
+					</groupement>
+				</zone>
+        
+				<zone titre='Onglet "Revenus"' id="zone3">
+					<groupement>
+						<input id="Ressources" liste="liste" nom="liste_Ressources" droite="4,5,6,7,8,9" />
+					</groupement>
+				</zone>
+        
+				<zone titre="Données détaillées" id="zone4">
+          <groupement>
+            <input id="detail" liste="liste" nom="detail" />
+          </groupement>
+        </zone>
+			</formConfigLayout>
+		</user>
+	</localhost>
+</form>

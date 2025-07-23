@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+<!-- _______________	Configuration Zend du formulaire 
+__________________________________________________________________ -->
+
+<formConfig>
+  <name>frm_BpMsgBrouillon_List</name>   <!-- L'id html du formulaire : <form id="...  --> 
+  <method>post</method>
+  <elements>
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+    
+    <listeTableau>
+      <type>textarea</type>
+    </listeTableau>
+    
+  </elements>
+</formConfig>
+
+<!--  **********  Configuration "métier" spécifique du formulaire  **********  -->
+
+<formConfigSql>
+  <!--  ******   Alimentation des champs   ******  -->
+  <defaultValues>
+    <!--  ******    SQL de lecture de l'objet affiche  ******  -->
+    <champsTexte>
+      <defautValue>
+        <sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+          , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+          , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+          , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+          , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+        ) AS variables_session;
+        </sql>
+      </defautValue>
+      
+      <defautValue for="listeTableau" liste="liste">
+        <sql>
+SELECT CONCAT(mu.fkClient,'|',mu.fkUser,'|',mu.fkMsg) AS id2update
+      , DATE_FORMAT(m.DTMaj,'%%d%/%%m%/%%y %%k:%%i') AS 'Enregistré\nle'
+      , strLeftTrunc(PeUsrListId2Trig(m.fkClient, m.ListDest),28,'...') AS 'Destinataire(s)'
+      , CONCAT(IFNULL(m.Objet,''),'|',LEFT(IFNULL(m.Message,''),50),IF(LENGTH(m.Message) #sup# 50,'[...]','')) AS 'Objet|Message'
+      
+      , CONCAT( '{'
+              , IFNULL(CONCAT('"globalAction":"DOWN:act_BpMsg_Update?SESSION_ctxBpMsgId=', mu.fkMsg,'",'), '')
+              , '"icon":['
+              , Nav_ICON_ACTION( CONCAT('DOWN:act_BpMsg_Update?SESSION_ctxBpMsgId=', mu.fkMsg)   -- in_action VARCHAR(50)
+                               , 'iconUpdate'                       -- in_class VARCHAR(20)
+                               , 'Permanent'                        -- in_comportement ENUM('Permanent','Fixe','Amovible')
+                               , 'Modifier le brouillon'            -- in_legend TEXT
+                               , 'nopopup'                          -- in_mode VARCHAR(20)
+                               )
+              , ','
+              , Nav_ICON_ACTION( CONCAT('DOWN:act_BpMsg_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', mu.fkMsg)    -- in_action VARCHAR(50)
+                               , 'iconDelete'                   -- in_class VARCHAR(20)
+                               , 'Permanent'                    -- in_comportement ENUM('Permanent','Fixe','Amovible')
+                               , 'Supprimer'                    -- in_legend TEXT
+                               , 'popup'                        -- in_mode VARCHAR(20)
+                               )
+              , ']}'
+              ) AS 'ICON_ACTION'
+      , CONCAT('{"Détail" : "',REPLACE(m.Message,'"',"''"),'"}') AS 'INFO_BULLE'
+  FROM bp_msguser mu
+    LEFT JOIN bp_message m ON (m.fkClient=mu.fkClient AND m.Id=mu.fkMsg)
+
+  WHERE mu.fkclient=%SESSION_ClientId%
+      AND mu.fkUser=%SESSION_UserId%
+      AND mu.xType='msgBrouillon'
+      AND mu.topSuppr=0
+    ORDER BY m.DTMaj DESC;
+      </sql>
+      <liste>id2update</liste>
+      </defautValue>
+    </champsTexte>
+
+    <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+  
+  <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+  <liens>
+  </liens>
+
+  <!-- _________________________________    SQL des actions     _____________________________________________ -->
+  <actions>
+    <submitSauver>
+      <validation>
+        <sql>
+        CALL PS_Charge_4_VariableSession_Val(@xml
+        , 'FiltreName'
+        , CONCAT_WS('|'
+                ,IFNULL(%FIELD_e_fkEntite%,'')
+                ,IFNULL(%FIELD_e_fkUser%,'')
+                ,IFNULL(%FIELD_e_fkOwner%,'')
+                ,IFNULL(%FIELD_e_xNature%,'')
+                ,IFNULL(%FIELD_e_xStatut%,'')
+                ,IFNULL(%FIELD_e_Importance%,'')
+                ,IFNULL(%FIELD_e_DateMin%,'')
+                ,IFNULL(%FIELD_e_DateMax%,'')
+                ,IFNULL(%FIELD_e_FullDisplay%,'')
+                )
+        , NULL, NULL
+        , NULL, NULL
+        , NULL, NULL);
+        SELECT @xml;
+        </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+<!-- ______________________________________________________________________
+
+        Mise en page du formulaire
+_________________________________________________________________________ -->
+<formConfigLayout>
+  <gauche>
+    <actions>
+    </actions>
+    <nouvellesActions>
+      <input libelle="Nouveau message" lien="DOWN:/act_BpMsg_Create?SESSION_actBpMsgCreateMode=#et#SESSION_ctxBpMsgId=0" />
+    </nouvellesActions>
+    <dossiers>
+      <input libelle="Reçus" lien="TRANS:/act_BpMsgRecu_List" />
+      <input libelle="Brouillons" lien="TRANS://act_BpMsgBrouillon_List" />
+      <input libelle="Envoyés" lien="TRANS:/act_BpMsgEnvoye_List" />
+    </dossiers>
+    <archives>
+    </archives>
+  </gauche>
+  <zone titre="Messagerie : brouillons" id="zone1">
+    <groupement>
+      <input id="listeTableau" liste="liste" />
+    </groupement>
+  </zone>
+</formConfigLayout>
+
+</user>
+</localhost>
+</form>

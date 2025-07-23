@@ -1,0 +1,600 @@
+<?php 
+$session=Zend_Registry::get('session');
+
+function format_francais($date)
+{
+	$pos = strpos($date, " ");
+	$heure = "";
+	$dateAConvertir = $date;
+	if ($pos !== false) 
+	{
+		$array = explode(" ",$date);
+		$heure = $array[1];
+		$dateAConvertir = $array[0];
+	}
+	
+	$arrayDate = explode("-",$dateAConvertir);
+	$dateFinale = $arrayDate[2]."/".$arrayDate[1]."/".$arrayDate[0];
+	if(!empty($heure))
+	{
+		$dateFinale .= " ".$heure;
+	}
+	return $dateFinale;
+}
+function jour_francais($jour)
+{
+	if($jour=="Monday")
+		return "Lundi";
+	if($jour=="Tuesday")
+		return "Mardi";
+	if($jour=="Wednesday")
+		return "Mercredi";
+	if($jour=="Thursday")
+		return "Jeudi";
+	if($jour=="Friday")
+		return "Vendredi";
+	if($jour=="Saturday")
+		return "Samedi";
+	return "Dimanche";
+}
+
+echo $this->docType();
+// Base de l'url pour les images
+$baseUrl = $this->baseUrl();
+$dossierClient=$session->dossierClient;
+unset($session->dossierClient);
+$listeTache = $session->tache;
+unset($session->tache);
+// Initialisation du tableau contenant l'action et le controller à utiliser pour les fichiers XML
+$arrayLien = array('action'=>'index','controller'=>'index');
+?>
+
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="fr" lang="fr">
+<head>
+<title>Espace de gestion</title>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+<link rel="stylesheet" type="text/css" href="<?php echo $this->baseUrl(); ?>/css/styles.css" media="screen" />
+<link rel="stylesheet" type="text/css" href="<?php echo $this->baseUrl(); ?>/css/styles3.css" media="screen" />
+<!--[if lte IE 6.5]> <link type='text/css' rel='stylesheet' href='<?php echo $baseUrl; ?>/css/styles_ie6.css' /> <![endif]-->
+<script type="text/javascript" src="<?php echo $this->baseUrl(); ?>/js/scripts.js"></script>
+<script type="text/javascript">
+	function chargerPage(page)
+	{
+		window.location.replace(page);
+	}
+</script>
+<script type="text/javascript" src="<?php echo $this->baseUrl(); ?>/js/prototype.js"></script>
+<script type="text/javascript" src="<?php echo $this->baseUrl(); ?>/js/scriptaculous.js"></script>
+<script type="text/javascript" src="<?php echo $this->baseUrl(); ?>/js/effects.js"></script>
+</head>
+<body>
+<div id="conteneur">
+	<div id="entete">
+		<a href="<?php echo path_portail;?>" class="map"></a>
+		<img src="<?php echo $this->baseUrl(); ?>/img/titre_espace_gestion.gif" alt="Espace gestion" class="titre"/>
+		<div id="menuentete">
+			<div class="accueil on">
+				<div>
+				<?php 
+				$xml_accueil = base64_encode(urlencode("TRANS:ACCUEIL/act_pageAccueil"));
+				?>
+				<a href="<?php echo $this->url(array('action'=>'index','controller'=>'index','xml'=>$xml_accueil));?>">Accueil</a>
+				</div>
+			</div>
+			<div class="recherche off">
+				<div>
+				<img src="<?php echo $this->baseUrl(); ?>/img/separateur_entete_li1.gif" alt="|" />
+				
+				<?php 
+				$xml_listeProteges = base64_encode(urlencode("TRANS:MonBureau?SESSION_ProcessName=&SESSION_DossierId=0&SESSION_PersonneProtegeeId=0/act_PeProtegee_List?SESSION_FiltreName="));
+				?>
+				<a href="<?php echo $this->url(array('action'=>'index','controller'=>'index','xml'=>$xml_listeProteges)); ?>">Personnes prot&eacute;g&eacute;es</a>
+				</div>
+			</div>
+						<?php
+			
+				$annuaire = array_merge($arrayLien,array('xml'=>base64_encode(urlencode('TRANS:MonBureau?SESSION_ProcessName=&SESSION_DossierId=0&SESSION_PersonneProtegeeId=0/act_TiersPriveParNom_List?SESSION_FiltreName='))));
+				$suiviGeneral = array_merge($arrayLien,array('xml'=>base64_encode(urlencode('TRANS:MonBureau?SESSION_ProcessName=&SESSION_DossierId=0&SESSION_PersonneProtegeeId=0/act_CliTableauBord'))));
+				$documents = array_merge($arrayLien,array('xml'=>base64_encode(urlencode('TRANS:MonBureau?SESSION_ProcessName=&SESSION_DossierId=0&SESSION_PersonneProtegeeId=0/act_DcGenerique_List'))));
+				$modeles = array_merge($arrayLien,array('xml'=>base64_encode(urlencode('TRANS:MonBureau?SESSION_ProcessName=&SESSION_DossierId=0&SESSION_PersonneProtegeeId=0/act_DcMoCourrierEmis_List'))));
+				$references = array_merge($arrayLien,array('xml'=>base64_encode(urlencode('TRANS:MonBureau?SESSION_ProcessName=&SESSION_DossierId=0&SESSION_PersonneProtegeeId=0/act_CliPreferences'))));
+				$banque = array_merge($arrayLien,array('xml'=>base64_encode(urlencode('TRANS:MonBureau?SESSION_ProcessName=&SESSION_DossierId=0&SESSION_PersonneProtegeeId=0/act_GesBanque_List'))));
+				$assurance_rc = array_merge($arrayLien,array('xml'=>base64_encode(urlencode('TRANS:MonBureau?SESSION_ProcessName=&SESSION_DossierId=0&SESSION_PersonneProtegeeId=0/act_Adhesion_Rc_CompleteRead'))));
+			?>
+			<div class="bureau off">
+			<img src="<?php echo $baseUrl; ?>/img/separateur_entete_li1.gif" alt="|" />
+			<div>
+				<ul id="ulbureau">
+				<li onmouseover="javascript:onmenu('libureau');" onmouseout="javascript:offmenu('libureau');">
+					<a href="#">Mon bureau</a>
+					<div id="libureau" style="display:none;">
+						<div ><!--[if lte IE 6.5]><iframe src="javascript:false"></iframe><![endif]-->
+							<ul id="navbureau">
+								<li><a href="<?php echo $this->url($annuaire);?>" >Annuaire</a></li>
+								<li><a href="<?php echo $this->url($documents);?>" >Documents</a></li>
+								<li><a href="<?php echo $this->url($modeles);?>" >Modèles de courrier</a></li>
+								<li><a href="<?php echo $this->url($references);?>" >Préférences</a></li>
+								<li><a href="<?php echo $this->url($assurance_rc);?>" >Assurance RC</a></li>
+							</ul>
+						</div>
+					</div>
+				</li>
+				</ul>
+			</div>
+			</div>
+			<?php 
+				$classement = array_merge($arrayLien,array('xml'=>base64_encode(urlencode('TRANS:MonBureau?SESSION_ProcessName=&SESSION_DossierId=0&SESSION_PersonneProtegeeId=0/act_DcDocRecus_Classement_Global'))));
+				$envoipostal = array_merge($arrayLien,array('xml'=>base64_encode(urlencode('TRANS:MonBureau?SESSION_ProcessName=&SESSION_DossierId=0&SESSION_PersonneProtegeeId=0/act_AssCourrierEnvoi'))));
+				$teletrans = array_merge($arrayLien,array('xml'=>base64_encode(urlencode('TRANS:MonBureau?SESSION_ProcessName=&SESSION_DossierId=0&SESSION_PersonneProtegeeId=0/act_CliGestionTeletrans'))));
+				$courrier = array_merge($arrayLien,array('xml'=>base64_encode(urlencode('TRANS:MonBureau?SESSION_ProcessName=&SESSION_DossierId=0&SESSION_PersonneProtegeeId=0/act_AssTr_DcCourrierEmis_List'))));
+				$rapport = array_merge($arrayLien,array('xml'=>base64_encode(urlencode('TRANS:MonBureau?SESSION_ProcessName=&SESSION_DossierId=0&SESSION_PersonneProtegeeId=0//act_AssTr_DcRapport_ChoixModele'))));
+			?>
+			<div class="ged off">
+			<img src="<?php echo $baseUrl; ?>/img/separateur_entete_li1.gif" alt="|" />
+			<div>
+				<ul id="ulassistant">
+				<li onmouseover="javascript:onmenu('liassistant');" onmouseout="javascript:offmenu('liassistant');">
+					<a href="#">Assistant</a>
+					<div id="liassistant" style="display:none;background-image:none;">
+						<div style="background-image:none;"><!--[if lte IE 6.5]><iframe src="javascript:false"></iframe><![endif]-->
+							<ul id="navassistant">
+								<li><a href="<?php echo $this->url($classement);?>" >Classement de documents</a></li>
+							</ul>
+						</div>
+					</div>
+				</li>
+				</ul>
+			</div>
+			</div>
+			<div class="gestion">
+				<a href="<?php echo adresseEcommerce?>">Mon compte</a>
+			</div>
+			<div class="deconnexion">
+				<a href="<?php echo $this->baseUrl(); ?>/deconnexion">Déconnexion</a>
+			</div>
+			<img class="sep" src="<?php echo $this->baseUrl(); ?>/img/separateur_entete_li1.gif" alt="|" />
+			<div class='aide off'>
+			<div  onmouseover="javascript:onmenu('liaide');" onmouseout="javascript:offmenu('liaide');">
+				<ul id="ulaide">
+				<li>
+					<a class='lienaide' href="#"><img src='<?php echo $baseUrl; ?>/img/aide.png'/></a>
+					<div id="liaide" style="display:none;">
+						<div ><!--[if lte IE 6.5]><iframe src="javascript:false"></iframe><![endif]-->
+							<ul id="navaide">
+								
+
+						<?php
+						function executeRequete2($table)
+						{
+							$session = Zend_Registry::get('session');
+							$db = Zend_Db_Table_Abstract::getDefaultAdapter();
+							$logger = Zend_Registry::get('logger');
+							$requete = "SELECT Libelle, InfoBulle, Url FROM $table WHERE xAction='".$session->ActionName."' AND xProfil='".$session->Profil."' ORDER BY Poids ASC";
+							if($table == 'liassistance')
+								$requete.=" LIMIT 3";
+							$logger->debug('Liens utiles et assistance : Execution de la requête : '.$requete);
+							// Récupération de la liste des éléments (liens utiles ou assistance) :
+							$resultat = $db->fetchAll($requete);
+							foreach($resultat AS $infos)
+							{
+								$libelle = $infos['Libelle'];
+								
+								$infobulle = $infos['InfoBulle'];
+								// Traitement des quotes :
+								$infobulle = str_replace("'","’",$infobulle);
+								
+								$url = $infos['Url'];
+								// Traitement du remplacement des mots clés dans l'url
+								$url = str_replace('$aide$',aide_lienUtile,$url);
+								$url = str_replace('$espace_gestion$',espace_gestion_lienUtile,$url);
+								$url = str_replace('$espace_editorial$',espace_editorial_lienUtile,$url);
+								$url = str_replace('$espace_solution$',espace_solution_lienUtile,$url);
+								// Fin traitement
+								
+								echo "<li><a href='$url' title='$infobulle' target='_blank'>$libelle</a></li>";
+							}
+								
+						}?>
+								<?php executeRequete2('liassistance'); ?>
+							</ul>
+						</div>
+					</div>
+				</li>
+				</ul>
+			</div>
+			</div>
+			<img class="sep" src="<?php echo $this->baseUrl(); ?>/img/separateur_entete_li1.gif" alt="|" />
+			<div style="clear:both;"></div>
+		</div>
+		<?php 
+		$style = "";
+		if (ereg("MSIE 6", $_SERVER["HTTP_USER_AGENT"])) 
+		{
+			$style = " style='margin-top:-5px;zoom:1'";
+		} 
+		?>
+		<div id="chemin"<?php echo $style?>><a href="#">Accueil</a>&nbsp;&gt;&nbsp;<span style="padding:0 3px;">Ma synthèse</span></div>
+	</div>
+	
+	<div id="corps" class="adjust">
+		<!-- GBA 20100403 Masquage partie de gauche
+		<div id="colgauche" class="colgauche3">
+			<div class="bloc">
+				<h3 class="vert">Gérer ma situation d'aidant familial</h3>
+				<h3 class="h3violet">Actions en cours</h3>
+				<p>
+				<?php 
+				$listeAction = $this->listeAction;
+				if(!empty($listeAction))
+				{
+					foreach ($listeAction AS $donnees)
+					{
+						echo $donnees." <br />";
+					}
+				}
+				else
+				{
+					echo "Pas d'action en cours <br />";
+				}
+				?>
+				<h3 class="h3violet">Prochaines échéances</h3>
+				<p>
+				<?php 
+				$listeEcheances = $this->listeEcheances;
+				if(!empty($listeEcheances))
+				{
+					foreach ($listeEcheances AS $donnees)
+					{
+						$date = $donnees['date'];
+						$evenement = $donnees['evenement'];
+						echo '<span class="date">'.$date."</span>".$evenement."<br />";
+					}
+				}
+				else
+				{
+					echo "Pas d'action en cours <br />";
+				}
+				?>
+				</p>
+				<div class="boutons">
+					<div class="bouton"><a href="#">Mes démarches</a></div><div class="bouton"><a href="#">Mes soutiens</a></div>
+				</div>
+				<div class="clear"></div>
+			</div>
+		</div> -->
+		
+
+		<?php
+					function firstClient($dossierClient)
+					{
+						if (!isset($dossierClient[1]))
+							return 0;
+						if ($dossierClient[0]['id'] < $dossierClient[1]['id'])
+							return 0;
+						return 1;
+					}
+					function lastClient($dossierClient)
+					{
+						if (!isset($dossierClient[1]))
+							return 3;
+						if ($dossierClient[0]['id'] < $dossierClient[1]['id'])
+							return 1;
+						return 0;
+					}
+		?>
+		<div id="colcentre" class="autres colcentre3">
+			<div class="blocbi">
+				<?php 
+				$client = firstClient($dossierClient);
+				$protege = $dossierClient[$client]['NomComplet'];
+				$id = $dossierClient[$client]['id'];
+				if(!empty($protege))
+				{
+					//$encodeDossier = base64_encode("DossierNumero");
+					$xml = base64_encode(urlencode('TRANS:Accueil?SESSION_PersonneProtegeeId='.$id.'/act_Peprotegee_Synthese'));
+					//$arrayDossier = array('action'=>'index','controller'=>'protege',$encodeDossier=>$id);
+					$arrayDossier = array('action'=>'index','controller'=>'index','xml'=>$xml);
+					?>
+										
+					<h3 class="vert">Gérer la situation de <a href="<?php echo $this->url($arrayDossier)?>"><?php echo $protege?></a></h3>
+					<div class="droite">
+					<h3 class="gris">CHECK-LIST</h3>
+					<?php 
+
+					$resultatCheck = $this->resultatCheck;
+					if(!empty($resultatCheck))
+					{
+						foreach ($resultatCheck AS $donnees)
+						{
+							$Libelle = $donnees['Libelle'];
+							$typeImage = $donnees['Symbole'];
+							$infobulleImage= $donnees['Symbole_Infobulle'];
+							if($typeImage == 'NS')
+								$option = 'ns';
+							elseif($typeImage == 'R')
+								$option = 'careful';
+							elseif($typeImage == 'O')
+								$option = 'waiting';
+							elseif($typeImage == 'V')
+								$option = 'ok';
+							
+							$image = '<img title="'.$infobulleImage.'" src="'.$this->baseUrl().'/img/picto_'.$option.'.gif" alt="" />';
+							$infobulleLibelle = $donnees['Libelle_Infobulle'];
+							
+							$Action = array('action'=>'index','controller'=>'index','xml'=>base64_encode(urlencode($donnees['Action'])));							
+							echo '<div class="tache">'.$image.'<a href="'.$this->url($Action).'" title="'.$infobulleLibelle.'">'.$Libelle.'</a></div>';
+						} 
+					}
+					?>
+					<div class="clear"></div>
+				</div>
+				<div class="droite puces" style="border-left:1px solid #EEDFEE;">
+					<h3>Tâches en cours</h3><p>
+					<?php 
+					
+					$listeActionEnCours = 0;
+					echo '<ul>';
+					foreach($listeTache as $tache)
+					{
+						if ($tache[nom] == $protege)
+						{
+							$tacheType = $tache['Tache'];
+							$dateEch = $tache['Date'];
+							$libelle = $tache['ShortLibelle'];
+							$annotation = $tache['Annotation'];
+							$importance = $tache['Importance'];
+							$navigation = $tache['META_NAVIGATION'];
+							$id = $tache['Id'];
+							//if($dateEch == NULL)
+							//{
+						//	$bpTache_update = array('action'=>'index','controller'=>'index','xml'=>base64_encode('act_BpTache_Update'),base64_encode('id2update2')=>base64_encode($id));
+							$bpTache_update = array('action'=>'index','controller'=>'index','xml'=>base64_encode(urlencode($navigation)));
+							echo '<li><a href="'.$this->url($bpTache_update).'">'.$libelle.'</a></li>';
+							$listeActionEnCours = 1;
+							//}
+						}
+					}
+					echo '</ul>';
+					if($listeActionEnCours == 0)
+					{
+						echo "Pas de tâches en cours.";
+					}
+					?>
+					</p>
+					<!-- <h3 class="h3violet">Prochaines échéances</h3>
+					<p>
+					</p> -->
+					<?php
+									
+					/*	$listeEcheances = 0;
+					
+					foreach($listeTache as $tache)
+					{
+						$tacheType = $tache['Tache'];
+						$dateEch = $tache['Date'];
+						$libelle = $tache['Libelle'];
+						$annotation = $tache['Annotation'];
+						$importance = $tache['Importance'];
+						
+						// MISE AU FORMAT FRANCAIS DE LA DATE 
+						$date = format_francais($dateEch);
+						
+						// POUR COMPARAISON DE DATES
+						$dateExplose = explode("/",$date);
+						$dateJour = (int)$dateExplose[0];
+						$dateMois = (int)$dateExplose[1];
+						$dateAnnee = (int)$dateExplose[2];
+						$dateTimestamp = gmmktime(0, 0, 0, $dateMois, $dateJour, $dateAnnee); //1233273600
+						
+						$todayAnnee = strftime("%Y");
+						$todayMois = strftime("%m");
+						$todayJour = strftime("%d");
+						$todayTimestamp = gmmktime(0, 0, 0, $todayMois, $todayJour, $todayAnnee); //1233187200
+						
+						if($dateEch != NULL)
+						{
+							$class="date";
+							if($dateTimestamp < $todayTimestamp)
+							{
+								$class = "dateUp";
+							}
+							if($dateTimestamp === $todayTimestamp)
+							{
+								$date= "Aujourd'hui";
+							}
+							echo '<span class="'.$class.'">'.$date."</span> $libelle<br/>";
+							$listeEcheances = 1;
+						}
+					}
+					
+					if($listeEcheances == 0)
+					{
+						echo "Pas de rendez-vous programmés.";
+					}*/
+					
+					
+					$arrayLien = array('controller'=>'index','action'=>'index','xml'=>base64_encode(urlencode('act_BpTache_Create')));
+						
+					?>
+					
+					</div>
+					<form name="ajoutAction" method="POST" action="<?php echo $this->url($arrayLien)?>">
+						<div class="boutons">
+							<div class="bouton"><input type="submit" value="Ajouter une t&acirc;che" /></div>
+						</div>
+					</form>
+					<div class="clear"></div>
+				</div>
+				<?php 
+				}
+				else
+				{
+				?>
+					<h3 class="vert">Gérer la situation d'une personne</h3>
+						<p>Aucune personne protégée connue<br />
+						<?php 
+						$arrayLien = array('controller'=>'index','action'=>'index','xml'=>base64_encode(urlencode('act_NouveauDossierEtape1')));
+						?>		
+						<a href="<?php echo $this->url($arrayLien)?>">Cliquez ici pour créer un dossier de protection d'une personne</a></p>
+					<div class="clear"></div>
+				</div>
+				<?php 
+				}
+				?>
+		</div>		
+		
+		<!-- *********************************** SECOND PROTEGE ******************************************** -->
+		<div id="colcentre" class="autres colcentre3">
+			<div class="blocbi">
+				<?php 
+				$client = lastClient($dossierClient);
+				$protege = $dossierClient[$client]['NomComplet'];
+				$id = $dossierClient[$client]['id'];
+				if(!empty($protege))
+				{
+					//$encodeDossier = base64_encode("DossierNumero");
+					$xml = base64_encode(urlencode('TRANS:Accueil?SESSION_PersonneProtegeeId='.$id.'/act_Peprotegee_Synthese'));
+					//$arrayDossier = array('action'=>'index','controller'=>'protege',$encodeDossier=>$id);
+					$arrayDossier = array('action'=>'index','controller'=>'index','xml'=>$xml);
+					?> 
+					<h3 class="vert">Gérer la situation de <a href="<?php echo $this->url($arrayDossier)?>"><?php echo $protege?></a></h3>
+					<div class="droite">
+					<h3 class="gris">CHECK-LIST</h3>
+					<?php 
+					$resultatCheck = $this->resultatCheck;
+					if(!empty($resultatCheck))
+					{
+						foreach ($resultatCheck AS $donnees)
+						{
+							$Libelle = $donnees['Libelle'];
+							$typeImage = $donnees['Symbole'];
+							$infobulleImage= $donnees['Symbole_Infobulle'];
+							if($typeImage == 'NS')
+								$option = 'ns';
+							elseif($typeImage == 'R')
+								$option = 'careful';
+							elseif($typeImage == 'O')
+								$option = 'waiting';
+							elseif($typeImage == 'V')
+								$option = 'ok';
+							
+							$image = '<img title="'.$infobulleImage.'" src="'.$this->baseUrl().'/img/picto_'.$option.'.gif" alt="" />';
+							$infobulleLibelle = $donnees['Libelle_Infobulle'];
+							
+							$Action = array('action'=>'index','controller'=>'index','xml'=>base64_encode(urlencode($donnees['Action'])));							
+							echo '<div class="tache">'.$image.'<a href="'.$this->url($Action).'" title="'.$infobulleLibelle.'">'.$Libelle.'</a></div>';
+						} 
+					}
+					?>
+					<div class="clear"></div>
+				</div>
+				<div class="droite puces" style="border-left:1px solid #EEDFEE;">
+					<h3>Tâches en cours</h3><p>
+					<?php 
+					
+					$listeActionEnCours = 0;
+					echo '<ul>';
+					foreach($listeTache as $tache)
+					{
+						if ($tache[nom] == $protege)
+						{
+							$tacheType = $tache['Tache'];
+							$dateEch = $tache['Date'];
+							$libelle = $tache['ShortLibelle'];
+							$annotation = $tache['Annotation'];
+							$importance = $tache['Importance'];
+							$navigation = $tache['META_NAVIGATION'];
+							$id = $tache['Id'];
+							//if($dateEch == NULL)
+							//{
+						//	$bpTache_update = array('action'=>'index','controller'=>'index','xml'=>base64_encode('act_BpTache_Update'),base64_encode('id2update2')=>base64_encode($id));
+							$bpTache_update = array('action'=>'index','controller'=>'index','xml'=>base64_encode(urlencode($navigation)));
+							echo '<li><a href="'.$this->url($bpTache_update).'">'.$libelle.'</a></li>';
+							$listeActionEnCours = 1;
+							//}
+						}
+					}
+					echo '</ul>';
+					if($listeActionEnCours == 0)
+					{
+						echo "Pas de tâches en cours.";
+					}
+					?>
+					</p>
+					<?php
+					$arrayLien = array('controller'=>'index','action'=>'index','xml'=>base64_encode(urlencode('act_BpTache_Create')));
+						
+					?>
+					</p>
+					</div>
+					<form name="ajoutAction" method="POST" action="<?php echo $this->url($arrayLien)?>">
+						<div class="boutons">
+							<div class="bouton"><input type="submit" value="Ajouter une t&acirc;che" /></div>
+						</div>
+					</form>
+					<div class="clear"></div>
+				</div>
+				<?php 
+				}
+				else
+				{
+				?>
+					<h3 class="vert">Gérer la situation d'une autre personne</h3>
+					<p>Aucune personne protégée connue<br />
+						<?php 
+						$arrayLien = array('controller'=>'index','action'=>'index','xml'=>base64_encode(urlencode('act_NouveauDossierEtape1')));
+						?>		
+						<a href="<?php echo $this->url($arrayLien)?>">Cliquez ici pour créer un second dossier de protection d'une personne</a></p>
+					<div class="clear"></div>
+				</div>
+				<?php 
+				}
+				?>
+		</div>
+		
+		 <!-- *********************************** /SECOND PROTEGE ******************************************** -->
+		<div id="colcentre" class="colcentre3 puces" style="width: 215px">
+			<div id="specdate">
+					<?php 
+						setlocale(LC_TIME, "fr_FR", "fra");
+						$jour_cartouche = jour_francais(strftime("%A"));
+						$today = $jour_cartouche." ".strftime("%d/%m/%y");
+						$heure = strftime("%Hh%M");
+						//$today = date("l d/m/y");
+					?>
+				<span  class="date" style="color:#752e7b"><?php echo ucwords($today);?></span>
+				<span class="heure"><?php echo " ".$heure?></span>
+			</div>
+			<div class="blocbi" style="margin-left:15px;margin-right:10px;padding-bottom:51px">
+			<h3 class="vert">Tâches globales</h3>
+			<ul>
+			<?php
+			foreach($listeTache as $tache)
+				{
+					if ($tache[fkDossier] == 0)
+					{
+						$tacheType = $tache['Tache'];
+						$dateEch = $tache['Date'];
+						$libelle = $tache['ShortLibelle'];
+						$annotation = $tache['Annotation'];
+						$importance = $tache['Importance'];
+						$navigation = $tache['META_NAVIGATION'];
+						$id = $tache['Id'];
+						$bpTache_update = array('action'=>'index','controller'=>'index','xml'=>base64_encode(urlencode($navigation)));
+						echo '<li><a href="'.$this->url($bpTache_update).'">'.$libelle.'</a></li>';
+						$listeActionEnCours = 1;
+					}
+				}
+			?>
+			</ul>
+				<form name="ajoutAction" method="POST" action="<?php echo $this->url($arrayLien)?>">
+					<div class="boutons">
+						<div class="bouton"><input type="submit" value="Ajouter une t&acirc;che" /></div>
+					</div>
+				</form>
+			</div>
+		</div>
+		<?php include_once("lienEtPiedPage.phtml");?>
+</div>
+</body>
+</html>

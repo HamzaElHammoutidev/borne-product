@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><localhost><user>
+
+<!-- ___________________________________________________________
+    Configuration Zend du formulaire 
+__________________________________________________________________ -->
+
+<formConfig>
+  <name>frm_PrPrefProcGED_Update</name>
+  <method>post</method>
+  <elements>
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols>
+        <rows>1</rows>
+      </options>
+    </variables_session>
+    <e_mail>
+      <type>text</type>
+      <options>
+        <label>Email</label>
+        <required>true</required>
+        <readonly/>
+        <validators>
+          <Lenght>
+            <validator>StringLength</validator>
+            <options>
+              <max>1000</max>
+            </options>
+          </Lenght>
+        </validators>
+      </options>
+    </e_mail>
+    <e_LibelleCourt>
+      <type>text</type>
+      <options>
+        <label>Libellé court (Max 20 caractères)</label>
+        <required>true</required>
+        <validators>
+          <Lenght>
+            <validator>StringLength</validator>
+            <options>
+              <max>20</max>
+            </options>
+          </Lenght>
+        </validators>
+      </options>
+    </e_LibelleCourt>
+    <e_LibelleLong>
+      <type>textarea</type>
+      <options>
+        <label>Libellé long (Max 255 caractères)</label>
+        <required>true</required>
+        <cols>65</cols> <rows>5</rows>
+        <validators>
+          <Lenght>
+            <validator>StringLength</validator>
+            <options>
+              <max>255</max>
+            </options>
+          </Lenght>
+        </validators>
+      </options>
+    </e_LibelleLong>
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Valider</label>
+      </options>
+    </submitSauver>
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Retour</label>
+      </options>
+    </submitAnnuler>
+  </elements>
+</formConfig>
+<!-- ______________________________________________________________________
+    Configuration "métier" spécifique du formulaire
+____________________________________________________________________________ -->
+<formConfigSql>
+  <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+  <defaultValues>
+    <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+            SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+              , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+              , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+                  ) AS variables_session;
+        </sql>
+      </defautValue>
+      <defautValue>
+        <sql>
+          SELECT nm.LibelleLong AS e_LibelleLong
+               , nm.LibelleCourt AS e_LibelleCourt
+               , nm.Filtre AS e_mail
+              FROM tr_nomenclatures nm 
+              WHERE nm.fkclient=%SESSION_ClientId%
+              AND nm.name = '%POST_id2update%'
+              AND nm.xType IN ('NmDcProcessType');
+        </sql>
+      </defautValue>
+    </champsTexte>
+    <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+  <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+  <liens>
+  </liens>
+
+  <!-- _________________________________    SQL des actions     _____________________________________________ -->
+  <actions>
+    <submitSauver>
+      <validation>
+        <sql>
+            CALL PS_PrPrefProcessusGED_SuperAdminUpdate_Val(@xml
+                                              , %SESSION_UserId%
+                                              , %SESSION_ClientId% 
+                                              , '%POST_id2update%'
+                                              , %FIELD_e_LibelleCourt%
+                                              , %FIELD_e_LibelleLong%
+                                              , '%POST_id2update%'
+                                              , %FIELD_e_mail%
+                                            );
+            SELECT @xml;
+        </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+<!-- ______________________________________________________________________
+
+        Mise en page du formulaire 
+_________________________________________________________________________ -->
+<formConfigLayout>
+  <gauche>
+  </gauche>
+  <zone titre="Modification des intitulés de processus GED" id="zone1">
+    <groupement>
+      <input id="e_mail" taille="xl"/>
+    </groupement>
+    <groupement>
+      <input id="e_LibelleCourt" taille="xl"/>
+    </groupement>
+    <groupement>
+      <input id="e_LibelleLong" taille="xxl"/>
+    </groupement>
+  </zone>
+</formConfigLayout>
+
+</user></localhost></form>

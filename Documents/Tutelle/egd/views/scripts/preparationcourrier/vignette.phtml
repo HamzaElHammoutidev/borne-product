@@ -1,0 +1,23 @@
+
+<?php
+$ds = DIRECTORY_SEPARATOR;
+$filedir = root_doc_client.$this->ClientId.$ds.'vignette'.$ds;
+$vignette = $this->DocumentId."_vignette.jpg";
+$webdir = root_lien_image_client.$this->ClientId.$ds.'vignette'.$ds;
+if (is_file($filedir.$vignette))
+{
+	$t = microtime();
+	echo '<div id="vignettes"><a href="'.$webdir.$vignette.'?t='.$t.'" page="1"><img src="'.$webdir.$vignette.'?t='.$t.'" alt="Page 1" height="140"/></a>';
+	$i = 1;	
+	while($i < $this->fileInfo[0]['NbPages'] && is_file($filedir.$this->DocumentId."_vignette-".$i.".jpg"))
+	{
+		$vignette = $this->DocumentId."_vignette-".$i.".jpg";
+		echo '<a href="'.$webdir.$vignette.'?t='.$t.'" page="'.($i+1).'"><img src="'.$webdir.$vignette.'?t='.$t.'" alt="Page '.($i+1).'" height="140" /></a>';
+		$i++;
+	}
+	echo '</div><div class="clearfix"></div>';
+}
+else
+	echo '<span style="font-size:11px;font-style:italic;font-weight:normal">Miniatures non disponibles (pour les cr&eacute;er ou les mettre &agrave; jour, cliquez &agrave; droite sur le bouton repr&eacute;sentant deux fl&egrave;ches bleues)</span>';
+
+?>

@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="utf-8"?>
+<form>
+	<localhost>
+		<user>
+			<!-- ****** Preambule : variables de session, etc. ****** -->
+			<!-- Pas de preambule requis pour ce formulaire -->
+			<!-- ****** Configuration Zend du formulaire ******* -->
+			<formConfig>
+				<name>frm_CmdLigne_Create</name>
+				<method>post</method>
+				<elements>
+          <e_Ordre>
+            <type>text</type>
+            <options>
+              <label>N° ligne</label>
+            </options>
+          </e_Ordre>
+          <e_Ref>
+            <type>text</type>
+            <options>
+              <label>Référence</label>
+            </options>
+          </e_Ref>
+          <e_Description>
+            <type>text</type>
+            <options>
+              <label>Description</label>
+            </options>
+          </e_Description>
+          <e_Condition>
+            <type>text</type>
+            <options>
+              <label>Conditionnement ou condition particulière</label>
+            </options>
+          </e_Condition>
+          <e_Qte>
+            <type>text</type>
+            <options>
+              <label>Quantité</label>
+            </options>
+          </e_Qte>
+          <e_Prix>
+            <type>text</type>
+            <options>
+              <label>Prix</label>
+              <validators>
+                <nomdufiltre>
+                  <validator>Float</validator>
+                  <options>
+                    <locale>en_US</locale>
+                  </options>
+                </nomdufiltre>
+              </validators>
+            </options>
+          </e_Prix>
+
+          <submitValider>
+            <type>submit</type>
+            <options>
+              <label>Valider</label>
+            </options>
+          </submitValider>
+
+          <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Annuler</label>
+            </options>
+          </submitAnnuler>
+				</elements>
+			</formConfig>
+
+			<!-- ****** Configuration métier du formulaire ******* -->
+			<formConfigSql>
+				<defaultValues>
+					<!-- SQL de lecture du (ou des) objet(s) existant -->
+					<champsTexte>
+						<defautValue>
+							<sql>SELECT  '0.00' AS e_Prix;
+							</sql>
+						</defautValue>
+					</champsTexte>
+					<!-- SQL d'alimentation des listes deroulantes  -->
+					<listesReference>
+					</listesReference>
+				</defaultValues>
+				<!-- SQL d'execution des actions -->
+				<actions>
+					<submitValider>
+						<validation>
+							<sql>
+CALL PS_CmdLigne_Create_Val(  @xml, %SESSION_UserId%, %SESSION_ClientId%, %SESSION_DossierId%
+                            , %SESSION_CmdId%
+                            , 'CmdLigne'            -- in_xType
+                            , Null                  -- in_xNature
+                            , %FIELD_e_Ordre%       -- in_Ordre
+                            , %FIELD_e_Ref%         -- in_Ref
+                            , %FIELD_e_Description%
+                            , %FIELD_e_Condition%
+                            , %FIELD_e_Qte%
+                            , %FIELD_e_Prix%
+                            );
+SELECT @xml;
+              </sql>
+						</validation>
+					</submitValider>
+				</actions>
+			</formConfigSql>
+			<!-- *********** Mise en page du formulaire *********** -->
+			<formConfigLayout>
+				<!-- Début de formConfigLayout -->
+				<zone titre="Nouvelle ligne de commande" id="zone1">
+					<groupement alignement="vertical">
+						<input id="e_Ordre" taille="moyen" />
+						<input id="e_Ref" taille="moyen" />
+					</groupement>
+					<groupement alignement="vertical">
+						<input id="e_Description" taille="xl" />
+						<input id="e_Condition" taille="xl" />
+					</groupement>
+					<groupement>
+						<input id="e_Qte" taille="moyen" />
+					</groupement>
+					<groupement>
+						<input id="e_Prix" taille="moyen" />
+					</groupement>
+				</zone>
+				<!-- Fin de formConfigLayout -->
+			</formConfigLayout>
+		</user>
+	</localhost>
+</form>

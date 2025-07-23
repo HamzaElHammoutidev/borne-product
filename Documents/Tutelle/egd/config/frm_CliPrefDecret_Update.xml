@@ -1,0 +1,149 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+			<passageSession>
+				<nom></nom>
+				<valeur></valeur>
+			</passageSession>
+			
+		<!--*****************************************************************************
+			*********  Partie 1 (formConfig): Configuration Zend du formulaire  *********-->
+			<formConfig>
+				<name>frm_CliPrefDecret_Update</name><!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method>
+				<elements>
+
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+					
+					<e_DateArreteAout2011>
+						<type>customElement</type>
+						<options>
+							<validators>
+								<isDate>
+									<validator>Date</validator>
+								</isDate>
+							</validators>
+							<label>Début d'application de l'arrêté du 3 août 2011</label>
+						</options>
+					</e_DateArreteAout2011>
+
+					<e_DateArreteJanvier2012>
+						<type>customElement</type>
+						<options>
+							<validators>
+								<isDate>
+									<validator>Date</validator>
+								</isDate>
+							</validators>
+							<label>Début d'application de l'arrêté du 6 janvier 2011</label>
+						</options>
+					</e_DateArreteJanvier2012>
+
+				<!-- Les boutons de niveau formulaire -->
+					<submitSauver>
+						<type>submit</type>
+						<options>
+							<label>Valider</label>
+						</options>
+					</submitSauver>
+					
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>
+
+				</elements>
+			</formConfig>
+			
+		<!--*******************************************************************************************
+			*******  Partie 2 (formConfigSql): Configuration "métier" spécifique du formulaire  *******-->
+			<formConfigSql><!-- Exemple d'architecture pour les requêtes SQL -->
+			<!--******** Si aiguillage statique **********-->
+			<!--****** SQL d'alimentation des champs *****-->
+				<defaultValues>
+					<!-- Lecture de l'objet présenté par le formulaire  -->
+					<champsTexte>
+						<defautValue>
+							<sql>
+							SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+								, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+								, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+								, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+								, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+							) AS variables_session ;
+							</sql>
+						</defautValue>
+						<defautValue>
+							<sql>
+SELECT IFNULL(sitc.DDebIncluse, sit0.DDebIncluse) as DATECONVERT_e_DateArreteAout2011
+		FROM asscon_situation sit0
+			LEFT JOIN asscon_situation sitc ON sitc.xType=sit0.xType AND sitc.xValeur=sit0.xValeur
+				AND sitc.fkClient=%SESSION_ClientId% AND sitc.fkDossier=0
+		WHERE sit0.fkClient=0 AND sit0.fkDossier=0 
+			AND sit0.xType='SitBaremeRem' AND sit0.xValeur='Rem2011-8';
+							</sql>
+						</defautValue>
+						<defautValue>
+							<sql>	
+SELECT IFNULL(sitc.DDebIncluse, sit0.DDebIncluse) as DATECONVERT_e_DateArreteJanvier2012
+		FROM asscon_situation sit0
+			LEFT JOIN asscon_situation sitc ON sitc.xType=sit0.xType AND sitc.xValeur=sit0.xValeur
+				AND sitc.fkClient=%SESSION_ClientId% AND sitc.fkDossier=0
+		WHERE sit0.fkClient=0 AND sit0.fkDossier=0 
+			AND sit0.xType='SitBaremeRem' AND sit0.xValeur='Rem2012-1'
+			;
+							</sql>
+						</defautValue>
+					</champsTexte>
+						<!-- Rien puisqu'il s'agit d'un formulaire pour une création -->
+					<!-- 	Contenu des listes de références -->
+					<listesReference>
+						<!-- Liste des champs devant faire l'objet d'une requête SQL pour alimentation -->
+					</listesReference>
+				</defaultValues>
+				
+			<!--********** SQL des actions **********-->
+				<actions>
+					<submitSauver>
+						<prevalidation>
+						</prevalidation>
+						<validation>
+							<sql>
+CALL PS_CliPrefDecret_Update_Val(@xml, %SESSION_UserId%, %SESSION_ClientId%
+																, %FIELD_e_DateArreteAout2011%, %FIELD_e_DateArreteJanvier2012%
+																);
+SELECT @xml;
+							</sql>
+						</validation>
+					</submitSauver>
+				</actions>
+			</formConfigSql>
+
+		<!--*****************************************************************************
+			*********  Partie 3 (formConfigLayout): Mise en page du formulaire  *********-->
+			<formConfigLayout>
+				<zone titre="Paramètres du calcul des émoluments">
+				<!--	<groupement>
+						<input id="variables_session" type="note" />
+					</groupement>	-->
+					<groupement>
+						<input id="e_DateArreteAout2011" date="both"/>
+					</groupement>
+					<groupement alignement="vertical">
+						<input id="e_DateArreteJanvier2012" date="both"/>
+					</groupement>
+				</zone>
+			</formConfigLayout>
+			
+		</user>
+	</localhost>
+</form>

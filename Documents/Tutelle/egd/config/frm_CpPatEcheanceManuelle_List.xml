@@ -1,0 +1,212 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+			<passageSession>
+				<nom></nom>
+				<valeur></valeur>
+			</passageSession>
+
+			<!-- _______________	Configuration Zend du formulaire 
+			__________________________________________________________________ -->
+
+			<formConfig>
+				<name>frm_CpPatEcheanceManuelle_List</name>		<!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method> <elements>
+			<!--  ____________________________   ZONE DE TABLEAU CLIQUABLE 
+			___________________________________ -->
+
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+
+					<!-- listeTableau1 va contenir par la suite le tableau.
+					 Il faut toujours mettre une balise type, contenant l'information "textarea" -->
+					<listeTableau1>
+						<type>textarea</type>
+					</listeTableau1>
+					<selection>
+						<type>hidden</type>
+					</selection>
+					
+				<!-- Les boutons de niveau formulaire -->
+					<submitValider>
+						<type>submit</type>
+						<options>
+						  <label>Créer les opérations sélectionnées</label>
+						</options>
+					</submitValider>
+
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>
+				</elements>
+			</formConfig>
+			
+			<!-- ______________________________________________________________________
+
+					Configuration "métier" spécifique du formulaire
+			____________________________________________________________________________ -->
+
+			<formConfigSql>
+				<!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+				<defaultValues>
+					<!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+					<champsTexte>
+						<defautValue>
+							<sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+								, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+								, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+								, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+								, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+						<!--		, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')	-->
+							) AS variables_session;
+							</sql>
+						</defautValue>
+						<!-- Dans le cadre d'une liste, le tag "for" indiquant la zone où écrire est indispensable,
+						 et le tag liste contenant "liste" permet d'indiquer qu'il s'agit d'une liste à afficher  -->
+
+						<defautValue for="listeTableau1" liste="liste">
+						
+						<sql>
+SELECT  p.Id AS id2update
+			, CONCAT(IFNULL(p.Intitule,''), '|', IFNULL(p.Commentaires,'')) AS 'Intitulé|Commentaires'
+			, CONCAT(DATE_FORMAT(p.DCreat, '%%d%/%%m%/%%y %%H:%%i'), '|', DATE_FORMAT(GREATEST(p.DMaj,pop.DMaj,pec1.DMaj), '%%d%/%%m%/%%y %%H:%%i')) AS 'Création|Maj'
+			, CONCAT(	IFNULL(pe.Denomination,'')
+							, '|'
+							, IFNULL(pop.op_Libelle_Valeur,'')
+							, '|'
+							, IFNULL(pop.op_Commentaires_Valeur,'')
+							) AS 'Tiers|Libellé|Commentaires'
+			, CONCAT('Tous les ', IFNULL(p.Rec_PerNb,0), ' ', IFNULL( p.Rec_PerUnite,'')
+									, '|'
+									,	IF( IFNULL(p.Rec_DateFin,1)=1
+											, CONCAT('A partir du ', IFNULL(DATE_FORMAT(p.Rec_DateDeb,'%%d/%%m/%%Y'), ''))
+											, CONCAT('Du ', IFNULL(DATE_FORMAT(p.Rec_DateDeb,'%%d/%%m/%%Y'),''), ' au ', IFNULL(DATE_FORMAT(p.Rec_DateFin,'%%d/%%m/%%Y'),'-indéterminé-'))
+											)
+							) AS 'Fréquence|Début-Fin'
+			, GREATEST(SUM(pec1.ec_MontantDebit_Valeur), SUM(pec1.ec_MontantCredit_Valeur)) AS Montant
+			, IF(	COUNT(IF(pec1.ec_xCleComptable_Valeur LIKE'54___', pec1.Id, Null))=1
+					, GROUP_CONCAT(IF(pec1.ec_xCleComptable_Valeur LIKE'54___',IFNULL(CONCAT(pc.CleComptable, ' - ', pc.LibelleCourt),''),Null) SEPARATOR ',')
+					, GROUP_CONCAT(IF(pec1.ec_xCleComptable_Valeur LIKE'54___' AND (pec1.ec_MontantCredit_Valeur - pec1.ec_MontantDebit_Valeur)>0,IFNULL(CONCAT(pc.CleComptable, ' - ', pc.LibelleCourt),''),Null) SEPARATOR ',')
+					) AS Compte
+			, CONCAT(DATE_FORMAT(CpPat_ProchaineEcheance( p.Rec_DateDeb       -- in_DateDebut   DATE
+                                                  , p.Rec_PerUnite      -- in_PerUnite    ENUM('Jour','Semaine','Mois','Annee')
+                                                  , p.Rec_PerNb         -- in_PerNb       INT
+                                                  , (SELECT MAX(op.DateComptable)
+                                                      FROM cpta_ecriture op
+                                                      WHERE op.fkClient=p.fkClient AND op.fkDossier=p.fkDossier AND op.fkPattern=p.Id )     -- in_DateDernOp DATE
+                                                  )
+													, '%%d/%%m/%%Y')
+							, '|'
+							, IFNULL(p.Rec_xActionEcheance,'')
+							, '|'
+							, IFNULL(p.Rec_xMode,'')
+							) AS 'Proch. Echeance|Action|Mode'
+			, CONCAT( '{'
+				, '"icon":['
+									, IFNULL(CONCAT('{"type" : "UPDATE", "action" : "DOWN:act_CpPattern_Update?POST_id2update=', p.Id, '", "legend" : "Mettre à jour ce modèle d opération", "mode" : "nopopup"}')
+													, '{}')
+							, ']'
+				, '}'
+				) AS 'ICON_ACTION'
+	FROM cpta_pattern p
+		LEFT JOIN cpta_pattern_op pop 
+			ON pop.fkClient=p.fkClient AND pop.fkDossier=p.fkDossier AND pop.fkPattern=p.Id
+		LEFT JOIN cpta_pattern_ec pec1 
+			ON pec1.fkClient=pop.fkClient AND pec1.fkDossier=pop.fkDossier AND pec1.fkPatternOp=pop.Id 
+		LEFT JOIN pegenerique_shortread pe
+			ON ((pe.fkClient = p.fkClient OR pe.fkClient = 0) AND (pe.fkDossier = p.fkDossier OR pe.fkDossier = 0) AND (pe.Id = p.fkTiers))
+		LEFT JOIN cpta_plancomptable_c pc 
+			ON pc.fkClient=p.fkClient AND pc.fkDossier=p.fkDossier AND pc.CleComptable=pec1.ec_xCleComptable_Valeur
+	WHERE p.fkClient=%SESSION_ClientId% 
+		AND (p.fkDossier=%SESSION_DossierId% OR %SESSION_DossierId%=0)
+--		AND p.TopRecurrence=1
+--		AND p.Rec_xMode='Manuel'
+		AND (p.Rec_DateFin IS NULL OR p.Rec_DateFin>now())
+	GROUP BY p.Id
+	ORDER BY 'Proch. Echeance' DESC;
+						</sql>
+						<liste>id2update</liste>
+						<tri>
+							<champ  libelle="Création">
+								<champsql  ordre="croissant">p.DCreat ASC</champsql>
+								<champsql  ordre="decroissant">p.DCreat DESC</champsql>
+							</champ>
+							<champ  libelle="Maj">
+								<champsql  ordre="croissant">GREATEST(p.DMaj,pop.DMaj,pec1.DMaj) ASC</champsql>
+								<champsql  ordre="decroissant">GREATEST(p.DMaj,pop.DMaj,pec1.DMaj) DESC</champsql>
+							</champ>
+							<champ  libelle="Proch. Echeance">
+								<champsql  ordre="croissant">CpPat_ProchaineEcheance( p.Rec_DateDeb       -- in_DateDebut   DATE
+                                                  , p.Rec_PerUnite      -- in_PerUnite    ENUM('Jour','Semaine','Mois','Annee')
+                                                  , p.Rec_PerNb         -- in_PerNb       INT
+                                                  , (SELECT MAX(op.DateComptable)
+                                                      FROM cpta_ecriture op
+                                                      WHERE op.fkClient=p.fkClient AND op.fkDossier=p.fkDossier AND op.fkPattern=p.Id )     -- in_DateDernOp DATE
+                                                  ) ASC</champsql>
+								<champsql  ordre="decroissant">CpPat_ProchaineEcheance( p.Rec_DateDeb       -- in_DateDebut   DATE
+                                                  , p.Rec_PerUnite      -- in_PerUnite    ENUM('Jour','Semaine','Mois','Annee')
+                                                  , p.Rec_PerNb         -- in_PerNb       INT
+                                                  , (SELECT MAX(op.DateComptable)
+                                                      FROM cpta_ecriture op
+                                                      WHERE op.fkClient=p.fkClient AND op.fkDossier=p.fkDossier AND op.fkPattern=p.Id )     -- in_DateDernOp DATE
+                                                  ) DESC</champsql>
+							</champ>
+						</tri>
+						<checktable id="unIdObligatoire" post="selection" libelle="Sél." />
+						</defautValue>
+						
+					</champsTexte>
+
+					<!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+					<listesReference>
+					</listesReference>
+				</defaultValues>
+				
+				<!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+				<liens>
+				</liens>
+
+				<!-- _________________________________    SQL des actions     _____________________________________________ -->
+				<actions>
+					<submitValider>
+						<validation>
+							<sql>
+CALL PS_CpPatEcheance_CreerMulti(@xml, %SESSION_UserId%, %SESSION_ClientId%, %FIELD_selection%);
+SELECT @xml;
+							</sql>            
+						</validation>
+					</submitValider>
+				</actions>
+			</formConfigSql>
+			
+			<!-- ______________________________________________________________________
+							Mise en page du formulaire
+			_________________________________________________________________________ -->
+			<formConfigLayout>
+				<gauche>
+					<nouvellesActions>
+						<input libelle="Nouveau modèle d'opération" lien="DOWN:act_CpPattern_Create" />
+					</nouvellesActions>
+					<dossiers>
+					</dossiers>
+	 			</gauche>
+				<zone titre="Opérations périodiques" id="zone1">
+					<groupement>
+						<input id="selection" />
+						<input id="listeTableau1" liste="liste" autoPagination="toutes" />
+					</groupement>
+				</zone>
+			</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

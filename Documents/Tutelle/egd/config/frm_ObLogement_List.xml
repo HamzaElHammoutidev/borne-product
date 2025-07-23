@@ -1,0 +1,337 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+  <!-- Le nom de la balise principale n'a pas d'impact -->
+  <localhost>
+    <!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+    <user>
+	<passageSession>
+		<nom>PersonneId,ObligationId,BienId,CompteBancaireId</nom>
+		<valeur>0,0,0,0</valeur>
+	</passageSession>
+      <!-- _____________________	Configuration Zend du formulaire
+	__________________________________________________________________ -->
+      <formConfig>
+        <name>frm_ObLogement_List</name>
+        <!-- L'id html du formulaire : <form id="...  -->
+        <method>post</method>
+        <elements>
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+
+          <!-- ______________________________   ZONE DE TABLEAU CLIQUABLE   ______________________________________ -->
+          <!-- ____	liste_tableau contiendra par la suite le tableau. Il faut toujours un type "textarea"	_____-->
+          <liste_tableau>
+            <type>textarea</type>
+          </liste_tableau>
+         <!-- <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Annuler</label>
+            </options>
+          </submitAnnuler>	-->
+        </elements>
+      </formConfig>
+      <!-- ______________________________________________________________________
+
+					Configuration "métier" spécifique du formulaire
+			____________________________________________________________________________ -->
+      <formConfigSql>
+        <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+        <defaultValues>
+          <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+          <champsTexte>
+		<defautValue>
+			<sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+				, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+				, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+				, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+				, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+			<!--	, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')	-->
+				) AS variables_session;
+			</sql>
+		</defautValue>
+            <!-- Pour une liste, le tag "for" indiquant la zone où écrire est indispensable,
+						 et le tag "liste" contenant 'liste' permet d'indiquer qu'il s'agit d'une liste à afficher  -->
+            <defautValue for="liste_tableau1" liste="liste">
+              <sql>
+			SELECT ob.ID AS donneeListe
+				, IFNULL(ob.Nature_LibelleCourt,'') AS 'Type de contrat'
+				, CONCAT(IFNULL(UPPER(ob.resume),''),'|',IFNULL(ob.Reference,''), IFNULL(CONCAT('\nbien concerné : ',bi.Intitule),'')) AS 'Intitulé|Référence'
+   				, CONCAT(
+        					pe.Denomination_NP
+        					, IFNULL(CONCAT('\n', 'Fixe : ',IF(NOT ISNULL(coord.Tel_Fixe),coord.Tel_Fixe,ad.tel_fixe)),'')
+        					, IFNULL(CONCAT('\n', 'Mobile : ',coord.Tel_Mobile),'')
+							, IFNULL(CONCAT('\n', 'Fax : ', coord.Fax),'')
+							, IFNULL(CONCAT('\n', 'Mail : ', IF( NOT ISNULL(coord.Email),HtmlMailTo(coord.Email),coord.Email)),'')
+				) AS 'Correspondant'
+				, IFNULL(pe.Adresse,'') AS 'Adresse'
+				, CONCAT(IFNULL(DATE_FORMAT(ob.DateDebut,'%%d/%%m/%%Y'),''),'|',IFNULL(DATE_FORMAT(ob.DateFin,'%%d/%%m/%%Y'),'- actif -')) AS 'Début|Fin'
+				, CONCAT(IFNULL(DATE_FORMAT(ob.DateEcheance,'%%d/%%m/%%Y'),''), '\n',IFNULL(CONCAT('(',ob.DureePreavis,' mois)'),'')) AS 'Echéance\n(Préavis)'
+								<!--, CONCAT('DOWN:act_',ob.xType,'_CompleteRead') AS 'META_NAVIGATION'
+				, CONCAT('DOWN:act_',ob.xType,'_Update?POST_id2update=', ob.Id) AS 'META_NAVIGATION_UPDATE'
+				, CONCAT('DOWN:act_',ob.xType,'_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', ob.Id) AS 'META_NAVIGATION_DELETE'-->
+
+				, CONCAT('{'
+					,IFNULL(CONCAT('"globalAction":"DOWN:act_',ob.xType,'_CompleteRead?POST_donneeListe=', ob.Id,'&amp;SESSION_ObligationId=', ob.Id, '&amp;SESSION_BienId=', IFNULL(ob.fkBien,0), '&amp;SESSION_PersonneId=', pe.Id, '&amp;SESSION_AdresseId=', IFNULL(ad.Id,0),'",'), '')
+					,'"icon":['
+					,IFNULL(CONCAT('{"type" : "READ" , "action" : "DOWN:act_',ob.xType,'_CompleteRead?POST_donneeListe=', ob.Id, '&amp;SESSION_ObligationId=', ob.Id, '&amp;SESSION_BienId=', IFNULL(ob.fkBien,0), '&amp;SESSION_PersonneId=', pe.Id, '&amp;SESSION_AdresseId=', IFNULL(ad.Id,0), '", "legend" : "Afficher le détail du contrat" , "mode" : "nopopup"}'),'{}')
+					,IFNULL(CONCAT(',{"type" : "UPDATE" , "action" : "DOWN:act_',ob.xType,'_Update?POST_id2update=', ob.Id, '", "legend" : "Mettre à jour le contrat" , "mode" : "popup"}'),'{}')
+					,IFNULL(CONCAT(',{"type" : "DELETE" , "action" : "DOWN:act_',ob.xType,'_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', ob.Id, '", "legend" : "Supprimer le contrat" , "mode" : "popup"}'),'{}')
+					,IFNULL(CONCAT(',{"type" : "READUSER" , "action" : "DOWN:act_',pe.xType,'_CompleteRead?POST_donneeListe=', pe.Id, '&amp;SESSION_PersonneId=', pe.Id, '", "class":"iconUser", "legend" : "Afficher le détail du correspondant" , "mode" : "nopopup"}'),',{}')
+					,IFNULL(CONCAT(',{"type" : "COURRIER" , "action" : "DOWN:act_AssCourrierPreparation_Create?SESSION_ProcessName=prc_CourrierPreparation#et#SESSION_dcType=DcCourrierEmis', '#et#SESSION_PersonneId=', pe.Id, '#et#SESSION_AdresseId=', ad.Id, '#et#SESSION_ObligationId=', ob.Id,'", "class":"iconCourrierUpdate", "legend" : "Ecrire au correspondant" , "mode" : "nopopup"}'),',{"class" : "iconEmpty"}')
+					,IF	(FIND_IN_SET('PORTECLE','%SESSION_Options%')
+						, CASE
+							-- si un autre utilisateur a déjà un mot de passe de saisi il ne faut pas le recréer / un LEFT JOIN... GROUP BY est-il préférable ?
+							WHEN k.Id IS NULL AND EXISTS (SELECT auth.Id FROM auth_credentials auth WHERE auth.fkClient=ob.fkClient AND auth.fkDossier = ob.fkDossier  AND auth.fkobligation=ob.Id AND auth.TopSuppr=0 AND auth.fkUser!=%SESSION_UserId%)
+								THEN CONCAT(',{"class" : "iconEmpty"}'
+										    ,IFNULL(CONCAT(',{"type" : "SHOWDISABLE" , "class":"iconShowDisable", "legend" : "Lecture/modification impossible : mot de passe déjà enregistré sur le porte-clés d''un autre utilisateur" , "mode" : "popup"}'),',{"class" : "iconEmpty"}')
+											)
+							-- si l'utilisateur a un mot de passe dans son porte-clés	
+							WHEN k.Id IS NOT NULL
+								THEN CONCAT(IFNULL(CONCAT(',{"type" : "LOCKEDIT" , "action" : "DOWN:act_AuthCredentials_Update?POST_id2update=', k.id, '", "class":"iconLockEdit", "legend" : "Modifier le mot de passe dans le porte-clés" , "mode" : "popup"}'),',{"class" : "iconEmpty"}')
+											,IFNULL(CONCAT(',{"type" : "SHOW" , "action" : "DOWN:act_AuthCredentials_Read?POST_id2read=', k.id, '", "class":"iconShow", "legend" : "Voir le mot de passe" , "mode" : "popup"}'),',{"class" : "iconEmpty"}')
+											)
+							-- sinon aucun mot de passe dans tous les portes-clés n'existe on permet la création 
+							ELSE CONCAT(IFNULL(CONCAT(',{"type" : "LOCKADD" , "action" : "DOWN:act_AuthCredentials_Create?POST_ObligationId=', ob.Id, '", "class":"iconLockAdd", "legend" : "Ajouter un mot de passe dans le porte-clés" , "mode" : "popup"}'),',{}')
+										,',{"class" : "iconEmpty"}'
+										)
+						 END
+						, ''
+						)
+					,IF	(ob.Favori=0
+						, IFNULL(CONCAT(',{"type" : "FAVORIADD" , "action" : "DOWN:act_ObGenerique_Favori?POST_id2update=', ob.Id, '&amp;SESSION_FavoriMode=ADD", "class":"iconFavoriAdd", "legend" : "Mettre ce contrat en favori" , "mode" : "popup"}'),',{}')
+						, IFNULL(CONCAT(',{"type" : "FAVORIDEL" , "action" : "DOWN:act_ObGenerique_Favori?POST_id2update=', ob.Id, '&amp;SESSION_FavoriMode=DEL", "class":"iconFavoriDel", "legend" : "Retirer ce contrat des favoris" , "mode" : "popup"}'),',{}')
+						)
+					,IF	(ob.Favori=1
+						, IFNULL(CONCAT(',{"type" : "FAVORIDOWN" , "action" : "DOWN:act_ObGenerique_FavoriPoids?POST_id2update=', ob.Id, '&amp;SESSION_FavoriMode=DOWN", "class":"iconDown", "legend" : "Descendre le favori" , "mode" : "popup"}'),',{}')
+						, ''
+						)
+					,IF	(ob.Favori=1
+						, IFNULL(CONCAT(',{"type" : "FAVORIUP" , "action" : "DOWN:act_ObGenerique_FavoriPoids?POST_id2update=', ob.Id, '&amp;SESSION_FavoriMode=UP", "class":"iconUp", "legend" : "Monter le favori" , "mode" : "popup"}'),',{}')
+						, ''
+						)
+				,']}'		) AS 'ICON_ACTION'
+
+				, CONCAT('{"all" : "',IF(ob.Favori=1,'font-weight:bold',''),'"}') AS 'CSS_STYLE'
+				<!--, CONCAT('{"Adresse" : "ellipsis"}') AS 'CSS_CLASS'-->
+				, CONCAT('{"Intitulé|Référence" : "',REPLACE(ob.Commentaires,'"',"''"),'"}') AS 'INFO_BULLE'
+			FROM obgenerique ob
+			LEFT JOIN auth_credentials k ON k.fkClient=ob.fkClient AND k.fkDossier = ob.fkDossier AND k.fkobligation=ob.Id AND k.fkUser=%SESSION_UserId% AND k.TopSuppr=0
+			LEFT JOIN bi_bien bi ON (bi.fkClient=ob.fkClient AND bi.fkDossier=ob.fkDossier and bi.Id=ob.fkBien)
+			<!-- LEFT JOIN pegenerique pe ON (pe.Id=ob.fkTiersRelation) -->
+			LEFT JOIN pegenerique_shortread_adresse pe ON (pe.Id=ob.fkTiersRelation)
+			LEFT JOIN tr_adresse ad
+			ON (ad.fkPers=pe.ID)
+			LEFT JOIN tr_reglecompatibilite UnPub
+				ON    UnPub.fkClient=0 AND UnPub.xType='Rc2ObUniv' AND UnPub.xNature='ObligUniv'
+				  AND (UnPub.Obj1_xTypeComp=ob.xType OR UnPub.Obj1_xTypeComp='*')
+				  AND (UnPub.Obj1_xNatureComp=ob.xNature OR UnPub.Obj1_xNatureComp='*')
+			<!-- 202102008_Optim_Coordonnee_Contrat et 202103003_Denormalisation_pe_coordonnee : table dénormaliée pe_coordonnee_c -->
+			<!-- 202102008_Optim_Coordonnee_Contrat et 202103003_Denormalisation_pe_coordonnee : permet d'eviter les produits cartésiens entre plusieurs tables pe_coordonnee -->
+			LEFT JOIN pe_coordonnee_c coord ON coord.fkClient=pe.fkclient AND coord.fkPers=pe.ID   			
+			WHERE ob.fkClient=%SESSION_ClientId% AND ob.fkDossier=%SESSION_DossierId% AND (ISNULL(ob.DateFin) OR ob.DateFin #sup# NOW())
+			AND UnPub.Obj2_NameComp='UnLogement'
+			AND ob.xType NOT IN ('ObDetteCreance','ObUnionCivile','ObSuccession','ObActeGestionPat') 
+			<!-- AND NOT EstFilleDe(ob.xType,'ObMesureProtection') -->
+			AND ob.xType NOT IN ( SELECT fille_name
+                            FROM mm_entite_estfillede
+                            WHERE Mere_Name = 'ObMesureProtection' 
+							AND EstFilleDe = 1
+                          )	
+			GROUP BY ob.Id
+			ORDER BY IF(ob.xType='ObCompteBancaire',1,0), ob.Favori DESC, ob.FavoriPoids, ob.Type_LibelleCourt,ob.Nature_LibelleCourt,ob.resume;
+							</sql>
+              <liste>donneeListe</liste>
+							<tri>
+								<champ  libelle="Début">
+									<champsql  ordre="croissant">ob.DateDebut ASC</champsql>
+									<champsql  ordre="decroissant">ob.DateDebut DESC</champsql>
+								</champ>
+								<champ libelle="Fin" >
+									<champsql  ordre="croissant">ob.DateFin ASC</champsql>
+									<champsql ordre="decroissant">ob.DateFin DESC</champsql>
+								</champ>
+								<champ libelle="Echéance\n(Préavis)" >
+									<champsql  ordre="croissant">ob.DateEcheance ASC</champsql>
+									<champsql ordre="decroissant">ob.DateEcheance DESC</champsql>
+								</champ>
+								<champ libelle="Référence" >
+									<champsql  ordre="croissant">ob.Reference ASC</champsql>
+									<champsql ordre="decroissant">ob.Reference DESC</champsql>
+								</champ>
+								<champ libelle="Intitulé" >
+									<champsql  ordre="croissant">ob.resume ASC</champsql>
+									<champsql ordre="decroissant">ob.resume DESC</champsql>
+								</champ>
+								<champ libelle="Correspondant" >
+									<champsql  ordre="croissant">pe.Denomination_NP ASC</champsql>
+									<champsql ordre="decroissant">pe.Denomination_NP DESC</champsql>
+								</champ>
+								<champ libelle="Type de contrat" >
+									<champsql  ordre="croissant">ob.Nature_LibelleCourt ASC</champsql>
+									<champsql ordre="decroissant">ob.Nature_LibelleCourt DESC</champsql>
+								</champ>
+							</tri>
+			</defautValue>
+			<defautValue for="liste_tableau2" liste="liste">
+							<sql>SELECT ob.ID AS donneeListe2
+				, IFNULL(ob.Nature_LibelleCourt,'') AS 'Type de contrat'
+				, CONCAT(IFNULL(UPPER(ob.resume),''),'|',IFNULL(ob.Reference,'')) AS 'Intitulé|Référence'
+   				, CONCAT(
+        					pe.Denomination_NP
+        					, IFNULL(CONCAT('\n', 'Fixe : ',IF(NOT ISNULL(coord.Tel_Fixe),coord.Tel_Fixe,ad.tel_fixe)),'')
+        					, IFNULL(CONCAT('\n', 'Mobile : ',coord.Tel_Mobile),'')
+							, IFNULL(CONCAT('\n', 'Fax : ', coord.Fax),'')
+							, IFNULL(CONCAT('\n', 'Mail : ', IF( NOT ISNULL(coord.Email),HtmlMailTo(coord.Email),coord.Email)),'')
+				) AS 'Correspondant'
+				, IFNULL(pe.Adresse,'') AS 'Adresse'
+				, CONCAT(IFNULL(DATE_FORMAT(ob.DateDebut,'%%d/%%m/%%Y'),''),'|',IFNULL(DATE_FORMAT(ob.DateFin,'%%d/%%m/%%Y'),'- actif -')) AS 'Début|Fin'
+								<!--, CONCAT('DOWN:act_',ob.xType,'_CompleteRead') AS 'META_NAVIGATION'
+				, CONCAT('DOWN:act_',ob.xType,'_Update?POST_id2update=', ob.Id) AS 'META_NAVIGATION_UPDATE'
+				, CONCAT('DOWN:act_',ob.xType,'_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', ob.Id) AS 'META_NAVIGATION_DELETE'-->
+
+				, CONCAT('{'
+					,IFNULL(CONCAT('"globalAction":"DOWN:act_',ob.xType,'_CompleteRead?POST_donneeListe=', ob.Id,'&amp;SESSION_ObligationId=', ob.Id, '&amp;SESSION_BienId=', IFNULL(ob.fkBien,0), '&amp;SESSION_PersonneId=', pe.Id, '&amp;SESSION_AdresseId=', IFNULL(ad.Id,0),'",'), '')
+					,'"icon":['
+					,IFNULL(CONCAT('{"type" : "READ" , "action" : "DOWN:act_',ob.xType,'_CompleteRead?POST_donneeListe=', ob.Id, '&amp;SESSION_ObligationId=', ob.Id, '&amp;SESSION_BienId=', IFNULL(ob.fkBien,0), '&amp;SESSION_PersonneId=', pe.Id, '&amp;SESSION_AdresseId=', IFNULL(ad.Id,0), '", "legend" : "Afficher le détail du contrat" , "mode" : "nopopup"}'),'{}')
+					,IFNULL(CONCAT(',{"type" : "UPDATE" , "action" : "DOWN:act_',ob.xType,'_Update?POST_id2update=', ob.Id, '", "legend" : "Mettre à jour le contrat" , "mode" : "popup"}'),'{}')
+					,IFNULL(CONCAT(',{"type" : "DELETE" , "action" : "DOWN:act_',ob.xType,'_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', ob.Id, '", "legend" : "Supprimer le contrat" , "mode" : "popup"}'),'{}')
+					,IFNULL(CONCAT(',{"type" : "READUSER" , "action" : "DOWN:act_',pe.xType,'_CompleteRead?POST_donneeListe=', pe.Id, '&amp;SESSION_PersonneId=', pe.Id, '", "class":"iconUser", "legend" : "Afficher le détail du correspondant" , "mode" : "nopopup"}'),',{}')
+					,IF	(FIND_IN_SET('PORTECLE','%SESSION_Options%')
+						, CASE
+							-- si un autre utilisateur a déjà un mot de passe de saisi il ne faut pas le recréer / un LEFT JOIN... GROUP BY est-il préférable ?
+							WHEN k.Id IS NULL AND EXISTS (SELECT auth.Id FROM auth_credentials auth WHERE auth.fkClient=ob.fkClient AND auth.fkDossier = ob.fkDossier  AND auth.fkobligation=ob.Id AND auth.TopSuppr=0 AND auth.fkUser!=%SESSION_UserId%)
+								THEN CONCAT(',{"class" : "iconEmpty"}'
+										    ,IFNULL(CONCAT(',{"type" : "SHOWDISABLE" , "class":"iconShowDisable", "legend" : "Lecture/modification impossible : mot de passe déjà enregistré sur le porte-clés d''un autre utilisateur" , "mode" : "popup"}'),',{"class" : "iconEmpty"}')
+											)
+							-- si l'utilisateur a un mot de passe dans son porte-clés	
+							WHEN k.Id IS NOT NULL
+								THEN CONCAT(IFNULL(CONCAT(',{"type" : "LOCKEDIT" , "action" : "DOWN:act_AuthCredentials_Update?POST_id2update=', k.id, '", "class":"iconLockEdit", "legend" : "Modifier le mot de passe dans le porte-clés" , "mode" : "popup"}'),',{"class" : "iconEmpty"}')
+											,IFNULL(CONCAT(',{"type" : "SHOW" , "action" : "DOWN:act_AuthCredentials_Read?POST_id2read=', k.id, '", "class":"iconShow", "legend" : "Voir le mot de passe" , "mode" : "popup"}'),',{"class" : "iconEmpty"}')
+											)
+							-- sinon aucun mot de passe dans tous les portes-clés n'existe on permet la création 
+							ELSE CONCAT(IFNULL(CONCAT(',{"type" : "LOCKADD" , "action" : "DOWN:act_AuthCredentials_Create?POST_ObligationId=', ob.Id, '", "class":"iconLockAdd", "legend" : "Ajouter un mot de passe dans le porte-clés" , "mode" : "popup"}'),',{}')
+										,',{"class" : "iconEmpty"}'
+										)
+						 END
+						, ''
+						)
+					,IF	(ob.Favori=0
+						, IFNULL(CONCAT(',{"type" : "FAVORIADD" , "action" : "DOWN:act_ObGenerique_Favori?POST_id2update=', ob.Id, '&amp;SESSION_FavoriMode=ADD", "class":"iconFavoriAdd", "legend" : "Mettre ce contrat en favori" , "mode" : "popup"}'),',{}')
+						, IFNULL(CONCAT(',{"type" : "FAVORIDEL" , "action" : "DOWN:act_ObGenerique_Favori?POST_id2update=', ob.Id, '&amp;SESSION_FavoriMode=DEL", "class":"iconFavoriDel", "legend" : "Retirer ce contrat des favoris" , "mode" : "popup"}'),',{}')
+						)
+					,IF	(ob.Favori=1
+						, IFNULL(CONCAT(',{"type" : "FAVORIDOWN" , "action" : "DOWN:act_ObGenerique_FavoriPoids?POST_id2update=', ob.Id, '&amp;SESSION_FavoriMode=DOWN", "class":"iconDown", "legend" : "Descendre le favori" , "mode" : "popup"}'),',{}')
+						, ''
+						)
+					,IF	(ob.Favori=1
+						, IFNULL(CONCAT(',{"type" : "FAVORIUP" , "action" : "DOWN:act_ObGenerique_FavoriPoids?POST_id2update=', ob.Id, '&amp;SESSION_FavoriMode=UP", "class":"iconUp", "legend" : "Monter le favori" , "mode" : "popup"}'),',{}')
+						, ''
+						)
+				,']}'		) AS 'ICON_ACTION'
+
+				, CONCAT('{"all" : "',IF(ob.Favori=1,'font-weight:bold',''),'"}') AS 'CSS_STYLE'
+				, CONCAT('{"Intitulé|Référence" : "',REPLACE(ob.Commentaires,'"',"''"),'"}') AS 'INFO_BULLE'
+			FROM obgenerique ob
+			LEFT JOIN auth_credentials k ON k.fkClient=ob.fkClient AND k.fkDossier = ob.fkDossier AND k.fkobligation=ob.Id AND k.fkUser=%SESSION_UserId% AND k.TopSuppr=0
+			<!-- LEFT JOIN pegenerique pe ON (pe.Id=ob.fkTiersRelation) -->
+			LEFT JOIN pegenerique_shortread_adresse pe ON (pe.Id=ob.fkTiersRelation)
+			LEFT JOIN tr_adresse ad
+			ON (ad.fkPers=pe.ID)
+			LEFT JOIN tr_reglecompatibilite UnPub
+				ON    UnPub.fkClient=0 AND UnPub.xType='Rc2ObUniv' AND UnPub.xNature='ObligUniv'
+				  AND (UnPub.Obj1_xTypeComp=ob.xType OR UnPub.Obj1_xTypeComp='*')
+				  AND (UnPub.Obj1_xNatureComp=ob.xNature OR UnPub.Obj1_xNatureComp='*')
+			<!-- 202102008_Optim_Coordonnee_Contrat : sous-requête à placer A LA FIN DES JOINTURES -->
+			<!-- 202102008_Optim_Coordonnee_Contrat : permet d'eviter les produits cartésiens entre plusieurs tables pe_coordonnee -->
+			LEFT JOIN pe_coordonnee_c coord ON coord.fkClient=pe.fkclient AND coord.fkPers=pe.ID   		   
+			WHERE ob.fkClient=%SESSION_ClientId% AND ob.fkDossier=%SESSION_DossierId% AND ob.DateFin #inf# NOW()
+			AND UnPub.Obj2_NameComp='UnLogement'
+			AND ob.xType NOT IN ('ObDetteCreance','ObUnionCivile','ObSuccession','ObActeGestionPat') 
+			<!-- AND NOT EstFilleDe(ob.xType,'ObMesureProtection') -->
+			AND ob.xType NOT IN ( SELECT fille_name
+                            FROM mm_entite_estfillede
+                            WHERE Mere_Name = 'ObMesureProtection' 
+							AND EstFilleDe = 1
+                          )	
+			GROUP BY ob.Id
+			ORDER BY IF(ob.xType='ObCompteBancaire',1,0), ob.Favori DESC, ob.FavoriPoids,ob.Type_LibelleCourt,ob.Nature_LibelleCourt,ob.resume;</sql>
+							<liste>donneeListe2</liste>
+							<!-- Indiquer la donnée que l'on veut passer en paramètre au formulaire
+						 ET QUI NE SERA PAS AFFICHEE dans le tableau ( par exemple l'ID d'une personne) -->
+							<tri>
+								<champ  libelle="Début">
+									<champsql  ordre="croissant">ob.DateDebut ASC</champsql>
+									<champsql  ordre="decroissant">ob.DateDebut DESC</champsql>
+								</champ>
+								<champ libelle="Fin" >
+									<champsql  ordre="croissant">ob.DateFin ASC</champsql>
+									<champsql ordre="decroissant">ob.DateFin DESC</champsql>
+								</champ>
+								<champ libelle="Référence" >
+									<champsql  ordre="croissant">ob.Reference ASC</champsql>
+									<champsql ordre="decroissant">ob.Reference DESC</champsql>
+								</champ>
+								<champ libelle="Intitulé" >
+									<champsql  ordre="croissant">ob.resume ASC</champsql>
+									<champsql ordre="decroissant">ob.resume DESC</champsql>
+								</champ>
+								<champ libelle="Correspondant" >
+									<champsql  ordre="croissant">pe.Denomination_NP ASC</champsql>
+									<champsql ordre="decroissant">pe.Denomination_NP DESC</champsql>
+								</champ>
+								<champ libelle="Type de contrat" >
+									<champsql  ordre="croissant">ob.Nature_LibelleCourt ASC</champsql>
+									<champsql ordre="decroissant">ob.Nature_LibelleCourt DESC</champsql>
+								</champ>
+							</tri>
+						</defautValue>
+          </champsTexte>
+          <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+          <listesReference></listesReference>
+        </defaultValues>
+        <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+        <liens></liens>
+        <!-- _________________________________    SQL des actions     _____________________________________________ -->
+        <actions>
+          <submitSauver>
+            <validation></validation>
+          </submitSauver>
+        </actions>
+      </formConfigSql>
+      <!-- 	_____________________________________________________________________
+							Mise en page du formulaire
+			_____________________________________________________________________ -->
+      <formConfigLayout>
+	 <gauche>
+		<nouvellesActions>
+			<input libelle="Créer un contrat (ressource, dépense, autre)" lien="act_ObGenerique_Create" infoBulle="Permet de créer un contrat (ressource, dépense ...) liant le protégé avec un correspondant de l'annuaire."/>
+			<input libelle="Créer un dossier aide sociale" lien="act_ObAsh_Create" infoBulle="Permet de créer un dossier d'aide sociale à l'hébergement afin de calculer automatiquement les reversements trimestriels."/>
+		</nouvellesActions>
+	 </gauche>
+        <zone titre="Contrats Logement" id="zone1">
+			<groupement>
+				<!--	<input id="variables_session" type="note" />
+-->     <!-- Il faut indiquer que l'on traite une liste (par  liste="liste" )
+				 et le nom du fichier vers lequel on va se rediriger grace au tag "lien" -->
+				<input id="liste_tableau1" liste="liste" nom="donneeListe" autoPagination="toutes"/>
+				<!--<input id="liste_tableau" popup="true" liste="liste" /> -->
+
+			</groupement>
+		</zone>
+		<zone titre="Contrats Logement clos" id="zone2">
+			<groupement>
+				<input id="liste_tableau2" liste="liste" nom="donneeListe2" autoPagination="toutes"/>
+
+			</groupement>
+		</zone>
+      </formConfigLayout>
+    </user>
+  </localhost>
+</form>

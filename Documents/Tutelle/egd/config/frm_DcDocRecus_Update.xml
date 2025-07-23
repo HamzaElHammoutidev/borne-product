@@ -1,0 +1,580 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+  <!-- Le nom de la balise principale n'a pas d'impact -->
+  <localhost>
+    <!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+    <user>
+      <!-- On pourra réduire d'un niveau ici -->
+      <!--*****************************************************************************
+      *********  Partie 1 (formConfig): Configuration Zend du formulaire  *********-->
+      <formConfig>
+        <name>frm_DcDocRecus_Update</name>
+        <!-- L'id html du formulaire : <form id="...  -->
+        <method>post</method>
+        <elements>
+
+          <variables_session>
+            <type>textarea</type>
+            <options>
+              <readonly/>
+              <value>Var session = ?</value>
+              <cols>100</cols>
+              <rows>1</rows>
+            </options>
+          </variables_session>
+
+          <e_fkDossier>
+            <type>Text</type>
+            <options>
+              <label>Dossier</label>
+            </options>
+          </e_fkDossier>
+
+          <e_xType>
+            <type>hidden</type>
+          </e_xType>
+
+          <e_xNature>
+            <type>text</type>
+            <options>
+              <label>Nature</label>
+              <required>True</required>
+            </options>
+          </e_xNature>
+
+          <e_xUnivers>
+            <type>hidden</type>
+          </e_xUnivers>
+
+          <e_xProcessType>
+            <type>Select</type>
+            <options>
+              <label>Processus de traitement</label>
+            </options>
+          </e_xProcessType>
+
+          <e_Intitule>
+            <type>text</type>
+            <options>
+              <label>Intitulé</label>
+              <required>True</required>
+            </options>
+          </e_Intitule>
+
+          <e_date_reelle>
+            <type>customElement</type>
+            <options>
+              <validators>
+                <isDate>
+                  <validator>Date</validator>
+                </isDate>
+              </validators>
+              <label>Date réelle</label>
+              <required>True</required>
+            </options>
+          </e_date_reelle>
+          
+          <e_Commentaires>
+            <type>textarea</type>
+            <options>
+              <label>Commentaires</label>
+              <cols>75</cols> <rows>3</rows>
+            </options>
+          </e_Commentaires>
+          
+          <e_fkObligation>
+            <type>text</type>
+            <options>
+              <label>Contrat</label>
+            </options>
+          </e_fkObligation>
+          <e_fkPersonne>
+            <type>text</type>
+            <options>
+              <label>Correspondant</label>
+            </options>
+          </e_fkPersonne>
+          <e_fkBien>
+            <type>text</type>
+            <options>
+              <label>Bien</label>
+            </options>
+          </e_fkBien>
+
+          <e_AfficheCRG>
+            <type>text</type>
+            <options>
+              <label>Afficher dans CRG/CRD</label>
+            </options>
+          </e_AfficheCRG>
+          <e_AfficheIP>
+            <type>text</type>
+            <options>
+              <label>Afficher dans Inventaire</label>
+            </options>
+          </e_AfficheIP>
+                  
+          <!-- Checkbox Favori -->
+          <e_Favori>
+            <type>checkbox</type>
+            <options>
+              <label>Document favori</label>
+              <infoBulle>Si la case est cochée, le document sera ajouté à la rubrique "Documents favoris" (écran de synthèse du Protégé). Il sera également mis en évidence dans la liste affichée pour attacher un document au courrier émis.</infoBulle>
+            </options>
+          </e_Favori>
+          <e_VisibleMonP>
+            <type>checkbox</type>
+            <options>
+              <label>Afficher dans monProxima</label>
+              <infoBulle>Si la case est cochée, le document sera visible dans monProxima dans la catégorie "Autre".&lt;br/&gt;Pour personnaliser la catégorie d'affichage du document, rendez-vous dans le Menu vert > Protégé > Gestion du dossier.</infoBulle>
+            </options>
+          </e_VisibleMonP>
+          <e_MotCle>
+            <type>text</type>
+            <options>
+              <label>Associer un mot-clé</label>
+              <infoBulle>Sélectionnez un mot-clé correspondant à votre document</infoBulle>
+              <infoBulleAddPopup>Créez un mot-clé</infoBulleAddPopup>
+            </options>
+          </e_MotCle>
+          <e_MotsCles>
+            <type>Text</type>
+            <options>
+              <label>Associer plusieurs mots-clés</label>
+              <infoBulle>Vous pouvez saisir plusieurs mots-clés séparés par des virgules. (exemple : vente immobilière, patrimoine)</infoBulle>
+              <validators>
+                <Lenght>
+                  <validator>StringLength</validator>
+                  <options>
+                    <max>50</max>
+                  </options>
+                </Lenght>
+              </validators>
+            </options>
+          </e_MotsCles>
+      
+          <!-- Les boutons de niveau formulaire -->
+          <submitSauver>
+            <type>submit</type>
+            <options>
+              <label>Valider</label>
+            </options>
+          </submitSauver>
+
+          <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Annuler</label>
+            </options>
+          </submitAnnuler>
+
+        </elements>
+      </formConfig>
+
+      <!--*******************************************************************************************
+      *******  Partie 2 (formConfigSql): Configuration "métier" spécifique du formulaire  *******-->
+      <formConfigSql>
+        <!--****** Alimentation du formulaire *****-->
+        <defaultValues>
+          <!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+          <champsTexte>
+            <defautValue>
+              <sql>SELECT d.fkDossier AS e_fkDossier
+                        , d.Intitule AS e_Intitule
+                        , d.xType AS e_xType
+                        , d.xNature AS e_xNature
+                        , d.xUnivers AS e_xUnivers
+                        , d.xProcessType AS e_xProcessType
+                        , DATE(IFNULL(d.DateReelle, d.DCreation)) AS DATECONVERT_e_date_reelle
+                        , d.fkOblig AS e_fkObligation
+                        , d.fkPersonne AS e_fkPersonne
+                        , d.fkBien AS e_fkBien
+                        , d.Commentaires AS e_Commentaires
+                        , d.Favori AS e_Favori
+                        , d.AfficheIP AS e_AfficheIP
+                        , d.AfficheCRG AS e_AfficheCRG
+                        , IF(COUNT(m.Libelle)>1,'', re.Obj2_Id) AS e_MotCle
+                        , IF(COUNT(m.Libelle)>1,GROUP_CONCAT(m.Libelle), '') AS e_MotsCles
+              FROM dcgenerique d
+              LEFT JOIN tr_relation re 
+                  ON d.fkClient = re.fkClient 
+                  AND d.fkDossier = re.fkDossier 
+                  AND d.Id = re.Obj1_Id 
+                  AND re.xType = 'RlDocMotCle'
+              LEFT JOIN tr_motcle m 
+                  ON m.fkClient = re.fkClient 
+                  AND m.id = re.Obj2_Id 
+                  AND m.xType = 'McMotCle'
+              WHERE d.fkClient=%SESSION_ClientId% AND d.Id=%POST_id2update%;
+              </sql>
+            </defautValue>
+            <defautValue>
+              <sql>
+              SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+                , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+                , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+                , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+                , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+                , ' ; POST_id2update=',IFNULL(%POST_id2update%,'null')
+              ) AS variables_session ;
+              </sql>
+            </defautValue>
+            <defautValue>
+              <sql>
+      SELECT  h.topAccueil  AS e_VisibleMonP
+        FROM hab_user_acces_config h
+        WHERE h.fkClient = %SESSION_ClientId%
+          AND h.fkDocument = %SESSION_DocumentId%;
+              </sql>
+            </defautValue>
+            <defautValue for="e_fkDossier" liste="liste" execution="noExecution">
+              <sql>
+      SELECT do.Id AS Id
+            , CONCAT(pe.Denomination_NP, IFNULL(CONCAT(' (',do.ref,')'),'')) AS Intitule
+            , do.Id AS JsBase_Compare
+        FROM tr_document dc
+          JOIN do_dossier do
+              ON do.fkClient=dc.fkClient AND do.Id=dc.fkDossier
+          LEFT JOIN hab_user_acces_c hab
+              ON hab.fkClient=do.fkClient AND hab.fkUser=%SESSION_UserId% AND hab.fkDossier=do.Id AND hab.xType='habUsrDosAcces'
+          LEFT JOIN peprotegee_completeread pe
+              ON pe.fkClient=do.fkClient AND pe.fkDossier=do.Id
+        WHERE dc.fkClient=%SESSION_ClientId%
+          AND dc.Id=%SESSION_DocumentId%
+          AND (hab.topListeTrans='1' OR do.Id=dc.fkDossier)
+        ORDER BY do.TopArchive, pe.Denomination_NP ;
+              </sql>
+              <valueCol>Id</valueCol>
+              <labelCol>Intitule</labelCol>
+            </defautValue>
+            <defautValue for="e_fkObligation" liste="liste" execution="noExecution">
+              <sql>
+SELECT ob.Id AS Id
+      , CONCAT(IF(ob.xType='ObGenerique'
+                , IFNULL(ob.Nature_LibelleCourt,'')
+                , CONCAT(IFNULL(ob.Type_LibelleCourt,''), ' - ', IFNULL(ob.Nature_LibelleCourt,''))
+                )
+              , ' - ', IFNULL(ob.Intitule,'')
+              , ' - ', IFNULL(ob.Reference,'')
+        , ' (', IFNULL(ob.Guichet,''),')'
+              , IF(ob.xType!='ObGenerique', IFNULL(CONCAT(' - ', DATE_FORMAT(ob.DateDebut,'%%d/%%m/%%Y')),''),'')
+              ) AS Libelle
+      , UPPER(IF((ISNULL(ob.DateFin) OR ob.DateFin #sup# NOW()),'Contrats actifs','Contrats clos')) AS IsActif
+      , NmUniv.LibelleLong   AS Univers
+      , ob.Id AS JsBase_Compare
+      , ob.fkTiersRelation AS e_fkPersonne_input
+    <!-- MAN_202006014_Optimisation_tr_reglecompatibilite : utilisation de fonctions qui récupèrent les colonnes -->	
+<!-- 	  , IFNULL(GROUP_CONCAT(rc.Obj2_xNatureComp SEPARATOR ","),'*') AS LesNatures
+      , UnPub.Obj2_NameComp   AS xUnivers_input -->
+    , tmp.grp_Obj2_xNatureComp AS LesNatures
+      , tmp.Univers_Obj2_NameComp AS xUnivers_input
+  FROM obgenerique ob
+  <!--   LEFT JOIN tr_reglecompatibilite UnPub
+        ON    UnPub.fkClient=0 AND UnPub.xType='Rc2ObUniv' AND UnPub.xNature='ObligUniv'
+          AND (UnPub.Obj1_xTypeComp=ob.xType OR UnPub.Obj1_xTypeComp='*')
+          AND (UnPub.Obj1_xNatureComp=ob.xNature OR UnPub.Obj1_xNatureComp='*')
+    LEFT JOIN nmdcunivers NmUniv
+        ON NmUniv.fkClient=0 AND NmUniv.Name=UnPub.Obj2_NameComp
+    LEFT JOIN tr_reglecompatibilite rc
+        ON    rc.fkClient=0 AND rc.xType='Rc2ObDcNat' AND rc.xNature='ObligDoc'
+          AND (rc.Obj1_xTypeComp=ob.xType OR rc.Obj1_xTypeComp='*')
+          AND (rc.Obj1_xNatureComp=ob.xNature OR rc.Obj1_xNatureComp='*') -->
+     LEFT JOIN (
+                    SELECT 	ob.xType
+                          , ob.xNature
+              , fn_trreglecompatibilite_get_Name(0,'Rc2ObUniv','ObligUniv',ob.xType,ob.xNature)  AS Univers_Obj2_NameComp
+                          , IFNULL(fn_trreglecompatibilite_get_GroupNature(0,'Rc2ObDcNat','ObligDoc',ob.xType,ob.xNature),'*') AS grp_Obj2_xNatureComp
+
+                    FROM(
+                      SELECT DISTINCT xType, xNature
+                      FROM ob_obligation
+                      WHERE fkClient=%SESSION_ClientId%
+            AND fkDossier='@refList'
+                        ) ob
+                ) tmp ON ob.xtype = tmp.xType AND IFNULL(ob.xNature,'')=IFNULL(tmp.xNature,'')
+      LEFT JOIN nmdcunivers NmUniv
+          ON NmUniv.fkClient=0 AND NmUniv.Name=tmp.Univers_Obj2_NameComp		  		  
+  WHERE ob.fkClient=%SESSION_ClientId% AND ob.fkDossier='@refList'
+  <!-- GROUP BY ob.Id -->
+  ORDER BY IsActif, Univers, Libelle;
+              </sql>
+              <valueCol>Id</valueCol>
+              <labelCol>Libelle</labelCol>
+              <groupList>
+                <group>IsActif</group>
+                <group>Univers</group>
+              </groupList>
+              <RefCols>
+                <RefCol>LesNatures</RefCol>
+              </RefCols>
+              <pHolderLabel/>
+              <pHolderValue>0</pHolderValue>
+            </defautValue>
+
+            <defautValue for="e_fkPersonne" liste="liste" execution="noExecution">
+              <sql>
+(SELECT IF(p.xType = 'PeFournisseur', n.LibelleLong, m.Libelle) AS Categorie
+     , p.ID AS Id
+     , p.Denomination AS Denomination
+  FROM pe_relationsociale rs
+  <!-- MAN_202005005_Optimisation_Pegenerique_lot3 pegenerique_shortread au lieu de pegenerique -->
+    LEFT JOIN pegenerique_shortread p ON  p.ID = rs.fkPE1 AND (p.fkClient = rs.fkClient OR p.fkClient = 0)AND (p.fkDossier = rs.fkDossier OR p.fkDossier = 0)
+    LEFT JOIN nmcatfournastel n ON p.xCategorie = n.Name
+    LEFT JOIN mm_entite m ON p.xType = m.Name
+  WHERE (rs.fkClient = %SESSION_ClientId% OR rs.fkClient = 0)
+    AND rs.fkPE2 = (SELECT fkPersProtegee FROM do_dossier WHERE fkClient=%SESSION_ClientId% AND Id='@refList'))
+  <!--DKH 24/07/2023: garder l'ancien correspendant meme s'il est modifié dans le contrat (supprimé dans pe_relationsociale)-->
+  UNION
+  (SELECT IF(p.xType = 'PeFournisseur', n.LibelleLong, m.Libelle) AS Categorie, p.id AS ID, p.Denomination_NP AS Libelle 
+  FROM tr_document d 
+      LEFT JOIN pegenerique_shortread p ON d.fkClient = p.fkClient AND p.Id = d.fkPersonne
+      LEFT JOIN nmcatfournastel n ON p.xCategorie = n.Name
+      LEFT JOIN mm_entite m ON p.xType = m.Name
+  WHERE d.id=%SESSION_DocumentId%)
+  <!--FIN DKH-->
+  ORDER BY Categorie,Denomination;
+              </sql>
+              <group>Categorie</group>
+              <valueCol>Id</valueCol>
+              <labelCol>Denomination</labelCol>
+              <pHolderLabel/>
+              <pHolderValue>null</pHolderValue>
+            </defautValue>
+
+            <defautValue for="e_fkBien" liste="liste" execution="noExecution">
+              <sql>
+SELECT b.Id AS Id, CONCAT(IFNULL(n.LibelleLong,''),' - ',IFNULL(b.Intitule,'')) AS Libelle 
+  FROM bi_bien b
+    LEFT JOIN nmbiennature n ON (b.xNature=n.Name)
+  WHERE b.fkClient=%SESSION_ClientId% AND b.fkDossier='@refList'
+              </sql>
+              <valueCol>Id</valueCol>
+              <labelCol>Libelle</labelCol>
+              <pHolderLabel/>
+              <pHolderValue>null</pHolderValue>
+            </defautValue>
+            
+            <!--<defautValue for="xNature" liste="liste" execution="noExecution">
+              <sql>SELECT Groupe, Ordre, LibelleLong, Name
+                    FROM nmdocnature
+                    ORDER BY Groupe,Ordre,LibelleLong;</sql>
+              <valueCol>Name</valueCol>
+              <labelCol>LibelleLong</labelCol>
+              <group>Groupe</group>
+            </defautValue>-->
+            
+            <defautValue for="e_xNature" liste="liste" execution="noExecution">
+              <sql>
+                SELECT  DISTINCT DcNat.Name
+                  , DcNat.LibelleLong AS LibelleLong
+                  , DcNat.Ordre
+                  , IFNULL(IFNULL(ObNat.LibelleLong, DcNat.Groupe), '') AS Groupe
+                --  , ObTypNat.Obj1_xNatureComp
+                --  , ObTypNat.Obj1_xTypeComp
+                --  , UnivPub.Obj2_NameComp
+                  , CONCAT('*** ', IFNULL(UPPER(IFNULL(IF(DcNat.Groupe='zNatures 2010', '_OBSOLETE - NE PLUS UTILISER_',NmUniv.LibelleLong),'  DIVERS')), ''), ' ***') AS Univers
+                  
+                FROM nmdocnature DcNat
+                LEFT JOIN tr_reglecompatibilite ObTypNat
+                  ON    ObTypNat.fkClient=0 AND ObTypNat.xType='Rc2ObDcNat' AND ObTypNat.xNature='ObligDoc'
+                    AND (ObTypNat.Obj2_xNatureComp=DcNat.Name)    -- OR ObTypNat.Obj2_xNatureComp='*')
+                LEFT JOIN tr_reglecompatibilite UnivPub
+                  ON    UnivPub.fkClient=0 AND UnivPub.xType='Rc2ObUniv' AND UnivPub.xNature='ObligUniv'
+                    AND (UnivPub.Obj1_xTypeComp  =ObTypNat.Obj1_xTypeComp   OR UnivPub.Obj1_xTypeComp  ='*')
+                    AND (UnivPub.Obj1_xNatureComp=ObTypNat.Obj1_xNatureComp OR UnivPub.Obj1_xNatureComp='*' OR ObTypNat.Obj1_xNatureComp='*')
+                LEFT JOIN tr_nomenclatures ObNat
+                  ON ObNat.fkClient=0 AND ObNat.xType='NmObNature' AND ObNat.Name=ObTypNat.Obj1_xNatureComp
+                LEFT JOIN tr_nomenclatures NmUniv
+                  ON NmUniv.fkClient=0 AND NmUniv.xType='NmDcUnivers' AND NmUniv.Name=UnivPub.Obj2_NameComp
+                  
+                WHERE -- LOCATE(Name, ''@refList'') != 0
+                  -- Name IN @refList
+                  DcNat.Groupe!='Proxima'
+                AND (DcNat.TopObsolete = 0 OR DcNat.Groupe='zNatures 2010')
+                AND IF( ''@refList'' = '*' OR ''@refList'' = 'null'
+                    , 1
+                    , FIND_IN_SET(DcNat.Name, ''@refList'') != 0 )
+                ORDER BY Univers, Groupe, Ordre, LibelleLong;
+              </sql>
+              <valueCol>Name</valueCol>
+              <labelCol>LibelleLong</labelCol>
+                <groupList>
+                  <group>Univers</group>
+                  <group>Groupe</group>
+                </groupList>
+              <pHolderLabel/>
+              <pHolderValue>null</pHolderValue>
+            </defautValue>
+
+            <defautValue for="e_AfficheCRG" liste="liste" execution="noExecution">
+        <sql>
+          SELECT Name
+              , LibelleLong
+            FROM nmouinondisplayrp;
+        </sql>
+        <valueCol>Name</valueCol>
+        <labelCol>LibelleLong</labelCol>
+      </defautValue>
+
+      <defautValue for="e_AfficheIP" liste="liste" execution="noExecution">
+        <sql>
+          SELECT Name
+              , LibelleLong
+            FROM nmouinondisplayrp;
+        </sql>
+        <valueCol>Name</valueCol>
+        <labelCol>LibelleLong</labelCol>
+      </defautValue>
+
+      <defautValue for="e_MotCle" liste="liste">
+        <sql>
+          SELECT Id AS Name
+              , CONCAT(Libelle, IFNULL(CONCAT(' (', Explication, ')'), '')) AS LibelleLong
+            FROM tr_motcle WHERE fkClient = %SESSION_ClientId% AND xType = 'McMotCle';
+        </sql>
+        <valueCol>Name</valueCol>
+        <labelCol>LibelleLong</labelCol>
+      </defautValue>
+            
+          </champsTexte>
+
+          <!-- 	Contenu des listes de références -->
+          <listesReference>
+
+            <e_xProcessType>
+              <sql>(SELECT NULL AS Name, '' AS LibelleLong)
+              UNION
+              (SELECT Name, LibelleLong FROM nmdcprocesstype WHERE fkClient=%SESSION_ClientId%) ORDER BY LibelleLong;</sql>
+              <valueCol>Name</valueCol>
+              <!-- indique la colonne dont la valeur sera postée -->
+              <labelCol>LibelleLong</labelCol>
+              <!-- indique la colonne dont la valeur sera affichée -->
+            </e_xProcessType>
+
+          </listesReference>
+        </defaultValues>
+        <defautValuesHtml>
+          <defautValue for="e_InfosRattachement">
+            <html>
+              <div class="zoneInfo font_default_color">
+                <p class="title"><span class="label bold">Rattachement : </span></p>
+                <hr/>
+              </div>
+            </html>
+          </defautValue>
+          <defautValue for="e_InfosMotsCles">
+            <html>
+              <div class="zoneInfo font_default_color">
+                <p class="title"><span class="label bold" title="Associez des mots clés pertinents à vos documents pour faciliter leur recherche. Utilisez des termes spécifiques pour affiner vos résultats et modifiez les mots clés à tout moment pour les garder à jour.">Mot(s)-clé(s) : </span></p>
+                <hr/>
+              </div>
+            </html>
+          </defautValue>
+          <defautValue for="e_InfosRattachementRp">
+            <html>
+              <div class="zoneInfo font_default_color">
+                <p class="title"><span class="label bold">Rattachement aux rapports : </span></p>
+                <hr/>
+              </div>
+            </html>
+          </defautValue>
+          <defautValue for="e_InfosClassement">
+            <html>
+              <div class="zoneInfo font_default_color">
+                <p class="title"><span class="label bold">Classement : </span></p>
+                <hr/> 
+              </div>
+            </html>
+          </defautValue>
+          <defautValue for="e_InfosCommentaire">
+            <html>
+              <div class="zoneInfo font_default_color">
+                <p class="title"><span class="label bold">Commentaires : </span></p>
+                <hr/> 
+              </div>
+            </html>
+          </defautValue>
+        </defautValuesHtml>
+
+        <!--********** SQL des actions **********-->
+
+        <actions>
+          <submitSauver>
+            <prevalidation>
+            </prevalidation>
+            <validation>
+              <sql>
+              <!-- CALL PS_DcDocRecus_Classer_Val_v2(@xml, %SESSION_UserId%, %SESSION_ClientId%, %SESSION_DossierId%
+              , %POST_id2update%, %FIELD_e_xType% , %FIELD_e_xNature%, %FIELD_e_xUnivers%, %FIELD_e_date_reelle%, %FIELD_e_Intitule%, %FIELD_e_fkPersonne%, %FIELD_e_fkObligation%, %FIELD_e_fkBien%, %FIELD_e_xProcessType%); 
+              -->
+              <!-- Bascule vers la dernière version de la PS (v6) - Mise en place favori + Commentaire-->
+              
+              CALL PS_DcDocRecus_Classer_Val_v10(@xml, %SESSION_UserId%, %SESSION_ClientId%, IFNULL(%FIELD_e_fkDossier%,0)
+              , %POST_id2update%, NULL, %FIELD_e_xType%
+              , %FIELD_e_xNature%, %FIELD_e_xUnivers%
+              , %FIELD_e_date_reelle%,%FIELD_e_Intitule%,NULL
+              , %FIELD_e_fkPersonne%, %FIELD_e_fkObligation%, %FIELD_e_fkBien%
+              , %FIELD_e_xProcessType%, NULL , %FIELD_e_Commentaires%, NULL
+              , NULL,%FIELD_e_Favori%,'',%FIELD_e_AfficheCRG%,%FIELD_e_AfficheIP%, %FIELD_e_VisibleMonP%
+              , %FIELD_e_MotCle%, %FIELD_e_MotsCles%);
+              
+              SELECT @xml;
+              </sql>
+            </validation>
+          </submitSauver>
+        </actions>
+      </formConfigSql>
+
+      <!--*****************************************************************************
+      *********  Partie 3 (formConfigLayout): Mise en page du formulaire  *********-->
+      <formConfigLayout>
+        <zone titre="Mise à jour d'un document">
+          <groupement>
+            <input id="e_fkDossier" taille="large" class="ListeAutoComplete" />
+          </groupement>
+          <groupement type="vertical">
+            <input id="e_Intitule" taille="xl" />
+            <input id="e_date_reelle" date="both"/>
+          </groupement>
+          <groupement>
+            <input id="e_Favori" />
+          </groupement>
+          @###PRE_XML_IF condition ="SELECT IF(FIND_IN_SET('MAIL_MP','%SESSION_Options%') > 0, 1,0);" ###@
+          <groupement>
+            <input id="e_VisibleMonP" />
+          </groupement>
+          @###PRE_XML_END_IF ###@
+          <groupement>
+            <html id="e_InfosRattachement" />
+            <input id="e_fkObligation" reference="e_fkDossier" taille="moyen" class="ListeAutoComplete" />
+            <input id="e_fkPersonne"  reference="e_fkDossier" taille="moyen" class="ListeAutoComplete" />
+            <input id="e_fkBien"  reference="e_fkDossier" taille="moyen" class="ListeAutoComplete" />
+          </groupement>
+          <groupement>
+            <html id="e_InfosClassement"/>
+            <input id="e_xNature" reference="e_fkObligation" reference_col="LesNatures" taille="large" class="ListeAutoComplete"/>
+            <input id="e_xType"/>
+            <input id="e_xUnivers"/>
+          </groupement>
+          @###PRE_XML_IF condition ="SELECT IF(xFormatFichier='pdf',1,0) FROM tr_document WHERE fkClient=%SESSION_ClientId% AND Id=%SESSION_DocumentId%;" ###@
+          <groupement>
+            <html id="e_InfosRattachementRp" />
+            <input id="e_AfficheCRG" taille="large" class="ListeAutoComplete" />
+            <input id="e_AfficheIP"  taille="large" class="ListeAutoComplete" />
+          </groupement>
+          @###PRE_XML_END_IF ###@
+          <groupement>
+            <html id="e_InfosMotsCles" />
+            <input id="e_MotCle" taille="large" class="ListeAutoComplete" addPopup="iconAdd" nom="TRANS:act_McMotCle_Create" ascenseur="oui"/>
+            <input id="e_MotsCles" taille="large"/>
+          </groupement>
+          <groupement>
+            <html id="e_InfosCommentaire" />
+            <input id="e_Commentaires"  taille="large" />
+          </groupement>
+        </zone>
+      </formConfigLayout>
+
+    </user>
+  </localhost>
+</form>

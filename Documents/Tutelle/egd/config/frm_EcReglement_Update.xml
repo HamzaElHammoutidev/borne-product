@@ -1,0 +1,278 @@
+<?xml version="1.0" encoding="utf-8"?>
+<form>
+  <localhost>
+    <user>
+      <!-- *********** XML genere le 2009-04-19 02:12:26 avec la version 1 de tools_ConstruireXml ******** -->
+      <!-- ****** Preambule : variables de session, etc. ****** -->
+      <!-- Pas de preambule requis pour ce formulaire -->
+
+      <!-- ****** Configuration Zend du formulaire ******* -->
+      <formConfig>
+        <name>frm_EcReglement_Update</name>
+        <method>post</method>
+        <elements>
+
+         <!-- ****** Zone Règlement ******* -->
+
+          <e_fkCompteBancaire>
+            <type>select</type>
+            <options>
+              <label>Compte</label>
+            </options>
+          </e_fkCompteBancaire>
+          <e_xModePaiement>
+            <type>select</type>
+            <options>
+              <label>Mode de paiement</label>
+            </options>
+          </e_xModePaiement>
+          <e_Reference>
+            <type>text</type>
+            <options>
+              <label>Référence</label>
+            </options>
+          </e_Reference>
+          <e_NumPiece>
+            <type>text</type>
+            <options>
+              <label>N° de pièce comptable</label>
+            </options>
+          </e_NumPiece>
+          <e_fkDocument>
+            <type>select</type>
+            <options>
+              <label>Document</label>
+            </options>
+          </e_fkDocument>
+
+          <e_DateComptable>
+            <type>customElement</type>
+            <options>
+              <validators>
+                <isDate>
+                  <validator>Date</validator>
+                </isDate>
+              </validators>
+              <label>Date (jj/mm/aaaa)</label>
+            </options>
+          </e_DateComptable>
+          <e_Libelle>
+            <type>text</type>
+            <options>
+              <label>Libellé</label>
+            </options>
+          </e_Libelle>
+          <e_fkTiers>
+            <type>select</type>
+            <options>
+              <label>Tiers</label>
+            </options>
+          </e_fkTiers>
+          <e_MontantCredit>
+            <type>text</type>
+            <options>
+              <label>Crédit</label>
+              <validators>
+                 <nomdufiltre>
+                    <validator>Float</validator>
+<options>
+	<locale>en_US</locale>
+</options>
+                 </nomdufiltre>
+              </validators>
+            </options>
+          </e_MontantCredit>
+          <e_MontantDebit>
+            <type>text</type>
+            <options>
+              <label>Débit</label>
+              <validators>
+                <nomdufiltre>
+                   <validator>Float</validator>
+<options>
+	<locale>en_US</locale>
+</options>
+                </nomdufiltre>
+              </validators>
+            </options>
+          </e_MontantDebit>
+          <e_Commentaires>
+            <type>text</type>
+            <options>
+              <label>Commentaires</label>
+            </options>
+          </e_Commentaires>
+          <e_xStatutOrdre>
+            <type>select</type>
+            <options>
+					<label>Statut</label>
+					<MultiOptions>
+						<_000>Indiquer le statut</_000>
+					</MultiOptions>
+					<disabled />
+					<required>True</required>
+            </options>
+          </e_xStatutOrdre>
+
+          <!-- ****** Boutons de validation du formulaire ******* -->
+          <submitSauver>
+            <type>submit</type>
+            <options>
+              <label>Valider</label>
+            </options>
+          </submitSauver>
+          <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Annuler</label>
+            </options>
+          </submitAnnuler>
+        </elements>
+      </formConfig>
+
+      <!-- ****** Configuration metier du formulaire ******* -->
+      <formConfigSql>
+        <defaultValues>
+          <!-- SQL de lecture du (ou des) objet(s) existant -->
+          <champsTexte>
+            <defautValue>
+              <sql>
+					SELECT DATE_FORMAT(DateComptable,'%%d%/%%m%/%%Y') AS e_DateComptable
+							, Libelle AS e_Libelle, Reference AS e_Reference, fkTiers AS e_fkTiers
+							, fkComptebancaire AS e_fkCompteBancaire
+							, xModePaiement AS e_xModePaiement, xStatutOrdre AS e_xStatutOrdre
+							, MontantDebit AS e_MontantDebit, MontantCredit AS e_MontantCredit
+							, NumPiece AS e_NumPiece, fkDocument AS e_fkDocument, Commentaires AS e_Commentaires
+					FROM cpta_ecriture
+					WHERE fkClient=%SESSION_ClientId%
+						AND fkDossier=%SESSION_DossierId%
+						AND Id=%POST_id2update%;
+              </sql>
+            </defautValue>
+         </champsTexte>
+
+			<!-- SQL d'alimentation des listes deroulantes  -->
+          <listesReference>
+            <e_fkCompteBancaire>
+              <sql>(SELECT Id AS CpteId
+								, CONCAT(IFNULL(Intitule,''), ' - ', IFNULL(Reference, '')) AS Libelle 
+							FROM ob_obligation 
+							WHERE fkClient=%SESSION_ClientId% 
+								AND fkDossier=%SESSION_DossierId% 
+								AND xType='ObCompteBancaire')
+					UNION (SELECT 0 AS Id
+									, '-- Choisir un compte --' AS Libelle
+							);
+					</sql>
+               <valueCol>CpteId</valueCol>
+               <labelCol>Libelle</labelCol>
+            </e_fkCompteBancaire>
+
+            <e_fkTiers>
+					<sql>(SELECT IF(p.xType = 'PeFournisseur', n.LibelleLong, m.Libelle) AS Categorie
+							     , p.ID AS Id
+							     , p.Denomination AS Denomination
+							FROM (pe_relationsociale rs
+								LEFT JOIN pegenerique_shortread p	ON (p.ID = rs.fkPE1	AND (p.fkClient = rs.fkClient OR p.fkClient = 0) AND (p.fkDossier = rs.fkDossier OR p.fkDossier = 0))
+								LEFT JOIN nmcatfournastel n	ON (p.xCategorie = n.Name)
+								LEFT JOIN mm_entite m	ON ( p.xType = m.Name ))
+							WHERE (rs.fkClient = %SESSION_ClientId% OR rs.fkClient = 0) AND rs.fkPE2 = %SESSION_PersonneProtegeeId%)
+					UNION
+						(SELECT '--' AS Categorie,0 AS Id, '-- Choisir un correspondant --' AS Libelle)
+					ORDER BY Categorie,Denomination;
+					</sql>
+					<group>Categorie</group>
+					<valueCol>Id</valueCol>
+					<labelCol>Denomination</labelCol>
+            </e_fkTiers>
+
+            <e_xModePaiement>
+              <sql>SELECT Name as Name, LibelleLong as LibelleLong FROM nmmodepaiement_v2;</sql>
+              <valueCol>Name</valueCol>
+              <labelCol>LibelleLong</labelCol>
+            </e_xModePaiement>
+
+          </listesReference>
+
+			 <sessionJavascript>
+				<nomSession nom="e_xStatutOrdre">
+					<sql>	SELECT Filtre AS IDCOMPARAISON, Name as ID, LibelleLong as LIBELLE 
+							FROM nmecrstatutordre
+							WHERE 1=1
+							ORDER BY Ordre;
+					</sql>
+				</nomSession>
+			 </sessionJavascript>
+        </defaultValues>
+
+        <!-- SQL d'execution des actions -->
+        <actions>
+          <submitSauver>
+            <validation>
+              <sql>CALL PS_EcReglement_Update_Val(@xml, %SESSION_UserId%, %SESSION_ClientId%, %SESSION_DossierId%
+									, %POST_id2update%, 'EcReglement', Null
+									, %FIELD_e_DateComptable%, Null, %FIELD_e_Libelle%, %FIELD_e_Reference% , %FIELD_e_fkTiers%
+									, %FIELD_e_fkCompteBancaire%, %FIELD_e_xModePaiement%, %FIELD_e_NumPiece%, %FIELD_e_fkDocument%
+									, Null, %FIELD_e_Commentaires%, %FIELD_e_xStatutOrdre%
+									, %FIELD_e_LibelleDetail%, %FIELD_e_MontantDebit%, %FIELD_e_MontantCredit%, 'EUR'
+									);
+						SELECT @xml;
+					</sql>            
+				</validation>
+          </submitSauver>
+        </actions>
+      </formConfigSql>
+
+      <!-- *********** Mise en page du formulaire *********** -->
+      <formConfigLayout>
+        <!-- Début de formConfigLayout -->
+			<javascript>
+				<titreFonctionJS>ChangerModePaiement</titreFonctionJS>
+				<tableauInformation>%SESSION_e_xStatutOrdre%</tableauInformation>
+				<nomInputReference>e_xModePaiement</nomInputReference>
+				<nomInputDestination>e_xStatutOrdre</nomInputDestination>
+				<messageInputReferenceZero>Choisissez un moyen de paiement</messageInputReferenceZero>
+				<messageInputDestinationZero>Aucun statut disponible</messageInputDestinationZero>
+			</javascript>
+		<zone titre="Règlement" id="zone3">
+			<groupement type="vertical">
+				<input id="e_fkTiers" taille="xl" bouton="zone" addPopup="true" nom="frm_RsCommerce_Create" ascenseur="oui" >
+					<lienPopup libelle=">Supprimer" url="#" idForm="act_EcGenerique_Delete">
+						<params>
+							<param>
+								<paramName>id2delete</paramName>
+								<paramValue>%POST_id2update%</paramValue>
+							</param>
+						</params>
+					</lienPopup>
+				</input>
+          </groupement>
+          <groupement alignement="vertical">
+        		<input id="e_fkCompteBancaire" />
+          </groupement>
+          <groupement alignement="vertical">
+            <input id="e_xModePaiement" javascript="reference" action="ChangerModePaiement" />
+            <input id="e_xStatutOrdre" javascript="destination" />
+          </groupement>
+          <groupement libelle="Ordre de paiement" alignement="horizontal" position="top">
+            <input id="e_Reference" taille="moyen"/>
+            <input id="e_NumPiece" taille="moyen"/>
+          </groupement>
+          <groupement libelle="Ecriture" alignement="horizontal" position="top">
+            <input id="e_DateComptable" date="both" />
+            <input id="e_Libelle" taille="xl" />
+          </groupement>
+           <groupement libelle="Montant" alignement="horizontal" position="top">
+            <input id="e_MontantDebit" taille="moyen" />
+            <input id="e_MontantCredit" taille="moyen" />
+          </groupement>
+           <groupement alignement="vertical">
+            <input id="e_Commentaires" taille="xl" />
+          </groupement>
+        </zone>
+
+        <!-- Fin de formConfigLayout -->
+      </formConfigLayout>
+    </user>
+  </localhost>
+</form>

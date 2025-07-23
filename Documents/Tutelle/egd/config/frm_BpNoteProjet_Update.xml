@@ -1,0 +1,461 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+<passageSession>
+  <nom></nom>
+  <valeur></valeur>
+</passageSession>
+
+<!--*****************************************************************************
+*********  Partie 1 (formConfig): Configuration Zend du formulaire  *********-->
+<formConfig>
+  <name>frm_BpNoteProjet_Update</name><!-- L'id html du formulaire : <form id="...  -->
+  <method>post</method>
+  <elements>
+  <!-- Les éléments de la zone "TACHE" -->
+
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+
+    <e_fkUserEnCharge>
+      <type>hidden</type>
+    </e_fkUserEnCharge>
+    
+    <e_DateCreation>
+      <type>hidden</type>
+    </e_DateCreation>
+    
+    <Creation_Redac>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>100</cols> <rows>2</rows>
+      </options>
+    </Creation_Redac>
+
+    <e_Libelle>
+      <type>Text</type>
+      <options>
+        <label>Intitulé</label>
+        <required>True</required>
+      </options>
+    </e_Libelle>
+    <e_Annotation>
+      <type>textarea</type>
+      <options>
+        <label>Description détaillée</label>
+        <cols>40</cols> <rows>5</rows>
+      </options>
+    </e_Annotation>
+    <e_Nature>
+      <type>Select</type>
+      <options>
+        <label>Nature :</label>
+      </options>
+    </e_Nature>
+    <e_fkDossier>
+      <type>text</type>
+      <options>
+        <label>Protégé</label>
+      </options>
+    </e_fkDossier>
+    <e_fkPersonne>
+      <type>Select</type>
+      <options>
+        <label>Correspondant</label>
+      </options>
+    </e_fkPersonne>
+    <e_fkObligation>
+      <type>text</type>
+      <options>
+        <label>Contrat associé</label>
+      </options>
+    </e_fkObligation>
+    <e_fkBien>
+      <type>Select</type>
+      <options>
+        <label>Bien</label>
+      </options>
+    </e_fkBien>
+    <e_fkDocument>
+      <type>text</type>
+      <options>
+        <label>Document associé</label>
+        <infoBulle>Sélectionnez le document que vous souhaitez associer à cette tâche (courrier, facture...)</infoBulle>
+      </options>
+    </e_fkDocument>
+    <e_AfficheRapport>
+      <type>Select</type>
+      <options>
+        <label>Afficher dans les rapports ?</label>
+      </options>
+    </e_AfficheRapport>
+    <e_AfficheCRG>
+      <type>Select</type>
+      <options>
+        <label>Afficher dans CRG/CRD</label>
+      </options>
+    </e_AfficheCRG>
+    <e_AfficheIP>
+      <type>Select</type>
+      <options>
+        <label>Afficher dans Inventaire</label>
+      </options>
+    </e_AfficheIP>
+    <e_Favori>
+      <type>checkbox</type>
+      <options>
+        <label>Mettre en favori</label>
+        <infoBulle>Si la case est cochée, la note sera ajoutée à la rubrique "NOTES" (écran de synthèse du Protégé).</infoBulle>
+      </options>
+    </e_Favori>
+
+  <!-- Les boutons de niveau formulaire -->
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Valider</label>
+      </options>
+    </submitSauver>
+    
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Annuler</label>
+      </options>
+    </submitAnnuler>
+
+  </elements>
+</formConfig>
+
+<!--*******************************************************************************************
+*******  Partie 2 (formConfigSql): Configuration "métier" spécifique du formulaire  *******-->
+<formConfigSql><!-- Exemple d'architecture pour les requêtes SQL -->
+<!--******** Si aiguillage statique **********-->
+<!--****** SQL d'alimentation des champs *****-->
+  <defaultValues>
+    <!-- Lecture de l'objet présenté par le formulaire  -->
+    <champsTexte>
+<!--						<defautValue>
+        <sql>
+        SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+          , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+          , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+          , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+        ) AS variables_session ;
+        </sql>
+      </defautValue>	-->
+      <defautValue>
+        <sql>	SELECT t.fkDossier AS e_fkDossier
+            , t.fkUserEnCharge AS e_fkUserEnCharge
+            , t.DEcheance AS e_DateCreation
+            , t.Libelle AS e_Libelle, Annotation AS e_Annotation
+            , t.fkPersonne AS e_fkPersonne
+            , t.fkObligation AS e_fkObligation
+            , t.fkBien AS e_fkBien
+            , t.xNature AS e_Nature
+            , t.fkDocument AS e_fkDocument
+            , t.AfficheRapport AS e_AfficheRapport
+            , t.AfficheCRG AS e_AfficheCRG
+            , t.AfficheIP AS e_AfficheIP
+            , t.Favori AS e_Favori
+            , CONCAT('Créée le ',DATE_FORMAT(t.DEcheance,'%%d%/%%m%/%%Y'),' par ', IFNULL(j.trigramme,'?')) AS Creation_Redac
+          FROM bp_tache t
+          LEFT JOIN peusers_shortread j ON (j.jos_users_id=t.fkuser)
+          WHERE t.Id=%POST_id2update%;
+        </sql>
+      </defautValue>
+      
+      <defautValue for="e_fkDossier" liste="liste" execution="noExecution">
+        <sql>
+        SELECT pe.fkDossier AS Id, pe.Denomination_NP AS Intitule, IF(do.TopArchive=0, 'Actif', 'Archivé') AS Categorie
+        FROM peprotegee_shortread pe
+        JOIN do_dossier do ON (do.fkClient=pe.fkClient AND do.Id=pe.fkDossier)
+        WHERE pe.fkClient=%SESSION_ClientId%
+        ORDER BY Categorie, pe.Denomination_NP;</sql>
+        <group>Categorie</group>
+        <valueCol>Id</valueCol>
+        <labelCol>Intitule</labelCol>
+        <pHolderLabel>--- Aucun ---</pHolderLabel>
+        <pHolderValue>0</pHolderValue>
+      </defautValue>
+      
+      <defautValue for="e_fkDocument" liste="liste" execution="noExecution">
+        <sql>
+          SELECT d.Id AS Id
+              , CAST(IF(d.xType='dccourrieremis'
+                    , CONCAT( IFNULL(DATE_FORMAT(d.DateReelle, '%%d%/%%m%/%%y'), DATE_FORMAT(d.DCreation, '%%d%/%%m%/%%y'))
+                            , IFNULL(CONCAT(' - ', d.ChronoClientType),'')
+                            , IFNULL(CONCAT(' - ', HtmlToText_v2(d.cour_Objet)),'')
+                            , IFNULL(CONCAT(' - ', REPLACE(`d`.`cour_Destinataire`,'\n', ' - ')),'')
+                            )
+                    , CONCAT( IFNULL(DATE_FORMAT(d.DateReelle, '%%d%/%%m%/%%y'), DATE_FORMAT(d.DCreation, '%%d%/%%m%/%%y'))
+                            , IFNULL(CONCAT(' - ', ob.Intitule),'')
+                            , IFNULL(CONCAT(' - ', ob.Reference),'')
+                            , IF(ISNULL(pe.Denomination_NP) OR pe.Denomination_NP='','',' - ')
+                            , IFNULL(pe.Denomination_NP,'')
+                            , IFNULL(CONCAT(' - ', bi.Intitule),'')
+                            , IFNULL(CONCAT(' - ', d.Intitule),'')
+                            )
+                        ) AS CHAR
+                    ) AS Libelle
+              , IF(rm.xType IN ('CerfaType', 'RapportType'),'Rapport',IFNULL(en.LibelleCourt,'Autres')) AS Categorie1
+              , IF(d.xType='dccourrieremis'
+                    , ''
+                    , IFNULL(nat.Groupe,IFNULL(rm.NomVisuel,''))
+                  ) AS Categorie2
+            FROM dcgenerique d
+            LEFT JOIN mm_entite en
+              ON en.Name=d.xType
+            LEFT JOIN nmdocnature nat
+              ON nat.Name=d.xNature
+            LEFT JOIN ob_obligation ob
+              ON ob.fkClient=d.fkClient
+              AND ob.fkDossier=d.fkDossier
+              AND ob.Id=d.fkOblig
+            LEFT JOIN pegenerique_shortread pe
+              ON pe.Id=d.fkPersonne
+            LEFT JOIN bi_bien bi
+              ON bi.fkClient=d.fkClient
+              AND bi.fkDossier=d.fkDossier
+              AND bi.Id=d.fkBien
+            LEFT JOIN report_modele rm
+              ON rm.Name = d.Courrier_xModele
+            WHERE d.fkclient=%SESSION_ClientId%
+            AND d.fkDossier='@refList'
+            AND d.xType NOT IN ('DcMedia','DcImport')
+            ORDER BY IF(rm.xType IN ('CerfaType', 'RapportType'),2,1), Categorie1 DESC, Categorie2, IFNULL(d.DateReelle,d.DCreation) DESC, d.ChronoClientType DESC;
+        </sql>
+        <valueCol>Id</valueCol>
+        <labelCol>Libelle</labelCol>
+        <groupList>
+          <group>Categorie1</group>
+          <group>Categorie2</group>
+        </groupList>
+        <pHolderLabel>--- Aucun ---</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+      <defautValue for="e_fkObligation" liste="liste" execution="noExecution">
+        <sql>
+SELECT ob.Id AS Id
+      , CONCAT(IF(ob.xType='ObGenerique'
+                , IFNULL(ob.Nature_LibelleCourt,'')
+                , CONCAT(IFNULL(ob.Type_LibelleCourt,''), ' - ', IFNULL(ob.Nature_LibelleCourt,''))
+                )
+              , ' - ', IFNULL(ob.Intitule,'')
+              , ' - ', IFNULL(ob.Reference,'')
+              , ' (', IFNULL(ob.Guichet,''), ')'
+              , IF(ob.xType!='ObGenerique', IFNULL(CONCAT(' - ', DATE_FORMAT(ob.DateDebut,'%%d/%%m/%%Y')),''),'')
+              ) AS Libelle
+      , UPPER(IF((ISNULL(ob.DateFin) OR ob.DateFin #sup# NOW()),'Contrats actifs','Contrats clos')) AS IsActif
+      , NmUniv.LibelleLong   AS Univers
+  FROM obgenerique ob
+  LEFT JOIN (
+            SELECT  ob.xType
+                  , ob.xNature
+                  , CONCAT( IFNULL(ob.xType,"")
+                  , ",", IFNULL(ob.xNature,"")
+                  , ",", IFNULL(fn_trreglecompatibilite_get_GroupNature(0,'Rc2ObDcNat','ObligDoc',ob.xType,ob.xNature),'*')) AS grp_Obj2_xNatureComp
+                  , fn_trreglecompatibilite_get_Name(0,'Rc2ObUniv','ObligUniv',ob.xType,ob.xNature)  AS Univers_Obj2_NameComp
+              FROM(
+                  SELECT DISTINCT xType, xNature
+                    FROM ob_obligation
+                    WHERE fkClient=%SESSION_ClientId%
+                      AND fkDossier='@refList'
+                   ) ob
+              ) tmp
+      ON  ob.xtype = tmp.xType
+      AND IFNULL(ob.xNature,'')=IFNULL(tmp.xNature,'')
+  LEFT JOIN nmdcunivers NmUniv
+      ON  NmUniv.fkClient=0
+      AND NmUniv.Name=tmp.Univers_Obj2_NameComp
+  WHERE ob.fkClient=%SESSION_ClientId%
+    AND ob.fkDossier='@refList'
+  <!-- GROUP BY ob.Id -->
+  ORDER BY IsActif, Univers, Libelle;
+        </sql>
+        <valueCol>Id</valueCol>
+        <labelCol>Libelle</labelCol>
+        <groupList>
+          <group>IsActif</group>
+          <group>Univers</group>
+        </groupList>
+        <pHolderLabel>--- Aucun ---</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+    </champsTexte>
+      <!-- Rien puisqu'il s'agit d'un formulaire pour une création -->
+    <!-- 	Contenu des listes de références -->
+    <listesReference>
+      <e_Nature>
+        <sql>SELECT Name, LibelleLong FROM nmbpnoteprojetnature;</sql>
+        <valueCol>Name</valueCol>
+        <labelCol>LibelleLong</labelCol>
+      </e_Nature>
+      <e_fkPersonne>
+        <sql>	SELECT Null AS Id, 'Aucun' AS Intitule;</sql>
+        <valueCol>Id</valueCol>
+        <labelCol>Intitule</labelCol>
+      </e_fkPersonne>
+      <!-- <e_fkObligation> -->
+        <!-- <sql>	SELECT Null AS Id, 'Aucun' AS Intitule;</sql> -->
+        <!-- <valueCol>Id</valueCol> -->
+        <!-- <labelCol>Intitule</labelCol> -->
+      <!-- </e_fkObligation> -->
+      <e_fkBien>
+        <sql>	SELECT Null AS Id, 'Aucun' AS Intitule;</sql>
+        <valueCol>Id</valueCol>
+        <labelCol>Intitule</labelCol>
+      </e_fkBien>
+      <e_AfficheRapport>
+        <sql>SELECT Name, LibelleLong FROM nmouinonbooleen;</sql>
+        <valueCol>Name</valueCol>
+        <labelCol>LibelleLong</labelCol>
+      </e_AfficheRapport>
+      <e_AfficheCRG>
+        <sql>SELECT Name, LibelleLong FROM nmouinondisplayrp;</sql>
+        <valueCol>Name</valueCol>
+        <labelCol>LibelleLong</labelCol>
+      </e_AfficheCRG>
+      <e_AfficheIP>
+        <sql>SELECT Name, LibelleLong FROM nmouinondisplayrp;</sql>
+        <valueCol>Name</valueCol>
+        <labelCol>LibelleLong</labelCol>
+      </e_AfficheIP>
+</listesReference>
+</defaultValues>
+
+<defautValuesHtml>
+    <defautValue for="e_InfosClassement">
+      <html>
+        <div class="zoneInfo font_default_color">
+          <p class="title"><span class="label bold">Classement </span></p>
+          <hr/> 
+        </div>
+      </html>
+    </defautValue>
+    <defautValue for="e_InfosSuivi">
+      <html>
+        <div class="zoneInfo font_default_color">
+          <p class="title"><span class="label bold">Suivi </span></p>
+          <hr/> 
+        </div>
+      </html>
+    </defautValue>
+    <defautValue for="e_InfosDescription">
+      <html>
+        <div class="zoneInfo font_default_color">
+          <p class="title"><span class="label bold">Description</span></p>
+          <hr/> 
+        </div>
+      </html>
+    </defautValue>
+    <defautValue for="e_InfosAffichage">
+      <html>
+        <div class="zoneInfo font_default_color">
+          <p class="title"><span class="label bold">Options d'affichage</span></p>
+          <hr/> 
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+
+<!--********** SQL des actions **********-->
+  <actions>
+    <submitSauver>
+      <prevalidation>
+      </prevalidation>
+      <validation>
+        <sql>
+          CALL PS_BpTache_Update_Val_v3( @xml
+                                       , %SESSION_UserId%
+                                       , %SESSION_ClientId%
+                                       , %FIELD_e_fkDossier%
+                                       , %POST_id2update%
+                                       , 'BpNoteProjet'
+                                       , %FIELD_e_Nature%
+                                       , Null
+                                       , %SESSION_UserId%
+                                       , 'Manuelle'
+                                       , 'Validee'
+                                       , %FIELD_e_fkUserEnCharge%
+                                       , %FIELD_e_DateCreation%
+                                       , %FIELD_e_Libelle%
+                                       , %FIELD_e_Annotation%
+                                       , '1-Faible'
+                                       , %FIELD_e_fkPersonne%
+                                       , %FIELD_e_fkObligation%
+                                       , %FIELD_e_fkBien%
+                                       , %FIELD_e_fkDocument%
+                                       , %FIELD_e_AfficheRapport%
+                                       , %FIELD_e_AfficheCRG%
+                                       , %FIELD_e_AfficheIP%
+                                       , null
+                                       , null
+                                       , null
+                                       , %FIELD_e_Favori%);
+          SELECT @xml;
+        </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+<!--*****************************************************************************
+*********  Partie 3 (formConfigLayout): Mise en page du formulaire  *********-->
+<formConfigLayout>
+  <zone titre="Modification d'une note du projet de vie">
+    <groupement>
+<!--						<input id="variables_session" type="note" />
+-->					</groupement>
+    <groupement type="vertical">
+      <input id="e_DateCreation" />
+      <input id="e_fkUserEnCharge" />
+    </groupement>
+    <groupement>	
+      <input id="Creation_Redac" type="note" />
+    </groupement>
+    <groupement>
+      <input id="e_fkDossier" taille="large" class="ListeAutoComplete"/>
+    </groupement>
+    <groupement>
+      <html id="e_InfosDescription"/>
+    </groupement>
+    <groupement alignement="vertical">
+      <input id="e_Nature" />
+      <input id="e_Libelle"  taille="xl" />
+      <input id="e_Annotation"  taille="large" />
+    </groupement>
+    <groupement>
+      <html id="e_InfosClassement"/>
+    </groupement>
+    <groupement alignement="vertical">
+      <input id="e_fkObligation" reference="e_fkDossier" taille="large" class="ListeAutoComplete"/>
+      <input id="e_fkDocument" reference="e_fkDossier" taille="large" class="ListeAutoComplete"/>
+      <!--<input id="e_AfficheRapport" />-->
+    </groupement>
+    <groupement>
+      <html id="e_InfosAffichage"/>
+    </groupement>
+    <groupement alignement="vertical">
+      <input id="e_AfficheCRG" />
+      <input id="e_AfficheIP" />
+<!--						<input id="e_fkPersonne" />
+      <input id="e_fkObligation" />
+      <input id="e_fkBien" />
+--> </groupement>
+    <groupement>
+      <input id="e_Favori" />
+    </groupement>
+  </zone>
+</formConfigLayout>
+
+</user>
+</localhost>
+</form>

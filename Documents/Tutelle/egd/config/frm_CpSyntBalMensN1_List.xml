@@ -1,0 +1,339 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+			<passageSession>
+				<nom></nom>
+				<valeur></valeur>
+			</passageSession>
+
+			<!-- _______________	Configuration Zend du formulaire 
+			__________________________________________________________________ -->
+
+			<formConfig>
+				<name>frm_CpSyntBalMensN1_List</name>		<!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method> <elements>
+			<!--  ____________________________   ZONE DE TABLEAU CLIQUABLE 
+			___________________________________ -->
+
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+
+  				<listeTableau1>
+						<type>textarea</type>
+					</listeTableau1>
+					
+					<e_annee>
+            <type>Text</type>
+            <options>
+              <label>Année</label>
+            </options>
+          </e_annee>
+
+          <submitSauver>
+						<type>submit</type>
+						<options>
+							<label>Valider</label>
+						</options>
+					</submitSauver>
+
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Retour</label>
+						</options>
+					</submitAnnuler>
+
+				</elements>
+			</formConfig>
+			
+			<!-- ______________________________________________________________________
+
+					Configuration "métier" spécifique du formulaire
+			____________________________________________________________________________ -->
+
+			<formConfigSql>
+				<!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+				<defaultValues>
+					<!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+					<champsTexte>
+						<defautValue>
+							<sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+								, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+								, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+								, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+								, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+						<!--		, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')	-->
+							) AS variables_session;
+							</sql>
+						</defautValue>
+            <defautValue>
+							<sql>SELECT %SESSION_FiltreName% AS e_annee
+							</sql>
+						</defautValue>
+
+            <!-- <defautValue>
+							<sql>
+								SELECT ExtractString('%SESSION_FiltreName%', '|', 1) AS e_annee
+							</sql>
+						</defautValue> -->
+						<!-- Dans le cadre d'une liste, le tag "for" indiquant la zone où écrire est indispensable,
+						 et le tag liste contenant "liste" permet d'indiquer qu'il s'agit d'une liste à afficher  -->
+
+            <defautValue for="e_annee" liste="liste" execution="noExecution">
+              <sql>
+                SELECT YEAR(NOW()) - 1 AS Year
+                UNION
+                SELECT YEAR(NOW()) - 2
+                UNION
+                SELECT YEAR(NOW()) - 3
+                UNION
+                SELECT YEAR(NOW()) - 4
+                UNION
+                SELECT YEAR(NOW()) - 5;
+              </sql>
+              <valueCol>Year</valueCol>
+              <labelCol>Year</labelCol>
+            </defautValue>
+
+						<defautValue for="listeTableau1" liste="liste">
+						
+						<sql>
+	
+SELECT xCleComptable AS id2read
+    , IFNULL( Cat
+            , IFNULL( CONCAT('*** ', C2_Code, ' - ', C2_LibelleLong)
+                    , IFNULL( CONCAT('***** ', C1_Code, ' - ', UPPER(C1_LibelleLong))
+                            , '******** TOTAL GENERAL ********'))) AS Catégorie
+    , FormaterMontant0Blanc(M12) AS 'Janv'
+    , FormaterMontant0Blanc(M11) AS 'Fev'
+    , FormaterMontant0Blanc(M10) AS 'Mars'
+    , FormaterMontant0Blanc(M9) AS 'Avr'
+    , FormaterMontant0Blanc(M8) AS 'Mai'
+    , FormaterMontant0Blanc(M7) AS 'Juin'
+    , FormaterMontant0Blanc(M6) AS 'Juil'
+    , FormaterMontant0Blanc(M5) AS 'Aout'
+    , FormaterMontant0Blanc(M4) AS 'Sept'
+    , FormaterMontant0Blanc(M3) AS 'Oct'
+    , FormaterMontant0Blanc(M2) AS 'Nov'
+    , FormaterMontant0Blanc(M1) AS 'Dec'
+    
+    , CASE
+        WHEN (C1_Code=1 OR C1_Code=2 OR C1_Code=5) THEN '{"all" : "font-weight:bold"}'
+        WHEN (Cat IS NULL AND C2_Code IS NOT NULL AND C1_Code=6) THEN '{"all" : "font-weight:bold @ color:#FF6666"}'
+        WHEN (Cat IS NULL AND C2_Code IS NULL AND C1_Code=6) THEN '{"all" : "font-weight:bold @ color:red"}'
+        WHEN (Cat IS NULL AND C2_Code IS NOT NULL AND C1_Code=7) THEN '{"all" : "font-weight:bold @ color:#33AD5C"}'
+        WHEN (Cat IS NULL AND C2_Code IS NULL AND C1_Code=7) THEN '{"all" : "font-weight:bold @ color:#009900"}'
+        WHEN C1_Code IS NULL THEN CONCAT('{"all" : "font-weight:bold"'
+                                        , '}')
+        ELSE ''
+      END   AS 'CSS_STYLE'
+    , CONCAT( '{'
+            , IFNULL(CONCAT(  '"globalAction":"DOWN:act_EcGenerique_RechercheResult?'
+                            , 'SESSION_DossierId=', fkDossier
+                            , '#et#SESSION_ctxActEcGeneriqueRecherche='
+                            , CONCAT_WS('|'
+                                    , '', '', ''        -- DateOperation, DateMin, DateMax
+                                    , '-1'              -- xCleComptaSource
+                                    , IFNULL(xCleComptable,'') -- xCleCompta
+                                    , ''                -- Libelle
+                                    , '', '', ''        -- MontantDebit, MontantDebitMin, MontantDebitMax
+                                    , '', '', ''        -- MontantCredit, MontantCreditMin, MontantCreditMax
+                                    , '-1', '', '-1'    -- xModePaiement, NumPiece, xStatut
+                                    , '-1', '-1', '-1'  -- fkObligation, fkPeTiersId, fkBien
+                                    , NULL, NULL
+                                    , NULL, NULL
+                                    , NULL, NULL)
+                            , '#et#SESSION_ctxActEcGeneriqueRecherche_sqlString='
+                            , fn_Cpta_ExtractStringToSQL('frm_EcGenerique_Recherche', CONCAT_WS('|'
+                                    , '', '', ''        -- DateOperation, DateMin, DateMax
+                                    , '-1'              -- xCleComptaSource
+                                    , IFNULL(xCleComptable,'') -- xCleCompta
+                                    , ''                -- Libelle
+                                    , '', '', ''        -- MontantDebit, MontantDebitMin, MontantDebitMax
+                                    , '', '', ''        -- MontantCredit, MontantCreditMin, MontantCreditMax
+                                    , '-1', '', '-1'    -- xModePaiement, NumPiece, xStatut
+                                    , '-1', '-1', '-1'  -- fkObligation, fkPeTiersId, fkBien
+                                    , NULL, NULL
+                                    , NULL, NULL
+                                    , NULL, NULL))
+                            ,'",')
+                    , '')
+            , '"icon":['
+                      , IFNULL(CONCAT(  '{"type" : "READ", "action" : "DOWN:act_EcGenerique_RechercheResult?'
+                                      , 'SESSION_DossierId=', fkDossier
+                                      , '#et#SESSION_ctxActEcGeneriqueRecherche='
+                                      , CONCAT_WS('|'
+                                              , '', '', ''    -- DateOperation, DateMin, DateMax
+                                              , '-1'              -- xCleComptaSource
+                                              , IFNULL(xCleComptable,'') -- xCleCompta
+                                              , ''                -- Libelle
+                                              , '', '', ''        -- MontantDebit, MontantDebitMin, MontantDebitMax
+                                              , '', '', ''        -- MontantCredit, MontantCreditMin, MontantCreditMax
+                                              , '-1', '', '-1'    -- xModePaiement, NumPiece, xStatut
+                                              , '-1', '-1', '-1'  -- fkObligation, fkPeTiersId, fkBien
+                                              , NULL, NULL
+                                              , NULL, NULL
+                                              , NULL, NULL)
+									  , '#et#SESSION_ctxActEcGeneriqueRecherche_sqlString='
+									  , fn_Cpta_ExtractStringToSQL('frm_EcGenerique_Recherche', CONCAT_WS('|'
+											  , '', '', ''        -- DateOperation, DateMin, DateMax
+											  , '-1'              -- xCleComptaSource
+											  , IFNULL(xCleComptable,'') -- xCleCompta
+											  , ''                -- Libelle
+											  , '', '', ''        -- MontantDebit, MontantDebitMin, MontantDebitMax
+											  , '', '', ''        -- MontantCredit, MontantCreditMin, MontantCreditMax
+											  , '-1', '', '-1'    -- xModePaiement, NumPiece, xStatut
+											  , '-1', '-1', '-1'  -- fkObligation, fkPeTiersId, fkBien
+											  , NULL, NULL
+											  , NULL, NULL
+											  , NULL, NULL))
+                                    , '", "legend" : "Liste des opérations de cette catégorie", "mode" : "nopopup"}')
+                              , '{}')
+                  , ']'
+            , '}'
+            ) AS 'ICON_ACTION'
+
+FROM (
+SELECT ec.fkDossier
+    , C1_Code, C1_LibelleLong
+    , C2_Code, C2_LibelleLong
+    , ec.xCleComptable
+    , CONCAT(ec.xCleComptable, ' - ', ec.Cle_LibelleLong) AS Cat
+    , SUM(IF(ec.DateComptable BETWEEN tmp.M12D AND tmp.M12F, MontantCredit - MontantDebit, 0)) AS 'M12'
+    , SUM(IF(ec.DateComptable BETWEEN tmp.M11D AND tmp.M11F, MontantCredit - MontantDebit, 0)) AS 'M11'
+    , SUM(IF(ec.DateComptable BETWEEN tmp.M10D AND tmp.M10F, MontantCredit - MontantDebit, 0)) AS 'M10'
+    , SUM(IF(ec.DateComptable BETWEEN tmp.M9D AND tmp.M9F, MontantCredit - MontantDebit, 0)) AS 'M9'
+    , SUM(IF(ec.DateComptable BETWEEN tmp.M8D AND tmp.M8F, MontantCredit - MontantDebit, 0)) AS 'M8'
+    , SUM(IF(ec.DateComptable BETWEEN tmp.M7D AND tmp.M7F, MontantCredit - MontantDebit, 0)) AS 'M7'
+    , SUM(IF(ec.DateComptable BETWEEN tmp.M6D AND tmp.M6F, MontantCredit - MontantDebit, 0)) AS 'M6'
+    , SUM(IF(ec.DateComptable BETWEEN tmp.M5D AND tmp.M5F, MontantCredit - MontantDebit, 0)) AS 'M5'
+    , SUM(IF(ec.DateComptable BETWEEN tmp.M4D AND tmp.M4F, MontantCredit - MontantDebit, 0)) AS 'M4'
+    , SUM(IF(ec.DateComptable BETWEEN tmp.M3D AND tmp.M3F, MontantCredit - MontantDebit, 0)) AS 'M3'
+    , SUM(IF(ec.DateComptable BETWEEN tmp.M2D AND tmp.M2F, MontantCredit - MontantDebit, 0)) AS 'M2'
+    , SUM(IF(ec.DateComptable BETWEEN tmp.M1D AND tmp.M1F, MontantCredit - MontantDebit, 0)) AS 'M1'
+  --  , SUM(IF(ec.DateComptable BETWEEN tmp.M12D AND tmp.M1F, MontantCredit - MontantDebit, 0)) AS 'Total\n12 mois\ncomplets'
+  --  , ROUND(SUM(IF(ec.DateComptable BETWEEN tmp.M12D AND tmp.M1F, MontantCredit - MontantDebit, 0))/12,2) AS 'Moyenne\nmensuelle'
+  --  , SUM(IF(ec.DateComptable BETWEEN tmp.M0D AND tmp.t0, MontantCredit - MontantDebit, 0)) AS 'M0'
+
+FROM eccomptable_completeread ec
+  JOIN (
+    SELECT  CONCAT('%SESSION_FiltreName%','-01-01') AS M12D
+          , CONCAT('%SESSION_FiltreName%','-01-31') AS M12F
+          , CONCAT('%SESSION_FiltreName%','-02-01') AS M11D
+          , CONCAT('%SESSION_FiltreName%','-02-28') AS M11F
+          , CONCAT('%SESSION_FiltreName%','-03-01') AS M10D
+          , CONCAT('%SESSION_FiltreName%','-03-31') AS M10F
+          , CONCAT('%SESSION_FiltreName%','-04-01') AS M9D
+          , CONCAT('%SESSION_FiltreName%','-04-30') AS M9F
+          , CONCAT('%SESSION_FiltreName%','-05-01') AS M8D
+          , CONCAT('%SESSION_FiltreName%','-05-31') AS M8F
+          , CONCAT('%SESSION_FiltreName%','-06-01') AS M7D
+          , CONCAT('%SESSION_FiltreName%','-06-30') AS M7F
+          , CONCAT('%SESSION_FiltreName%','-07-01') AS M6D
+          , CONCAT('%SESSION_FiltreName%','-07-31') AS M6F
+          , CONCAT('%SESSION_FiltreName%','-08-01') AS M5D
+          , CONCAT('%SESSION_FiltreName%','-08-31') AS M5F
+          , CONCAT('%SESSION_FiltreName%','-09-01') AS M4D
+          , CONCAT('%SESSION_FiltreName%','-09-30') AS M4F
+          , CONCAT('%SESSION_FiltreName%','-10-01') AS M3D
+          , CONCAT('%SESSION_FiltreName%','-10-31') AS M3F
+          , CONCAT('%SESSION_FiltreName%','-11-01') AS M2D
+          , CONCAT('%SESSION_FiltreName%','-11-30') AS M2F
+          , CONCAT('%SESSION_FiltreName%','-12-01') AS M1D
+          , CONCAT('%SESSION_FiltreName%','-12-31') AS M1F
+          -- , (LAST_DAY(DATE_SUB(DATE(NOW()),INTERVAL 1 MONTH)) + INTERVAL 1 DAY) AS M0D
+          -- , DATE(now()) AS T0
+        ) tmp
+WHERE ec.fkClient=%SESSION_ClientId%
+    AND ec.fkDossier=%SESSION_DossierId%
+    AND ec.xCleComptable NOT LIKE '54___'
+    AND ec.DateComptable BETWEEN CONCAT('%SESSION_FiltreName%','-01-01') AND CONCAT('%SESSION_FiltreName%','-12-31')
+  GROUP BY C1_Code, C2_Code, Cat WITH ROLLUP
+) base
+WHERE Cat IS NOT NULL OR C1_Code=6 OR C1_Code=7 OR C1_Code IS NULL
+
+						</sql>
+						<liste>id2read</liste>
+						</defautValue>
+
+					</champsTexte>
+
+					<!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+					<listesReference>
+					</listesReference>
+				</defaultValues>
+				
+        <defautValuesHtml>
+          <defautValue for="Dossier">
+            <sql>SELECT mp.Denomination_Courante_NP AS Dossier
+            FROM peprotegee_completeread mp
+            WHERE   mp.fkClient=%SESSION_ClientId%
+                AND mp.fkDossier=%SESSION_DossierId%;
+            </sql>
+            <html>
+              <div class="font_warning_color" style="text-align:center; font-weight:bold">
+              <span id="Dossier">
+                <var>Dossier</var>
+              </span>
+              </div>
+            </html>
+          </defautValue>
+        </defautValuesHtml>
+
+				<!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+				<liens>
+				</liens>
+
+				<!-- _________________________________    SQL des actions     _____________________________________________ -->
+				<actions>
+					<submitSauver>
+						<validation>
+							<sql>
+							CALL PS_Charge_4_VariableSession_Val(@xml
+							, 'FiltreName'
+							, CONCAT_WS('|'
+											,IFNULL(%FIELD_e_annee%,'')
+											)
+							, NULL, NULL
+							, NULL, NULL
+							, NULL, NULL);
+							SELECT @xml;
+							</sql>
+						</validation>
+					</submitSauver>
+				</actions>
+			</formConfigSql>
+			
+			<!-- ______________________________________________________________________
+							Mise en page du formulaire
+			_________________________________________________________________________ -->
+			<formConfigLayout>
+				<gauche>
+					<nouvellesActions>
+					</nouvellesActions>
+					<dossiers>
+					</dossiers>
+	 			</gauche>
+        <zone titre="Année concernée" id="zone1">
+					<groupement>
+            <input id="e_annee"  taille="large" class="ListeAutoComplete"/>
+          </groupement>
+          <displayButtons>true</displayButtons>
+				</zone>
+				<zone titre="Suivi année calendaire" id="zone2">
+					<groupement>
+            <html id="Dossier" />
+						<input id="listeTableau1" liste="liste" droite="2,3,4,5,6,7,8,9,10,11,12,13,14" autoPagination="toutes" />
+					</groupement>
+				</zone>
+			</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

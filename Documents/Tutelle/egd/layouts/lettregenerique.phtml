@@ -1,0 +1,231 @@
+<?php 
+include_once("php2js.php");
+echo $this->docType();
+// Base de l'url pour les images
+$baseUrl = $this->baseUrl();
+$typeExplorer = "FIREFOX";
+if (ereg("MSIE", $_SERVER["HTTP_USER_AGENT"]))
+{
+	$typeExplorer="MSIE";
+}
+include_once 'entete.phtml';
+include_once 'menu.phtml';
+
+?>
+<script type="text/javascript">
+function limite(zone,max)
+{
+	if(zone.value.length>=max)
+ 	{
+	 	zone.value=zone.value.substring(0,max);
+	}
+}
+function remplirAdresse(typeExplorer)
+		{
+			<?php echo php2js($session->selectAdresse,'adresses');?>
+			var numeroPersonne = document.getElementById('destinataireId').value;
+			document.getElementById('adresseId').disabled=false;
+			var select_adresse = "";
+			
+			
+			if(typeExplorer=="MSIE")
+			{
+				select_adresse = "<select name=\"adresse\" id=\"adresseId\" >";
+			}
+
+			if(numeroPersonne=="0")
+			{
+				select_adresse += "<option value=\"0\" label=\"adressechoix\">Choisissez un destinataire...</option>";
+			}
+			else
+			{
+				var flag = 0;
+				
+				for (var i =0; i< adresses.length; i++)
+				{
+					if(adresses[i]['fkPers']==numeroPersonne)
+					{
+						select_adresse += "<option value='" +  adresses[i]['Id'] +"'>"+adresses[i]['Intitule']+"</option>";
+						flag=1;
+					}
+				}
+				
+				if(flag==0)
+				{
+
+					select_adresse += "<option value='0'><?php echo "Aucune adresse à afficher" ?></option>";
+				}
+			}
+			if(typeExplorer=="MSIE")
+			{
+				select_adresse += "</select>";
+			    DivAdresse.innerHTML = select_adresse; 
+			}			            
+
+			else
+			{
+			    seladresse=document.getElementById("adresseId");
+			    seladresse.innerHTML = select_adresse;
+			}
+
+			if(numeroPersonne=="0" || flag==0)
+			{
+				document.getElementById('adresseId').disabled=true;
+			}				
+		}
+	</script>
+
+	<div id="corps">
+		<div id="colgauche">
+			<?php echo $this->render("gauche.phtml") ?>
+		</div>
+		<div id="colcentre">
+			<h3 class="vert">Ecrire une lettre g&eacute;n&eacute;rique</h3>
+			<form id="lettregenerique" action="<?php echo $this->baseUrl(); ?>/ecrire/sql/" method="post" enctype="application/x-www-form-urlencoded">
+				<div class="zone">
+					
+					<div class="intzone">
+						<div class="clear debutDeZone">
+						</div>
+						<label class="required" for="destinataire">Destinataire</label>
+						<div class="verticalAlignement">							
+						<select name="destinataire" id="destinataireId" onClick="remplirAdresse('<?php echo $typeExplorer?>');">
+    					<option value="0" label="Choisir">Choisir le destinataire</option>
+						<?php
+						$pregroup = '';
+						$group = '';
+    					foreach ($session->selectPersonne AS $tableau) 
+    					{
+    						$group = $tableau['Libelle'];
+    						if(empty($tableau['Libelle']) || ($tableau['Libelle'] == 'NULL'))
+    						{
+    							$id = $tableau['fkPE1'];
+    							if(!empty($tableau['pe_Prenom'])&& $tableau['pe_Prenom'] != '{null}')
+    							{
+    								if(!empty($tableau['NomUsage']) && $tableau['NomUsage'] != '{null}') 
+    								{
+    									$libelle = $tableau['pe_Prenom'].' '.$tableau['pe_NomUsage'];
+    								} 
+    								elseif(!empty($tableau['pe_Prenom']) && $tableau['pe_Prenom'] != '{null}')
+    								{
+    									$libelle = $tableau['pe_Prenom'].' '.$tableau['pe_Nom'];
+    								}
+    							} 
+    							elseif (!empty($tableau['pe_RaisonSociale'])) 
+    							{
+    								$libelle = $tableau['pe_RaisonSociale'];
+    							} 
+    							else 
+    							{
+    								continue;
+    							}
+    							echo "<option value='$id'>$libelle</option>";
+    						}
+    						if(!empty($group) && ($group != $pregroup))
+    						{
+	    						echo '<OPTGROUP label="'.$group.'">';
+	    						$id = $tableau['fkPE1'];
+    						    if(!empty($tableau['pe_Prenom'])&& $tableau['pe_Prenom'] != '{null}')
+    						    {
+    								if(!empty($tableau['NomUsage']) && $tableau['NomUsage'] != '{null}') 
+    								{
+    									$libelle = $tableau['pe_Prenom'].' '.$tableau['pe_NomUsage'];
+    								} 
+    								elseif(!empty($tableau['pe_Prenom']) && $tableau['pe_Prenom'] != '{null}')
+    								{
+    									$libelle = $tableau['pe_Prenom'].' '.$tableau['pe_Nom'];
+    								}
+    							} 
+    							elseif (!empty($tableau['pe_RaisonSociale'])) 
+    							{
+    								$libelle = $tableau['pe_RaisonSociale'];
+    							} 
+    							else 
+    							{
+    								continue;
+    							}
+    							echo "<option value='$id'>$libelle</option>";
+	    						foreach ($session->selectPersonne AS $val)
+	    						{
+	    							if(($group == $val['Libelle']) && ($tableau['fkPE1'] != $val['fkPE1']))
+	    							{
+			    						$id = $val['fkPE1'];
+			    						if(!empty($val['pe_Prenom'])&& $val['pe_Prenom'] != '{null}')
+			    						{
+			    							if(!empty($val['NomUsage']) && $val['NomUsage'] != '{null}') 
+			    							{
+			    								$libelle = $val['pe_Prenom'].' '.$val['pe_NomUsage'];
+			    							}
+			    							elseif(!empty($val['pe_Prenom']) && $val['pe_Prenom'] != '{null}')
+			    							{
+			    								$libelle = $val['pe_Prenom'].' '.$val['pe_Nom'];
+			    							}
+			    						} 
+			    						elseif (!empty($val['pe_RaisonSociale'])) 
+			    						{
+			    							$libelle = $val['pe_RaisonSociale'];
+			    						} 
+			    						else 
+			    						{
+			    							continue;
+			    						}
+			    						echo "<option value='$id'>$libelle</option>";
+	    							}
+	    						}
+	    						echo '</OPTGROUP>';
+    						}
+    						$pregroup = $group;
+    					}
+    					unset($session->selectPersonne);
+    					?>
+						</select>
+						<br>							
+						</div>
+						<br>
+						<label class="required" for="adresse">Adresse &agrave; utiliser</label>
+						<div class="verticalAlignement" >		
+						<div id="DivAdresse">			
+						<select name="adresse" id="adresseId" disabled>
+    					<option value="0">Choisissez un destinataire...</option>
+						</select>
+						</div>
+						<br>							
+						</div>
+						<br>
+						<label class="optional" for="objet">Objet du courrier</label>
+						<div class="verticalAlignement">	
+						<input name="objet" id="objet"  class="large" type="text">
+						</div>
+						<br>
+						<label class="optional" for="texte1">Texte libre 1</label>
+						<div class="verticalAlignement">	
+						<textarea name="texte1" rows=6 cols=50 onKeyUp="limite(this,1000);" onKeyDown="limite(this,1000);"></textarea>
+						</div>
+						<br>
+						<label class="optional" for="texte2">Texte libre 2</label>
+						<div class="verticalAlignement">	
+						<textarea name="texte2" rows=6 cols=50 onKeyUp="limite(this,1000);" onKeyDown="limite(this,1000);"></textarea>
+						</div>
+						<br>
+						<label class="required" for="politesse">Formule de politesse</label>
+						<div class="verticalAlignement">							
+						<select name="politesse" id="politesse">
+    					<option value="1" >Choisir la formule</option>
+    					<option value="Veuillez agreer">Veuillez agr&eacute;er ...</option>
+						</select>
+						<br>							
+						</div>
+						<div class="boutons">
+							<div class="bouton">
+								<input type="submit" name="submitformulaire" id="submitformulaire" value="Préparer le courrier" />
+							</div>
+						</div>			
+					</div>
+				</div>
+			</form>
+			
+		</div>
+		<?php include_once('lienEtPiedPage.phtml');?>
+</div>
+</body>
+</html>

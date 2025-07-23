@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+<passageSession>
+  <nom></nom>
+  <valeur></valeur>
+</passageSession>
+
+<!--*****************************************************************************
+*********  Partie 1 (formConfig): Configuration Zend du formulaire  *********-->
+<formConfig>
+  <name>frm_PrPrefTachesAvanceesTaches_Create</name>
+  <method>post</method>
+  <elements>
+
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+
+    <e_TacheValue>
+      <type>text</type>
+      <options>
+        <label>Libellé (Max 100 caractères)</label>
+        <required>true</required>
+        <validators>
+          <Lenght>
+            <validator>StringLength</validator>
+            <options>
+              <max>100</max>
+            </options>
+          </Lenght>
+        </validators>
+      </options>
+    </e_TacheValue>
+    <e_GroupeValue>
+      <type>Text</type>
+      <options>
+        <label>Groupe</label>
+        <!-- <required>true</required> -->
+      </options>
+    </e_GroupeValue>
+    <e_MonoEtape>
+      <type>checkbox</type>
+      <options>
+        <label>Tâche mono-étape</label>
+        <infoBulle>Si la case est cochée, une étape sera automatiquement créée avec le même nom que la tâche. &lt;br/&gt; Par défaut, l'étape sera rattachée au MJPM, vous pourrez par la suite la modifier.</infoBulle>
+      </options>
+    </e_MonoEtape>
+
+  <!-- Les boutons de niveau formulaire -->
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Valider</label>
+      </options>
+    </submitSauver>
+    
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Annuler</label>
+      </options>
+    </submitAnnuler>
+
+  </elements>
+</formConfig>
+
+<!--*******************************************************************************************
+*******  Partie 2 (formConfigSql): Configuration "métier" spécifique du formulaire  *******-->
+<formConfigSql><!-- Exemple d'architecture pour les requêtes SQL -->
+<!--******** Si aiguillage statique **********-->
+<!--****** SQL d'alimentation des champs *****-->
+  <defaultValues>
+    <!-- Lecture de l'objet présenté par le formulaire  -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+        SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+          , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+          , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+          , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+          , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+        ) AS variables_session ;
+        </sql>
+      </defautValue>
+      <defautValue>
+        <sql>
+        SELECT IF('%SESSION_id2update%' = -1,'','%SESSION_id2update%') AS e_GroupeValue;
+        </sql>
+      </defautValue>
+      <defautValue for="e_GroupeValue" liste="liste">
+        <sql>
+SELECT Name
+     , LibelleLong
+  FROM nmbptachegroupe g
+  WHERE g.fkClient = %SESSION_ClientId%;
+        </sql>
+        <valueCol>Name</valueCol>
+        <labelCol>LibelleLong</labelCol>
+        <pHolderLabel>--- Aucun ---</pHolderLabel>
+        <pHolderValue>Null</pHolderValue>
+      </defautValue>
+    </champsTexte>
+
+    <!-- 	Contenu des listes de références -->
+    <listesReference>
+      <!-- Liste des champs devant faire l'objet d'une requête SQL pour alimentation -->
+    </listesReference>
+  </defaultValues>
+
+<!--********** SQL des actions **********-->
+  <actions>
+    <submitSauver>
+      <prevalidation>
+      </prevalidation>
+      <validation>
+        <sql>
+  CALL PS_PrPrefTATache_Create_Val( @xml
+                                   , %SESSION_UserId%
+                                   , %SESSION_ClientId%
+                                   , 0
+                                   , %FIELD_e_TacheValue%
+                                   , %FIELD_e_GroupeValue%
+                                   , %FIELD_e_MonoEtape%
+                                   );
+  SELECT @xml;
+        </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+<!--*****************************************************************************
+*********  Partie 3 (formConfigLayout): Mise en page du formulaire  *********-->
+<formConfigLayout>
+  <zone titre="Création d'une tâche avancée">
+    <groupement>
+      <input id="e_GroupeValue" taille="large" class="ListeAutoComplete" />
+    </groupement>
+    <groupement>
+      <input id="e_TacheValue" taille="xl"/>
+    </groupement>
+    <groupement>
+    <input id="e_MonoEtape"/>
+    </groupement>
+  </zone>
+</formConfigLayout>
+
+</user>
+</localhost>
+</form>

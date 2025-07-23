@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><!-- Le nom de la balise principale n'a pas d'impact -->
+<localhost><!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+<user><!-- On pourra réduire d'un niveau ici -->
+<!-- ______________________________________________________
+
+      Configuration Zend du formulaire
+______________________________________________________ -->
+
+<formConfig>
+  <name>frm_cfgUsrCanal_CompletedRead</name><!-- L'id html du formulaire : <form id="...  -->
+  <method>post</method>
+  <elements>
+    <!-- ______________________________________________________
+          FICHE PERSONNE
+    ______________________________________________________ -->
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Annuler</label>
+      </options>
+    </submitAnnuler>
+  </elements>
+</formConfig>
+
+<!-- ______________________________________________________
+
+    Configuration "métier" spécifique du formulaire
+______________________________________________________ -->
+
+<formConfigSql>
+  <!-- _____________ Alimentation du formulaire _____________________________ -->
+  <defaultValues>
+    <!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+          , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+          , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+          , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+          , ' ; POST_UserProtegeId=',IFNULL(%POST_UserProtegeId%,'null')
+          ) AS variables_session;
+        </sql>
+      </defautValue>
+    </champsTexte>
+    <!-- _______________	SQL d'alimentation des listes de références ______________________ -->
+    <listesReference>
+      <!-- Liste des champs devant faire l'objet d'une requête SQL pour alimentation -->
+    </listesReference>
+  </defaultValues>
+  <defautValuesHtml>
+    <defautValue for="nomComplet">
+      <sql>
+SELECT j.userName as v_username
+     , AES_DECRYPT(j.rev_password,'Z6UzGwcqXRWwe8aYJJw8s6Sx') as v_pwd
+     , j.si_actif_LibelleLong as v_actif
+     , j.block_LibelleLong as v_block
+  FROM peuserprotege j
+  WHERE j.fkClient = %SESSION_ClientId%
+  AND j.jos_users_id = %POST_UserProtegeId%;
+      </sql>
+      <html>
+        <div class="font_default_color">
+    <fieldset>
+      Identifiant : <strong><var>v_username</var></strong><br/>
+      Mot de passe : <strong><var>v_pwd</var></strong><br/>
+      Statut : <strong><var>v_actif</var></strong><br/>
+      &#201;tat : <strong><var>v_block</var></strong><br/>
+    </fieldset>
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+  <!-- ______________________	SQL d'alimentation des liens __________________________________ -->
+<!--	<liens>
+  </liens>		-->
+
+  <!-- ______________________	SQL d'execution des actions ___________________________________ -->
+  <actions>
+    <submitValider>
+      <validation>
+        <sql>
+        </sql>
+      </validation>
+    </submitValider>
+  </actions>
+</formConfigSql>
+
+<!-- _________________________________________________________________________
+
+        Mise en page du formulaire
+______________________________________________________________________________ -->
+<formConfigLayout>
+ <!-- update="DOWN:act_cfgUsrCanal_Update?POST_UserId=%POST_UserId%"  -->
+  <!-- Dans ce genre de formulaire avec des boutons popup, il est important d'indiquer
+        quel est le numéro de la zone où on se trouve : cela servira à positionner le bouton -->
+  <zone titre="Consultation de l'accès à mon Proxima" id="zone1">
+    <groupement type="static">
+      <html id="nomComplet"/>
+    </groupement>
+  </zone>
+</formConfigLayout>
+
+</user>
+</localhost>
+</form>

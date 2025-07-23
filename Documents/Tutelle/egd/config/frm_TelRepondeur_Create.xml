@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+<!--*****************************************************************************
+*********  Partie 1 (formConfig): Configuration Zend du formulaire  *********-->
+<formConfig>
+  <name>frm_TelRepondeur_Create</name><!-- L'id html du formulaire : <form id="...  -->
+  <method>post</method>
+  <elements>
+
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+
+    <e_NumAppelant>
+      <type>Text</type>
+      <options>
+        <label>Numero</label>
+        <required>True</required>
+      </options>
+    </e_NumAppelant>
+    
+    <e_DateDeb>
+      <type>customElement</type>
+      <options>
+        <validators>
+        <isDate>
+          <validator>Date</validator>
+        </isDate>
+        </validators>
+        <label>Date</label>
+        <required>True</required>
+      </options>
+    </e_DateDeb>
+    <e_HeureDeb>
+      <type>Text</type>
+      <options>
+        <label>Heure</label>
+        <required>True</required>
+      </options>
+    </e_HeureDeb>
+    
+    <e_DateFin>
+      <type>customElement</type>
+      <options>
+        <label>Date</label>
+        <validators>
+        <isDate>
+          <validator>Date</validator>
+        </isDate>
+        </validators>
+      </options>
+    </e_DateFin>
+    <e_HeureFin>
+      <type>Text</type>
+      <options>
+        <label>Heure</label>
+        <required>True</required>
+      </options>
+    </e_HeureFin>
+
+  <!-- Les boutons de niveau formulaire -->
+    <submitValider>
+      <type>submit</type>
+      <options>
+        <label>Valider</label>
+      </options>
+    </submitValider>
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Annuler</label>
+      </options>
+    </submitAnnuler>
+  </elements>
+</formConfig>
+
+<!--*******************************************************************************************
+*******  Partie 2 (formConfigSql): Configuration "métier" spécifique du formulaire  *******-->
+<formConfigSql><!-- Exemple d'architecture pour les requêtes SQL -->
+<!--******** Si aiguillage statique **********-->
+<!--****** SQL d'alimentation des champs *****-->
+  <defaultValues>
+    <champsTexte>
+      <defautValue>
+        <sql>
+SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+          , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+          , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+          , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+        ) AS variables_session ;
+        </sql>
+      </defautValue>
+      <defautValue>
+        <sql>
+SELECT DATE_FORMAT(now(),'%%d%/%%m%/%%Y') AS e_DateDeb
+     , DATE_FORMAT(now(),'%%H%:%%i%') AS e_HeureDeb
+     , DATE_FORMAT(DATE_ADD(now(), INTERVAL 12 HOUR),'%%d%/%%m%/%%Y') AS e_DateFin
+     , DATE_FORMAT(DATE_ADD(now(), INTERVAL 12 HOUR),'%%H%/%%i%') AS e_HeureFin;
+        </sql>
+      </defautValue>
+    </champsTexte>
+      
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+  
+<!--********** SQL des actions **********-->
+  <actions>
+    <submitValider>
+      <prevalidation>
+      </prevalidation>
+      <validation>
+        <sql>
+CALL PS_TelRepondeur_Create_Val(@xml, 'frm_TelRepondeur_Create', %SESSION_UserId%, %SESSION_ClientId%
+                            , 'TelRep'
+                            , %FIELD_e_NumAppelant%
+                            , CONCAT(IFNULL(%FIELD_e_DateDeb%,DATE_FORMAT(now(),'%%d%/%%m%/%%Y'))
+                                    , ' ', IFNULL(REPLACE(%FIELD_e_HeureDeb%,'h',':'),''))
+                            , CONCAT(IFNULL(%FIELD_e_DateFin%,IFNULL(%FIELD_e_DateDeb%,DATE_FORMAT(now(),'%%d%/%%m%/%%Y')))
+                                    , ' ', IFNULL(REPLACE(%FIELD_e_HeureFin%,'h',':'),''))
+                            , 'Report'
+                            );
+SELECT @xml;
+        </sql>
+      </validation>
+    </submitValider>
+  </actions>
+</formConfigSql>
+
+<!--*****************************************************************************
+*********  Partie 3 (formConfigLayout): Mise en page du formulaire  *********-->
+<formConfigLayout>
+  <zone titre="Nouveau report d'appel">
+<!--    <groupement>
+          <input id="variables_session" type="note" />
+        </groupement>  -->
+    <groupement alignement="vertical">
+      <input id="e_NumAppelant" taille="large"/>
+    </groupement>
+    <groupement libelle="Début" alignement="horizontal" position="top">
+      <input id="e_DateDeb" date="both"/>
+      <input id="e_HeureDeb" />
+    </groupement>
+    <groupement libelle="Fin" alignement="horizontal" position="top">
+      <input id="e_DateFin" date="both"/>
+      <input id="e_HeureFin" />
+    </groupement>
+  </zone>
+</formConfigLayout>
+			
+		</user>
+	</localhost>
+</form>

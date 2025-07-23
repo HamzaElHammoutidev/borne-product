@@ -1,0 +1,240 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+	<localhost>
+		<user>
+
+<!-- __________	Configuration Zend du formulaire  ______________ -->
+<formConfig>
+  <name>frm_AssCon_Facture_List</name>
+  <!-- L'id html du formulaire : <form id="...  -->
+  <method>post</method>
+  <elements>
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols>
+        <rows>1</rows>
+      </options>
+    </variables_session>
+
+    <e_ModifFiltre>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>100</cols>
+        <rows>3</rows>
+      </options>
+    </e_ModifFiltre>
+
+    <e_listeTableau>
+      <type>textarea</type>
+    </e_listeTableau>
+    <e_selection>
+      <type>hidden</type>
+    </e_selection>
+
+    <!-- Les boutons de niveau formulaire -->
+<!--    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Préparer les virements</label>
+      </options>
+    </submitSauver>
+-->
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Retour</label>
+      </options>
+    </submitAnnuler>
+  </elements>
+</formConfig>
+
+<!-- ___ Configuration "métier" spécifique du formulaire ___ -->
+
+<formConfigSql>
+  <!-- ________   Alimentation des champs   _______ -->
+  <defaultValues>
+    <!-- _______ SQL de lecture de l'objet affiche  _______ -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+          , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+          , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+          , ' ; ctxActAssConFactureListFiltre=',IFNULL('%SESSION_ctxActAssConFactureListFiltre%','null')
+              ) AS variables_session;
+        </sql>
+      </defautValue>
+
+      <defautValue for="e_listeTableau" liste="liste" >
+        <sql>
+SELECT  f.Id AS donneeListe
+      , CONCAT( IFNULL(f.No,'')
+              , '|', IFNULL(DATE_FORMAT(f.DEmission,'%%d%/%%m%/%%Y'),'non émise'))  AS 'No|Emise le'
+      , CONCAT( IFNULL(e.LibelleCourt,' ')
+              , '|', IFNULL(mjpm.trigramme,''),' ') AS 'Entité|MJPM'
+      , CONCAT(IFNULL(pp.Denomination_NP,'-'),'|',IFNULL(d.Ref,'')) AS 'Personne protégée|Réf dossier'
+
+      , f.Intitule AS 'Intitulé'
+      , SUM(fl.Montant) AS Montant
+      , f.Statut_LibelleCourt AS 'Statut'
+      , CONCAT('DOWN:act_', f.xType, '_CompleteRead?SESSION_DossierId=', d.Id, '#et#SESSION_FactureId=',f.Id, '#et#SESSION_DejaReglee=', IFNULL(SUM(fl.topReglee),0)) AS 'META_NAVIGATION'
+      , IF(IFNULL(SUM(fl.topReglee),0) = 0, CONCAT('DOWN:act_', f.xType, '_Delete?SESSION_DossierId=', d.Id, '#et#SESSION_HierarchiqueRetourN=0#et#POST_id2delete=',f.Id),'') AS 'META_NAVIGATION_DELETE'
+  <!-- MAN_202005006_Optimisation_Fcpe_flemolument fcpeprotegee_shortread_statut au lieu de fcpeprotegee -->
+  FROM fcpeprotegee_shortread_statut f
+    LEFT JOIN do_dossier d
+        ON d.fkClient=f.fkClient AND d.Id=f.p_fkDossier
+    LEFT JOIN do_entite e
+        ON e.fkClient=d.fkClient AND e.Id=d.fkEntite
+	<!-- MAN_202005006_Optimisation_Fcpe_flemolument peusers_shortread au lieu de peusers -->
+    LEFT JOIN peusers_shortread mjpm
+        ON mjpm.fkClient=d.fkClient AND mjpm.jos_users_id = d.fkUserTuteur
+	<!-- MAN_202005006_Optimisation_Fcpe_flemolument peprotegee_shortread au lieu de peprotegee_completeread -->
+    LEFT JOIN peprotegee_shortread pp
+        ON pp.fkClient=d.fkClient AND pp.fkDossier=d.Id
+    LEFT JOIN mjpm_factligne fl
+      ON  fl.fkClient = f.fkClient
+      AND fl.fkFacture = f.Id
+  WHERE f.fkClient=%SESSION_ClientId%
+  %SESSION_ctxActAssConFactureListFiltre_sqlString%
+  GROUP BY f.Id
+	ORDER BY f.No DESC;
+        </sql>
+        <liste>donneeListe</liste>
+        <!--<checktable id="unIdObligatoire" post="e_selection" libelle="Sél." />-->
+      </defautValue>
+
+    </champsTexte>
+
+    <!-- _____  SQL d'alimentation des listes deroulantes ________ -->
+    <listesReference>
+		</listesReference>
+  </defaultValues>
+
+  <defautValuesHtml>
+    <defautValue for="Filtre">
+      <sql>
+SELECT IF( ExtractString('%SESSION_ctxActAssConFactureListFiltre%', '|', 1) = ''
+         , ''
+         , (SELECT en.LibelleCourt
+              FROM do_entite en
+              WHERE en.fkClient = %SESSION_ClientId%
+                AND en.Id = ExtractString('%SESSION_ctxActAssConFactureListFiltre%', '|', 1))
+         ) AS v_Entite
+     , IF( ExtractString('%SESSION_ctxActAssConFactureListFiltre%', '|', 2) = ''
+         , ''
+         , (SELECT CONCAT(IFNULL(usr.trigramme,''), ' (', IFNULL(usr.denomination_NP,'-'),')')
+			  <!-- MAN_202005006_Optimisation_Fcpe_flemolument peusers_shortread au lieu de peusers -->
+              FROM peusers_shortread usr
+              WHERE usr.fkClient = %SESSION_ClientId%
+                AND usr.jos_users_id = ExtractString('%SESSION_ctxActAssConFactureListFiltre%', '|', 2))
+         ) AS v_MJPM
+         
+      , IF( ExtractString('%SESSION_ctxActAssConFactureListFiltre%','|', 3)!=''
+          , CONCAT('égale à ', DATE_FORMAT(ExtractString('%SESSION_ctxActAssConFactureListFiltre%','|', 3),'%%d/%%m/%%Y'))
+          , IF( ExtractString('%SESSION_ctxActAssConFactureListFiltre%','|', 4)!='' OR ExtractString('%SESSION_ctxActAssConFactureListFiltre%','|', 5)!=''
+              , CONCAT('comprise entre ', DATE_FORMAT(IFNULL(CAST(ExtractString('%SESSION_ctxActAssConFactureListFiltre%','|', 4) AS DATE),'1900-01-01'),'%%d/%%m/%%Y')
+                      ,' et '          , DATE_FORMAT(IFNULL(CAST(ExtractString('%SESSION_ctxActAssConFactureListFiltre%','|', 5) AS DATE),'2999-12-31'),'%%d/%%m/%%Y'))
+              , '') ) AS v_DateEmission
+      , IF( ExtractString('%SESSION_ctxActAssConFactureListFiltre%','|', 6)!=''
+          , CONCAT('égal à ', ExtractString('%SESSION_ctxActAssConFactureListFiltre%','|', 6))
+          , IF( ExtractString('%SESSION_ctxActAssConFactureListFiltre%','|', 7)!='' OR ExtractString('%SESSION_ctxActAssConFactureListFiltre%','|', 8)!=''
+              , CONCAT('compris entre ', IFNULL(CAST(ExtractString('%SESSION_ctxActAssConFactureListFiltre%', '|', 7) AS UNSIGNED),0)
+                      ,' et ', IFNULL(CAST(ExtractString('%SESSION_ctxActAssConFactureListFiltre%', '|', 8) AS UNSIGNED),999999))
+              , '') ) AS v_Numero
+              
+      , CONCAT( IF( ExtractString('%SESSION_ctxActAssConFactureListFiltre%','|', 10)!='' OR ExtractString('%SESSION_ctxActAssConFactureListFiltre%','|', 11)!=''
+                  , CONCAT('de ', DATE_FORMAT(CONCAT('0-',ExtractString('%SESSION_ctxActAssConFactureListFiltre%', '|', 10),'-0'),'%%b')
+                          , ' à ', DATE_FORMAT(CONCAT('0-',ExtractString('%SESSION_ctxActAssConFactureListFiltre%', '|', 11),'-0'),'%%b'))
+                  , '')
+              , ' ', ExtractString('%SESSION_ctxActAssConFactureListFiltre%', '|', 9)
+              ) AS v_Periode
+      , IF( ExtractString('%SESSION_ctxActAssConFactureListFiltre%','|',12)!=''
+          , (SELECT LibelleLong FROM nmstatutinfo
+                 WHERE Name=ExtractString('%SESSION_ctxActAssConFactureListFiltre%','|',12))
+          , '') AS v_Statut
+              
+      , CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+          , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+          , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+          , ' ; ctxActAssConFactureListFiltre=', IFNULL('%SESSION_ctxActAssConFactureListFiltre%','null')
+          ) AS v_session
+;
+      </sql>
+      <html>
+        <div class="font_default_color">
+          <p>Critères de filtre :</p>
+          <table style="width:80%;border-collapse:collapse; border: 0px solid; margin:auto;">
+            <tr>
+              <td style="width:30%;padding:10px;">Entité : <b><var>v_Entite</var></b></td>
+              <td style="width:50%;padding:10px;">MJPM : <b><var>v_MJPM</var></b></td>
+            </tr>
+            <tr>
+              <td style="width:30%;padding:10px;">Statut : <b><var>v_Statut</var></b></td>
+              <td style="width:50%;padding:10px;">Numéro : <b><var>v_Numero</var></b></td>
+            </tr>
+            <tr>
+              <td style="width:30%;padding:10px;">Prestations: <b><var>v_Periode</var></b></td>
+              <td style="width:50%;padding:10px;">Date d'émission : <b><var>v_DateEmission</var></b></td>
+            </tr>
+          </table>
+<!--          <p><var>v_session</var></p>     -->
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+
+  <!-- ______  SQL de definition des listes de liens ________ -->
+  <liens>
+  </liens>
+
+  <!-- ______    SQL des actions     __________________ -->
+  <actions>
+    <submitSauver>
+      <validation>
+				<sql>
+				</sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+<!-- ________   Mise en page du formulaire   _____________________ -->
+<formConfigLayout>
+  <gauche>
+    <nouvellesActions>
+      <input libelle="Retour Tableau de Bord" lien="TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_CliTableauBord" />
+    </nouvellesActions>
+    <dossiers>
+      <input libelle="--------   FINANCEMENT   -----------" lien="TRANS:/../act_SitAssiette_CreateMulti" />
+      <input libelle="Suivi participations" lien="TRANS:/../act_AssCon_Contribution_List" />
+      <input libelle="Suivi ressources" lien="TRANS:/../act_SitAssiette_CreateMulti" />
+      <input libelle="Suivi factures" lien="TRANS:/../act_AssCon_Facture_List" />
+      <input libelle="Règlement factures" lien="TRANS:/../act_AssCon_ReglerMultiMP" />
+      <input libelle="Fin. public - Etat nominatif" lien="TRANS:/../act_AssCon_EtatNominatif" />
+    </dossiers>
+  </gauche>
+  <zone titre="Suivi des factures" id="zone1">
+    <groupement>
+<!--      <input id="variables_session" type="note" />    -->
+      <html id="Filtre" />
+    </groupement>
+    <groupement type="static">
+      <input id="e_ModifFiltre" bouton="bas">
+        <lienPopup libelle="Modifier le filtre" url="#" idForm="frm_AssCon_Facture_List_filtre" />
+      </input>
+    </groupement>
+    <groupement>
+      <!--<input id="e_selection" />
+      <input id="e_listeTableau" liste="liste" espace="0" popup="false" droite="5" espaceColonne="0" iconeSelection="true" />-->
+	  <input id="e_listeTableau" liste="liste" espace="0" popup="false" droite="5" espaceColonne="0" iconeSelection="true" />
+    </groupement>
+  </zone>
+</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

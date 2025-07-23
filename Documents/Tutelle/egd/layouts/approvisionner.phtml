@@ -1,0 +1,77 @@
+<?php 
+echo $this->docType();
+include_once 'entete.phtml';
+include_once 'menu.phtml';
+?>
+<script type="text/javascript">
+function changeOrdre(element)
+{
+	document.getElementById('changeOrdre').value = element;
+	document.forms[0].submit();
+	return true;
+}
+</script>	
+<?php 
+$icone = $this->icone;
+$decroissant = $this->decroissant;
+$croissant = $this->croissant;
+$actif = $this->actif;
+?>
+	<div id="corps">
+		<div id="colgauche">
+			<?php echo $this->render("gauche.phtml") ?>
+		</div>
+		<div id="colcentre">
+			<h3 class="vert">confirmation de l'envoi des courriers</h3><form action='resultat' method='POST' style="background:none;">
+			<div class="zone">
+				<a href="#">
+					<img class="bouton" alt="Réduire" src="<?php echo $this->baseUrl() ?>/img/bt_moins.gif"/>
+				</a>
+				<h3>Réapprovisionner votre compte</h3>
+				<div class="intzone">
+					
+	Choisissez votre mode de paiement :<br><br>
+
+	<?php 
+	if($this->erreur)
+	{
+		echo '<div align="center"><b><font color="red">'.$this->messErreur.'</font></b></div><br><br>';
+	}
+	?>
+	<input type="hidden" name="sendPayBox" value="1"/>
+	<input type='radio' name='choix' id='cb' value='cb' <?php if($this->erreur && $this->cb){echo("checked='checked'");} ?>>
+	Par carte bancaire,  le montant suivant : 
+	<input style="float:none;" type='text' name='prix1' id='prix1' value='<?php echo $this->prix1?>' size=3 onChange="javascript:if(this.value.search(/^\d+$/)!=-1){document.getElementById('prix2').value='00';}document.getElementById('cb').checked = true;">,  
+	<input style="float:none;" type='text' id='prix2' name='prix2' value='<?php echo $this->prix2?>' size=1 onChange="javascript:document.getElementById('cb').checked = true;" maxlength='2'> €
+	<br><br>
+	Vous serez mis en relation avec notre partenaire. Munissez vous de votre Carte bleue, Visa ou Eurocard/Mastercard.<br><br><br>
+	<input type='radio' name='choix' id='tel' value='tel' <?php if($this->erreur && $this->tel){echo("checked='checked'");} ?> disabled> Par téléphone<br><br><br>
+	<input type='radio' name='choix' id='cheque' value='cheque' <?php if($this->erreur && $this->cheque){echo("checked='checked'");} ?> > Par chèque<br><br>
+	Etablissez un chèque daté et signé à l'ordre de « TutelleAuQuotidien.fr », <a href="" title="Télécharger le bon de commande">téléchargez le bon de commande</a> et envoyez le tout à l'adresse suivante :<br>
+	<?php echo($this->nomSociete);?><br>
+	<?php echo($this->rueSociete);?><br>
+	<?php echo($this->rueComptementSociete);?><br>
+	<?php echo($this->codePostalSociete);?>&nbsp;<?php echo($this->villeSociete);?><br>
+	A réception du chèque, votre compte sera crédité du montant indiqué.<br><br><br>
+	<input type='checkbox' id="conditions" name='conditions' <?php if($this->erreur && $this->conditions){echo("checked='checked'");}?>>J'ai lu et j'accepte les conditions générales de vente.
+	<br><br>
+	<p>Si ces informations sont correctes, cliquez sur Acheter pour accéder à la page de paiement, sinon cliquez sur Précédent pour modifier vos informations.</p>
+	<div class='h10'></div>
+	<div class='clear'></div>
+
+	<div class="boutons">
+		<div class="bouton">
+			<input type="submit" class="submit" name="submit" value="Acheter">
+		</div>
+		<div class="bouton">
+			<input type="button" class="submit" name="annuler" value="Précédent" onClick="javascript:history.back();">
+		</div>			
+	</div><!-- fin de <div class="boutons"> -->
+						
+	<div class="clear h10"></div>
+</form><div class="clear h10"></div></div></div></div>
+		
+<?php include_once("lienEtPiedPage.phtml");?>
+</div>
+</body>
+</html>

@@ -1,0 +1,200 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><!-- Le nom de la balise principale n'a pas d'impact -->
+	<localhost><!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+		<user><!-- On pourra réduire d'un niveau ici -->
+		
+			<!-- ______________________________________________________
+
+						Configuration Zend du formulaire
+			______________________________________________________ -->
+			
+			<formConfig>
+				<name>frm_ObTutelle_Update</name><!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method>
+				<elements>
+					<!-- ______________________________________________________
+								IDENTIFIANT ET OBJETS MAITRES
+					______________________________________________________ -->
+		
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>99</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+
+					<donnees_brutes>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<cols>99</cols><!-- KLEE: A ne pas changer -->
+							<rows>5</rows>
+						</options>
+					</donnees_brutes>
+					
+					<xnature>
+						<type>select</type>
+						<options>
+							<label>Type de mesure</label>
+						</options>
+					</xnature>
+
+					<tribunal>
+						<type>select</type>
+						<options>
+							<label>Tribunal</label>
+						</options>
+					</tribunal>
+
+					<RG>
+						<type>text</type>
+						<options>
+							<label>Commentaires</label>
+						</options>
+					</RG>
+
+					<date_debut>
+						<type>customElement</type>
+						<options>
+							<validators>
+								<dateValidatorName>
+									<validator>Date</validator>
+								</dateValidatorName>
+							</validators>
+							<label>Date ouverture (jj/mm/aaaa)</label>
+						</options>
+					</date_debut>
+					<date_fin>
+						<type>customElement</type>
+						<options>
+							<validators>
+								<dateValidatorName>
+									<validator>Date</validator>
+								</dateValidatorName>
+							</validators>
+							<label>Date clôture (jj/mm/aaaa)</label>
+						</options>
+					</date_fin>
+
+					<commentaires>
+						<type>text</type>
+						<options>
+							<label>Commentaires</label>
+						</options>
+					</commentaires>
+
+					<reddition_comptes>
+						<type>select</type>
+						<options>
+							<label>Date de reddition des comptes</label>
+						</options>
+					</reddition_comptes>
+					
+					<submitValider>
+						<type>submit</type>
+						<options>
+							<label>Valider</label>
+						</options>
+					</submitValider>
+				</elements>
+			</formConfig>
+			
+			<!-- ______________________________________________________
+
+					Configuration "métier" spécifique du formulaire
+			______________________________________________________ -->
+
+			<formConfigSql>
+				<!-- _____________ Alimentation du formulaire _____________________________ -->
+				<defaultValues>
+					<!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+					<champsTexte>
+						<defautValue>
+							<sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+								, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+								, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+								, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+								, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+						<!--		, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')		-->
+							) AS variables_session;
+							</sql>
+						</defautValue>
+
+						<defautValue>
+							<sql>SELECT CONCAT(tech_donnees_cles(fkClient,fkDossier,ID,xType)
+								, CONCAT(', xNature=',IFNULL(xNature,'?'))
+								, CONCAT(', Intitule=',IFNULL(Intitule,'?'))
+								, CONCAT(', RG=',IFNULL(RG,'?'))
+								, CONCAT(', DateAudience=',IFNULL(DateAudience,'?'))
+								, CONCAT(', DateFin=',IFNULL(DateFin,'?'))
+								, CONCAT(', fkTitulaire=',IFNULL(fkTitulaire,'?'))
+								, CONCAT(', fkEtat=',IFNULL(fkEtat,'?'))
+								, CONCAT(', fkTribunal=',IFNULL(fkTribunal,'?'))
+								, CONCAT(', Tribunal=',IFNULL(Tribunal,'?'))
+								, CONCAT(', Commentaires=',IFNULL(Commentaires,'?'))
+								, CONCAT(', TopAlerte=',IFNULL(TopAlerte,'?'))
+								, CONCAT(', DateRedditionComptes=',IFNULL(DateRedditionComptes,'?'))
+								, CONCAT(', DCreation=',IFNULL(DCreation,'?'))
+								, CONCAT(', DMAJ=',IFNULL(DMAJ,'?'))
+								) AS donnees_brutes
+							 FROM obmesureprotection_completeread WHERE ID=%POST_id2update%;</sql>
+						</defautValue>
+
+						<defautValue>
+							<sql>SELECT xNature AS xnature
+								, fkTribunal AS tribunal
+								, RG AS RG
+								, DateAudience AS date_debut
+								, DateFin AS date_fin
+								, Commentaires AS commentaires
+								, DateRedditionComptes AS reddition_comptes
+							 FROM obmesureprotection_completeread WHERE ID=%POST_id2update%;</sql>
+						</defautValue>
+
+					</champsTexte>
+					<!-- _______________	SQL d'alimentation des listes de références ______________________ -->
+					<listesReference>
+						<!-- Liste des champs devant faire l'objet d'une requête SQL pour alimentation -->
+					</listesReference>
+				</defaultValues>
+
+				<!-- ______________________	SQL d'alimentation des liens __________________________________ -->
+			<!--	<liens>
+				</liens>		-->
+
+				<!-- ______________________	SQL d'execution des actions ___________________________________ -->
+				<actions>
+					<submitValider>
+						<validation>
+							<sql>call ps_app_put_log('simulation de validation SQL dans frm_ObTutelle_Update');</sql>
+						</validation>
+					</submitValider>
+				</actions>
+			</formConfigSql>
+			
+			<!-- _________________________________________________________________________
+
+							Mise en page du formulaire
+			______________________________________________________________________________ -->
+			<formConfigLayout>
+				<zone titre="Mesure de Protection" id="zone1">
+					<groupement alignement="vertical">
+		<!--				<input id="variables_session" type="note" />
+		-->				<input id="donnees_brutes" type="note" />
+						<input id="xnature" />
+						<input id="tribunal" />
+						<input id="RG" />
+						<input id="date_debut" />
+						<input id="date_fin" />
+						<input id="commentaires" />
+						<input id="reddition_comptes" />
+					</groupement>
+				</zone>
+
+			</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

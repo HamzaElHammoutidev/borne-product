@@ -1,0 +1,96 @@
+<?php
+  /**
+  * Affichage d'un nouveau titre et d'une nouvelle liste
+  */
+  function afficheGroupement($nom)
+  {
+    return '</ul><h4>'.$nom.'</h4><ul>';
+  }
+
+  function afficheLienMenu($url, $infoBulle, $libelle, $popup)
+  {
+    $debut = '<div style="min-width: 184px">';
+    if (!empty($infoBulle))
+      $debut = '<div title="'.$infoBulle.'" class="infoBulle" style="min-width: 184px">';
+    $action = '';
+    if ($popup)
+      $action = 'onClick="javascript:var win = window.open(\''.$url.'\',\'Popup\',\'width=600,height=200,location=no,resizable=no,scrollbars=1,directories=no,menubar=no,status=no,toolbar=no\');win.focus();return false;"';
+    else
+      $action = 'href="'.$url.'"';
+    return '<li>'.$debut.'<a '.$action.'>'.$libelle.'</a></div></li>';
+  }
+
+  function afficheMenu($root, $form)
+  {
+      $str = '';
+      $query = $form->xmlFormConfigLayout->gauche->sql;
+      $result = $form->executeSqlQuery($query);
+      $groupement = '';
+      while (($res = mysqli_fetch_array($result)))
+      {
+        /* Si changement de groupement: affichage d'un nouveau titre */
+        if (strcmp($groupement, $res['groupement']) != 0)
+        {   
+          $groupement = $res['groupement'];
+          $str .= afficheGroupement($groupement);  
+        }
+        /* Finsi */
+        $xml = base64_encode($res['lien']);
+        $array = array('action'=>'index', 'controller'=>'index', 'xml'=>$root->escape($xml));
+        if (!empty($res['libelle']) && !empty($res['lien']))
+        {
+        	if ($res['popup'])
+        	{
+        		$array[base64_encode('popupEdition')]=base64_encode('true');
+        		$array[base64_encode('popupAgain')]=base64_encode('true');
+        	}
+          	$str .= afficheLienMenu($root->url($array,null,true), $res['infoBulle'] ?? '', $res['libelle'], $res['popup']);
+        } 
+        else
+        {
+          $str .= '<li>----------------------------------------</li>';
+        }
+      }
+      return $str;
+  }
+?>
+
+<div class="zone">
+    <div class="debut"></div>
+    <h3 class="vert">
+      <?php $session=Zend_Registry::get('session'); echo $session->titremenu; ?>
+    </h3>
+    <ul>
+    <?php echo afficheMenu($this, $form); ?>
+    </ul>
+  </div>
+
+  
+  <div class="liensutiles">
+    <!-- DKH 09/03/2023: ajouter le bouton qui redirige vers la gestion d'affichage des lien sur l'écran actif -->
+    <table style="width:100%">
+      <tr>
+        <td><h3>Liens utiles</h3></td>
+        <td>
+          <?php
+          if (isset($session->ActionName) AND $session->ActionName != '' AND $session->ActionName != 'act_PrPrefLiensUtiles')
+          {
+            $xml = base64_encode(urlencode("DOWN:act_PrPrefLiensUtiles?SESSION_ACTIONLIENUTILS=".$session->ActionName));
+            echo '<a title="Ajouter un lien" href="'.$this->url(array('action'=>'index', 'controller'=>'index', 'xml'=>$xml),null,true).'"><img class="imgdroite" style="width: 16px;padding-top: 7px" src="'.$this->baseUrl().'/img/plus_gris_12.png"></a>'; 
+          }
+          ?>
+        </td>
+      </tr>
+    </table>
+    <!-- FIN DKH -->
+    <ul>
+      <?php executeRequete('liutile'); ?>
+<!--  <li><a href="#">Lorem ipsum</a></li>
+      <li><a href="#">Dolor sit amet</a></li>
+      <li><a href="#">Lorem ipsum</a></li>
+      <li><a href="#">Dolor sit amet</a></li>
+      <li><a href="#">Lorem ipsum</a></li>
+-->
+    </ul>
+  </div>
+  <div class="clear"></div>

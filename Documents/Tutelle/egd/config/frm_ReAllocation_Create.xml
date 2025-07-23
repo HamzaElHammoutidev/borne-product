@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="utf-8"?>
+<form>
+  <localhost>
+    <user>
+      <!-- ****** Preambule : variables de session, etc. ****** -->
+      <!-- Pas de preambule requis pour ce formulaire -->
+      <!-- ****** Configuration Zend du formulaire ******* -->
+      <formConfig>
+        <name>frm_ReAllocation_Create</name>
+        <method>post</method>
+        <elements>
+          <e_xNature>
+            <type>select</type>
+            <options>
+              <label>Nature</label>
+              <required>True</required>
+            </options>
+          </e_xNature>
+          <e_Intitule>
+            <type>text</type>
+            <options>
+              <label>Intitulé</label>
+              <required>True</required>
+            </options>
+          </e_Intitule>
+          <e_fkPeTiersId>
+            <type>select</type>
+            <options>
+              <label>Versée par</label>
+            </options>
+          </e_fkPeTiersId>
+          <e_Montant>
+            <type>text</type>
+            <options>
+              <label>Montant annuel</label>
+              <validators>
+      			<nomdufiltre>
+			      	<validator>Float</validator>
+<options>
+	<locale>en_US</locale>
+</options>
+<options>
+	<locale>en_US</locale>
+</options>
+      			</nomdufiltre>
+           	</validators>
+            </options>
+          </e_Montant>
+          <e_Commentaires>
+            <type>text</type>
+            <options>
+              <label>Commentaires</label>
+            </options>
+          </e_Commentaires>
+          <e_xStatut>
+            <type>select</type>
+            <options>
+              <label>Statut</label>
+            </options>
+          </e_xStatut>
+
+          <submitSauver>
+            <type>submit</type>
+            <options>
+              <label>Valider</label>
+            </options>
+          </submitSauver>
+          <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Annuler</label>
+            </options>
+          </submitAnnuler>
+        </elements>
+      </formConfig>
+
+      <!-- ****** Configuration métier du formulaire ******* -->
+      <formConfigSql>
+        <defaultValues>
+          <!-- SQL de lecture du (ou des) objet(s) existant -->
+          <champsTexte>
+          </champsTexte>
+          <!-- SQL d'alimentation des listes deroulantes  -->
+          <listesReference>
+            <e_xNature>
+              <sql>	(	SELECT Null AS Name, '-- Selectionner une allocation --' AS Libelle, '--' AS xGroupe, 0 AS Ordre
+			)
+		UNION
+			(	SELECT Name AS Name, LibelleLong AS Libelle, xGroupe AS xGroupe, Ordre AS Ordre
+				FROM asscon_ressourcenature 
+				WHERE xType='ReAllocation'
+			)
+		ORDER BY xGroupe, Ordre, Name;
+		</sql>
+     		<group>xGroupe</group>
+              <valueCol>Name</valueCol>
+              <labelCol>Libelle</labelCol>
+            </e_xNature>
+            <e_fkPeTiersId>
+              <sql>	(SELECT '--' AS Categorie,Null AS Id, '-- Indiquer le financeur --' AS Libelle)
+		UNION
+			(SELECT n.LibelleLong AS Categorie
+				, p.ID AS Id
+				, p.Denomination AS Libelle
+			FROM (pe_relationsociale rs
+				LEFT JOIN vprolight_financeurs p	ON (p.ID = rs.fkPE1
+									AND (p.fkClient = rs.fkClient OR p.fkClient = 0)
+									AND (p.fkDossier = rs.fkDossier OR p.fkDossier = 0))
+				LEFT JOIN nmpenature n	ON ( p.xNature = n.Name ))
+			WHERE (rs.fkClient = %SESSION_ClientId% OR rs.fkClient = 0)
+				AND (rs.fkPE2 = %SESSION_PersonneProtegeeId%)
+			)
+		UNION
+			(SELECT CONCAT( '_TOUS_', n.LibelleLong) AS Categorie, p.Id AS Id, p.Denomination AS Libelle
+			FROM vprolight_financeurs p
+				LEFT JOIN nmpenature n ON ( p.xNature = n.Name )
+			WHERE (p.fkClient =%SESSION_ClientId% OR p.fkClient =0)
+			)
+		ORDER BY Categorie,Libelle;</sql>
+     		<group>Categorie</group>
+              <valueCol>Id</valueCol>
+              <labelCol>Libelle</labelCol>
+            </e_fkPeTiersId>
+            <e_xStatut>
+              <sql>Select Name as Name, LibelleLong as LibelleLong FROM nmstatutecriture;</sql>
+              <valueCol>Name</valueCol>
+              <labelCol>LibelleLong</labelCol>
+            </e_xStatut>
+          </listesReference>
+        </defaultValues>
+        <!-- SQL d'execution des actions -->
+        <actions>
+          <submitSauver>
+            <validation>
+              <sql>	CALL PS_ReAllocation_Create_Val(@xml, %SESSION_UserId%, %SESSION_ClientId%, %SESSION_DossierId%
+				, 'ReAllocation', %FIELD_e_xNature%, 2008, %FIELD_e_fkPeTiersId%, %FIELD_e_Intitule%
+				, %FIELD_e_Montant%, %FIELD_e_Commentaires%, %FIELD_e_xStatut%);
+			SELECT @xml;</sql>
+            </validation>
+          </submitSauver>
+        </actions>
+      </formConfigSql>
+      <!-- *********** Mise en page du formulaire *********** -->
+      <formConfigLayout>
+        <!-- Début de formConfigLayout -->
+        <zone titre="Nouvelle allocation" id="zone1">
+         <groupement alignement="vertical">
+            <input id="e_xNature"  taille="large" />
+            <input id="e_fkPeTiersId"  taille="large" />
+          </groupement>
+         <groupement alignement="vertical">
+            <input id="e_Intitule"  taille="large" />
+            <input id="e_Montant"  taille="moyen" />
+            <input id="e_Commentaires"  taille="xl" />
+      <!--      <input id="e_xStatut"  />
+      -->
+          </groupement>
+        </zone>
+        <!-- Fin de formConfigLayout -->
+      </formConfigLayout>
+    </user>
+  </localhost>
+</form>

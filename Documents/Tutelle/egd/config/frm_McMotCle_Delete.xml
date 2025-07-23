@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+<!-- ______________________________________________________
+
+      Configuration Zend du formulaire
+______________________________________________________ -->
+
+<formConfig>
+  <name>frm_McMotCle_Delete</name>
+  <method>post</method>
+  <elements>
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+
+    <e_validerSuppression>
+      <type>Select</type>
+      <options>
+        <label>OUI / NON</label>
+      </options>
+    </e_validerSuppression>
+
+  <!-- Les boutons de niveau formulaire -->
+    <submitValider>
+      <type>submit</type>
+      <options>
+        <label>Valider</label>
+      </options>
+    </submitValider>
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Annuler</label>
+      </options>
+    </submitAnnuler>
+  </elements>
+</formConfig>
+<!-- ________________ Configuration "métier" spécifique du formulaire ______________________ -->
+<formConfigSql>
+  <defaultValues>
+    <!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+    <champsTexte>
+        <defautValue>
+          <sql>
+            SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+                    , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+                    , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+                    , ' ; Id2Update=',IFNULL('%SESSION_Id2Update%','null')
+                        ) AS variables_session;
+          </sql>
+        </defautValue>
+    </champsTexte>
+    <!-- _________________ SQL d'alimentation des listes de références _________________________ -->
+    <listesReference>
+      <e_validerSuppression>
+        <sql>
+          SELECT Name, LibelleLong FROM nmouinonbooleen
+          @###PRE_XML_IF condition ="SELECT COUNT(Obj1_Id) FROM tr_relation WHERE fkClient = %SESSION_ClientId% AND xType = 'RlDocMotCle' AND Obj2_Id = %POST_Id2Update%>0;" ###@ 
+          ORDER BY LibelleLong ASC
+          @###PRE_XML_ELSE ###@ 
+          ORDER BY LibelleLong DESC
+          @###PRE_XML_END_IF ###@ 
+          ;
+        </sql>
+        <valueCol>Name</valueCol>
+        <labelCol>LibelleLong</labelCol>
+      </e_validerSuppression>
+    </listesReference>
+  </defaultValues>
+  <defautValuesHtml>
+    <defautValue for="Denomination">
+      <sql>
+        SELECT CONCAT( 'Attention ce mot-clé est utilisé par '
+                      , COUNT(re.Obj1_Id)
+                      , IF(COUNT(re.Obj1_Id)>1, ' documents.', ' document.')
+                      , ' Voulez vous vraiment le supprimer ?') AS v_Denomination
+          FROM tr_motcle m
+          LEFT JOIN tr_relation re 
+            ON m.fkClient = re.fkClient AND m.id = Obj2_Id AND re.xType = 'RlDocMotCle'
+          WHERE m.fkClient = %SESSION_ClientId% AND m.Id=%POST_Id2Update%
+          GROUP BY m.id;
+      </sql>
+      <html>
+        <div class="font_default_color">
+          <var>v_Denomination</var>
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+  <!-- ______________________	SQL d'alimentation des liens __________________________________ -->
+<!--	<liens>
+  </liens>		-->
+  <!-- ______________________	SQL d'execution des actions ___________________________________ -->
+  <actions>
+    <submitValider>
+      <validation>
+        <sql>
+          CALL PS_PrPrefMotsCles_Delete_val(@xml
+                                            , %SESSION_ClientId%
+                                            , %SESSION_UserId%
+                                            , 'frm_PrPrefMotsCles_Delete'
+                                            , 'act_PrPrefMotsCles_Delete'
+                                            , %POST_Id2Update%
+                                            , %FIELD_e_validerSuppression%);
+
+          SELECT @xml; 
+        </sql>
+      </validation>
+    </submitValider>
+  </actions>
+</formConfigSql>
+
+<!-- _________________________________________________________________________
+        Mise en page du formulaire
+______________________________________________________________________________ -->
+<formConfigLayout>
+  <zone titre="Suppression d'un mot clé" id="zone1">
+  <!-- Pour voir les variables_session en mode debug: -->
+  <!--<groupement alignement="vertical"><input id="variables_session" /></groupement>-->
+    <groupement type="static">
+      <html id="Denomination" />
+    </groupement>
+    <groupement type="static">
+      <input id="e_validerSuppression" />
+    </groupement>
+  </zone>
+</formConfigLayout>
+</user>
+</localhost>
+</form>

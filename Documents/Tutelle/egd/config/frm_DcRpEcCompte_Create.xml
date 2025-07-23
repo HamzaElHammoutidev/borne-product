@@ -1,0 +1,198 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+			<passageSession>
+				<nom></nom>
+				<valeur></valeur>
+			</passageSession>
+			
+		<!--*****************************************************************************
+			*********  Partie 1 (formConfig): Configuration Zend du formulaire  *********-->
+			<formConfig>
+				<name>frm_DcRpEcCompte_Create</name><!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method>
+				<elements>
+
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+					
+					<note_generer>
+		  			<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Veuillez remplir les champs ci-dessous :</value>
+							<cols>100</cols>
+							<rows>1</rows>
+						</options>
+		  		</note_generer>
+
+					<e_CompteBancaire>
+						<type>text</type>
+						<options>
+							<label>Compte Bancaire</label>
+						</options>
+					</e_CompteBancaire>
+					
+					<e_DateDebut>
+            <type>customElement</type>
+            <options>
+              <validators>
+                <isDate>
+                  <validator>Date</validator>
+                </isDate>
+              </validators>
+              <label>Date début (jj/mm/aaaa)</label>
+            </options>
+          </e_DateDebut>
+          
+          <e_DateFin>
+            <type>customElement</type>
+            <options>
+              <validators>
+                <isDate>
+                  <validator>Date</validator>
+                </isDate>
+              </validators>
+              <label>Date fin (jj/mm/aaaa)</label>
+            </options>
+          </e_DateFin>
+
+					<e_xType>
+            <type>hidden</type>
+            <options>
+							<readonly/>
+						</options>
+          </e_xType>
+
+          <e_NomRapport>
+            <type>hidden</type>
+            <options>
+							<readonly/>
+						</options>
+          </e_NomRapport>
+		  
+			<e_ModeEtendu>
+				<type>checkbox</type>
+				<options>
+					<label>Mode étendu</label>
+					<infoBulle>Le mode étendu permet sur certains rapports d'afficher plus d'informations.</infoBulle>
+				</options>
+			</e_ModeEtendu>
+          
+
+				<!-- Les boutons de niveau formulaire -->
+					<submitSauver>
+						<type>submit</type>
+						<options>
+							<label>Valider</label>
+						</options>
+					</submitSauver>
+					
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>
+
+				</elements>
+			</formConfig>
+			
+		<!--*******************************************************************************************
+			*******  Partie 2 (formConfigSql): Configuration "métier" spécifique du formulaire  *******-->
+			<formConfigSql><!-- Exemple d'architecture pour les requêtes SQL -->
+			<!--******** Si aiguillage statique **********-->
+			<!--****** SQL d'alimentation des champs *****-->
+				<defaultValues>
+					<!-- Lecture de l'objet présenté par le formulaire  -->
+					<champsTexte>
+<!--						<defautValue>
+							<sql>
+							SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+								, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+								, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+								, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+								, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+							) AS variables_session ;
+							</sql>
+						</defautValue> -->
+						<defautValue>
+							<sql> SELECT xType as e_xType, NomVisuel as e_NomRapport
+										FROM report_modele
+										WHERE fkClient IN (%SESSION_ClientId%,0) AND Name='%POST_donneeListe%';
+							</sql>
+						</defautValue>
+						<defautValue for="e_CompteBancaire" liste="liste" execution="noExecution">
+							<sql>
+								SELECT cb.CleComptable AS Id
+								, CONCAT(IFNULL(UPPER(cb.Intitule),''),' - ',IFNULL(cb.RIB,'')) AS Intitule
+								, IF((ISNULL(cb.DateFin) OR cb.DateFin #sup# NOW()) ,'Comptes actifs','Comptes clos') AS Actif
+								<!-- MAN_202005005_Optimisation_Pegenerique_lot3 obcomptebancaire_shortread au lieu de obcomptebancaire_completeread -->
+								FROM obcomptebancaire_shortread cb
+								WHERE cb.fkClient=%SESSION_ClientId% AND cb.fkDossier=%SESSION_DossierId% AND cb.CleComptable LIKE '54%%0'
+								ORDER BY Actif,Intitule;
+							</sql>
+							<valueCol>Id</valueCol>
+							<labelCol>Intitule</labelCol>
+							<group>Actif</group>
+							<pHolderLabel>****** TOUS ******</pHolderLabel>
+							<pHolderValue>-1</pHolderValue>
+						</defautValue>
+					</champsTexte>
+						<!-- Rien puisqu'il s'agit d'un formulaire pour une création -->
+					<!-- 	Contenu des listes de références -->
+					<listesReference>
+						<!-- Liste des champs devant faire l'objet d'une requête SQL pour alimentation -->
+			</listesReference>
+		</defaultValues>
+				
+			<!--********** SQL des actions **********-->
+				<actions>
+					<submitSauver>
+						<prevalidation>
+						</prevalidation>
+						<validation>
+							<sql> 
+							  CALL PS_DcRapport_Create_Val(@xml, %SESSION_UserId%, %SESSION_ClientId%, %SESSION_DossierId%
+							, '%POST_donneeListe%'
+							, %SESSION_ClientId%, %SESSION_DossierId%, %FIELD_e_CompteBancaire%, IFNULL(DATE_FORMAT(%FIELD_e_DateDebut%,'%%Y%%m%%d'),CONCAT(YEAR(NOW()),'0101')),IFNULL(DATE_FORMAT(%FIELD_e_DateFin%,'%%Y%%m%%d'),CONCAT(YEAR(NOW()),'1231')), %FIELD_e_ModeEtendu%, null, null, null
+							, null, null, null, null, null, null, null, null, null, null);
+							 SELECT @xml;
+							</sql>
+						</validation>
+					</submitSauver>
+				</actions>
+			</formConfigSql>
+
+		<!--*****************************************************************************
+			*********  Partie 3 (formConfigLayout): Mise en page du formulaire  *********-->
+			<formConfigLayout>
+				<zone titre="Détail du rapport">
+<!--					<groupement>
+						<input id="variables_session" type="note" />
+					</groupement> -->
+					<groupement>
+						<input id="note_generer" type="note"/>
+					</groupement>
+					<groupement alignement="vertical">
+						<input id="e_CompteBancaire" taille="xl" class="ListeAutoComplete"/>
+						<input id="e_DateDebut" date="both"/>
+						<input id="e_DateFin" date="both"/>
+						<input id="e_ModeEtendu"/>
+					</groupement>
+					<groupement>
+						<input id="e_xType" />
+						<input id="e_NomRapport" />
+					</groupement>
+				</zone>
+			</formConfigLayout>
+			
+		</user>
+	</localhost>
+</form>

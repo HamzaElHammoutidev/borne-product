@@ -1,0 +1,259 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+<localhost>
+<user>
+
+<!-- ****************************************************
+*********  Configuration Zend du formulaire  ************
+********************************************************* -->
+<formConfig>
+  <name>frm_AssTr_StatMonProximaDossier_Filtre</name>
+  <method>post</method>
+  <elements>
+    <!-- Elements -->
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols>
+        <rows>1</rows>
+      </options>
+    </variables_session>
+
+    <e_fkEntite>
+      <type>Text</type>
+      <options>
+        <label>Entité</label>
+      </options>
+    </e_fkEntite>
+
+    <e_fkEquipe>
+      <type>Text</type>
+      <options>
+      <label>Equipe</label>
+      </options>
+    </e_fkEquipe>
+
+    <e_fkDossier>
+      <type>Text</type>
+      <options>
+        <label>Dossier</label>
+      </options>
+    </e_fkDossier>
+
+    <e_fkUser>
+      <type>Text</type>
+      <options>
+        <label>Mandataire</label>
+      </options>
+    </e_fkUser>
+
+    <e_xStatut>
+      <type>Text</type>
+      <options>
+        <label>Etat</label>
+      </options>
+    </e_xStatut>
+
+    <e_monProxima>
+      <type>Text</type>
+      <options>
+        <label>monProxima</label>
+      </options>
+    </e_monProxima>
+
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Filtrer</label>
+      </options>
+    </submitSauver>
+
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Retour</label>
+      </options>
+    </submitAnnuler>
+
+  </elements>
+</formConfig>
+
+
+<!-- **************************************************
+*******  Comportement "metier" du formulaire    *******
+******************************************************* -->
+
+<formConfigSql>
+  <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+  <defaultValues>
+    <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+        SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+          , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+          , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+          , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+          , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+          , ' ; DocumentId=',IFNULL(%SESSION_DocumentId%,'null')
+        ) AS variables_session ;
+        </sql>
+      </defautValue>
+      <defautValue>
+        <sql>
+          SELECT ExtractString('%SESSION_ctxActAssTrStatMonProximaDossierFiltre%', '|', 1) AS e_fkEntite
+               , ExtractString('%SESSION_ctxActAssTrStatMonProximaDossierFiltre%', '|', 2) AS e_fkEquipe
+               , ExtractString('%SESSION_ctxActAssTrStatMonProximaDossierFiltre%', '|', 3) AS e_fkDossier
+               , ExtractString('%SESSION_ctxActAssTrStatMonProximaDossierFiltre%', '|', 4) AS e_fkUser
+               , ExtractString('%SESSION_ctxActAssTrStatMonProximaDossierFiltre%', '|', 5) AS e_xStatut
+               , ExtractString('%SESSION_ctxActAssTrStatMonProximaDossierFiltre%', '|', 6) AS e_monProxima
+          ;
+        </sql>
+      </defautValue>
+
+      <defautValue for="e_fkEntite" liste="liste" execution="noExecution">
+        <sql>
+          SELECT en.Id AS id, en.LibelleCourt AS Libelle
+          FROM do_entite en
+          WHERE en.fkClient= %SESSION_ClientId%;
+        </sql>
+        <valueCol>id</valueCol>
+        <labelCol>Libelle</labelCol>
+        <pHolderLabel>TOUTES</pHolderLabel>
+        <pHolderValue>-1</pHolderValue>
+      </defautValue>
+
+      <defautValue for="e_fkEquipe" liste="liste">
+        <sql>
+          (SELECT 0 as Id
+               , 'Aucune' AS Libelle
+          )
+          UNION
+          (SELECT Id
+          , LibelleCourt AS Libelle
+          FROM bp_groupe
+          WHERE fkClient=%SESSION_ClientId%
+          );
+        </sql>
+        <valueCol>Id</valueCol>
+        <labelCol>Libelle</labelCol>
+        <pHolderLabel>TOUTES</pHolderLabel>
+        <pHolderValue>-1</pHolderValue>
+      </defautValue>
+
+      <defautValue for="e_fkDossier" liste="liste">
+        <sql>
+            SELECT do.Id AS Id
+                 , CONCAT(pe.Denomination_NP, IFNULL(CONCAT(' (',do.ref,')'),'')) AS Intitule
+                 , IF(do.TopArchive=0,'Actif','Archivé') AS cadregroup
+                 , do.Id AS JsBase_Compare
+              FROM peprotegee_shortread pe
+              JOIN do_dossier do ON (do.fkClient=pe.fkClient AND do.Id=pe.fkDossier)
+              JOIN hab_user_acces_c hab ON hab.fkClient=do.fkClient AND hab.fkUser=%SESSION_UserId% AND hab.xType='habUsrDosAcces' AND topListeTrans='1' AND hab.fkDossier=do.Id
+              WHERE pe.fkClient=%SESSION_ClientId%
+              ORDER BY cadregroup, Intitule;
+        </sql>
+          <valueCol>Id</valueCol>
+        <labelCol>Intitule</labelCol>
+        <group>cadregroup</group>
+        <pHolderLabel>Tous</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+
+      <defautValue for="e_fkUser" liste="liste" execution="noExecution">
+        <sql>
+        (SELECT j.jos_users_id AS id
+        , j.denomination_NP AS Name
+        , j.fon_libelle AS cadregroup
+          FROM peusers_shortread_profil j
+          WHERE j.fkClient=%SESSION_ClientId% order by j.fon_id,j.name);</sql>
+        <valueCol>id</valueCol>
+        <labelCol>Name</labelCol>
+        <group>cadregroup</group>
+        <pHolderLabel>TOUS</pHolderLabel>
+        <pHolderValue>-1</pHolderValue>
+      </defautValue>
+
+      <defautValue for="e_xStatut" liste="liste" execution="noExecution">
+        <sql>
+          SELECT 0 AS Name, 'Actif' AS LibelleLong
+          UNION
+          SELECT 1 AS Name, 'Archivé' AS LibelleLong;
+        </sql>
+        <valueCol>Name</valueCol>
+        <labelCol>LibelleLong</labelCol>
+        <pHolderLabel>TOUS</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+
+      <defautValue for="e_monProxima" liste="liste" execution="noExecution">
+        <sql>
+          SELECT Name, LibelleLong
+            FROM nmouinonbooleen;
+        </sql>
+        <valueCol>Name</valueCol>
+        <labelCol>LibelleLong</labelCol>
+        <pHolderLabel>TOUS</pHolderLabel>
+        <pHolderValue>-1</pHolderValue>
+      </defautValue>
+    </champsTexte>
+
+    <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+
+  <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+  <liens>
+  </liens>
+
+  <!-- _________________________________    SQL des actions     _____________________________________________ -->
+  <actions>
+    <submitSauver>
+      <validation>
+        <sql>
+          CALL PS_Charge_4_VariableSession_Val( @xml
+                  , 'ctxActAssTrStatMonProximaDossierFiltre'
+                  , CONCAT_WS( '|'
+                             , IFNULL(%FIELD_e_fkEntite%,'')
+                             , IFNULL(%FIELD_e_fkEquipe%,'')
+                             , IFNULL(%FIELD_e_fkDossier%,'')
+                             , IFNULL(%FIELD_e_fkUser%,'')
+                             , IFNULL(%FIELD_e_xStatut%,'')
+                             , IFNULL(%FIELD_e_monProxima%,'')
+                             )
+              , NULL, NULL
+              , NULL, NULL
+              , NULL, NULL
+              );
+    SELECT @xml;
+        </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+<!-- ****************************************************
+*************  Mise en page du formulaire  **************
+********************************************************* -->
+<formConfigLayout>
+  <zone titre="Modification des critères de filtre" id="zone1">
+    <groupement>
+      <input id="e_fkEntite" taille="moyen" class="ListeAutoComplete"/>
+      <input id="e_fkEquipe" taille="moyen" class="ListeAutoComplete"/>
+    </groupement>
+    <groupement>
+      <input id="e_fkDossier" taille="large" class="ListeAutoComplete" />
+      <input id="e_fkUser" taille="large" class="ListeAutoComplete" />
+    </groupement>
+    <groupement>
+      <input id="e_xStatut" taille="moyen" class="ListeAutoComplete"/>
+      <input id="e_monProxima" taille="moyen" class="ListeAutoComplete"/>
+    </groupement>
+  </zone>
+</formConfigLayout>
+</user>
+</localhost>
+</form>

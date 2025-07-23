@@ -1,0 +1,443 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+      
+      <!-- ****** Preambule : variables de session, etc. ****** -->
+      
+      <!-- ______________________________________________________
+	   Configuration Zend du formulaire
+	   ___________________________________________________________ -->
+      <formConfig>
+	<name>frm_ObGenerique_CompleteRead</name>
+	<!-- L'id html du formulaire : <form id="...  -->
+        <method>post</method>
+	<elements>
+	  <variables_session>
+	    <type>textarea</type>
+	    <options>
+	      <readonly/>
+	      <value>Var session = ?</value>
+	      <cols>100</cols> <rows>1</rows>
+	    </options>
+	  </variables_session>
+	  <!-- ______________________________________________________
+	       DESCRIPTION DE L'OBLIGATION
+	       ___________________________________________________________ -->
+	  <tout_sur_obligation>
+	    <type>textarea</type>
+	    <options>
+	      <readonly/>
+	      <cols>100</cols> <rows>8</rows>
+	    </options>
+	  </tout_sur_obligation>
+	  <listeDocuments>
+	    <type>textarea</type>
+	  </listeDocuments>
+	  <ajoutDocument>
+	    <type>textarea</type>
+	    <options>
+	      <readonly/>
+	      <cols>100</cols><!-- KLEE: A ne pas changer -->
+	      <rows>3</rows>
+	    </options>
+	  </ajoutDocument>
+	  <!-- ______________________________________________________
+	       ZONE RELEVES DE COMPTE
+	       ___________________________________________________________ -->
+	  
+	  <listeEcritures>
+	    <type>textarea</type>
+	  </listeEcritures>
+	  <listeAnnuel>
+	    <type>textarea</type>
+	  </listeAnnuel>
+	  <ajoutEcriture>
+	    <type>textarea</type>
+	    <options>
+	      <readonly/>
+	      <cols>100</cols><!-- KLEE: A ne pas changer -->
+	      <rows>3</rows>
+	    </options>
+	  </ajoutEcriture>
+	  
+	  <ajoutImpayee>
+	    <type>textarea</type>
+	    <options>
+	      <readonly/>
+	      <cols>100</cols><!-- KLEE: A ne pas changer -->
+	      <rows>3</rows>
+	    </options>
+	  </ajoutImpayee>
+	  <!-- <submitSauver>
+	       <type>submit</type>
+	       <options>
+		 <label>Sauver</label>
+	       </options>
+	  </submitSauver> -->
+	  <submitAnnuler>
+	    <type>submit</type>
+	    <options>
+	      <label>Retour</label>
+	    </options>
+	  </submitAnnuler>
+	  
+	</elements>
+	
+      </formConfig>
+      
+      <!-- **************************************************************************
+	   ____________   Configuration "métier" spécifique du formulaire    ___________
+	   _______________________________________________________________________________ -->
+      
+      <formConfigSql>
+	<defaultValues>
+	  <!-- Lecture de l'objet présenté par le formulaire  -->
+	  <champsTexte>
+	    <defautValue>
+	      <sql>
+		<!-- ATTENTION Tous les champs rapportes par le SELECT doivent avoir un element de meme nom -->
+		SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+		, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+		, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+		, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+		, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+		, ' ; ObligationId=', IFNULL(%SESSION_ObligationId%,'null')
+		, ' ; POST_donneeListe=', IFNULL(%POST_donneeListe%,'null')
+		) AS variables_session;
+	      </sql>
+	    </defautValue>
+	    
+	    <defautValue>
+	      <sql>
+		SELECT CONCAT('Contrat "'
+		, IFNULL(o.Intitule, ' ? ')
+		, '" ('
+		, IFNULL(ot.LibelleLong, ' # Nature inconnue #'),') \n\n'
+		, IFNULL(o.TiersRelation, 'Correspondant inconnu')
+		, '\n\nRéférence : ', IFNULL(o.Reference, ' Aucune ')
+		, '\nOuvert le '
+		, IFNULL(DATE_FORMAT(o.DateDebut, '%%d%/%%m%/%%Y'), '?')
+		, ' - '
+		, IFNULL(CONCAT('Résilié le ', DATE_FORMAT(o.DateFin, '%%d%/%%m%/%%Y')), 'Non résilié')
+		, '\nEchéance au '
+		, IFNULL(DATE_FORMAT(o.DateEcheance, '%%d%/%%m%/%%Y'), '?')
+		, ' - '
+		, CONCAT('Préavis de ', IFNULL(o.DureePreavis, '?'), ' mois')
+		, '\nCommentaire(s) : ', IFNULL(o.Commentaires, ' Aucun ')
+		) AS tout_sur_obligation
+		FROM obgenerique_completeread o
+		LEFT JOIN mm_entite ot ON ot.Name = o.xNature
+		WHERE o.fkClient=%SESSION_ClientId% AND o.fkDossier=%SESSION_DossierId% AND o.Id=%SESSION_ObligationId%;
+  	      </sql>
+	    </defautValue>
+	    
+	    <defautValue for="listeEcritures" liste="liste">
+	      <sql>
+SELECT ec.fkEcriturePrincipale AS donneeListe
+	<!--, CONCAT(IFNULL(DATE_FORMAT(ec.DateComptable,'%%d%/%%m%/%%Y'),''),'|',ec.fkEcriturePrincipale) AS 'Date|No'-->
+	, DATE_FORMAT(ec.DateComptable,'%%d%/%%m%/%%Y') AS 'Date'
+	, CONCAT(IFNULL(op.xModePaiement,''),'|', IFNULL(op.NumPiece,'')) AS 'Paiement|N° pièce'
+	, CONCAT(IFNULL(ec.Libelle,''),'|', IFNULL(op.Commentaires,'')) AS 'Libellé|Détail'
+	, IF(ec.MontantCredit=0,'-',ec.MontantCredit) AS 'Débit'
+	, IF(ec.MontantDebit=0,'-',ec.MontantDebit) AS 'Crédit'
+	, op.xStatut AS 'Statut'
+	, IF(	ISNULL(ct.Id)
+			, IF(op.xCleComptable=ec.xCleComptable
+					, CONCAT(IFNULL(op.xCleComptableSource,''),'-', IFNULL(pcs.LibelleCourt,''),'|', IFNULL(op.Libelle,''))
+					, CONCAT(IFNULL(op.xCleComptable,''),'-', IFNULL(pc.LibelleCourt,''),'|', IFNULL(op.Libelle,'')))
+			, IF(ct.A_EcComp_IdSiUnique_c=ec.Id
+					, CONCAT(IFNULL(ct.B_EcComp_Cles_c,''),'-', IFNULL(ct.B_EcComp_ClesLibelles_c,''),'|', IFNULL(ct.B_EcComp_Libelles_c,''))
+					, CONCAT(IFNULL(ct.A_EcComp_Cles_c,''),'-', IFNULL(ct.A_EcComp_ClesLibelles_c,''),'|', IFNULL(ct.A_EcComp_Libelles_c,'')))
+			) AS 'Imputation : Catégorie|Imputation : Libellé'
+
+  <!--, CONCAT( '{"Paiement|N° pièce":"', IFNULL(ec.cOpxModePaiement,''), '-', IFNULL(ec.cOpNumPiece,''), '"'
+					, ', "Libellé|Détail":"', IFNULL(ec.Libelle,''), '-', IFNULL(ec.cOpCommentaires,''), '"'
+					, ', "Statut":"', IFNULL(ec.cOpxStatut,''), '"'
+					, ', "Imputation : Catégorie|Imputation : Libellé":"', IFNULL(ec.cRestit_Categorie, ''), '"'
+					, '}') AS INFO_BULLE -->
+
+	, IF(	ISNULL(ct.Id)
+			, CONCAT('DOWN:act_', op.xType, '_Update?POST_donneeListe=',ec.fkEcriturePrincipale)
+			<!--, Null-->
+			, CONCAT('DOWN:act_', op.xType, '_Update_Restreint?POST_donneeListe='
+							, IF(	ct.A_EcComp_IdSiUnique_c=ec.Id
+									, (SELECT ecB.fkEcriturePrincipale 
+											FROM cpta_ecriturecomptable ecB 
+											WHERE 	ecB.fkClient=ec.fkClient AND ecB.fkDossier=ec.fkDossier
+													AND ecB.Id=ct.B_EcComp_IdSiUnique_c)
+									, (SELECT ecA.fkEcriturePrincipale 
+											FROM cpta_ecriturecomptable ecA 
+											WHERE 	ecA.fkClient=ec.fkClient AND ecA.fkDossier=ec.fkDossier
+													AND ecA.Id=ct.A_EcComp_IdSiUnique_c)
+									)
+							)
+			) AS 'META_NAVIGATION'
+	<!--, CONCAT('DOWN:act_', op.xType, '_Update') AS 'META_NAVIGATION_UPDATE'-->
+	, IF(	ISNULL(ct.Id)
+			, CONCAT('DOWN:act_', op.xType, '_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', ec.fkEcriturePrincipale)
+			, Null
+	<!--		, CONCAT('DOWN:act_', op.xType, '_Delete_Restreint?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', ec.fkEcriturePrincipale)	-->
+			) AS 'META_NAVIGATION_DELETE'
+  FROM (((((cpta_ecriturecomptable ec
+		LEFT JOIN cpta_ecriture op ON ((op.fkClient=ec.fkClient) AND (op.fkDossier=ec.fkDossier) AND (op.Id=ec.fkEcriturePrincipale)))
+		LEFT JOIN cpta_plancomptable_c pc on (pc.fkClient = ec.fkClient AND pc.fkDossier = ec.fkDossier AND pc.CleComptable = op.xCleComptable))
+		LEFT JOIN cpta_plancomptable_c pcs on (pcs.fkClient = ec.fkClient AND pcs.fkDossier = ec.fkDossier AND pcs.CleComptable = op.xCleComptableSource))
+<!--		LEFT JOIN cpta_plancomptable pc on (((pc.fkClient = ec.fkClient AND pc.fkDossier = ec.fkDossier) OR (pc.fkClient=0 AND pc.fkDossier=0)) and (pc.CleComptable = op.xCleComptable)))
+		LEFT JOIN cpta_plancomptable pcs on (((pcs.fkClient = ec.fkClient AND pcs.fkDossier = ec.fkDossier) OR (pcs.fkClient=0 and pcs.fkDossier=0)) and (pcs.CleComptable = op.xCleComptableSource)))
+-->		LEFT JOIN cpta_transaction ct ON (ct.fkClient=ec.fkClient AND ct.fkDossier=ec.fkDossier AND (ct.A_EcComp_IdSiUnique_c=ec.Id OR ct.B_EcComp_IdSiUnique_c=ec.Id)))
+			)
+	WHERE ec.fkClient=%SESSION_ClientId% AND ec.fkDossier=%SESSION_DossierId% 
+		AND ec.fkObligation=%SESSION_ObligationId%
+		AND LEFT(ec.xCleComptable,1) IN('4','5')
+	ORDER BY ec.DateComptable DESC;
+
+
+	      </sql>
+	      <liste>donneeListe</liste>
+	      <tri>
+			<champ  libelle="Date">
+			  <champsql  ordre="croissant">ec.DateComptable ASC</champsql>
+			  <champsql  ordre="decroissant">ec.DateComptable DESC</champsql>
+			</champ>
+			<champ  libelle="Catégorie">
+			  <champsql  ordre="croissant">ec.xCleComptable ASC</champsql>
+			  <champsql  ordre="decroissant">ec.xCleComptable DESC</champsql>
+			</champ>
+			<champ  libelle="Libellé">
+			  <champsql  ordre="croissant">ec.Libelle ASC</champsql>
+			  <champsql  ordre="decroissant">ec.Libelle DESC</champsql>
+			</champ>
+			<champ  libelle="Détail">
+			  <champsql  ordre="croissant">ec.Commentaires ASC</champsql>
+			  <champsql  ordre="decroissant">ec.Commentaires DESC</champsql>
+			</champ>
+			<champ  libelle="Débit">
+			  <champsql  ordre="croissant">ec.MontantDebit ASC</champsql>
+			  <champsql  ordre="decroissant">ec.MontantDebit DESC</champsql>
+			</champ>
+			<champ  libelle="Crédit">
+			  <champsql  ordre="croissant">ec.MontantCredit ASC</champsql>
+			  <champsql  ordre="decroissant">ec.MontantCredit DESC</champsql>
+			</champ>
+	      </tri>
+	    </defautValue>
+	    
+		<defautValue for="listeAnnuel" liste="liste">
+	      <sql>
+					SELECT ec.Id AS annee
+						    , DATE_FORMAT(ec.DateComptable,'%%Y') AS 'Année'
+							, SUM(ec.MontantCredit) AS 'Total Débit'
+							, SUM(ec.MontantDebit) AS 'Total Crédit'
+					FROM cpta_ecriturecomptable ec 
+		WHERE ec.fkClient=%SESSION_ClientId% AND ec.fkDossier=%SESSION_DossierId% 
+		AND ec.fkObligation=%SESSION_ObligationId%
+		AND LEFT(ec.xCleComptable,1) IN('4','5')
+					GROUP BY DATE_FORMAT(ec.DateComptable,'%%Y')
+					ORDER BY DATE_FORMAT(ec.DateComptable,'%%Y') DESC
+					;
+	      </sql>
+	      <liste>annee</liste>
+	    </defautValue>
+		
+	    <defautValue for="listeImpayees" liste="liste">
+	      <sql>	SELECT e.Id AS id2update2
+		, DATE_FORMAT(e.DateComptable,'%%d%/%%m%/%%Y') AS Date
+		, e.Libelle AS 'Libellé'
+		, e.MontantDebit AS 'Montant'
+		, CONCAT('DOWN:act_',e.xType,'_Update?POST_id2update=', e.ID) AS 'META_NAVIGATION'
+		, CONCAT('DOWN:act_',e.xType,'_Update?POST_id2update=', e.ID) AS 'META_NAVIGATION_UPDATE'
+		, CONCAT('DOWN:act_EcGenerique_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', e.ID) AS 'META_NAVIGATION_DELETE'
+		FROM cpta_ecriture e
+		WHERE e.fkClient=%SESSION_ClientId% AND e.fkDossier=%SESSION_DossierId%
+		AND e.xType='EcImpayee'
+		AND e.fkObligation=%SESSION_ObligationId%
+		ORDER BY e.DateComptable DESC ;
+	      </sql>
+	      <liste>id2update2</liste>
+	    </defautValue>
+	    
+	    <defautValue for="listeDocuments" liste="liste">
+			<sql>
+				SELECT d.Id AS donneeListeDoc
+				, DATE_FORMAT(IFNULL(d.DateReelle, d.DCreation), '%%d%/%%m%/%%y') AS 'Date'
+				, nat.LibelleCourt AS 'Nature'
+				, CONCAT(IFNULL(d.Intitule,''),'|', IFNULL(CONCAT('(',d.ChronoClientType,')'),'')) AS 'Intitulé'
+				, CONCAT(IFNULL(CONCAT(d.NbPages,' pg'),''),'|',IFNULL(CONCAT(d.TailleFichier,' ko'),'')) AS 'Nb pages|Taille'
+				, CONCAT('DOWN:act_', IF(LEFT(d.xType,4)='DcRp','DcRapport',d.xType), '_CompleteRead', '?SESSION_DocumentId=', d.Id) AS 'META_NAVIGATION'
+				, CONCAT('DOWN:act_', d.xType, '_Update?POST_id2update=', d.Id, '&amp;SESSION_DocumentId=', d.Id) AS 'META_NAVIGATION_UPDATE'
+				, CONCAT('DOWN:act_DcGenerique_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', d.Id) AS 'META_NAVIGATION_DELETE'
+				, CONCAT('DOWN:act_DownloadFile?SESSION_id2download=',d.Id) AS 'META_NAVIGATION_DOWNLOAD'
+				FROM dcgenerique d
+				LEFT JOIN nmdocnature nat ON (nat.Name=d.xNature)
+				WHERE d.fkClient=%SESSION_ClientId%
+				AND d.fkDossier=%SESSION_DossierId%
+				AND d.fkOblig=%SESSION_ObligationId%
+				AND d.TopSuppr = 0
+				ORDER BY d.DateReelle,d.Intitule ;
+			</sql>
+			<liste>donneeListeDoc</liste>
+			<tri>
+				<champ  libelle="Date réelle">
+				  <champsql  ordre="croissant">DateReelle ASC</champsql>
+				  <champsql  ordre="decroissant">DateReelle DESC</champsql>
+				</champ>
+			</tri>
+	    </defautValue>
+	    
+	  </champsTexte>
+
+	  <!-- _______  Liste de références  _____________ -->
+	  <listesReference><!-- Liste des champs devant faire l'objet d'une requête SQL pour alimentation -->
+	  </listesReference>
+	  
+	</defaultValues>
+	
+	<defautValuesHtml>
+	  <defautValue for="Test1">
+	    <sql>SELECT "TEST1" AS testa, "TEST2" AS testb, "titre1" as titre</sql>
+	    <html>
+	      <h2><var>titre</var></h2>
+	      <div>
+		<strong><var>testa</var></strong>
+	      </div>
+	      <div>
+		<ul>
+		  <li><var>testb</var></li>
+		  <li><var>testc</var></li>
+		</ul>
+	      </div>
+	    </html>
+	  </defautValue>
+	  <defautValue for="Test2">
+	    <sql>SELECT "TEST21" AS testa,"titre2" as titre</sql>
+	    <html>
+	      <h2><var>titre</var></h2>
+	      <ul>
+		<li><var>testa</var></li>
+		<li><var>testa</var></li>
+	      </ul>
+	    </html>
+	  </defautValue>
+	  <defautValue for="Contrat">
+	    <sql>SELECT CONCAT('"', IFNULL(o.Intitule, ' ? '), '" ('
+	      , IFNULL(o.xNature_LibelleLong, ' # Nature inconnue #'),')') AS d_Intitule
+	      , IFNULL(pe.Denomination_NP, 'Correspondant inconnu') AS d_Tiers
+	      , IFNULL(o.Reference, ' Aucune ') AS d_Reference
+	      , IFNULL(DATE_FORMAT(o.DateDebut, '%%d%/%%m%/%%Y'), 'non précisée') AS d_DateDebut
+	      , IFNULL(DATE_FORMAT(o.DateFin, '%%d%/%%m%/%%Y'), 'Non résilié') AS d_DateFin
+	      , IFNULL(DATE_FORMAT(o.DateEcheance, '%%d%/%%m%/%%Y'), 'non précisée') AS d_DateEcheance
+	      , IFNULL(o.DureePreavis, 'non précisé') AS d_DureePreavis
+		  , CONCAT(IFNULL(pc.CleComptable,''),'-',IFNULL(pc.LibelleLong,''),' (',IFNULL(o.DefModePaiement,''),')') AS d_DefCompta
+		  , IFNULL(bi.Intitule, ' Aucun ') AS d_Bien
+	      , IFNULL(o.Commentaires, ' Aucun ') AS d_Commentaires
+	      FROM obgenerique_completeread o
+	      LEFT JOIN mm_entite ot ON ot.Name = o.xNature
+		  LEFT JOIN cpta_plancomptable_completeread pc ON (pc.fkClient=o.fkClient AND pc.fkDossier=o.fkDossier AND pc.CleComptable=o.DefCodeCompta)
+		  LEFT JOIN pegenerique pe ON (pe.Id=o.fkTiersRelation)
+		  LEFT JOIN bi_bien bi ON (bi.fkClient=o.fkClient AND bi.fkDossier=o.fkDossier and bi.Id=o.fkBien)
+	      WHERE o.fkClient=%SESSION_ClientId% AND o.fkDossier=%SESSION_DossierId% AND o.Id=%SESSION_ObligationId%
+	    </sql>
+	    <html>
+	      <div class="font_default_color">
+		<fieldset title="Contrat" style="text-align:left">
+		  <legend><strong><var>d_Intitule</var></strong></legend>
+		  <strong>Correspondant : </strong><var>d_Tiers</var><br/>
+		  <strong>Référence : </strong><var>d_Reference</var><br/>
+		  <strong>Date de début : </strong><var>d_DateDebut</var><br/>
+		  <strong>Résilié le : </strong><var>d_DateFin</var><br/>
+		  <strong>Echéance : </strong><var>d_DateEcheance</var><br/>
+		  <strong>Préavis (mois) : </strong><var>d_DureePreavis</var><br/>
+		  <strong>Compta. par défaut : </strong><var>d_DefCompta</var><br/>
+		  <strong>Bien concerné : </strong><var>d_Bien</var><br/>
+		  <strong>Commentaires : </strong><var>d_Commentaires</var>
+		</fieldset>
+	      </div>
+	      <br/>
+	    </html>
+	  </defautValue>
+	</defautValuesHtml>
+	
+	<!--	<liens>
+		<lien id="conventionDeCompteId">
+		  <sql>SELECT Intitule as nom, URL_acces_doc as adresse FROM `tr_document` WHERE xType='DcReleveCompte';</sql>
+		</lien>
+		<lien id="avisImposition">
+		  <sql>SELECT Intitule as nom, URL_acces_doc as adresse FROM `tr_document` WHERE xType='DcAvisImposiion' AND Intitule NOT LIKE '' AND URL_acces_doc NOT LIKE 'NULL';</sql>
+		</lien>
+	</liens>
+	-->
+	
+	<!-- ________	SQL des actions  ______________ -->
+	<actions>
+	  <submitSauver>
+	    <validation>
+	      <sql></sql>
+	    </validation>
+	  </submitSauver>
+	</actions>
+      </formConfigSql>
+      
+      
+      <!-- ______________________________________________________
+	   Mise en page du formulaire
+	   ______________________________________________________ -->
+      <formConfigLayout delete="DOWN:act_ObGenerique_Delete?SESSION_HierarchiqueRetourN=1#et#POST_id2delete=%SESSION_ObligationId%" update="DOWN:act_ObGenerique_Update?POST_id2update=%SESSION_ObligationId%" >
+	
+	<zone titre="Caractéristiques du contrat" id="zone1">
+	  <groupement type="static">
+	    <!--			<input id="variables_session" type="note" />
+	      -->			
+	    <!--  <input id="tout_sur_obligation"/>
+		  Ancien affichage remplacé par des balises html
+	      -->
+	    <html id="Contrat" />
+	  </groupement>
+	</zone>
+	<zone titre="Ecritures" id="zone2">
+	  <groupement>
+	    <input id="listeEcritures" liste="liste" nom="donneeListe" popup="true"/>
+	    
+	    <input id="ajoutEcriture" bouton="bas">
+	      <!-- KLEE : Bouton qui permet l'ouverture du fichier destinataire dans une même page, sans popup : indiquer url="NOPOPUP" 
+		   Fonctionne avec et sans passage de paramètres. -->
+	      <lienPopup libelle="+ Saisir une nouvelle écriture" url="#" idForm="DOWN:act_EcGenerique_Create?SESSION_ObligationId=%SESSION_ObligationId%#et#SESSION_CompteBancaireCle=0">
+	      </lienPopup>
+	    </input>
+	    
+	  </groupement>
+	</zone>
+	<zone titre="Total annuel" id="zone2">
+	  <groupement>
+	    <input id="listeAnnuel" liste="liste" nom="annee"/>
+	  </groupement>
+	</zone>
+	<zone titre="Impayés" id="zone3">
+	  <groupement>
+	    
+	    <input id="listeImpayees" liste="liste" nom="id2update2"/>
+	    
+	    <input id="ajoutImpayee" bouton="bas">
+	      <!-- KLEE : Bouton qui permet l'ouverture du fichier destinataire dans une même page, sans popup : indiquer url="NOPOPUP" 
+		   Fonctionne avec et sans passage de paramètres. -->
+	      <lienPopup libelle="+ Saisir un nouvel impayé" url="#" idForm="DOWN:act_EcImpayee_Create?SESSION_ObligationId=%SESSION_ObligationId%">
+	      </lienPopup>
+	    </input>
+						
+	    
+	  </groupement>
+	</zone>
+	<zone titre="Documents" id="zone4">
+	  <groupement>
+	    <input id="listeDocuments" liste="liste" nom="donneeListeDoc"/>
+	    <input id="ajoutDocument" bouton="bas">
+	      <!-- KLEE : Bouton qui permet l'ouverture du fichier destinataire dans une même page, sans popup : indiquer url="NOPOPUP" 
+		   Fonctionne avec et sans passage de paramètres. -->
+	      <lienPopup libelle="+ Charger un document" url="#" idForm="DOWN:act_DcDocRecus_Chargement?SESSION_UploadDcDocType=null#et#SESSION_UploadDcDocNature=null">
+	      </lienPopup>
+	    </input>
+	  </groupement>
+	</zone>
+      </formConfigLayout>
+      
+    </user>
+  </localhost>
+</form>

@@ -1,0 +1,206 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+			<passageSession>
+				<nom></nom>
+				<valeur></valeur>
+			</passageSession>
+
+			<!-- _______________	Configuration Zend du formulaire 
+			__________________________________________________________________ -->
+
+			<formConfig>
+		 				<name>frm_CmdGenerique_Update</name>		<!-- L'id html du 
+			formulaire : <form id="...  --> <method>post</method> <elements> <!--
+			____________________________   ZONE DE TABLEAU CLIQUABLE 
+			___________________________________ -->
+
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+					<e_xNature>
+						<type>text</type>
+						<options>
+							<label>Nature :</label>
+						</options>
+					</e_xNature>
+					<e_Intitule>
+						<type>text</type>
+						<options>
+							<label>Intitulé</label>
+							<required>True</required>
+						</options>
+					</e_Intitule>
+					<e_fkUserEmetteur>
+						<type>text</type>
+						<options>
+							<label>Signataire</label>
+							<required>True</required>
+						</options>
+					</e_fkUserEmetteur>
+					<e_fkDest>
+						<type>text</type>
+						<options>
+							<label>Fournisseur</label>
+							<required>True</required>
+						</options>
+					</e_fkDest>
+					
+					<e_Commentaires>
+						<type>textarea</type>
+						<options>
+							<label>Observations</label>
+							<cols>60</cols> <rows>3</rows>
+						</options>
+					</e_Commentaires>
+
+          <submitValider>
+            <type>submit</type>
+            <options>
+              <label>Valider</label>
+            </options>
+          </submitValider>
+
+          <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Annuler</label>
+            </options>
+          </submitAnnuler>
+        </elements>
+      </formConfig>
+			
+			<!-- ______________________________________________________________________
+
+					Configuration "métier" spécifique du formulaire
+			____________________________________________________________________________ -->
+
+			<formConfigSql>
+				<!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+				<defaultValues>
+					<!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+					<champsTexte>
+						<defautValue>
+							<sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+								, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+								, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+								, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+								, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+						<!--		, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')	-->
+							) AS variables_session;
+							</sql>
+						</defautValue>
+            <defautValue>
+              <sql>
+SELECT xNature AS e_xNature
+     , Intitule AS e_Intitule
+     , fkUserEmetteur AS e_fkUserEmetteur
+     , fkDest AS e_fkDest
+     , Commentaires AS e_Commentaires
+  FROM cpta_cmdcommande
+  WHERE fkClient=%SESSION_ClientId% AND fkDossier=%SESSION_DossierId%
+    AND Id = %POST_id2update%;
+              </sql> 
+            </defautValue>
+
+            <defautValue for="e_fkUserEmetteur" liste="liste" execution="noExecution">
+                <sql>
+SELECT DISTINCT pe.jos_users_id AS UserId
+              ,	pe.denomination AS denomination
+  FROM do_dossier d
+    LEFT JOIN peusers_shortread pe ON (d.fkUserTuteur = pe.jos_users_id)
+  WHERE	d.fkClient = %SESSION_ClientId%;
+              </sql>
+              <valueCol>UserId</valueCol>
+              <labelCol>denomination</labelCol>
+            </defautValue>
+            <defautValue for="e_fkDest" liste="liste" execution="noExecution">
+              <sql>
+SELECT IF(p.xType = 'PeFournisseur', n.LibelleLong, m.Libelle) AS Categorie
+      , p.ID AS Id
+      , p.Denomination AS Denomination
+  FROM pegenerique_shortread p	
+      LEFT JOIN pe_relationsociale rs ON (p.ID = rs.fkPE1	AND (p.fkClient = rs.fkClient OR p.fkClient = 0) AND (p.fkDossier = rs.fkDossier OR p.fkDossier = 0))
+      LEFT JOIN nmcatfournastel n	ON (p.xCategorie = n.Name)
+      LEFT JOIN mm_entite m	ON ( p.xType=m.Name )
+  WHERE (rs.fkClient=%SESSION_ClientId% OR rs.fkClient=0) AND rs.fkPE2=%SESSION_PersonneProtegeeId%
+  ORDER BY Categorie, Denomination;
+              </sql>
+              <group>Categorie</group>
+              <valueCol>Id</valueCol>
+              <labelCol>Denomination</labelCol>
+              <pHolderLabel></pHolderLabel>
+              <pHolderValue>null</pHolderValue>
+            </defautValue>
+
+          </champsTexte>
+
+          <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+          <listesReference>
+          </listesReference>
+        </defaultValues>
+        
+        <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+        <liens>
+        </liens>
+
+        <!-- _________________________________    SQL des actions     _____________________________________________ -->
+        <actions>
+          <submitValider>
+            <validation>
+              <sql>
+CALL PS_CmdGenerique_Update_Val(@xml, %SESSION_UserId%, %SESSION_ClientId%, %SESSION_DossierId%
+                              , %POST_id2update%
+                              , 'CmdGenerique'
+                              , %FIELD_e_xNature%         -- xNature
+                              , %FIELD_e_Intitule%        -- Intitule
+                              , NOW()                     -- DEmission
+                              , %FIELD_e_fkUserEmetteur%  -- émetteur
+                              , %FIELD_e_fkDest%          -- destinataire de la commande
+                              , Null                      -- fkOb
+                              , %FIELD_e_Commentaires%    -- Commentaires
+                              , Null                      -- xValidationStatut
+                              );
+SELECT @xml;
+              </sql>            
+            </validation>
+          </submitValider>
+        </actions>
+      </formConfigSql>
+      
+      <!-- ______________________________________________________________________
+
+              Mise en page du formulaire
+      _________________________________________________________________________ -->
+      <formConfigLayout>
+        <gauche>
+          <nouvellesActions>
+          </nouvellesActions>
+          <dossiers>
+          </dossiers>
+        </gauche>
+        
+        <zone titre="Bon de commande" id="zone1">
+          <groupement>
+            <input id="e_fkDest" taille="xl" class="ListeAutoComplete"/>
+          </groupement>
+          <groupement>
+            <input id="e_Intitule" taille="xl" />
+          </groupement>
+          <groupement>
+            <input id="e_Commentaires" taille="xl" />
+          </groupement>
+          <groupement>
+            <input id="e_fkUserEmetteur" taille="large"  class="ListeAutoComplete" />
+          </groupement>
+        </zone>
+      </formConfigLayout>
+
+    </user>
+  </localhost>
+</form>

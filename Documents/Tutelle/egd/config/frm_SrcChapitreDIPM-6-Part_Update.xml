@@ -1,0 +1,191 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+			<passageSession>
+				<nom></nom>
+				<valeur></valeur>
+			</passageSession>
+			
+		<!--*****************************************************************************
+			*********  Partie 1 (formConfig): Configuration Zend du formulaire  *********-->
+			<formConfig>
+				<name>frm_SrcChapitreDIPM-6-Part_Update</name>
+				<method>post</method>
+				<elements>
+
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+					
+					<note_intro>
+		  				<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Veuillez remplir les champs ci-dessous :</value>
+							<cols>100</cols>
+							<rows>1</rows>
+						</options>
+		  			</note_intro>
+
+					<e_xType>
+						<type>hidden</type>
+						<options> <readonly/> </options>
+					</e_xType>
+					<e_fkDocument>
+						<type>hidden</type>
+						<options> <readonly/> </options>
+					</e_fkDocument>
+					<e_xNature>
+						<type>hidden</type>
+						<options> <readonly/> </options>
+					</e_xNature>
+					<e_Ordre>
+						<type>hidden</type>
+						<options> <readonly/> </options>
+					</e_Ordre>
+
+					<e_TopActif>
+						<type>Select</type>
+						<options>
+							<label>Voulez-vous que ce chapitre soit inclus dans le rapport ?</label>
+						</options>
+					</e_TopActif>
+
+					<e_participation>
+						<type>Select</type>
+						<options>
+							<label>Participation</label>
+						</options>
+					</e_participation>
+					
+					<e_textelibre01>
+						<type>textarea</type>
+						<options>
+							<label>Commentaires</label>
+							<cols>75</cols> <rows>15</rows>
+						</options>
+					</e_textelibre01>
+								
+				<!-- Les boutons de niveau formulaire -->
+					<submitSauver>
+						<type>submit</type>
+						<options>
+							<label>Valider</label>
+						</options>
+					</submitSauver>
+					
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>
+
+				</elements>
+			</formConfig>
+			
+		<!--*******************************************************************************************
+			*******  Partie 2 (formConfigSql): Configuration "métier" spécifique du formulaire  *******-->
+			<formConfigSql><!-- Exemple d'architecture pour les requêtes SQL -->
+			<!--******** Si aiguillage statique **********-->
+			<!--****** SQL d'alimentation des champs *****-->
+				<defaultValues>
+					<!-- Lecture de l'objet présenté par le formulaire  -->
+					<champsTexte>
+						<defautValue>
+							<sql>
+							SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+								, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+								, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+								, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+								, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+								, ' ; POST_id2update=',IFNULL(%POST_id2update%,'null')
+							) AS variables_session ;
+							</sql>
+						</defautValue>
+						<defautValue>
+							<sql>	SELECT xType AS e_xType, fkDocument AS e_fkDocument, xNature AS e_xNature
+									, Texte_principal AS e_textelibre01, TopActif AS e_TopActif, Ordre AS e_Ordre, Param1 AS e_participation
+								FROM tr_doc_source
+								WHERE fkClient=%SESSION_ClientId% AND id=%POST_id2update%;
+							</sql>
+						</defautValue>
+					</champsTexte>
+
+					<!-- 	Contenu des listes de références -->
+					<listesReference>
+						<!-- Liste des champs devant faire l'objet d'une requête SQL pour alimentation -->
+						<e_TopActif>
+							<sql>	
+								SELECT Name, LibelleLong
+								FROM nmouinonbooleen ORDER BY Groupe, Ordre;
+							</sql>
+							<valueCol>Name</valueCol>
+							<labelCol>LibelleLong</labelCol>
+						</e_TopActif>
+						<e_participation>
+							<sql>	
+								SELECT Name, LibelleLong
+								FROM nmsrcchdipmpart ORDER BY Groupe, Ordre;
+							</sql>
+							<valueCol>Name</valueCol>
+							<labelCol>LibelleLong</labelCol>
+						</e_participation>
+					</listesReference>
+				</defaultValues>
+				
+			<!--********** SQL des actions **********-->
+				<actions>
+					<submitSauver>
+						<prevalidation>
+						</prevalidation>
+						<validation>
+							<sql>
+								CALL PS_SrcChapitre_Update_Val_v3(@xml, %SESSION_UserId%, %SESSION_ClientId%, %SESSION_DossierId%
+								, %POST_id2update%, %FIELD_e_xType%, %FIELD_e_fkDocument%, %FIELD_e_xNature%
+								, %FIELD_e_textelibre01%
+								, NULL, %FIELD_e_participation%
+								, %FIELD_e_TopActif%, %FIELD_e_Ordre%);
+							 	SELECT @xml;
+							</sql>
+						</validation>
+					</submitSauver>
+				</actions>
+			</formConfigSql>
+
+		<!--*****************************************************************************
+			*********  Partie 3 (formConfigLayout): Mise en page du formulaire  *********-->
+			<formConfigLayout>
+				<zone titre="DIPM - Contenu du chapitre">
+			<!--		<groupement>
+						<input id="variables_session" type="note" />
+					</groupement>		-->
+					<groupement >
+						<input id="e_xType" />
+						<input id="e_fkDocument" />
+						<input id="e_xNature" />
+						<input id="e_Ordre" />
+					</groupement>
+					<groupement>
+						<input id="note_intro" type="note"/>
+					</groupement>
+					<groupement>
+						<input id="e_TopActif" />
+					</groupement>
+					<groupement>
+						<input id="e_participation" />
+					</groupement>
+					<groupement >
+						<input id="e_textelibre01"  taille="large" />
+					</groupement>
+				</zone>
+			</formConfigLayout>
+			
+		</user>
+	</localhost>
+</form>

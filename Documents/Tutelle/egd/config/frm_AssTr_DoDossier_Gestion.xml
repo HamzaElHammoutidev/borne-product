@@ -1,0 +1,203 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+	<localhost>
+		<user>
+
+<!-- __________	Configuration Zend du formulaire  ______________ -->
+<formConfig>
+  <name>frm_AssTr_DoDossier_Gestion</name>
+  <!-- L'id html du formulaire : <form id="...  -->
+  <method>post</method>
+  <elements>
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols>
+        <rows>1</rows>
+      </options>
+    </variables_session>
+
+    <e_ModifFiltre>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>100</cols>
+        <rows>3</rows>
+      </options>
+    </e_ModifFiltre>
+
+    <e_listeTableau>
+      <type>textarea</type>
+    </e_listeTableau>
+    <e_selection>
+      <type>hidden</type>
+    </e_selection>
+
+    <!-- Les boutons de niveau formulaire -->
+<!--    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Préparer les virements</label>
+      </options>
+    </submitSauver>
+-->
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Retour</label>
+      </options>
+    </submitAnnuler>
+  </elements>
+</formConfig>
+
+<!-- ___ Configuration "métier" spécifique du formulaire ___ -->
+
+<formConfigSql>
+  <!-- ________   Alimentation des champs   _______ -->
+  <defaultValues>
+    <!-- _______ SQL de lecture de l'objet affiche  _______ -->
+    <champsTexte>
+      <defautValue for="e_listeTableau" liste="liste" >
+        <sql>
+          SELECT t.Id AS 'donneeListe'
+              , IFNULL(DATE_FORMAT(t.DEcheance,'%%d/%%m/%%Y'),'') AS  'Date'
+              , u.denomination_PN AS 'Utilisateur'
+              , pe.Denomination_NP AS 'Protégé'
+              , n.LibelleLong  AS 'Nature'
+              , t.Libelle 'Description'
+              , CONCAT('{'
+                ,''
+                ,'"icon":['
+                ,IFNULL(CONCAT('{"type" : "UPDATE" , "action" : "DOWN:act_BpEvenementAdmin_Update?SESSION_DossierId=', t.fkDossier, '#et#POST_id2update=', t.Id, '", "legend" : "Modifier le commentaire" , "mode" : "popup"}'),'{}')
+              ,']}'		) AS 'ICON_ACTION'
+              , CONCAT('{"Description" : "',REPLACE(t.Annotation,'"',"''"),'"}') AS 'INFO_BULLE'
+          FROM egd.bp_tache t
+          JOIN hab_user_acces_c hab ON hab.fkClient=t.fkClient AND hab.fkUser=%SESSION_UserId% AND hab.xType='habUsrDosAcces' AND topListeTrans='1' AND hab.fkDossier=IFNULL(t.fkDossier, 0)
+          JOIN nmbpeveadminnature n ON n.Name=t.xNature
+          JOIN peusers_shortread u ON u.fkClient=t.fkClient AND u.jos_users_id=t.fkUserOwner
+          LEFT JOIN peprotegee_shortread pe ON (pe.fkClient=t.fkClient AND pe.fkDossier=t.fkDossier)
+          WHERE t.fkClient=%SESSION_ClientId% 
+          AND t.xType='BpEvenementAdmin'
+          %SESSION_ctxActAssTrHistoMvmtAdminFiltre_sqlString%
+          ORDER BY t.DEcheance DESC, t.id DESC;
+        </sql>
+        <liste>donneeListe</liste>
+        <tri>
+          <champ libelle="Date">
+            <champsql ordre="croissant">t.DEcheance ASC</champsql>
+            <champsql ordre="decroissant">t.DEcheance DESC</champsql>
+          </champ>
+        </tri>
+        <!--<checktable id="unIdObligatoire" post="e_selection" libelle="Sél." />-->
+      </defautValue>
+
+    </champsTexte>
+
+    <!-- _____  SQL d'alimentation des listes deroulantes ________ -->
+    <listesReference>
+		</listesReference>
+  </defaultValues>
+
+  <defautValuesHtml>
+    <defautValue for="Filtre">
+      <sql>
+ SELECT IF( ExtractString('%SESSION_ctxActAssTrHistoMvmtAdminFiltre%', '|', 1) = ''
+          , 'Toutes'
+          , ExtractString('%SESSION_ctxActAssTrHistoMvmtAdminFiltre%', '|', 1)
+          ) AS v_Annee
+      , IF( ExtractString('%SESSION_ctxActAssTrHistoMvmtAdminFiltre%','|', 2) = ''
+          , 'Tous'
+          , (SELECT denomination_PN FROM peusers_shortread
+                 WHERE jos_users_id=ExtractString('%SESSION_ctxActAssTrHistoMvmtAdminFiltre%','|',2))
+          ) AS v_User
+      , IF( ExtractString('%SESSION_ctxActAssTrHistoMvmtAdminFiltre%','|',3) = ''
+          , 'Toutes'
+          , (SELECT LibelleLong FROM nmbpeveadminnature
+                 WHERE Name=ExtractString('%SESSION_ctxActAssTrHistoMvmtAdminFiltre%','|',3))
+          ) AS v_Nature
+;
+      </sql>
+      <html>
+        <div class="font_default_color">
+          <table style="width:80%;border-collapse:collapse; border: 0px solid; margin:auto;">
+            <tr>
+              <td style="width:30%;padding:10px;">Année : <b><var>v_Annee</var></b></td>
+              <td style="width:40%;padding:10px;">Utilisateur : <b><var>v_User</var></b></td>
+              <td style="width:30%;padding:10px;">Nature : <b><var>v_Nature</var></b></td>
+            </tr>
+          </table>
+<!--          <p><var>v_session</var></p>     -->
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+
+  <!-- ______  SQL de definition des listes de liens ________ -->
+  <liens>
+  </liens>
+
+  <!-- ______    SQL des actions     __________________ -->
+  <actions>
+    <submitSauver>
+      <validation>
+				<sql>
+				</sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+<!-- ________   Mise en page du formulaire   _____________________ -->
+<formConfigLayout>
+  <gauche>
+    <nouvellesActions>
+    </nouvellesActions>
+    <dossiers>
+      <input libelle="Tous les dossiers" lien="TRANS://..//act_AssTr_PeProtegee_List?SESSION_FiltreName=|%SESSION_UserId%|0|" />
+      <input libelle="Historique mouvements admin." lien="TRANS:/../act_AssTr_DoDossier_Gestion?SESSION_ctxActAssTrHistoMvmtAdminFiltre=%SESSION_ctxActAssTrHistoMvmtAdminFiltre%#et#SESSION_ctxActAssTrHistoMvmtAdminFiltre_sqlString=%SESSION_ctxActAssTrHistoMvmtAdminFiltre_sqlString%" />
+      <input libelle="--------------------------------------" lien="TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_CliTableauBord" />
+      <input libelle="Contrôle CRG" lien="TRANS:/../act_AssTr_DcRpCRGA_List?SESSION_FiltreName=#et#SESSION_ctxActAssTrDcRpCRGAList_sqlString=" />
+      <input libelle="Contrôle IP" lien="TRANS:/../act_AssTr_DcRpIP_List?SESSION_FiltreName=#et#SESSION_ctxAssTrDcRpIPList_sqlString=" />
+      <input libelle="--------------------------------------" lien="TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_CliTableauBord" />
+      <input libelle="Suivi analytique comptable" lien="TRANS://..//act_AssTr_CpSyntBalMens_List?SESSION_ProcessName=" />
+      <input libelle="--------------------------------------" lien="TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_CliTableauBord" />
+      <input libelle="Tous les proches"  lien="TRANS://..//act_PeProche_RechercheResult?SESSION_ctxActPeProcheRecherche=#et#SESSION_ctxActPeProcheRecherche_sqlString=" />
+      <input libelle="Tous les contrats" lien="TRANS:/../act_AssTr_ObGenerique_List?SESSION_ctxActAssTrObGenerique=|%SESSION_UserId%||||0|0#et#SESSION_ctxActAssTrObGenerique_sqlString=%SESSION_ctxActAssTrObGenerique_sqlStringInit%" />
+      <input libelle="Contrôle contrats" lien="TRANS:/../act_AssTr_ObGenerique_ListDossier?SESSION_FiltreName=|%SESSION_UserId%||ObSecuriteSociale||0|0#et#SESSION_ctxAssTrObGeneriqueListDossier1_sqlString=%SESSION_ctxAssTrObGeneriqueListDossier1_sqlStringInit%#et#SESSION_ctxAssTrObGeneriqueListDossier2_sqlString=%SESSION_ctxAssTrObGeneriqueListDossier2_sqlStringInit%" />
+      <input libelle="Contrôle ASH" lien="TRANS:/../act_AssTr_ObASH_List?SESSION_FiltreSql=#et#SESSION_TriSql=#et#SESSION_ctxActAssTrObASHFiltre=%SESSION_ctxActAssTrObASHFiltreInit%#et#SESSION_ctxActAssTrObASHFiltre_sqlString=%SESSION_ctxActAssTrObASHFiltre_sqlStringInit%" />
+      <input libelle="--------------------------------------" lien="TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_CliTableauBord" />
+      <input libelle="Toutes les tâches" lien="TRANS://..//act_AssTr_BpTache_List?SESSION_FiltreName=|%SESSION_UserId%||||||" />
+      <input libelle="Toutes les alertes" lien="TRANS:/../act_AssTr_BpAlerte_List?SESSION_FiltreName=|%SESSION_UserId%|#et#SESSION_ctxActAssTr_BpAlerteListeFiltre_sqlString=%SESSION_ctxActAssTr_BpAlerteListeFiltre_sqlStringInitLien%" />
+      <input libelle="Tous les doc. non-traités" lien="TRANS://..//act_AssTr_BpTacheDoc_List?SESSION_ProcessName=" />
+      <input libelle="--------------------------------------" lien="TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_CliTableauBord" />
+      <input libelle="Synthèse des mesures" lien="TRANS://..//act_AssTr_TableauDDCS01_List?SESSION_FiltreName=||||" />
+      <input libelle="Toutes les mesures actives" lien="TRANS:/../act_CliObMesureProtection_List?SESSION_ctxActCliObMesureProtection=|||1#et#SESSION_ctxActCliObMesureProtection_sqlString=%SESSION_ctxActCliObMesureProtection_sqlStringInit%" />
+      <input libelle="Statistiques DDETS" lien="TRANS:/../act_CliStatDDCS_List" />
+      <input libelle="--------------------------------------" lien="TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_CliTableauBord" />
+      <input libelle="Synthèse émoluments" lien="TRANS:/../act_AssCon_Contribution_List" />
+      <input libelle="Fin. public - Etat nominatif" lien="TRANS:/../act_AssCon_EtatNominatif" />
+    </dossiers>
+    <archives>
+    </archives>
+  </gauche>
+  <zone titre="CRITÈRES DE FILTRES APPLIQUÉS" id="zone1">
+    <groupement>
+      <html id="Filtre" />
+    </groupement>
+    <groupement type="static">
+      <input id="e_ModifFiltre" bouton="bas">
+        <lienPopup libelle="Modifier les filtres" url="NOPOPUP" idForm="DOWN:/act_AssTr_DoDossier_Gestion_filtre" />
+      </input>
+    </groupement>
+  </zone>
+  <zone titre="HISTORIQUE DES MOUVEMENTS ADMINISTRATIFS" id="zone2">
+    <groupement>
+	  <input id="e_listeTableau" liste="liste"/>
+    </groupement>
+  </zone>
+</formConfigLayout>
+</user>
+</localhost>
+</form>

@@ -1,0 +1,197 @@
+<?xml version="1.0" encoding="utf-8"?>
+<form>
+  <localhost>
+    <user>
+      <!-- ****** Preambule : variables de session, etc. ****** -->
+	<passageSession>
+		<nom>AshComposanteId</nom>
+		<valeur>%POST_donneeListeComp%</valeur>
+	</passageSession>
+
+      <!-- ****** Configuration Zend du formulaire ******* -->
+      <formConfig>
+        <name>frm_AshCompDynOb_Update</name>
+        <method>post</method>
+        <elements>
+          <e_xNature>
+            <type>text</type>
+            <options>
+              <label>Objet</label>
+              <required>True</required>
+            </options>
+          </e_xNature>
+          <e_fkObligation>
+            <type>text</type>
+            <options>
+              <label>Contrat</label>
+              <required>True</required>
+			  <infoBulle>Sélectionnez le contrat sur lequel les écritures qui y sont rattachées sont à prendre en compte</infoBulle>
+            </options>
+          </e_fkObligation>
+          <e_Intitule>
+            <type>text</type>
+            <options>
+              <label>Intitulé</label>
+              <required>True</required>
+			  <infoBulle>Cet intitulé sera affiché dans le tableau produit lors du calcul du reversement</infoBulle>
+            </options>
+          </e_Intitule>
+          <e_Ordre>
+            <type>hidden</type>
+            <options>
+              <label></label>
+              <validators>
+      			<nomdufiltre>
+			      	<validator>Float</validator>
+<options>
+	<locale>en_US</locale>
+</options>
+<options>
+	<locale>en_US</locale>
+</options>
+      			</nomdufiltre>
+           	</validators>
+            </options>
+          </e_Ordre>
+          <e_Taux>
+            <type>text</type>
+            <options>
+              <label>Taux (%)</label>
+              <required>True</required>
+			  <infoBulle>Pour un reversement, indiquez le taux de participation en pourcent (exemple : 90% de la retraite à reverser, saisissez "90").
+Pour une déduction, indiquez le taux en pourcent (exemple : 100% de la mutuelle à déduire, saisissez "100") </infoBulle>
+              <validators>
+      			<nomdufiltre>
+			      	<validator>Float</validator>
+<options>
+	<locale>en_US</locale>
+</options>
+<options>
+	<locale>en_US</locale>
+</options>
+      			</nomdufiltre>
+           	</validators>
+            </options>
+          </e_Taux>
+          <e_Commentaires>
+            <type>text</type>
+            <options>
+              <label>Commentaires</label>
+			  <infoBulle>(pour une utilisation en interne)</infoBulle>
+            </options>
+          </e_Commentaires>
+			
+			<lignes_blanches_bas>
+				<type>textarea</type>
+				<options>
+					<readonly/>
+					<cols>120</cols>
+					<rows>5</rows>
+				</options>
+			</lignes_blanches_bas>
+
+          <submitSauver>
+            <type>submit</type>
+            <options>
+              <label>Valider</label>
+            </options>
+          </submitSauver>
+          <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Annuler</label>
+            </options>
+          </submitAnnuler>
+        </elements>
+      </formConfig>
+
+      <!-- ****** Configuration métier du formulaire ******* -->
+      <formConfigSql>
+        <defaultValues>
+          <!-- SQL de lecture du (ou des) objet(s) existant -->
+          <champsTexte>
+            <defautValue>
+              <sql>SELECT xNature AS e_xNature
+                		, Intitule AS e_Intitule
+                		, fkObligationComposante AS e_fkObligation
+                 		, TauxPrisEnCompte AS e_Taux
+                		, Commentaires AS e_Commentaires
+                  		, Ordre AS e_Ordre
+                FROM ashcomposante
+                WHERE fkClient = %SESSION_ClientId% AND Id = %SESSION_AshComposanteId%;
+              </sql>
+            </defautValue>
+			
+			<defautValue for="e_xNature" liste="liste" execution="noExecution">
+				<sql>
+					SELECT Name AS Name, LibelleCourt AS LibelleCourt 
+                   FROM nmashcompnature ORDER BY Groupe, Ordre;
+				</sql>
+				<valueCol>Name</valueCol>
+              <labelCol>LibelleCourt</labelCol>
+			</defautValue>
+			
+			<defautValue for="e_fkObligation" liste="liste" execution="noExecution">
+				<sql>
+					SELECT Id AS Id, CONCAT(IFNULL(Intitule,''),' - ',IFNULL(Reference,''),' - ',IFNULL(Guichet,'')) AS Libelle
+							, IF((ISNULL(ob.DateFin) OR ob.DateFin #sup# NOW()),'Contrats actifs','Contrats clos') AS Categorie
+							, ob.Id AS JsBase_Compare, ob.Intitule AS e_Intitule_input
+					<!-- MAN_202005008_Optimisation_AshComp_AssTr obgenerique_shortread au lieu de  obgenerique -->
+					FROM obgenerique_shortread ob
+					WHERE fkClient=%SESSION_ClientId% AND fkDossier=%SESSION_DossierId% 
+					ORDER BY Categorie,Libelle;
+				</sql>
+				<group>Categorie</group>
+				<valueCol>Id</valueCol>
+				<labelCol>Libelle</labelCol>
+			</defautValue>
+			
+          </champsTexte>
+          <!-- SQL d'alimentation des listes deroulantes  -->
+          <listesReference>
+          </listesReference>
+        </defaultValues>
+        <!-- SQL d'execution des actions -->
+        <actions>
+          <submitSauver>
+            <validation>
+              <sql>	CALL PS_AshCompDynOb_Update_Val(@xml, %SESSION_UserId%, %SESSION_ClientId%, %SESSION_DossierId%
+                                                  , %SESSION_AshComposanteId%, 'AshCompDynOb'
+                                                  , %FIELD_e_xNature%
+                                                 , %SESSION_ObligationId%
+                                                 , %FIELD_e_fkObligation%
+                                                 , %FIELD_e_Intitule%
+                                                 , %FIELD_e_Taux%
+                                                 , %FIELD_e_Commentaires%
+                                                 , %FIELD_e_Ordre%);
+			SELECT @xml;
+              </sql>
+            </validation>
+          </submitSauver>
+        </actions>
+      </formConfigSql>
+      <!-- *********** Mise en page du formulaire *********** -->
+      <formConfigLayout>
+        <!-- Début de formConfigLayout -->
+        <zone titre="Modification d'une composante de calcul de l'ASH" id="zone1">
+			<groupement>
+				<input id="e_xNature"  taille="moyen" class="ListeAutoComplete"/>
+				<input id="e_fkObligation" taille="large" class="ListeAutoComplete"/>
+			</groupement>
+			<groupement>
+				<input id="e_Intitule"  taille="xl" />
+				<input id="e_Taux"  taille="moyen" />
+			</groupement>
+			<groupement>
+				<input id="e_Commentaires"  taille="xl" />
+				<input id="e_Ordre"  taille="moyen" />
+			</groupement>
+			<groupement alignement="vertical">
+				<input id="lignes_blanches_bas" type="note" />
+			</groupement>
+        </zone>
+        <!-- Fin de formConfigLayout -->
+      </formConfigLayout>
+    </user>
+  </localhost>
+</form>

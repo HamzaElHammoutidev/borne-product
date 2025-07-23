@@ -1,0 +1,191 @@
+		<a href="<?php echo path_portail;?>" class="map"></a>
+		<img src="<?php echo $baseUrl; ?>/img/titre_espace_gestion.gif" alt="Espace gestion" class="titre"/>
+		<div id="menuentete">
+<?php 
+// Liste des actions déclenchant l'activation en vert du menu "MON BUREAU" :
+$arrayBureau = array(strtolower('act_CliGestionTiers_List'),
+					 strtolower('act_CliTableauBord'),
+					 strtolower('act_CliGestionDocument_List'),
+					 strtolower('act_CliGestionCourrier_List'),
+					 strtolower('act_CliGesBanque_List'),
+					 strtolower('act_CliPreferences'),
+					 strtolower('act_DcMoCorEmisVariante_List'));
+
+// Liste des liens hypertextes à associer aux entrées de menu
+$annuaire = array_merge($arrayLien,array('xml'=>base64_encode(urlencode('TRANS:MonBureau?SESSION_DossierId=0&SESSION_PersonneProtegeeId=0//act_CliGestionTiers_List'))));
+$suiviGeneral = array_merge($arrayLien,array('xml'=>base64_encode(urlencode('TRANS:MonBureau?SESSION_DossierId=0&SESSION_PersonneProtegeeId=0//act_CliTableauBord'))));
+$documents = array_merge($arrayLien,array('xml'=>base64_encode(urlencode('TRANS:MonBureau?SESSION_DossierId=0&SESSION_PersonneProtegeeId=0//act_DcGenerique_List'))));
+$modeles = array_merge($arrayLien,array('xml'=>base64_encode(urlencode('TRANS:MonBureau?SESSION_ProcessName=&SESSION_DossierId=0&SESSION_PersonneProtegeeId=0/act_DcMoCourrierEmis_List'))));
+$references = array_merge($arrayLien,array('xml'=>base64_encode(urlencode('TRANS:MonBureau?SESSION_DossierId=0&SESSION_PersonneProtegeeId=0//act_CliGestionCourrier_List'))));
+$banque = array_merge($arrayLien,array('xml'=>base64_encode(urlencode('TRANS:MonBureau?SESSION_DossierId=0&SESSION_PersonneProtegeeId=0//act_CliGesBanque_List'))));
+$assurance_rc = array_merge($arrayLien,array('xml'=>base64_encode(urlencode('TRANS:MonBureau?SESSION_DossierId=0&SESSION_PersonneProtegeeId=0//act_Adhesion_Rc_CompleteRead'))));
+
+// Liste des actions déclenchant l'activation en vert du menu "Assistant":
+// NOTE -> le classement étant un fichier spécifique, la valeur act_DcDocRecus_Classement_Global est inscrite dans le fichier  ClassementController.php
+$arrayAssistant = array(strtolower('act_DcDocRecus_Classement_Global'),
+						strtolower('act_AssCourrierEnvoi'),
+						strtolower('act_CliGestionTeletrans'),
+						strtolower('act_CliBoiteOutils'),
+						strtolower('act_AssTr_DcRapport_ChoixModele'),
+						strtolower('act_AssCpta_List'),
+						strtolower('act_AssTr_DcCourrierEmis_List'));
+// Liste des liens hypertextes à associer aux entrées de menu
+$comptabilite = array_merge($arrayLien,array('xml'=>base64_encode(urlencode('TRANS:MonBureau?SESSION_DossierId=0&SESSION_PersonneProtegeeId=0/act_AssCpta_DoublonsParDossier'))));
+$classement = array_merge($arrayLien,array('xml'=>base64_encode(urlencode('TRANS:MonBureau?SESSION_DossierId=0&SESSION_PersonneProtegeeId=0/act_DcDocRecus_Classement_Global'))));
+$envoipostal = array_merge($arrayLien,array('xml'=>base64_encode(urlencode('TRANS:MonBureau?SESSION_DossierId=0&SESSION_PersonneProtegeeId=0/act_AssCourrierEnvoi'))));
+$teletrans = array_merge($arrayLien,array('xml'=>base64_encode(urlencode('TRANS:MonBureau?SESSION_DossierId=0&SESSION_PersonneProtegeeId=0/act_CliGestionTeletrans'))));
+$courrier = array_merge($arrayLien,array('xml'=>base64_encode(urlencode('TRANS:MonBureau?SESSION_DossierId=0&SESSION_PersonneProtegeeId=0/act_AssTr_DcCourrierEmis_List'))));
+$rapport = array_merge($arrayLien,array('xml'=>base64_encode(urlencode('TRANS:MonBureau?SESSION_DossierId=0&SESSION_PersonneProtegeeId=0/act_AssTr_DcRapport_ChoixModele'))));
+?>
+
+			<!-- ***** Entrée de menu "Accueil" ***** -->
+			<div class="accueil">
+				<div><?php $xml_accueil = base64_encode(urlencode("TRANS:ACCUEIL/act_pageAccueil")); ?>
+					<a href="<?php echo $this->url(array('action'=>'index','controller'=>'index','xml'=>$xml_accueil));?>">Accueil</a>
+				</div>
+			</div>
+			<img src="<?php echo $baseUrl; ?>/img/separateur_entete_li1.gif" alt="|" />
+
+			<!-- ***** Entrée de menu "Personnes protégées" ***** -->
+			<div class="<?php if(!empty($this->styleprotege)) {echo $this->styleprotege;} else {echo 'recherche';}
+												if(  in_array(strtolower($this->actionEnCours), $arrayBureau)
+												  || in_array(strtolower($this->actionEnCours), $arrayAssistant)
+												  || (!empty($this->styleged) && $this->styleged == 'ged')
+													) {echo ' off';}
+									?>">
+				<div><?php $xml_listeProteges = base64_encode(urlencode("TRANS:MonBureau?SESSION_DossierId=0&SESSION_PersonneProtegeeId=0/act_PeProtegee_List?SESSION_FiltreName=")); ?>
+					<a href="<?php echo $this->url(array('action'=>'index','controller'=>'index','xml'=>$xml_listeProteges)); ?>">Personnes prot&eacute;g&eacute;es</a>
+				</div>
+			</div>
+			<img src="<?php echo $baseUrl; ?>/img/separateur_entete_li1.gif" alt="|" />
+
+			<!-- ***** Entrée de menu "Mon bureau" ***** -->
+			<div class="<?php if(in_array(strtolower($this->actionEnCours), $arrayBureau)) { echo 'bureau'; } else { echo 'bureau off'; } ?>">
+				<div>
+					<ul id="ulbureau">
+					<li onmouseover="javascript:onmenu('libureau');" onmouseout="javascript:offmenu('libureau');">
+						<a href="#">Mon bureau</a>
+						<div id="libureau" style="display:none;">
+							<div ><!--[if lte IE 6.5]><iframe src="javascript:false"></iframe><![endif]-->
+								<ul id="navbureau">
+	<?php if(strtoupper($session->Profil)=='PAR') { ?>
+									<li><a href="<?php echo $this->url($annuaire);?>" >Annuaire</a></li>
+									<li><a href="<?php echo $this->url($documents);?>" >Documents</a></li>
+									<li><a href="<?php echo $this->url($modeles);?>" >Modèles de courrier</a></li>
+									<li><a href="<?php echo $this->url($references);?>" >Préférences</a></li>
+									<li><a href="<?php echo $this->url($assurance_rc);?>" >Assurance RC</a></li>
+	<?php } else {?>
+									<li><a href="<?php echo $this->url($annuaire);?>" >Annuaire</a></li>
+									<li><a href="<?php echo $this->url($suiviGeneral); ?>" >Suivi général</a></li>
+									<li><a href="<?php echo $this->url($documents);?>" >Documents</a></li>
+									<li><a href="<?php echo $this->url($modeles);?>" >Modèles de courrier</a></li>
+									<li><a href="<?php echo $this->url($banque);?>" >Mes comptes bancaires</a></li>
+									<li><a href="<?php echo $this->url($references);?>" >Préférences</a></li>
+	<?php }?>
+								</ul>
+							</div>
+						</div>
+					</li>
+					</ul>
+				</div>
+			</div>
+			<img src="<?php echo $baseUrl; ?>/img/separateur_entete_li1.gif" alt="|" />
+
+			<!-- ***** Entrée de menu "Assistant" ***** -->
+			<div class="<?php if(in_array(strtolower($this->actionEnCours), $arrayAssistant)){echo 'ged on2';} else { echo 'ged off'; } ?>">
+				<div>
+					<ul id="ulassistant">
+					<li onmouseover="javascript:onmenu('liassistant');" onmouseout="javascript:offmenu('liassistant');">
+						<a href="#">Assistants</a>
+						<div id="liassistant" style="display:none;">
+							<div ><!--[if lte IE 6.5]><iframe src="javascript:false"></iframe><![endif]-->
+								<ul id="navassistant">
+	<?php if(strtoupper($session->Profil)=='PAR') { ?>
+									<li><a href="<?php echo $this->url($classement);?>" >Classement de documents</a></li>
+	<?php } else {?>
+									<li><a href="<?php echo $this->url($comptabilite);?>" >Comptabilité</a></li>
+									<li><a href="<?php echo $this->url($classement);?>" >Classement de documents</a></li>
+									<li><a href="<?php echo $this->url($rapport);?>" >Rapports</a></li>
+									<li><a href="<?php echo $this->url($courrier);?>" >Courriers</a></li>
+									<li><a href="<?php echo $this->url($teletrans);?>" >Télétransmission</a></li>
+	<?php }?>
+								</ul>
+							</div>
+						</div>
+					</li>
+					</ul>
+				</div>
+			</div>
+
+			<!-- ***** Entrée de menu "Mon compte" ***** -->
+			<div class="gestion">
+				<a href="<?php echo adresseEcommerce?>">Mon compte</a>
+			</div>
+			<img class="sep" src="<?php echo $baseUrl; ?>/img/separateur_entete_li1.gif" alt="|" />
+
+			<!-- ***** Entrée de menu "Déconnexion" ***** -->
+			<div class="deconnexion">
+				<a href="<?php echo $baseUrl; ?>/deconnexion">Déconnexion</a>
+			</div>
+			<img class="sep" src="<?php echo $baseUrl; ?>/img/separateur_entete_li1.gif" alt="|" />
+			<div class='aide off'>
+			<div  onmouseover="javascript:onmenu('liaide');" onmouseout="javascript:offmenu('liaide');">
+				<ul id="ulaide">
+				<li>
+					<a class='lienaide' href="#"><img src='<?php echo $baseUrl; ?>/img/aide.png'/></a>
+					<div id="liaide" style="display:none;">
+						<div ><!--[if lte IE 6.5]><iframe src="javascript:false"></iframe><![endif]-->
+							<ul id="navaide">
+								
+
+						<?php
+						function executeRequete2($table)
+						{
+							$session = Zend_Registry::get('session');
+							$db = Zend_Db_Table_Abstract::getDefaultAdapter();
+							$logger = Zend_Registry::get('logger');
+							$requete = "SELECT Libelle, InfoBulle, Url FROM $table WHERE xAction='".$session->ActionName."' AND xProfil='".$session->Profil."' ORDER BY Poids ASC";
+							if($table == 'liassistance')
+							{
+								$requete.=" LIMIT 3";
+							}
+							$logger->debug('Liens utiles et assistance : Execution de la requête : '.$requete);
+							// Récupération de la liste des éléments (liens utiles ou assistance) :
+							$resultat = $db->fetchAll($requete);
+							foreach($resultat AS $infos)
+							{
+								$libelle = $infos['Libelle'];
+								
+								$infobulle = $infos['InfoBulle'];
+								// Traitement des quotes :
+								$infobulle = str_replace("'","’",$infobulle);
+								
+								$url = $infos['Url'];
+								// Traitement du remplacement des mots clés dans l'url
+								$url = str_replace('$aide$',aide_lienUtile,$url);
+								$url = str_replace('$espace_gestion$',espace_gestion_lienUtile,$url);
+								$url = str_replace('$espace_editorial$',espace_editorial_lienUtile,$url);
+								$url = str_replace('$espace_solution$',espace_solution_lienUtile,$url);
+								// Fin traitement
+								
+								echo "<li><a href='$url' title='$infobulle' target='_blank'>$libelle</a></li>";
+							}
+								
+						}?>
+								<?php executeRequete2('liassistance'); ?>
+								
+								
+							</ul>
+						</div>
+					</div>
+				</li>
+				</ul>
+			</div>
+			</div>
+			
+			<img class="sep" src="<?php echo $baseUrl; ?>/img/separateur_entete_li1.gif" alt="|" />
+			
+			<div style="clear:both;">
+			</div>
+			
+		</div>

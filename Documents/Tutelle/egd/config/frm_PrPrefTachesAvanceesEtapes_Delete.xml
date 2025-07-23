@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><localhost><user>
+
+<!-- ___________________________________________________________
+    Configuration Zend du formulaire 
+__________________________________________________________________ -->
+
+<formConfig>
+  <name>frm_PrPrefTachesAvanceesEtapes_Delete</name>
+  <method>post</method>
+  <elements>
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols>
+        <rows>1</rows>
+      </options>
+    </variables_session>
+
+  <!-- Critères organisationnels -->
+
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Valider</label>
+      </options>
+    </submitSauver>
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Retour</label>
+      </options>
+    </submitAnnuler>
+
+  </elements>
+</formConfig>
+
+<!-- ______________________________________________________________________
+    Configuration "métier" spécifique du formulaire
+____________________________________________________________________________ -->
+
+<formConfigSql>
+  <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+  <defaultValues>
+    <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+      , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+      , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+      ) AS variables_session;
+        </sql>
+      </defautValue>
+	</champsTexte>
+    <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+
+  <defautValuesHtml>
+    <defautValue for="Etape">
+      <sql>
+SELECT CONCAT('Souhaitez vous supprimer l''étape &lt;b&gt;"', m.Intitule_value,'"&lt;/b&gt; ?') AS v_Etp
+     , 'Cette action supprimera également les étapes qui lui sont rattachées' as v_info
+  FROM bp_tacheetape_modele m
+  WHERE m.fkClient = %SESSION_ClientId%
+  AND m.Id = '%SESSION_id2update%';
+      </sql>
+      <html>
+        <div class="font_default_color">
+        <var>v_Etp</var>
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+  <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+  <liens>
+  </liens>
+
+  <!-- _________________________________    SQL des actions     _____________________________________________ -->
+  <actions>
+    <submitSauver>
+      <validation>
+        <sql>
+CALL PS_PrPrefTAEtape_Delete_Val( @xml
+                                , %SESSION_UserId%
+                                , %SESSION_ClientId%
+                                , %SESSION_DossierId%
+                                , %SESSION_id2update%
+                                );
+SELECT @xml;
+        </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+<!-- ______________________________________________________________________
+
+        Mise en page du formulaire
+_________________________________________________________________________ -->
+<formConfigLayout>
+  <zone titre="Confirmation de suppression" id="zone1">
+    <groupement>
+        <html id="Etape" />
+    </groupement>	
+  </zone>
+</formConfigLayout>
+
+</user></localhost></form>

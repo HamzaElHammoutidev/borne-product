@@ -1,0 +1,374 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+<!-- Le nom de la balise principale n'a pas d'impact -->
+<localhost>
+<!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+<user>
+<passageSession>
+  <nom>PersonneId,ObligationId,BienId,CompteBancaireId</nom>
+  <valeur>0,0,0,0</valeur>
+</passageSession>
+      <!-- _____________________	Configuration Zend du formulaire
+	__________________________________________________________________ -->
+<formConfig>
+  <name>frm_PeHor_Gestion_Horaires_List</name>
+  <!-- L'id html du formulaire : <form id="...  -->
+  <method>post</method>
+  <elements>
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+
+    <!-- <e_ModifFiltre> -->
+      <!-- <type>textarea</type> -->
+      <!-- <options> -->
+        <!-- <readonly/> -->
+        <!-- <cols>100</cols> -->
+        <!-- <rows>3</rows> -->
+      <!-- </options> -->
+    <!-- </e_ModifFiltre> -->
+
+    <e_ConnexionUser>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>100</cols>
+        <rows>3</rows>
+      </options>
+    </e_ConnexionUser>
+
+    <e_ConnexionProfil>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>100</cols>
+        <rows>3</rows>
+      </options>
+    </e_ConnexionProfil>
+
+    <e_listeTableau1>
+      <type>textarea</type>
+    </e_listeTableau1>
+
+    <e_listeTableau2>
+      <type>textarea</type>
+    </e_listeTableau2>
+
+<!--    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Valider</label>
+      </options>
+    </submitSauver>   -->
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Retour</label>
+      </options>
+    </submitAnnuler>
+  </elements>
+</formConfig>
+      <!-- ______________________________________________________________________
+					Configuration "métier" spécifique du formulaire
+			____________________________________________________________________________ -->
+<formConfigSql>
+  <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+  <defaultValues>
+    <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+          , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+          , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+          , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+          , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+          ) AS variables_session;
+        </sql>
+      </defautValue>
+      
+      <!-- Pour une liste, le tag "for" indiquant la zone où écrire est indispensable,
+       et le tag "liste" contenant 'liste' permet d'indiquer qu'il s'agit d'une liste à afficher  -->
+    <defautValue for="e_listeTableau1" liste="liste" >
+      <sql>
+SELECT  hu.Id AS 'donneeListe'
+      , IFNULL(hp.Name,g.Name) as 'Profil'
+      , IFNULL(hu.Intitule,'') as 'Intitulé'
+      , CONCAT(DATE_FORMAT(hu.DTDeb, '%%Hh%%i'), ' - ',DATE_FORMAT(hu.DTFin, '%%Hh%%i')) as 'Plage horaire'
+      , REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(hu.Jours
+                                                               ,'1'
+                                                               ,'Lun'
+                                                               )
+                                                       ,2
+                                                       ,'Mar'
+                                                       )
+                                               ,3
+                                               ,'Mer'
+                                               )
+                                       ,4
+                                       ,'Jeu'
+                                       )
+                               ,5
+                               ,'Ven'
+                               )
+                       ,6
+                       ,'Sam'
+                       )
+               ,7
+               ,'Dim'
+               ) as 'Jours semaine'
+      , n1.LibelleLong as 'Fériés &lt;br/&gt;Nationaux'
+      , n2.LibelleLong as 'Fériés &lt;br/&gt;Banque'
+      , n3.LibelleLong as 'Fériés &lt;br/&gt;Client'
+      , CONCAT('{"Profil" : "',IF(ISNULL(hu.Commentaires),'',CONCAT('&lt;b&gt;&lt;u&gt;Commentaire :&lt;/b&gt;&lt;/u&gt; ', hu.Commentaires)),'"}') AS 'INFO_BULLE'
+      , CONCAT( '{'
+              , IFNULL( CONCAT( '"globalAction":"DOWN:act_PeHor_Gestion_Horaires_Update?POST_id2update='
+                              , hu.Id
+                              , '",'
+                              )
+                      , ''
+                      )	
+              , '"icon":['
+              , IFNULL( CONCAT(' {"type" : "UPDATE" 
+                              , "action" : "DOWN:act_PeHor_Gestion_Horaires_Update?POST_id2update='
+                              , hu.Id
+                              , '"
+                              , "legend" : "Modifier" 
+                              , "mode" : "nopopup"}'
+                              )
+                      , '{}'
+                      )
+              , IFNULL( CONCAT(', {"type" : "DELETE" 
+                               , "action" : "DOWN:act_PeHor_Gestion_Horaires_Delete?POST_id2update='
+                               , hu.Id
+                               , '"
+                               , "legend" : "Supprimer" , "mode" : "nopopup"}'
+                              )
+                      , '{}'
+                      )
+              ,']}'
+              ) AS 'ICON_ACTION'
+      , CONCAT('{"all" : "', IF(hu.TopActif=0,'color:#777',''),'"}') AS 'CSS_STYLE'
+  FROM hab_user_connexion hu
+  LEFT JOIN hab_profil hp
+    ON hp.fkClient = hu.fkClient
+    AND hp.Id = hu.fkProfil
+  LEFT JOIN (SELECT 0 as Id, 'TOUS' as Name) g
+    ON g.Id = hu.fkProfil
+  LEFT JOIN nmouinonbooleen n1
+    ON n1.Name = hu.JrFrNationalAutorise
+  LEFT JOIN nmouinonbooleen n2
+    ON n2.Name = hu.JrFrBanqueAutorise
+  LEFT JOIN nmouinonbooleen n3
+    ON n3.Name = hu.JrFrClientAutorise
+  WHERE hu.fkClient = %SESSION_ClientId%
+  AND hu.fkUser = 0
+  GROUP BY hu.Id
+  ORDER BY hu.TopActif DESC, hp.Name ASC;
+      </sql>
+      <liste>donneeListe</liste>
+      </defautValue>
+
+    <defautValue for="e_listeTableau2" liste="liste" >
+      <sql>
+SELECT  hu.Id AS donneeListe2
+      , CONCAT(IFNULL(u.denomination_NP,'')
+             , ' ('
+             , IFNULL(u.trigramme,'')
+             , ')'
+             , '|'
+             , IFNULL(u.username,'')
+              ) AS 'Utilisateur (initiales)|Identifiant'
+      , IFNULL(hu.Intitule,'') AS 'Intitulé'
+      , CONCAT(DATE_FORMAT(hu.DTDeb, '%%Hh%%i'), ' - ',DATE_FORMAT(hu.DTFin, '%%Hh%%i')) AS 'Plage horaire'
+      , REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(hu.Jours
+                                                               ,'1'
+                                                               ,'Lun'
+                                                               )
+                                                       ,2
+                                                       ,'Mar'
+                                                       )
+                                               ,3
+                                               ,'Mer'
+                                               )
+                                       ,4
+                                       ,'Jeu'
+                                       )
+                               ,5
+                               ,'Ven'
+                               )
+                       ,6
+                       ,'Sam'
+                       )
+               ,7
+               ,'Dim'
+               ) as 'Jours semaine'
+      , n1.LibelleLong as 'Fériés &lt;br/&gt;Nationaux'
+      , n2.LibelleLong as 'Fériés &lt;br/&gt;Banque'
+      , n3.LibelleLong as 'Fériés &lt;br/&gt;Client'
+      , CONCAT('{"Utilisateur (initiales)|Identifiant" : "'
+             , IF(ISNULL(hu.Commentaires)
+                  , ''
+                  , CONCAT('&lt;b&gt;&lt;u&gt;Commentaire :&lt;/b&gt;&lt;/u&gt; '
+                       , hu.Commentaires
+                          )
+                 )
+             , '"}'
+             ) AS 'INFO_BULLE'
+      , CONCAT( '{'
+              , IFNULL(CONCAT( '"globalAction":"DOWN:act_PeHor_Gestion_Horaires_Update?POST_id2update='
+                             , hu.Id
+                             , '",'
+                             )
+                      , ''
+                      )	
+              , '"icon":['
+              , IFNULL( CONCAT(' {"type" : "UPDATE" 
+                              , "action" : "DOWN:act_PeHor_Gestion_Horaires_Update?POST_id2update='
+                              , hu.Id
+                              , '"
+                              , "legend" : "Modifier" 
+                              , "mode" : "nopopup"}'
+                              )
+                      , '{}'
+                      )
+              , IFNULL( CONCAT(', {"type" : "DELETE" 
+                               , "action" : "DOWN:act_PeHor_Gestion_Horaires_Delete?POST_id2update='
+                               , hu.Id
+                               , '"
+                               , "legend" : "Supprimer" , "mode" : "nopopup"}'
+                              )
+                      , '{}'
+                      )
+              ,']}'
+              ) AS 'ICON_ACTION'
+      , CONCAT('{"all" : "', IF(hu.TopActif=0,'color:#777',''),'"}') AS 'CSS_STYLE'
+  FROM hab_user_connexion hu
+  LEFT JOIN peusers u
+    ON u.fkClient = hu.fkClient
+    AND u.jos_users_id = hu.fkUser
+  LEFT JOIN nmouinonbooleen n1
+    ON n1.Name = hu.JrFrNationalAutorise
+  LEFT JOIN nmouinonbooleen n2
+    ON n2.Name = hu.JrFrBanqueAutorise
+  LEFT JOIN nmouinonbooleen n3
+    ON n3.Name = hu.JrFrClientAutorise
+  WHERE hu.fkClient = %SESSION_ClientId%
+  AND hu.fkProfil = 0
+  AND hu.fkUser != 0
+  GROUP BY hu.Id
+  ORDER BY hu.TopActif DESC, CONCAT(IFNULL(u.denomination_NP,''), ' (', IFNULL(u.trigramme,''), ')', '|', IFNULL(u.username,'')) ASC;
+      </sql>
+      <liste>donneeListe2</liste>
+      <tri>
+        <champ libelle="Utilisateur (initiales)" >
+          <champsql  ordre="croissant">CONCAT(IFNULL(u.denomination_NP,''), ' (', IFNULL(u.trigramme,''), ')', '|', IFNULL(u.username,'')) ASC</champsql>
+          <champsql ordre="decroissant">CONCAT(IFNULL(u.denomination_NP,''), ' (', IFNULL(u.trigramme,''), ')', '|', IFNULL(u.username,'')) DESC</champsql>
+        </champ>
+        <champ  libelle="Identifiant">
+          <champsql  ordre="croissant">IFNULL(u.username,'') ASC</champsql>
+          <champsql  ordre="decroissant">IFNULL(u.username,'') DESC</champsql>
+        </champ>
+      </tri>
+      </defautValue>
+
+    </champsTexte>
+    <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+    <listesReference>
+      <!-- Liste des champs devant faire l'objet d'une requête SQL pour alimentation -->
+    </listesReference>
+  </defaultValues>
+  
+  <!-- <defautValuesHtml> -->
+    <!-- <defautValue for="Filtre"> -->
+      <!-- <sql> -->
+<!-- SELECT IF( ExtractString('%SESSION_ctxActPeHabListFiltre%', '|', 4) = '' -->
+       <!-- , 'Tous' -->
+       <!-- , (SELECT hp.Name -->
+            <!-- FROM egd.hab_profil hp -->
+            <!-- WHERE hp.Id = ExtractString('%SESSION_ctxActPeHabListFiltre%', '|', 4)) -->
+       <!-- ) AS v_Profil; -->
+      <!-- </sql> -->
+      <!-- <html> -->
+        <!-- <div class="font_default_color"> -->
+
+          <!-- <table style="width:80%;border-collapse:collapse; border: 0px solid; margin:auto;"> -->
+            <!-- <tr> -->
+              <!-- <td style="width:30%;padding:5px;">Profil : <b><var>v_Statut</var></b></td> -->
+			  <!-- <td style="width:30%;padding:5px;">Profil : <b><var>v_Profil</var></b></td> -->
+            <!-- </tr> -->
+          <!-- </table> -->
+		<!-- <p><var>v_session</var></p>-->
+        <!-- </div> -->
+      <!-- </html> -->
+    <!-- </defautValue> -->
+  <!-- </defautValuesHtml> -->
+  
+  <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+  <liens></liens>
+  <!-- _________________________________    SQL des actions     _____________________________________________ -->
+  <actions>
+  </actions>
+</formConfigSql>
+
+<!-- ___________   Mise en page du formulaire  ______________________ -->
+<formConfigLayout>
+  <gauche>
+    <sql>
+SELECT
+  "Nouvelles actions" AS groupement
+  , CONCAT('Retour Administration utilisateurs') AS libelle
+  , 'TRANS:/act_CliPreferences/act_PeUser_List' AS lien
+  , '' AS infoBulle
+  , 0 AS popup;
+    </sql>
+    <nouvellesActions>
+      <input libelle="Administrer utilisateurs" lien="DOWN:act_PeUser_List" />
+      <input libelle="Habilitations par profil" lien="TRANS:/act_CliPreferences/act_PeUser_List/act_PeHab_List_Profil" />
+      <input libelle="Habilitations par rôle" lien="TRANS:/act_CliPreferences/act_PeUser_List/act_PeHab_List_Role" />
+    </nouvellesActions>
+    <dossiers>
+    </dossiers>
+    <archives>
+    </archives>	
+  </gauche>
+  <!-- <zone titre="CRITÈRES DE FILTRE APPLIQUÉS" id="zone1"> -->
+    <!-- <groupement> -->
+      <!-- <html id="Filtre" /> -->
+    <!-- </groupement>	 -->
+    <!-- <groupement type="static"> -->
+      <!-- <input id="e_ModifFiltre" bouton="bas"> -->
+        <!-- <lienPopup libelle="Modifier les filtres" url="NOPOPUP" idForm="DOWN:/act_PeHor_Gestion_Horaires_Filtre" /> -->
+      <!-- </input> -->
+    <!-- </groupement>	 -->
+  <!-- </zone>	 -->
+  <zone titre="Gestion des horaires de connexion par profil" id="zone2">
+    <groupement>
+     <input id="e_listeTableau1" liste="liste" espace="0" popup="false" nom="donneeListe" espaceColonne="0" iconeSelection="true" autoPagination="toutes"/>
+    </groupement>
+    <groupement type="static">
+      <input id="e_ConnexionProfil" bouton="bas">
+        <lienPopup libelle="+ Ajouter une règle de connexion" url="NOPOPUP" idForm="DOWN:/act_PeHor_Gestion_Horaires_Create?SESSION_ctxActPeHorTyp=1" />
+      </input>
+    </groupement>	
+  </zone>
+  <zone titre="Gestion des horaires de connexion par utilisateur" id="zone3">
+    <groupement>
+     <input id="e_listeTableau2" liste="liste" espace="0" popup="false" nom="donneeListe2" espaceColonne="0" iconeSelection="true" autoPagination="toutes"/>
+    </groupement>
+    <groupement type="static">
+      <input id="e_ConnexionUser" bouton="bas">
+        <lienPopup libelle="+ Ajouter une règle de connexion" url="NOPOPUP" idForm="DOWN:/act_PeHor_Gestion_Horaires_Create?SESSION_ctxActPeHorTyp=2" />
+      </input>
+    </groupement>	
+  </zone>	
+ 
+</formConfigLayout>
+
+    </user>
+  </localhost>
+</form>

@@ -1,0 +1,349 @@
+<?xml version="1.0" encoding="utf-8"?>
+<form>
+  <localhost>
+    <user>
+<!-- ****** Preambule : variables de session, etc. ****** -->
+<!-- Pas de preambule requis pour ce formulaire -->
+
+<!-- ****** Configuration Zend du formulaire ******* -->
+<formConfig>
+	<name>frm_ReDetaillee_CreateMulti</name>
+	<method>post</method>
+	<elements>
+		<e_Annee>
+			<type>hidden</type>
+		</e_Annee>
+		
+		<e_fkObligation>
+			<type>text</type>
+			<options>
+			  <label>Contrat</label>
+			</options>
+		</e_fkObligation>
+		<e_xTypeNature>
+			<type>text</type>
+			<options>
+				<label>Nature</label>
+			</options>
+		</e_xTypeNature>
+	  <e_xType>
+			<type>hidden</type>
+		</e_xType>
+		<e_xNature>
+			<type>hidden</type>
+		</e_xNature>
+	  <e_Intitule>
+			<type>text</type>
+			<options>
+				<label>Intitulé</label>
+			</options>
+	  </e_Intitule>
+	  <e_Montant>
+			<type>text</type>
+			<options>
+				<label>Montant</label>
+				<validators>
+					<nomdufiltre>
+						<validator>Float</validator>
+						<options>
+							<locale>en_US</locale>
+						</options>
+					</nomdufiltre>
+				</validators>
+			</options>
+	  </e_Montant>
+	  <e_Commentaires>
+			<type>text</type>
+			<options>
+				<label>Commentaires</label>
+			</options>
+	  </e_Commentaires>
+
+		<e_fkObligation2>
+			<type>text</type>
+		</e_fkObligation2>
+		<e_xTypeNature2>
+			<type>text</type>
+		</e_xTypeNature2>
+	  <e_xType2>
+			<type>hidden</type>
+		</e_xType2>
+		<e_xNature2>
+			<type>hidden</type>
+		</e_xNature2>
+	  <e_Intitule2>
+			<type>text</type>
+	  </e_Intitule2>
+	  <e_Montant2>
+			<type>text</type>
+			<options>
+				<validators>
+					<nomdufiltre>
+						<validator>Float</validator>
+						<options>
+							<locale>en_US</locale>
+						</options>
+					</nomdufiltre>
+				</validators>
+			</options>
+	  </e_Montant2>
+	  <e_Commentaires2>
+		<type>text</type>
+	  </e_Commentaires2>
+
+		<e_fkObligation3>
+			<type>text</type>
+		</e_fkObligation3>
+		<e_xTypeNature3>
+			<type>text</type>
+		</e_xTypeNature3>
+	  <e_xType3>
+			<type>hidden</type>
+		</e_xType3>
+		<e_xNature3>
+			<type>hidden</type>
+		</e_xNature3>
+	  <e_Intitule3>
+			<type>text</type>
+	  </e_Intitule3>
+	  <e_Montant3>
+			<type>text</type>
+			<options>
+				<validators>
+					<nomdufiltre>
+						<validator>Float</validator>
+						<options>
+							<locale>en_US</locale>
+						</options>
+					</nomdufiltre>
+				</validators>
+			</options>
+	  </e_Montant3>
+	  <e_Commentaires3>
+			<type>text</type>
+	  </e_Commentaires3>
+
+		<e_fkObligation4>
+			<type>text</type>
+		</e_fkObligation4>
+		<e_xTypeNature4>
+			<type>text</type>
+		</e_xTypeNature4>
+	  <e_xType4>
+			<type>hidden</type>
+		</e_xType4>
+		<e_xNature4>
+			<type>hidden</type>
+		</e_xNature4>
+	  <e_Intitule4>
+			<type>text</type>
+	  </e_Intitule4>
+	  <e_Montant4>
+			<type>text</type>
+			<options>
+				<validators>
+					<nomdufiltre>
+						<validator>Float</validator>
+						<options>
+							<locale>en_US</locale>
+						</options>
+					</nomdufiltre>
+				</validators>
+			</options>
+	  </e_Montant4>
+	  <e_Commentaires4>
+			<type>text</type>
+	  </e_Commentaires4>
+
+	  <e_xStatut>
+		<type>text</type>
+		<options>
+		  <label>Statut de validation</label>
+		</options>
+	  </e_xStatut>
+
+	  <submitSauver>
+		<type>submit</type>
+		<options>
+		  <label>Valider</label>
+		</options>
+	  </submitSauver>
+	  <submitAnnuler>
+		<type>submit</type>
+		<options>
+		  <label>Annuler</label>
+		</options>
+	  </submitAnnuler>
+	</elements>
+</formConfig>
+
+<!-- ****** Configuration métier du formulaire ******* -->
+<formConfigSql>
+	<defaultValues>
+		<!-- SQL de lecture du (ou des) objet(s) existant -->
+		<champsTexte>
+			<defautValue>
+				<sql>
+				SELECT YEAR(DDebIncluse) AS e_Annee
+						, "Provisoire" AS e_xStatut
+				FROM asscon_situation 
+				WHERE fkClient=%SESSION_ClientId% AND Id=%SESSION_SitAssietteId%;
+				</sql>
+			</defautValue>
+
+			<defautValue for="e_xTypeNature" liste="liste" >
+				<sql>
+SELECT CONCAT(LPAD(e.Name,20,' '),LPAD(rn.Name,20,' ')) AS ID
+		, CONCAT(e.Name,rn.Name) AS JsBase_Compare
+		, e.LibelleLong AS groupe1
+		, rn.xGroupe AS groupe2
+		, rn.LibelleLong AS LIBELLE
+		
+		, e.Name AS e_xType_input
+		, rn.Name AS e_xNature_input
+		, (CASE e.Name WHEN 'ReImmoNP' THEN 'Saisir la valeur locative annuelle.'
+									WHEN 'ReBienMobNP' THEN 'Saisir le solde ou la valeur au 31/12.'
+									WHEN 'ReRevenu' THEN 'Saisir le total brut annuel.'
+									WHEN 'ReAllocation' THEN 'Saisir le total brut annuel.'
+				END) AS e_NoteMontant_input
+		, IFNULL(CONCAT("DEFINITION : ", ExplicationsRessource, "\nPRISE EN COMPTE : ", Explications),"-") AS e_NoteNature_input
+		FROM mm_entite e 
+			JOIN asscon_ressourcenature rn ON rn.xType=e.Name
+		WHERE e.Name IN ('ReAllocation', 'ReBienMobNP', 'ReImmoNP', 'ReRevenu')
+		ORDER BY e.NG, e.LibelleLong, rn.xGroupe, rn.Ordre, rn.LibelleLong;
+				</sql>
+				<valueCol>ID</valueCol>
+				<labelCol>LIBELLE</labelCol>
+				<groupList>
+					<group>groupe1</group>
+					<group>groupe2</group>
+				</groupList>
+				<pHolderLabel>Choisir une nature de ressource</pHolderLabel>
+				<pHolderValue>Null</pHolderValue>
+			</defautValue>
+			<defautValue for="e_fkObligation" liste="liste" >
+				<sql>
+SELECT Id AS ID
+			, CONCAT(IFNULL(Intitule,'.'),' - ',IFNULL(Reference,'')) AS LIBELLE
+		FROM ob_obligation 
+		WHERE fkClient=%SESSION_ClientId% AND fkDossier=%SESSION_DossierId%
+		ORDER BY Libelle;
+				</sql>
+				<valueCol>ID</valueCol>
+				<labelCol>LIBELLE</labelCol>
+				<pHolderLabel>Choisir un contrat</pHolderLabel>
+				<pHolderValue>0</pHolderValue>
+			</defautValue>
+			<defautValue for="e_xStatut" liste="liste" >
+				<sql>	SELECT Name, LibelleLong 
+						FROM nmstatutinfo
+						ORDER BY Ordre, Name;
+				</sql>
+				<valueCol>Name</valueCol>
+				<labelCol>LibelleLong</labelCol>
+			</defautValue>
+		</champsTexte>
+
+		<!-- SQL d'alimentation des listes deroulantes  -->
+		<listesReference>
+		</listesReference>
+	</defaultValues>
+
+	<defautValuesHtml>
+		<defautValue for="e_Contexte">
+			<sql>
+				SELECT YEAR(DDebIncluse) AS v_Annee
+				FROM asscon_situation 
+				WHERE fkClient=%SESSION_ClientId% AND Id=%SESSION_SitAssietteId%;
+			</sql>
+			<html>
+				<div class="font_default_color" style="padding-left:130px;">
+					<p>Ressources de l'année <var>v_Annee</var></p>
+				</div>
+			</html>
+		</defautValue>
+		<defautValue for="e_Explications">
+			<html>
+				<div class="font_default_color" style="padding-left:130px;">
+					<p>NB : Le statut indiqué sera appliqué à l'ensemble des ressources ci-dessus.</p>
+				</div>
+			</html>
+		</defautValue>
+	</defautValuesHtml>
+
+	<!-- SQL d'execution des actions -->
+	<actions>
+		<submitSauver>
+			<validation>
+				<sql>
+CALL PS_ReDetaillee_CreateMulti(@xml, %SESSION_UserId%, %SESSION_ClientId%, %SESSION_DossierId%, %FIELD_e_Annee%
+										, LTRIM(LEFT(%FIELD_e_xTypeNature%,20)), LTRIM(RIGHT(%FIELD_e_xTypeNature%,20))
+										, %FIELD_e_Intitule%, %FIELD_e_Montant%, %FIELD_e_fkObligation%, Null, %FIELD_e_Commentaires%
+										, LTRIM(LEFT(%FIELD_e_xTypeNature2%,20)), LTRIM(RIGHT(%FIELD_e_xTypeNature2%,20))
+										, %FIELD_e_Intitule2%, %FIELD_e_Montant2%, %FIELD_e_fkObligation2%, Null, %FIELD_e_Commentaires2%
+										, LTRIM(LEFT(%FIELD_e_xTypeNature3%,20)), LTRIM(RIGHT(%FIELD_e_xTypeNature3%,20))
+										, %FIELD_e_Intitule3%, %FIELD_e_Montant3%, %FIELD_e_fkObligation3%, Null, %FIELD_e_Commentaires3%
+										, LTRIM(LEFT(%FIELD_e_xTypeNature4%,20)), LTRIM(RIGHT(%FIELD_e_xTypeNature4%,20))
+										, %FIELD_e_Intitule4%, %FIELD_e_Montant4%, %FIELD_e_fkObligation4%, Null, %FIELD_e_Commentaires4%
+										, %FIELD_e_xStatut% 
+										);
+				SELECT @xml;
+				</sql>
+			</validation>
+		</submitSauver>
+	</actions>
+</formConfigSql>
+
+<!-- *********** Mise en page du formulaire *********** -->
+<formConfigLayout>
+	<zone titre="Nouvelles ressources" id="zone1">
+		<groupement>
+			<html id="e_Contexte" />  
+		</groupement>
+		<groupement libelle="1." alignement="horizontal" position="top">
+			<input id="e_xTypeNature" taille="moyen" class="ListeAutoComplete"/>
+			<input id="e_Intitule" taille="large" />
+			<input id="e_Montant" taille="petit" />
+			<input id="e_Commentaires" taille="large" />
+		</groupement>
+		<groupement libelle="2." alignement="horizontal" position="top">
+			<input id="e_xTypeNature2" liste="e_xTypeNature" taille="moyen" class="ListeAutoComplete"/>
+			<input id="e_Intitule2" taille="large" />
+			<input id="e_Montant2" taille="petit" />
+			<input id="e_Commentaires2" taille="large" />
+		</groupement>
+		<groupement libelle="3." alignement="horizontal" position="top">
+			<input id="e_xTypeNature3" liste="e_xTypeNature" taille="moyen" class="ListeAutoComplete"/>
+			<input id="e_Intitule3" taille="large" />
+			<input id="e_Montant3" taille="petit" />
+			<input id="e_Commentaires3" taille="large" />
+		</groupement>
+		<groupement libelle="4." alignement="horizontal" position="top">
+			<input id="e_xTypeNature4" liste="e_xTypeNature" taille="moyen" class="ListeAutoComplete"/>
+			<input id="e_Intitule4" taille="large" />
+			<input id="e_Montant4" taille="petit" />
+			<input id="e_Commentaires4" taille="large" />
+		</groupement>
+		<groupement>
+			<input id="e_xType" />
+			<input id="e_xType2" />
+			<input id="e_xType3" />
+			<input id="e_xType4" />
+			<input id="e_xNature" />
+			<input id="e_xNature2" />
+			<input id="e_xNature3" />
+			<input id="e_xNature4" />
+		</groupement>
+		<groupement alignement="vertical">
+			<input id="e_Annee" />
+			<input id="e_xStatut" taille="large" class="ListeAutoComplete"/>
+		</groupement>
+		<groupement>
+			<html id="e_Explications" />  
+		</groupement>
+	</zone>
+	<!-- Fin de formConfigLayout -->
+</formConfigLayout>
+    </user>
+  </localhost>
+</form>

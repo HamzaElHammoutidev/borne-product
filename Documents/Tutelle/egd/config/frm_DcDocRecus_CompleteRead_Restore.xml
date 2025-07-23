@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+<!-- Le nom de la balise principale n'a pas d'impact -->
+<localhost>
+<!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+<user>
+<!-- On pourra réduire d'un niveau ici -->
+<!--*****************************************************************************
+*********  Partie 1 (formConfig): Configuration Zend du formulaire  *********-->
+<formConfig>
+  <name>frm_DcDocRecus_CompleteRead_Restore</name>
+  <!-- L'id html du formulaire : <form id="...  -->
+  <method>post</method>
+  <elements>
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols>
+        <rows>1</rows>
+      </options>
+    </variables_session>
+
+    <xType>
+      <type>hidden</type>
+    </xType>
+
+    <bpId>
+      <type>hidden</type>
+    </bpId>
+
+    <lignes_blanches_bas>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>47</cols>
+        <rows>4</rows>
+      </options>
+    </lignes_blanches_bas>
+
+    <!-- Les boutons de niveau formulaire -->
+    <!-- <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Valider</label>
+      </options>
+    </submitSauver> -->
+
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Annuler</label>
+      </options>
+    </submitAnnuler>
+
+  </elements>
+</formConfig>
+
+<!--*******************************************************************************************
+*******  Partie 2 (formConfigSql): Configuration "métier" spécifique du formulaire  *******-->
+<formConfigSql>
+  <!--****** Alimentation du formulaire *****-->
+  <defaultValues>
+    <!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+          , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+          , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+          , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+          , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+          , ' ; DocumentId=',IFNULL(%SESSION_DocumentId%,'null')
+        ) AS variables_session ;
+        </sql>
+      </defautValue>
+    </champsTexte>
+
+    <!-- 	Contenu des listes de références -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+
+  <defautValuesHtml>
+    <defautValue for="e_apercu">
+      <sql>
+SELECT d.Id                                                                     AS DocumentId
+    , DATE_FORMAT(IFNULL(d.GED_DCreation,d.DCreation),'%%d/%%m/%%Y à %%kh%%i')  AS DCreation
+    , IFNULL(d.ChronoClientType,'')                                             AS NumChrono
+    , IF(d.NbPages=0,'',CONCAT(d.NbPages,' page(s) - '))                        AS NbPages
+    , SUBSTRING_INDEX(d.emetteur, '@', 1)                                       AS emetteur
+    , IF(IFNULL(d.GED_DocNom,'')='','', CONCAT(' - ',d.GED_DocNom))             AS NomOrigine
+    , CONCAT('&lt;br/&gt;Archivage : ', d.GED_BoiteArchive)                     AS BoiteArchive
+  FROM tr_document d
+  WHERE d.fkClient=%SESSION_ClientId%
+    AND d.Id=%SESSION_DocumentId%;
+      </sql>
+      <html>
+        <div class="font_default_color center">
+          <b><var>NbPages</var></b>n°<var>NumChrono</var><var>NomOrigine</var>
+           - chargé le <var>DCreation</var> par <var>emetteur</var>
+          <var>BoiteArchive</var><br/><br/>
+          <div id="thumbnail" data-document-id="#var#DocumentId#/var#"></div>
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+
+  <liens>
+    <lien id="Download">
+      <sql>
+SELECT SafeFileName(doc.Intitule,doc.xFormatFichier)  AS nom
+    , doc.URL_acces_doc                               AS adresse
+    , doc.xStockage
+    , doc.TailleFichier
+    , doc.Id
+  FROM tr_document doc
+  WHERE doc.fkclient=%SESSION_ClientId%
+    AND doc.Id=%SESSION_DocumentId%;
+      </sql>
+    </lien>
+  </liens>
+
+  <!--********** SQL des actions **********-->
+  <actions>
+    <submitSauver>
+      <prevalidation>
+      </prevalidation>
+      <validation>
+        <sql>
+        </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+<!--*****************************************************************************
+*********  Partie 3 (formConfigLayout): Mise en page du formulaire  *********-->
+<formConfigLayout>
+  <zone titre="Apercu et Téléchargement" id="zone3">
+    <groupement>
+      <html id="e_apercu" />
+    </groupement>
+    <groupement>
+      <liens libelle="Télécharger ici >>> " id="Download" />
+      <input id="xType"/>
+      <input id="bpId"/>
+    </groupement>
+  </zone>
+</formConfigLayout>
+
+</user>
+</localhost>
+</form>

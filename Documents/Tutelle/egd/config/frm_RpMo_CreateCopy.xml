@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="utf-8"?>
+<form>
+	<localhost>
+		<user>
+			<passageSession>
+				<nom/>
+				<valeur/>
+			</passageSession>
+			<formConfig>
+				<name>frm_RpMo_CreateCopy</name>
+				<method>post</method>
+				<elements>
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly />
+							<value>Var session = ?</value>
+							<cols>100</cols>
+							<rows>1</rows>
+						</options>
+					</variables_session>
+
+					<note_01>
+						<type>textarea</type>
+						<options>
+							<readonly />
+							<value>Pour créer un modèle de rapport vous devez faire la copie d'un existant. Merci donc d'en choisir un parmi la liste ci-dessous  :
+							</value>
+							<cols>150</cols>
+							<rows>1</rows>
+						</options>
+					</note_01>
+
+					<modele>
+						<type>text</type>
+						<options>
+							<label>Liste des modèles</label>
+							<required>true</required>
+						</options>
+					</modele>
+					
+					<categorie>
+						<type>text</type>
+						<options>
+							<label>Catégorie</label>
+							<required>true</required>
+						</options>
+					</categorie>
+
+					<intitule>
+						<type>text</type>
+						<options>
+							<label>Intitulé du modèle</label>
+							<required>true</required>
+							<validators>
+								<Lenght>
+									<validator>StringLength</validator>
+									<options>
+										<max>50</max>
+									</options>
+								</Lenght>
+							</validators>
+						</options>
+					</intitule>
+					
+					<objet>
+						<type>text</type>
+						<options>
+							<label>Objet du modèle</label>
+							<required>true</required>
+							<validators>
+								<Lenght>
+									<validator>StringLength</validator>
+									<options>
+										<max>100</max>
+									</options>
+								</Lenght>
+							</validators>
+						</options>
+					</objet>
+					
+					<submitSauver>
+						<type>submit</type>
+						<options>
+							<label>Valider</label>
+						</options>
+					</submitSauver>
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>
+				</elements>
+			</formConfig>
+			<formConfigSql>
+				<defaultValues>
+					<champsTexte>
+						<defautValue for="modele" liste="liste">
+							<sql>
+SELECT IF(m.fkClient=0,'------------ MODÈLES PUBLICS ------------','------------ MODÈLES PRIVÉS ------------') AS Niveau
+    , m.Id AS Id, m.NomVisuel AS Intitule
+    , m.Id AS JsBase_Compare
+    , CONCAT(m.NomVisuel, ' (copie)') AS NomVisuel_input, m.objet AS objet_input, m.xNature AS categorie_input
+  FROM report_modele m
+  WHERE m.fkclient IN(0,%SESSION_ClientId%) AND m.xType='CourrierType'
+  ORDER BY m.fkClient DESC, Intitule;
+							</sql>
+							<valueCol>Id</valueCol>
+							<labelCol>Intitule</labelCol>
+							<groupList>
+							<group>Niveau</group>
+							<group>Categorie</group>
+						</groupList>
+							<pHolderLabel>-- Choisir un modèle --</pHolderLabel>
+							<pHolderValue>null</pHolderValue>
+						</defautValue>
+						<defautValue for="categorie" liste="liste">
+							<sql>
+								SELECT n.Name,n.LibelleCourt AS Intitule
+							FROM nmcorctmodelenature n
+							ORDER BY n.LibelleCourt;
+							</sql>
+							<valueCol>Name</valueCol>
+							<labelCol>Intitule</labelCol>
+						</defautValue>
+					</champsTexte>
+				</defaultValues>
+				<actions>
+					<submitSauver>
+						<prevalidation/>
+						<validation>
+							<sql>
+CALL PS_RpMo_CreateCopy_Val(@xml, %SESSION_UserId%, %SESSION_ClientId%
+                          , %FIELD_modele%, %FIELD_NomVisuel%);
+SELECT @xml;
+							</sql>
+						</validation>
+					</submitSauver>
+				</actions>
+			</formConfigSql>
+			<formConfigLayout>
+				<zone titre="Sélection d'un modèle de rapport existant">
+					<groupement>
+						<input id="note_01" type="note" />
+					</groupement>
+					<groupement>
+						<input id="modele" taille="large" class="ListeAutoComplete"/>
+					</groupement>
+				</zone>
+				<zone titre="Détails du nouveau modèle">
+					<groupement alignement="vertical">
+						<input id="intitule"  taille="xl" />
+						<input id="categorie" taille="large" class="ListeAutoComplete"/>
+						<input id="objet"  taille="xl" />
+					</groupement>
+				</zone>
+			</formConfigLayout>
+		</user>
+	</localhost>
+</form>

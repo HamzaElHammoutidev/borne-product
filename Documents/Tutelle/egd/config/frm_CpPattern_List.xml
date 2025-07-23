@@ -1,0 +1,692 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+<passageSession>
+  <nom></nom>
+  <valeur></valeur>
+</passageSession>
+
+<!-- ____________  Configuration Zend du formulaire _______________ -->
+
+<formConfig>
+  <name>frm_CpPattern_List</name>   <!-- L'id html du formulaire : <form id="...  -->
+  <method>post</method> <elements>
+
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+
+    <!-- listeTableau1 va contenir par la suite le tableau.
+     Il faut toujours mettre une balise type, contenant l'information "textarea" -->
+    <e_listePatVirPer>
+      <type>textarea</type>
+    </e_listePatVirPer>
+
+    <e_listePatPrevPer>
+      <type>textarea</type>
+    </e_listePatPrevPer>
+
+    <e_listePatAutres>
+      <type>textarea</type>
+    </e_listePatAutres>
+    
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Retour</label>
+      </options>
+    </submitAnnuler>
+
+<!--<submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Annuler</label>
+      </options>
+    </submitAnnuler>	-->
+  </elements>
+</formConfig>
+
+<!-- _________    Configuration "métier" spécifique du formulaire    _________________ -->
+
+<formConfigSql>
+  <!-- ________________________   Alimentation des champs   __________________________ -->
+  <defaultValues>
+    <!-- ______________________  SQL de lecture de l'objet affiche  __________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+          , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+          , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+          , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+          , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+      <!--    , ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')  -->
+        ) AS variables_session;
+        </sql>
+      </defautValue>
+      <!-- Dans le cadre d'une liste, le tag "for" indiquant la zone où écrire est indispensable,
+       et le tag liste contenant "liste" permet d'indiquer qu'il s'agit d'une liste à afficher  -->
+
+      <defautValue for="e_listePatVirPer" liste="liste">
+        <sql>
+SELECT  p.Id AS listePatVirPer
+      , CONCAT( strLeftTrunc(IFNULL(p.Intitule,''),30,'...')
+              , '|'
+              , IFNULL(p.Commentaires,'')
+              , '|'
+              , DATE_FORMAT(p.DCreat, '%%d%/%%m%/%%y %%H:%%i')
+              , '|'
+              , DATE_FORMAT(GREATEST(p.DMaj,pop.DMaj,pec.DMaj), '%%d%/%%m%/%%y %%H:%%i')
+              )                                                                                         AS 'Intitulé|Commentaires|Création|Maj'
+      , CONCAT( IF( COUNT(IF(pec.ec_xCleComptable_Valeur LIKE'54___', pec.Id, Null))=1
+                  , GROUP_CONCAT(IF(  pec.ec_xCleComptable_Valeur LIKE'54___'
+                                    , IFNULL(CONCAT(IFNULL(pc.CleComptable,'cle'), ' - ', IFNULL(pc.LibelleCourt,'Libellé')),'')
+                                    , Null) SEPARATOR ',')
+                  , GROUP_CONCAT(IF(  pec.ec_xCleComptable_Valeur LIKE'54___' AND (pec.ec_MontantCredit_Valeur - pec.ec_MontantDebit_Valeur)>=0
+                                    , IFNULL(CONCAT(pc.CleComptable, ' - ', pc.LibelleCourt),'')
+                                    , Null) SEPARATOR '\n')
+                  )
+              , '|'
+              , IF( COUNT(IF(pec.ec_xCleComptable_Valeur LIKE'54___', pec.Id, Null))=1
+                  , IF(p.fkTiers IS NULL, '-', IFNULL(pe.Denomination,''))
+                  , LEFT(IFNULL(GROUP_CONCAT(IF(  pec.ec_xCleComptable_Valeur LIKE'54___' AND (pec.ec_MontantDebit_Valeur - pec.ec_MontantCredit_Valeur)>0
+                                                , IFNULL(CONCAT(pc.CleComptable, ' - ', pc.LibelleCourt),'')
+                                                , Null) SEPARATOR ','),'')
+                        , 50)
+                  )
+              , '|'
+              , IFNULL(pop.op_virLibelleEmetteur_Valeur,'-')
+              , '|'
+              , IFNULL(pop.op_Commentaires_Valeur,'-')
+              )                                                                                         AS 'De|Vers|Libellé|Commentaires'
+      , GREATEST(SUM(pec.ec_MontantDebit_Valeur), SUM(pec.ec_MontantCredit_Valeur)) AS Montant
+      , CONCAT( IF( COUNT(IF(pec.ec_xCleComptable_Valeur LIKE'54___', pec.Id, Null))=1
+                  , LEFT(IFNULL(GROUP_CONCAT(IF( pec.ec_xCleComptable_Valeur NOT LIKE '54___'
+                                              , IFNULL(CONCAT(pc.CleComptable, ' - ', pc.LibelleCourt),'')
+                                              , Null) SEPARATOR ','),'')
+                        , 50)
+                  , LEFT(IFNULL(GROUP_CONCAT(IF(  (pec.ec_xCleComptable_Valeur LIKE '54___')
+                                                        AND (pec.ec_MontantDebit_Valeur - pec.ec_MontantCredit_Valeur)>0
+                                                  , IFNULL(CONCAT(pc.CleComptable, ' - ', pc.LibelleCourt),'')
+                                                  , Null) SEPARATOR ','),'')
+                        , 50)
+                  )
+              , '|'
+              , LEFT(IFNULL(GROUP_CONCAT(IF(pec.ec_xCleComptable_Valeur NOT LIKE'54___',IFNULL(t.Denomination ,'-'),Null) SEPARATOR ','),'-'), 50)
+              , '|'
+              , LEFT(IFNULL(GROUP_CONCAT(IF(pec.ec_xCleComptable_Valeur NOT LIKE'54___',IFNULL(o.Intitule     ,'-'),Null) SEPARATOR ','),'-'), 50)
+              , '|'
+              , LEFT(IFNULL(GROUP_CONCAT(IF(pec.ec_xCleComptable_Valeur NOT LIKE'54___',IFNULL(b.Intitule     ,'-'),Null) SEPARATOR ','),'-'), 50)
+              )                                                                                         AS 'Catégorie|Tiers|Contrat|Bien'
+      , IF( p.TopRecurrence=1
+          , CONCAT('Oui, ts les ', IFNULL(p.Rec_PerNb,0), ' ', IFNULL( p.Rec_PerUnite,'')
+                  , '|'
+                  ,	IF( IFNULL(p.Rec_DateFin,1)=1
+                      , CONCAT('A partir du ', IFNULL(DATE_FORMAT(p.Rec_DateDeb,'%%d/%%m/%%Y'), ''))
+                      , CONCAT('Du ', IFNULL(DATE_FORMAT(p.Rec_DateDeb,'%%d/%%m/%%Y'),''), ' au ', IFNULL(DATE_FORMAT(p.Rec_DateFin,'%%d/%%m/%%Y'),'-indéterminé-'))
+                      )
+                  , '|'
+                  , IFNULL(p.Rec_xActionEcheance,'')
+                  )
+          , CONCAT('Non -'
+                  , IFNULL(CONCAT(' Fin le ', DATE_FORMAT(p.Rec_DateFin,'%%d/%%m/%%Y')),'')
+                  )
+          )                                                                                             AS 'Récurrence ?|Début-Fin|Action'
+<!-- 25/09/2018 LCH Début -->
+      , CONCAT( IFNULL(patc.Opes_nb, '')
+              , '|', IFNULL(DATE_FORMAT(patc.DateDernOpe, '%%d/%%m/%%Y'),'')
+              )                                                                                         AS 'Nb opé|Dernière'
+      , IF( p.TopRecurrence=1
+          , CONCAT(DATE_FORMAT(patc.DateProchEch, '%%d/%%m/%%Y')
+                  , '|', IFNULL(p.Rec_xMode,'')
+                  )
+          , '-')                                                                                        AS 'Proch. Echeance|Mode'
+/*
+      , (SELECT COUNT(op.Id) 
+          FROM cpta_ecriture op
+          WHERE op.fkClient=p.fkClient AND op.fkDossier=p.fkDossier AND op.fkPattern=p.Id)			AS 'Nb opé'
+      , IF( p.TopRecurrence=1
+          , CONCAT(DATE_FORMAT(CpPat_ProchaineEcheance( p.Rec_DateDeb       -- in_DateDebut   DATE
+                                                  , p.Rec_PerUnite      -- in_PerUnite    ENUM('Jour','Semaine','Mois','Annee')
+                                                  , p.Rec_PerNb         -- in_PerNb       INT
+                                                  , (SELECT MAX(op.DateComptable)
+                                                      FROM cpta_ecriture op
+                                                      WHERE op.fkClient=p.fkClient AND op.fkDossier=p.fkDossier AND op.fkPattern=p.Id )     -- in_DateDernOp DATE
+                                                  )
+                          , '%%d/%%m/%%Y')
+              , '|'
+              , IFNULL(p.Rec_xMode,'')
+              )
+          , '-') AS 'Proch. Echeance|Mode'
+*/
+<!-- 25/09/2018 LCH Fin -->
+
+, CONCAT( '{"Intitulé|Commentaires|Création|Maj":'
+        , '"'
+        , IFNULL(p.Intitule,'')
+        , '"'
+        , '}') AS INFO_BULLE 
+
+
+, CONCAT( '{'
+        , IFNULL(CONCAT('"globalAction":"DOWN:act_CpPattern_Update?POST_id2update=', p.Id,'",')
+                , '')
+        , '"icon":['
+                  , IFNULL(CONCAT('{"type" : "READ", "action" : "DOWN:act_CpPattern_CompleteRead?SESSION_PatternId=', p.Id, '", "legend" : "Afficher le détail de ce modèle d opération", "mode" : "nopopup"}')
+                          , '{}')
+                  , IFNULL(CONCAT(', {"type" : "UPDATE", "action" : "DOWN:act_CpPattern_Update?POST_id2update=', p.Id, '", "legend" : "Mettre à jour ce modèle d opération", "mode" : "nopopup"}')
+                          , ',{}')
+                  , IFNULL(CONCAT(', {"type" : "DELETE", "action" : "DOWN:act_CpPattern_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', p.Id, '", "legend" : "Supprimer ce modèle", "mode" : "popup"}')
+                          , ',{}')
+                  , IFNULL(CONCAT(',{"type" : "DOWNLOAD" , "action" : "NONE:act_DownloadFile?SESSION_id2download=', pop.op_fkDocument_Valeur, '", "legend" : "Visualiser le document" , "mode" : "nopopup"}')
+                          ,'')
+              , ']'
+        , '}'
+        ) AS 'ICON_ACTION'
+
+  FROM cpta_pattern p
+  <!-- 25/09/2018 LCH Début -->
+    LEFT JOIN cpta_pattern_c patc 
+      ON patc.fkClient=p.fkClient AND patc.fkDossier=p.fkDossier AND patc.Id=p.Id
+  <!-- 25/09/2018 LCH Fin -->
+    LEFT JOIN cpta_pattern_op pop 
+      ON pop.fkClient=p.fkClient AND pop.fkDossier=p.fkDossier AND pop.fkPattern=p.Id
+    LEFT JOIN cpta_pattern_ec pec 
+      ON pec.fkClient=pop.fkClient AND pec.fkDossier=pop.fkDossier AND pec.fkPatternOp=pop.Id
+    LEFT JOIN pegenerique_shortread pe
+      ON ((pe.fkClient=p.fkClient OR pe.fkClient=0) AND (pe.fkDossier=p.fkDossier OR pe.fkDossier=0) AND pe.Id=p.fkTiers)
+    LEFT JOIN pegenerique_shortread t
+      ON ((t.fkClient=p.fkClient OR t.fkClient=0) AND (t.fkDossier=p.fkDossier OR t.fkDossier=0) AND t.Id=pec.ec_fkTiers_Valeur)
+    LEFT JOIN bi_bien b 
+      ON b.fkClient=p.fkClient AND b.fkDossier=p.fkDossier AND b.Id=pec.ec_fkBien_Valeur
+    LEFT JOIN obgenerique_shortread o 
+      ON o.fkClient=p.fkClient AND o.fkDossier=p.fkDossier AND o.Id=pec.ec_fkObligation_Valeur
+    LEFT JOIN cpta_plancomptable_c pc 
+      ON pc.fkClient=p.fkClient AND pc.fkDossier=p.fkDossier AND pc.CleComptable=pec.ec_xCleComptable_Valeur
+
+    WHERE p.fkClient=%SESSION_ClientId% 
+      AND (p.fkDossier=%SESSION_DossierId% OR %SESSION_DossierId%=0)
+      AND p.Rec_xActionEcheance = 'PaiementASuivre'
+      -- AND (p.Rec_DateFin IS NULL OR p.Rec_DateFin>NOW())
+  GROUP BY p.Id
+  ORDER BY p.TopRecurrence DESC, 'Proch. Echeance' DESC;
+        </sql>
+        <liste>listePatVirPer</liste>
+        <tri>
+          <champ  libelle="Création">
+            <champsql  ordre="croissant">p.DCreat ASC</champsql>
+            <champsql  ordre="decroissant">p.DCreat DESC</champsql>
+          </champ>
+          <champ  libelle="Maj">
+            <champsql  ordre="croissant">GREATEST(p.DMaj,pop.DMaj,pec.DMaj) ASC</champsql>
+            <champsql  ordre="decroissant">GREATEST(p.DMaj,pop.DMaj,pec.DMaj) DESC</champsql>
+          </champ>
+          <champ  libelle="Proch. Echeance">
+            <champsql  ordre="croissant">CpPat_ProchaineEcheance( p.Rec_DateDeb       -- in_DateDebut   DATE
+                                              , p.Rec_PerUnite      -- in_PerUnite    ENUM('Jour','Semaine','Mois','Annee')
+                                              , p.Rec_PerNb         -- in_PerNb       INT
+                                              , (SELECT MAX(op.DateComptable)
+                                                  FROM cpta_ecriture op
+                                                  WHERE op.fkClient=p.fkClient AND op.fkDossier=p.fkDossier AND op.fkPattern=p.Id )     -- in_DateDernOp DATE
+                                              ) ASC</champsql>
+            <champsql  ordre="decroissant">CpPat_ProchaineEcheance( p.Rec_DateDeb       -- in_DateDebut   DATE
+                                              , p.Rec_PerUnite      -- in_PerUnite    ENUM('Jour','Semaine','Mois','Annee')
+                                              , p.Rec_PerNb         -- in_PerNb       INT
+                                              , (SELECT MAX(op.DateComptable)
+                                                  FROM cpta_ecriture op
+                                                  WHERE op.fkClient=p.fkClient AND op.fkDossier=p.fkDossier AND op.fkPattern=p.Id )     -- in_DateDernOp DATE
+                                              ) DESC</champsql>
+          </champ>
+        </tri>
+      </defautValue>
+      
+      <defautValue for="e_listePatPrevPer" liste="liste">
+        <sql>
+SELECT  p.Id                                                                                      AS listePatPrevPer
+      , CONCAT( strLeftTrunc(IFNULL(p.Intitule,''),30,'...')
+              , '|'
+              , IFNULL(p.Commentaires,'')
+              , '|'
+              , IFNULL(DATE_FORMAT(p.DCreat, '%%d%/%%m%/%%y %%H:%%i'),'')
+              , '|'
+              , IFNULL(DATE_FORMAT(GREATEST(p.DMaj,pop.DMaj,pec.DMaj), '%%d%/%%m%/%%y %%H:%%i'),'')
+              )                                                                                   AS 'Intitulé|Commentaires|Création|Maj'
+      , CONCAT( IF( COUNT(IF(pec.ec_xCleComptable_Valeur LIKE'54___', pec.Id, Null))=1
+                  , GROUP_CONCAT(IF(  pec.ec_xCleComptable_Valeur LIKE'54___'
+                                    , IFNULL(CONCAT(IFNULL(pc.CleComptable,'cle'), ' - ', IFNULL(pc.LibelleCourt,'Libellé')),'')
+                                    , Null) SEPARATOR ',')
+                  , GROUP_CONCAT(IF(  pec.ec_xCleComptable_Valeur LIKE'54___' AND (pec.ec_MontantCredit_Valeur - pec.ec_MontantDebit_Valeur)>=0
+                                    , IFNULL(CONCAT(pc.CleComptable, ' - ', pc.LibelleCourt),'')
+                                    , Null) SEPARATOR '\n')
+                  )
+              , '|'
+              , IF(p.fkTiers IS NULL, '-', IFNULL(pe.Denomination,''))
+              , '|'
+              , IFNULL(pop.op_Libelle_Valeur,'-')
+              , '|'
+              , IFNULL(pop.op_Commentaires_Valeur,'-')
+              )                                                                                   AS 'Sur le compte|Tiers|Libellé|Commentaires'
+      , GREATEST(SUM(pec.ec_MontantDebit_Valeur), SUM(pec.ec_MontantCredit_Valeur)) AS Montant
+      , CONCAT( IF( COUNT(IF(pec.ec_xCleComptable_Valeur LIKE'54___', pec.Id, Null))=1
+                  , LEFT(IFNULL(GROUP_CONCAT(IF( pec.ec_xCleComptable_Valeur NOT LIKE '54___'
+                                              , IFNULL(CONCAT(pc.CleComptable, ' - ', pc.LibelleCourt),'')
+                                              , Null) SEPARATOR ','),'')
+                        , 50)
+                  , LEFT(IFNULL(GROUP_CONCAT(IF(  (pec.ec_xCleComptable_Valeur LIKE '54___')
+                                                        AND (pec.ec_MontantDebit_Valeur - pec.ec_MontantCredit_Valeur)>0
+                                                  , IFNULL(CONCAT(pc.CleComptable, ' - ', pc.LibelleCourt),'')
+                                                  , Null) SEPARATOR ','),'')
+                        , 50)
+                  )
+              , '|'
+              , LEFT(IFNULL(GROUP_CONCAT(IF(pec.ec_xCleComptable_Valeur NOT LIKE'54___',IFNULL(t.Denomination ,'-'),Null) SEPARATOR ','),'-'), 50)
+              , '|'
+              , LEFT(IFNULL(GROUP_CONCAT(IF(pec.ec_xCleComptable_Valeur NOT LIKE'54___',IFNULL(o.Intitule     ,'-'),Null) SEPARATOR ','),'-'), 50)
+              , '|'
+              , LEFT(IFNULL(GROUP_CONCAT(IF(pec.ec_xCleComptable_Valeur NOT LIKE'54___',IFNULL(b.Intitule     ,'-'),Null) SEPARATOR ','),'-'), 50)
+              )                                                                                   AS 'Catégorie|Tiers|Contrat|Bien'
+      , IF( p.TopRecurrence=1
+          , CONCAT('Oui, ts les ', IFNULL(p.Rec_PerNb,0), ' ', IFNULL( p.Rec_PerUnite,'')
+                  , '|'
+                  ,	IF( IFNULL(p.Rec_DateFin,1)=1
+                      , CONCAT('A partir du ', IFNULL(DATE_FORMAT(p.Rec_DateDeb,'%%d/%%m/%%Y'), ''))
+                      , CONCAT('Du ', IFNULL(DATE_FORMAT(p.Rec_DateDeb,'%%d/%%m/%%Y'),''), ' au ', IFNULL(DATE_FORMAT(p.Rec_DateFin,'%%d/%%m/%%Y'),'-indéterminé-'))
+                      )
+                  , '|'
+                  , IFNULL(p.Rec_xActionEcheance,'')
+                  )
+          , CONCAT('Non -'
+                  , IFNULL(CONCAT(' Fin le ', DATE_FORMAT(p.Rec_DateFin,'%%d/%%m/%%Y')),'')
+                  )
+        )                                                                                         AS 'Récurrence ?|Début-Fin|Action'
+      , CONCAT( IFNULL(patc.Opes_nb, '')
+              , '|', IFNULL(DATE_FORMAT(patc.DateDernOpe, '%%d/%%m/%%Y'),'')
+              )                                                                                   AS 'Nb opé|Dernière'
+      , IF( p.TopRecurrence=1
+          , CONCAT(DATE_FORMAT(patc.DateProchEch, '%%d/%%m/%%Y')
+                  , '|', IFNULL(p.Rec_xMode,'')
+                  )
+          , '-')                                                                                  AS 'Proch. Echeance|Mode'
+
+, CONCAT( '{"Tiers|Libellé|Commentaires":'
+        , '"'
+        , IF( COUNT(IF(pec.ec_xCleComptable_Valeur LIKE'54___', pec.Id, Null))=1
+            , CONCAT( 'Catégorie : '
+                    , LEFT(IFNULL(GROUP_CONCAT(IF( pec.ec_xCleComptable_Valeur NOT LIKE'54___'
+                                                , IFNULL(CONCAT(pc.CleComptable, ' - ', pc.LibelleCourt),'')
+                                                , Null) SEPARATOR ','),'')
+                          , 50)
+                    , '\nContrat : '
+                    , LEFT(IFNULL(GROUP_CONCAT(IF(pec.ec_xCleComptable_Valeur NOT LIKE'54___',IFNULL(o.Intitule,'-'),Null) SEPARATOR ','),'')
+                          , 50)
+                    , '\nBien : '
+                    , LEFT(IFNULL(GROUP_CONCAT(IF(pec.ec_xCleComptable_Valeur NOT LIKE'54___',IFNULL(b.Intitule,'-'), Null) SEPARATOR ','),'')
+                          , 50)
+                    )
+            , CONCAT( 'Cpte bénéf : '
+                    , LEFT(IFNULL(GROUP_CONCAT(IF(    (pec.ec_xCleComptable_Valeur LIKE'54___')
+                                                  AND (pec.ec_MontantDebit_Valeur - pec.ec_MontantCredit_Valeur)>0
+                                                , IFNULL(CONCAT(pc.CleComptable, ' - ', pc.LibelleCourt),'')
+                                                , Null) SEPARATOR ','),'')
+                          , 50)
+                    )
+            )
+        , '"'
+        , '}') AS INFO_BULLE 
+
+, CONCAT( '{'
+        , IFNULL(CONCAT('"globalAction":"DOWN:act_CpPattern_Update?POST_id2update=', p.Id,'",')
+                , '')
+        , '"icon":['
+                  , IFNULL(CONCAT('{"type" : "READ", "action" : "DOWN:act_CpPattern_CompleteRead?SESSION_PatternId=', p.Id, '", "legend" : "Afficher le détail de ce modèle d opération", "mode" : "nopopup"}')
+                          , '{}')
+                  , IFNULL(CONCAT(', {"type" : "UPDATE", "action" : "DOWN:act_CpPattern_Update?POST_id2update=', p.Id, '", "legend" : "Mettre à jour ce modèle d opération", "mode" : "nopopup"}')
+                          , '{}')
+                  , IFNULL(CONCAT(', {"type" : "DELETE", "action" : "DOWN:act_CpPattern_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', p.Id, '", "legend" : "Supprimer ce modèle", "mode" : "popup"}')
+                          , '{}')
+                  , IFNULL(CONCAT(',{"type" : "DOWNLOAD" , "action" : "NONE:act_DownloadFile?SESSION_id2download=', pop.op_fkDocument_Valeur, '", "legend" : "Visualiser le document" , "mode" : "nopopup"}')
+                          ,'')
+              , ']'
+        , '}'
+        ) AS 'ICON_ACTION'
+
+  FROM cpta_pattern p
+<!-- 25/09/2018 LCH Début -->
+    LEFT JOIN cpta_pattern_c patc 
+        ON  patc.fkClient = p.fkClient
+        AND patc.fkDossier = p.fkDossier
+        AND patc.Id = p.Id
+<!-- 25/09/2018 LCH Fin -->
+    LEFT JOIN cpta_pattern_op pop 
+        ON  pop.fkClient = p.fkClient
+        AND pop.fkDossier = p.fkDossier
+        AND pop.fkPattern = p.Id
+    LEFT JOIN cpta_pattern_ec pec 
+        ON  pec.fkClient = pop.fkClient
+        AND pec.fkDossier = pop.fkDossier
+        AND pec.fkPatternOp = pop.Id
+    LEFT JOIN pegenerique_shortread pe
+        ON  (pe.fkClient = p.fkClient OR pe.fkClient = 0)
+        AND (pe.fkDossier = p.fkDossier OR pe.fkDossier = 0)
+        AND (pe.Id = p.fkTiers)
+    LEFT JOIN pegenerique_shortread t
+        ON  (t.fkClient = p.fkClient OR t.fkClient=0)
+        AND (t.fkDossier = p.fkDossier OR t.fkDossier=0)
+        AND t.Id = pec.ec_fkTiers_Valeur
+    LEFT JOIN bi_bien b 
+        ON  b.fkClient = p.fkClient
+        AND b.fkDossier = p.fkDossier
+        AND b.Id = pec.ec_fkBien_Valeur
+    LEFT JOIN obgenerique_shortread o 
+        ON  o.fkClient = p.fkClient
+        AND o.fkDossier = p.fkDossier
+        AND o.Id = pec.ec_fkObligation_Valeur
+    LEFT JOIN cpta_plancomptable_c pc 
+        ON  pc.fkClient = p.fkClient
+        AND pc.fkDossier = p.fkDossier
+        AND pc.CleComptable = pec.ec_xCleComptable_Valeur
+
+    WHERE p.fkClient=%SESSION_ClientId% 
+      AND (p.fkDossier=%SESSION_DossierId% OR %SESSION_DossierId%=0)
+      AND IFNULL(p.Rec_xActionEcheance,'') != 'PaiementASuivre'
+      AND IF( IFNULL(p.Rec_xActionEcheance,'') = 'Previsionnel'
+            , p.TopRecurrence = 1
+            , 1 = 1)
+      -- AND (p.Rec_DateFin IS NULL OR p.Rec_DateFin #sup# NOW())
+  GROUP BY p.Id
+  ORDER BY p.TopRecurrence DESC, 'Proch. Echeance' DESC;
+      </sql>
+      <liste>listePatPrevPer</liste>
+      <tri>
+        <champ  libelle="Création">
+          <champsql  ordre="croissant">p.DCreat ASC</champsql>
+          <champsql  ordre="decroissant">p.DCreat DESC</champsql>
+        </champ>
+        <champ  libelle="Maj">
+          <champsql  ordre="croissant">GREATEST(p.DMaj,pop.DMaj,pec.DMaj) ASC</champsql>
+          <champsql  ordre="decroissant">GREATEST(p.DMaj,pop.DMaj,pec.DMaj) DESC</champsql>
+        </champ>
+        <champ  libelle="Proch. Echeance">
+          <champsql  ordre="croissant">CpPat_ProchaineEcheance( p.Rec_DateDeb       -- in_DateDebut   DATE
+                                            , p.Rec_PerUnite      -- in_PerUnite    ENUM('Jour','Semaine','Mois','Annee')
+                                            , p.Rec_PerNb         -- in_PerNb       INT
+                                            , (SELECT MAX(op.DateComptable)
+                                                FROM cpta_ecriture op
+                                                WHERE op.fkClient=p.fkClient AND op.fkDossier=p.fkDossier AND op.fkPattern=p.Id )     -- in_DateDernOp DATE
+                                            ) ASC</champsql>
+          <champsql  ordre="decroissant">CpPat_ProchaineEcheance( p.Rec_DateDeb       -- in_DateDebut   DATE
+                                            , p.Rec_PerUnite      -- in_PerUnite    ENUM('Jour','Semaine','Mois','Annee')
+                                            , p.Rec_PerNb         -- in_PerNb       INT
+                                            , (SELECT MAX(op.DateComptable)
+                                                FROM cpta_ecriture op
+                                                WHERE op.fkClient=p.fkClient AND op.fkDossier=p.fkDossier AND op.fkPattern=p.Id )     -- in_DateDernOp DATE
+                                            ) DESC</champsql>
+        </champ>
+      </tri>
+      </defautValue>
+
+      <defautValue for="e_listePatAutres" liste="liste">
+        <sql>
+SELECT  p.Id AS listePatAutres
+      , CONCAT( strLeftTrunc(IFNULL(p.Intitule,''),30,'...')
+              , '|'
+              , IFNULL(p.Commentaires,'')
+              , '|'
+              , IFNULL(DATE_FORMAT(p.DCreat, '%%d%/%%m%/%%y %%H:%%i'),'')
+              , '|'
+              , IFNULL(DATE_FORMAT(GREATEST(p.DMaj,pop.DMaj,pec.DMaj), '%%d%/%%m%/%%y %%H:%%i'),'')
+              )                                                                                   AS 'Intitulé|Commentaires|Création|Maj'
+      , CONCAT( IF( COUNT(IF(pec.ec_xCleComptable_Valeur LIKE'54___', pec.Id, Null))=1
+                  , GROUP_CONCAT(IF(  pec.ec_xCleComptable_Valeur LIKE'54___'
+                                    , IFNULL(CONCAT(IFNULL(pc.CleComptable,'cle'), ' - ', IFNULL(pc.LibelleCourt,'Libellé')),'')
+                                    , Null) SEPARATOR ',')
+                  , GROUP_CONCAT(IF(  pec.ec_xCleComptable_Valeur LIKE'54___' AND (pec.ec_MontantCredit_Valeur - pec.ec_MontantDebit_Valeur)>=0
+                                    , IFNULL(CONCAT(pc.CleComptable, ' - ', pc.LibelleCourt),'')
+                                    , Null) SEPARATOR '\n')
+                  )
+              , '|'
+              , IF(p.fkTiers IS NULL, '-', IFNULL(pe.Denomination,''))
+              , '|'
+              , IFNULL(pop.op_Libelle_Valeur,'-')
+              , '|'
+              , IFNULL(pop.op_Commentaires_Valeur,'-')
+              )                                                                                   AS 'Sur le compte|Tiers|Libellé|Commentaires'
+      , GREATEST(SUM(pec.ec_MontantDebit_Valeur), SUM(pec.ec_MontantCredit_Valeur)) AS Montant
+      , CONCAT( IF( COUNT(IF(pec.ec_xCleComptable_Valeur LIKE'54___', pec.Id, Null))=1
+                  , LEFT(IFNULL(GROUP_CONCAT(IF( pec.ec_xCleComptable_Valeur NOT LIKE '54___'
+                                              , IFNULL(CONCAT(pc.CleComptable, ' - ', pc.LibelleCourt),'')
+                                              , Null) SEPARATOR ','),'')
+                        , 50)
+                  , LEFT(IFNULL(GROUP_CONCAT(IF(  (pec.ec_xCleComptable_Valeur LIKE '54___')
+                                                        AND (pec.ec_MontantDebit_Valeur - pec.ec_MontantCredit_Valeur)>0
+                                                  , IFNULL(CONCAT(pc.CleComptable, ' - ', pc.LibelleCourt),'')
+                                                  , Null) SEPARATOR ','),'')
+                        , 50)
+                  )
+              , '|'
+              , LEFT(IFNULL(GROUP_CONCAT(IF(pec.ec_xCleComptable_Valeur NOT LIKE'54___',IFNULL(t.Denomination ,'-'),Null) SEPARATOR ','),'-'), 50)
+              , '|'
+              , LEFT(IFNULL(GROUP_CONCAT(IF(pec.ec_xCleComptable_Valeur NOT LIKE'54___',IFNULL(o.Intitule     ,'-'),Null) SEPARATOR ','),'-'), 50)
+              , '|'
+              , LEFT(IFNULL(GROUP_CONCAT(IF(pec.ec_xCleComptable_Valeur NOT LIKE'54___',IFNULL(b.Intitule     ,'-'),Null) SEPARATOR ','),'-'), 50)
+              )                                                                                   AS 'Catégorie|Tiers|Contrat|Bien'
+      , IF( p.TopRecurrence=1
+          , CONCAT('Oui, ts les ', IFNULL(p.Rec_PerNb,0), ' ', IFNULL( p.Rec_PerUnite,'')
+                  , '|'
+                  ,	IF( IFNULL(p.Rec_DateFin,1)=1
+                      , CONCAT('A partir du ', IFNULL(DATE_FORMAT(p.Rec_DateDeb,'%%d/%%m/%%Y'), ''))
+                      , CONCAT('Du ', IFNULL(DATE_FORMAT(p.Rec_DateDeb,'%%d/%%m/%%Y'),''), ' au ', IFNULL(DATE_FORMAT(p.Rec_DateFin,'%%d/%%m/%%Y'),'-indéterminé-'))
+                      )
+                  , '|'
+                  , IFNULL(p.Rec_xActionEcheance,'')
+                  )
+          , CONCAT('Non -'
+                  , IFNULL(CONCAT(' Fin le ', DATE_FORMAT(p.Rec_DateFin,'%%d/%%m/%%Y')),'')
+                  )
+        )                                                                                         AS 'Récurrence ?|Début-Fin|Action'
+<!-- 25/09/2018 LCH Début -->
+      , CONCAT( IFNULL(patc.Opes_nb, '')
+              , '|', IFNULL(DATE_FORMAT(patc.DateDernOpe, '%%d/%%m/%%Y'),'')
+              )                                                                                   AS 'Nb opé|Dernière'
+      , IF( p.TopRecurrence=1
+          , CONCAT(DATE_FORMAT(patc.DateProchEch, '%%d/%%m/%%Y')
+                  , '|', IFNULL(p.Rec_xMode,'')
+                  )
+          , '-')                                                                                  AS 'Proch. Echeance|Mode'
+/*
+      , (SELECT COUNT(op.Id) 
+          FROM cpta_ecriture op
+          WHERE op.fkClient=p.fkClient AND op.fkDossier=p.fkDossier AND op.fkPattern=p.Id)      AS 'Nb opé'
+      , IF( p.TopRecurrence=1
+          , CONCAT(DATE_FORMAT(CpPat_ProchaineEcheance( p.Rec_DateDeb       -- in_DateDebut   DATE
+                                                      , p.Rec_PerUnite      -- in_PerUnite    ENUM('Jour','Semaine','Mois','Annee')
+                                                      , p.Rec_PerNb         -- in_PerNb       INT
+                                                      , ( SELECT MAX(op.DateComptable)
+                                                            FROM cpta_ecriture op
+                                                            WHERE op.fkClient = p.fkClient
+                                                              AND op.fkDossier = p.fkDossier
+                                                              AND op.fkPattern = p.Id )     -- in_DateDernOp DATE
+                                                      )
+                              , '%%d/%%m/%%Y')
+                  , '|'
+                  , IFNULL(p.Rec_xMode,'')
+                  )
+          , '-') AS 'Proch. Echeance|Mode'
+*/
+<!-- 25/09/2018 LCH Fin -->
+
+, CONCAT( '{"Tiers|Libellé|Commentaires":'
+        , '"'
+        , IF( COUNT(IF(pec.ec_xCleComptable_Valeur LIKE'54___', pec.Id, Null))=1
+            , CONCAT( 'Catégorie : '
+                    , LEFT(IFNULL(GROUP_CONCAT(IF( pec.ec_xCleComptable_Valeur NOT LIKE'54___'
+                                                , IFNULL(CONCAT(pc.CleComptable, ' - ', pc.LibelleCourt),'')
+                                                , Null) SEPARATOR ','),'')
+                          , 50)
+                    , '\nContrat : '
+                    , LEFT(IFNULL(GROUP_CONCAT(IF(pec.ec_xCleComptable_Valeur NOT LIKE'54___',IFNULL(o.Intitule,'-'),Null) SEPARATOR ','),'')
+                          , 50)
+                    , '\nBien : '
+                    , LEFT(IFNULL(GROUP_CONCAT(IF(pec.ec_xCleComptable_Valeur NOT LIKE'54___',IFNULL(b.Intitule,'-'), Null) SEPARATOR ','),'')
+                          , 50)
+                    )
+            , CONCAT( 'Cpte bénéf : '
+                    , LEFT(IFNULL(GROUP_CONCAT(IF(		(pec.ec_xCleComptable_Valeur LIKE'54___')
+                                                  AND (pec.ec_MontantDebit_Valeur - pec.ec_MontantCredit_Valeur)>0
+                                                , IFNULL(CONCAT(pc.CleComptable, ' - ', pc.LibelleCourt),'')
+                                                , Null) SEPARATOR ','),'')
+                          , 50)
+                    )
+            )
+        , '"'
+        , '}') AS INFO_BULLE 
+
+, CONCAT( '{'
+        , IFNULL(CONCAT('"globalAction":"DOWN:act_CpPattern_Update?POST_id2update=', p.Id,'",')
+                , '')
+        , '"icon":['
+                  , IFNULL(CONCAT('{"type" : "READ", "action" : "DOWN:act_CpPattern_CompleteRead?SESSION_PatternId=', p.Id, '", "legend" : "Afficher le détail de ce modèle d opération", "mode" : "nopopup"}')
+                          , '{}')
+                  , IFNULL(CONCAT(', {"type" : "UPDATE", "action" : "DOWN:act_CpPattern_Update?POST_id2update=', p.Id, '", "legend" : "Mettre à jour ce modèle d opération", "mode" : "nopopup"}')
+                          , '{}')
+                  , IFNULL(CONCAT(', {"type" : "DELETE", "action" : "DOWN:act_CpPattern_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', p.Id, '", "legend" : "Supprimer ce modèle", "mode" : "popup"}')
+                          , '{}')
+                  , IFNULL(CONCAT(',{"type" : "DOWNLOAD" , "action" : "NONE:act_DownloadFile?SESSION_id2download=', pop.op_fkDocument_Valeur, '", "legend" : "Visualiser le document" , "mode" : "nopopup"}')
+                          ,'')
+              , ']'
+        , '}'
+        ) AS 'ICON_ACTION'
+
+  FROM cpta_pattern p
+<!-- 25/09/2018 LCH Début -->
+    LEFT JOIN cpta_pattern_c patc 
+        ON  patc.fkClient = p.fkClient
+        AND patc.fkDossier = p.fkDossier
+        AND patc.Id = p.Id
+<!-- 25/09/2018 LCH Fin -->
+    LEFT JOIN cpta_pattern_op pop 
+        ON  pop.fkClient = p.fkClient
+        AND pop.fkDossier = p.fkDossier
+        AND pop.fkPattern = p.Id
+    LEFT JOIN cpta_pattern_ec pec 
+        ON  pec.fkClient = pop.fkClient
+        AND pec.fkDossier = pop.fkDossier
+        AND pec.fkPatternOp = pop.Id
+    LEFT JOIN pegenerique_shortread pe
+        ON  (pe.fkClient = p.fkClient OR pe.fkClient = 0)
+        AND (pe.fkDossier = p.fkDossier OR pe.fkDossier = 0)
+        AND (pe.Id = p.fkTiers)
+    LEFT JOIN pegenerique_shortread t
+        ON  (t.fkClient = p.fkClient OR t.fkClient=0)
+        AND (t.fkDossier = p.fkDossier OR t.fkDossier=0)
+        AND t.Id = pec.ec_fkTiers_Valeur
+    LEFT JOIN bi_bien b 
+        ON  b.fkClient = p.fkClient
+        AND b.fkDossier = p.fkDossier
+        AND b.Id = pec.ec_fkBien_Valeur
+    LEFT JOIN obgenerique_shortread o 
+        ON  o.fkClient = p.fkClient
+        AND o.fkDossier = p.fkDossier
+        AND o.Id = pec.ec_fkObligation_Valeur
+    LEFT JOIN cpta_plancomptable_c pc 
+        ON  pc.fkClient = p.fkClient
+        AND pc.fkDossier = p.fkDossier
+        AND pc.CleComptable = pec.ec_xCleComptable_Valeur
+
+    WHERE p.fkClient=%SESSION_ClientId% 
+      AND (p.fkDossier=%SESSION_DossierId% OR %SESSION_DossierId%=0)
+      AND IFNULL(p.Rec_xActionEcheance,'') != 'PaiementASuivre'
+      AND NOT(IF( IFNULL(p.Rec_xActionEcheance,'') = 'Previsionnel'
+            , p.TopRecurrence = 1
+            , 1 = 1))
+      -- AND (p.Rec_DateFin IS NULL OR p.Rec_DateFin #sup# NOW())
+  GROUP BY p.Id
+  ORDER BY p.TopRecurrence DESC, 'Proch. Echeance' DESC;
+      </sql>
+      <liste>listePatAutres</liste>
+      <tri>
+        <champ  libelle="Création">
+          <champsql  ordre="croissant">p.DCreat ASC</champsql>
+          <champsql  ordre="decroissant">p.DCreat DESC</champsql>
+        </champ>
+        <champ  libelle="Maj">
+          <champsql  ordre="croissant">GREATEST(p.DMaj,pop.DMaj,pec.DMaj) ASC</champsql>
+          <champsql  ordre="decroissant">GREATEST(p.DMaj,pop.DMaj,pec.DMaj) DESC</champsql>
+        </champ>
+        <champ  libelle="Proch. Echeance">
+          <champsql  ordre="croissant">CpPat_ProchaineEcheance( p.Rec_DateDeb       -- in_DateDebut   DATE
+                                            , p.Rec_PerUnite      -- in_PerUnite    ENUM('Jour','Semaine','Mois','Annee')
+                                            , p.Rec_PerNb         -- in_PerNb       INT
+                                            , (SELECT MAX(op.DateComptable)
+                                                FROM cpta_ecriture op
+                                                WHERE op.fkClient=p.fkClient AND op.fkDossier=p.fkDossier AND op.fkPattern=p.Id )     -- in_DateDernOp DATE
+                                            ) ASC</champsql>
+          <champsql  ordre="decroissant">CpPat_ProchaineEcheance( p.Rec_DateDeb       -- in_DateDebut   DATE
+                                            , p.Rec_PerUnite      -- in_PerUnite    ENUM('Jour','Semaine','Mois','Annee')
+                                            , p.Rec_PerNb         -- in_PerNb       INT
+                                            , (SELECT MAX(op.DateComptable)
+                                                FROM cpta_ecriture op
+                                                WHERE op.fkClient=p.fkClient AND op.fkDossier=p.fkDossier AND op.fkPattern=p.Id )     -- in_DateDernOp DATE
+                                            ) DESC</champsql>
+        </champ>
+      </tri>
+      </defautValue>
+    </champsTexte>
+
+    <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+  
+  <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+  <liens>
+  </liens>
+
+  <!-- _________________________________    SQL des actions     _____________________________________________ -->
+  <actions>
+    <submitValider>
+      <validation>
+        <sql>
+        </sql>            
+      </validation>
+    </submitValider>
+  </actions>
+</formConfigSql>
+
+<!-- ______________________________________________________________________
+        Mise en page du formulaire
+_________________________________________________________________________ -->
+<formConfigLayout>
+  <gauche>
+    <nouvellesActions>
+      <input libelle="Nouveau modèle d'opération" lien="DOWN:act_CpPattern_Create" />
+    </nouvellesActions>
+    <dossiers>
+      <input libelle="Opérations périodiques" lien="DOWN:act_CpPatEcheanceManuelle_List" />
+    </dossiers>
+  </gauche>
+  <zone titre="Virements périodiques" id="zone1">
+    <groupement>
+      <input id="e_listePatVirPer" liste="liste" nom="listePatVirPer" autoPagination="toutes" />
+    </groupement>
+  </zone>
+  <zone titre="Opérations prévisionnelles périodiques" id="zone1">
+    <groupement>
+      <input id="e_listePatPrevPer" liste="liste" nom="listePatPrevPer" autoPagination="toutes" />
+    </groupement>
+  </zone>
+  <zone titre="Autres modèles d'opérations" id="zone2">
+    <groupement>
+      <input id="e_listePatAutres" liste="liste" nom="listePatAutres" autoPagination="toutes" />
+    </groupement>
+  </zone>
+</formConfigLayout>
+
+</user>
+</localhost>
+</form>

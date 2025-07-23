@@ -1,0 +1,209 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+  <localhost>
+    <user>
+
+	<passageSession>
+		<nom>BienId,CompteBancaireId</nom>
+		<valeur>0,0</valeur>
+	</passageSession>
+
+<!-- ****************************************************
+*********  Configuration Zend du formulaire  ************
+********************************************************* -->
+<formConfig>
+	<name>frm_FlEmolument_CompleteRead</name>
+	<method>post</method>
+	<elements>
+		<!-- Elements -->
+		<e_resume_facture>
+			<type>textarea</type>
+			<options>
+				<readonly/>
+				<cols>99</cols><rows>1</rows>
+			</options>
+		</e_resume_facture>
+		<e_resume_ligne>
+			<type>textarea</type>
+			<options>
+				<readonly/>
+				<cols>99</cols><rows>1</rows>
+			</options>
+		</e_resume_ligne>
+
+		<e_Mois>
+			<type>select</type>
+			<options>
+				<label>Mois facturé</label>
+			</options>
+		</e_Mois>
+		<e_Description>
+			<type>text</type>
+			<options>
+				<label>Description</label>
+			</options>
+		</e_Description>
+		<e_Montant>
+            <type>text</type>
+            <options>
+              <label>Montant</label>
+              <validators>
+      					<nomdufiltre>
+				        	<validator>Float</validator>
+<options>
+	<locale>en_US</locale>
+</options>
+<options>
+	<locale>en_US</locale>
+</options>
+      					</nomdufiltre>
+    					</validators>
+            </options>
+		</e_Montant>
+
+		<e_xStatut>
+            <type>select</type>
+            <options>
+              <label>Statut</label>
+              <required>True</required>
+            </options>
+		</e_xStatut>
+
+		<!-- Boutons action -->
+		<submitSauver>
+			<type>submit</type>
+			<options>
+				<label>Valider</label>
+			</options>
+		</submitSauver>
+		<submitAnnuler>
+			<type>submit</type>
+			<options>
+				<label>Annuler</label>
+			</options>
+		</submitAnnuler>
+
+	</elements>
+</formConfig>
+
+
+<!-- **************************************************
+*******  Comportement "métier" du formulaire    *******
+******************************************************* -->
+<formConfigSql>
+
+	<defaultValues>
+		<!-- ______  SQL de lecture de l'objet affiche  ___________ -->
+		<champsTexte>
+			<defautValue>
+				<sql> 
+				   SELECT CONCAT("Facture n°", IFNULL(fkFacture,"-")
+								, " portant sur les prestations de l'année ", IFNULL(AnneePrestation,'-')
+								) AS e_resume_facture
+						, CONCAT( "LigneId=", IFNULL(Id,"-")
+								, ' ; xNature=', IFNULL(xNature,'-')
+								, ' ; fkDossConcerne=', IFNULL(fkDossConcerne,'-')
+								, ' ; AnneeAssiette=', IFNULL(AnneeAssiette,'-')
+								, ' ; DCalcul=', IFNULL(DCalcul,'-')
+								) AS e_resume_ligne
+						, PerPrestMoisDebInc AS e_Mois
+						, Description AS e_Description
+						, Montant AS e_Montant
+						, Statut AS e_xStatut
+					<!-- MAN_202005006_Optimisation_Fcpe_flemolument mjpm_factligne au lieu de fmemolument -->
+					FROM mjpm_factligne fl
+					WHERE fl.fkClient=%SESSION_ClientId% AND fl.Id=%POST_donneeListe%;
+			<!--		SELECT fkFacture
+						, Id
+						, xType
+						, Type_LibelleCourt
+						, type_LibelleLong
+						, xNature
+						, Description
+						, Montant
+						, fkDossConcerne
+						, AnneePrestation
+						, PerPrestMoisDebInc
+						, PerPrestMoisFinInc
+						, AnneeAssiette
+						, DCalcul
+						, Statut
+						, Statut_LibelleCourt, Statut_LibelleLong 
+					FROM flemolument fl
+					WHERE fl.fkClient=%SESSION_ClientId% AND fl.Id=%POST_donneeListe%;	-->
+				</sql>
+			</defautValue>
+      	</champsTexte>
+
+          	<!-- _______  SQL d'alimentation des listes deroulantes  ________ -->
+       	<listesReference>
+			<e_Mois>
+              <sql>SELECT RIGHT(Name,2) AS Mois1, LibelleLong AS Libelle1 FROM nmmois ORDER BY Ordre;</sql>
+              <valueCol>Mois1</valueCol>
+              <labelCol>Libelle1</labelCol>
+            </e_Mois>
+            <e_xStatut>
+              <sql>	SELECT Name, LibelleLong 
+					FROM nmstatutinfo
+					ORDER BY Ordre, Name;
+              </sql>
+              <valueCol>Name</valueCol>
+              <labelCol>LibelleLong</labelCol>
+            </e_xStatut>
+		</listesReference>
+	</defaultValues>
+
+	<!-- ________  SQL de definition des listes de liens  _____ -->
+	<liens>
+	</liens>
+
+	<!-- ________   SQL des actions   _________ -->
+	<actions>
+		<submitSauver>
+			<validation>
+				<sql>CALL PS_void_RetourOk_Val(@xml);
+					SELECT @xml;
+				</sql>
+			</validation>
+		</submitSauver>
+	</actions>
+
+</formConfigSql>
+
+
+<!-- ****************************************************
+*************  Mise en page du formulaire  **************
+********************************************************* -->
+<formConfigLayout>
+	 <gauche>
+		<nouvellesActions>
+		</nouvellesActions>
+		<dossiers>
+		</dossiers>
+	 </gauche>
+	<zone titre="Rappel facture" id="zone1">
+		<groupement>
+            <input id="e_resume_facture" type="note" />
+		</groupement>
+	</zone>
+	<zone titre="Détail de cette ligne de facture" id="zone2">
+		<groupement>
+            <input id="e_resume_ligne" type="note"/>
+		</groupement>
+		<groupement  alignement="vertical">
+			<input id="e_Mois" taille="moyen" />
+			<input id="e_Description" taille="xl" />
+			<input id="e_Montant" taille="moyen" />
+		</groupement>
+	</zone>
+	<zone titre="Validation" id="zone3">
+		<groupement alignement="vertical">
+            <input id="e_xStatut" />
+		</groupement>
+	</zone>
+</formConfigLayout>
+
+
+    </user>
+  </localhost>
+</form>

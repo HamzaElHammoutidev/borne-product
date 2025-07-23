@@ -1,0 +1,210 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><localhost><user>
+
+<!-- ___________________________________________________________
+    Configuration Zend du formulaire 
+__________________________________________________________________ -->
+
+<formConfig>
+  <name>frm_PrPrefPreference_Update</name>
+  <method>post</method>
+  <elements>
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols>
+        <rows>1</rows>
+      </options>
+    </variables_session>
+    <e_Valeur>
+      <type>text</type>
+      <options>
+        <label>Nouvelle Valeur (Max 255 caractères)</label>
+        <required>true</required>
+        <validators>
+          <Lenght>
+            <validator>StringLength</validator>
+            <options>
+              <max>255</max>
+            </options>
+          </Lenght>
+        </validators>
+      </options>
+    </e_Valeur>
+    <e_Commentaire>
+      <type>textarea</type>
+      <options>
+        <label>Commentaire (Max 255 caractères)</label>
+        <cols>65</cols> <rows>5</rows>
+        <validators>
+          <Lenght>
+            <validator>StringLength</validator>
+            <options>
+              <max>255</max>
+            </options>
+          </Lenght>
+        </validators>
+      </options>
+    </e_Commentaire>
+    <e_User>
+      <type>Text</type>
+      <options>
+        <label>User</label>
+      </options>
+    </e_User>
+    <e_Profil>
+      <type>Text</type>
+      <options>
+        <label>Profil</label>
+      </options>
+    </e_Profil>
+    <note_01>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Sélectionnez l'utilisteaur et le profil à qui la préférence sera appliquée</value>
+        <cols>150</cols>
+        <rows>1</rows>
+      </options>
+    </note_01>
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Valider</label>
+      </options>
+    </submitSauver>
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Retour</label>
+      </options>
+    </submitAnnuler>
+  </elements>
+</formConfig>
+<!-- ______________________________________________________________________
+    Configuration "métier" spécifique du formulaire
+____________________________________________________________________________ -->
+<formConfigSql>
+  <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+  <defaultValues>
+    <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+  SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+         , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+         , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+         , ' ; Id2Update=',IFNULL('%SESSION_Id2Update%','null')
+            ) AS variables_session;
+        </sql>
+      </defautValue>
+      <defautValue>
+        <sql>
+  SELECT pr.Commentaires AS e_Commentaire
+       , IFNULL(pr.Valeur, pr.ValeurTxt) AS e_Valeur
+    FROM tr_preference pr 
+    WHERE pr.fkClient = ExtractString('%SESSION_Id2Update%', '|', 1)
+    AND pr.fkEntite = ExtractString('%SESSION_Id2Update%', '|', 2)
+    AND pr.fkDossier = ExtractString('%SESSION_Id2Update%', '|', 3)
+    AND pr.fkUser = ExtractString('%SESSION_Id2Update%', '|', 4)
+    AND pr.fkProfil = ExtractString('%SESSION_Id2Update%', '|', 5)
+    AND pr.xType = ExtractString('%SESSION_Id2Update%', '|', 6)
+    AND pr.Validite_xType = ExtractString('%SESSION_Id2Update%', '|', 7)
+    AND pr.Validite_xNature = ExtractString('%SESSION_Id2Update%', '|', 8)
+    AND pr.Name = ExtractString('%SESSION_Id2Update%', '|', 9);
+        </sql>
+      </defautValue>
+    </champsTexte>
+    <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+  <defautValuesHtml>
+    <defautValue for="info_Constante">
+      <sql>
+  SELECT CONCAT(IFNULL(i.DefaultLabel,IF(pr.Validite_xNature = '*', IF(pr.Validite_xType = '*','', pr.Validite_xType), pr.Validite_xNature)),' - ', pr.Name) AS v_nom
+       , IFNULL(pr.Valeur,IFNULL(pr.ValeurTxt,'-')) AS v_valeur
+       , IFNULL(pr.Commentaires,'-')AS v_commentaire
+    FROM tr_preference pr
+    LEFT JOIN ihm_action_config i 
+      ON i.Action = CONCAT('act_',pr.Validite_xNature)
+    WHERE pr.fkClient = ExtractString('%SESSION_Id2Update%', '|', 1)
+    AND pr.fkEntite = ExtractString('%SESSION_Id2Update%', '|', 2)
+    AND pr.fkDossier = ExtractString('%SESSION_Id2Update%', '|', 3)
+    AND pr.fkUser = ExtractString('%SESSION_Id2Update%', '|', 4)
+    AND pr.fkProfil = ExtractString('%SESSION_Id2Update%', '|', 5)
+    AND pr.xType = ExtractString('%SESSION_Id2Update%', '|', 6)
+    AND pr.Validite_xType = ExtractString('%SESSION_Id2Update%', '|', 7)
+    AND pr.Validite_xNature = ExtractString('%SESSION_Id2Update%', '|', 8)
+    AND pr.Name = ExtractString('%SESSION_Id2Update%', '|', 9)
+    ;
+        </sql>
+        <html>
+          <div style="width:100%;clear:both;" class="font_default_color">
+            <br/>
+            <fieldset>
+              <legend><strong>Valeur actuelle</strong></legend>
+              <table style="margin-bottom:0px;">
+                <tr><td valign="top" style="text-align:left;font-weight:bold;width:125px;">Nom de la préférence : </td><td><var>v_nom</var></td></tr>
+                <tr><td valign="top" style="text-align:left;font-weight:bold;">Valeur : </td><td><var>v_valeur</var></td></tr>
+                <tr><td valign="top" style="text-align:left;font-weight:bold;">Commentaire : </td><td><var>v_commentaire</var></td></tr>
+              </table>
+            </fieldset>
+          </div>
+        </html>
+    </defautValue>
+  </defautValuesHtml>
+  <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+  <liens>
+  </liens>
+
+  <!-- _________________________________    SQL des actions     _____________________________________________ -->
+  <actions>
+    <submitSauver>
+      <validation>
+        <sql>
+  CALL PS_PrPrefPreference_Update_val( @xml
+                                     , %SESSION_UserId%
+                                     , ExtractString('%SESSION_Id2Update%', '|', 1)
+                                     , ExtractString('%SESSION_Id2Update%', '|', 2)
+                                     , ExtractString('%SESSION_Id2Update%', '|', 3)
+                                     , ExtractString('%SESSION_Id2Update%', '|', 4)
+                                     , ExtractString('%SESSION_Id2Update%', '|', 5)
+                                     , ExtractString('%SESSION_Id2Update%', '|', 6)
+                                     , ExtractString('%SESSION_Id2Update%', '|', 7)
+                                     , ExtractString('%SESSION_Id2Update%', '|', 8)
+                                     , ExtractString('%SESSION_Id2Update%', '|', 9)
+                                     , %FIELD_e_Valeur%
+									 , NULL
+                                     , %FIELD_e_Commentaire%
+									 , 0
+                                     );
+  SELECT @xml;
+        </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+<!-- ______________________________________________________________________
+
+        Mise en page du formulaire 
+_________________________________________________________________________ -->
+<formConfigLayout>
+  <gauche>
+  </gauche>
+  <zone titre="Modification de la valeur de la préférence" id="zone1">
+    <groupement>
+      <html id="info_Constante" />
+    </groupement> 
+    <groupement>
+    <input id="e_Valeur" taille="xxl"/>
+    </groupement>
+    <groupement>
+      <input id="e_Commentaire" taille="xxl"/>
+    </groupement>
+  </zone>
+</formConfigLayout>
+
+</user></localhost></form>

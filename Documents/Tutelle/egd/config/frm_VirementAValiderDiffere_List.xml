@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+			<passageSession>
+				<nom></nom>
+				<valeur></valeur>
+			</passageSession>
+
+			<!-- _______________	Configuration Zend du formulaire 
+			__________________________________________________________________ -->
+
+			<formConfig>
+		 				<name>frm_VirementAValiderDiffere_List</name>		<!-- L'id html du 
+			formulaire : <form id="...  --> <method>post</method> <elements> <!--
+			____________________________   ZONE DE TABLEAU CLIQUABLE 
+			___________________________________ -->
+
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+
+					<!-- listeTableau va contenir par la suite le tableau.
+					 Il faut toujours mettre une balise type, contenant l'information "textarea" -->
+					<listeTableau1>
+						<type>textarea</type>
+					</listeTableau1>
+					
+				</elements>
+			</formConfig>
+			
+			<!-- ______________________________________________________________________
+
+					Configuration "métier" spécifique du formulaire
+			____________________________________________________________________________ -->
+
+			<formConfigSql>
+				<!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+				<defaultValues>
+					<!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+					<champsTexte>
+						<defautValue>
+							<sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+								, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+								, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+								, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+								, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+						<!--		, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')	-->
+							) AS variables_session;
+							</sql>
+						</defautValue>
+						<!-- Dans le cadre d'une liste, le tag "for" indiquant la zone où écrire est indispensable,
+						 et le tag liste contenant "liste" permet d'indiquer qu'il s'agit d'une liste à afficher  -->
+
+						<defautValue for="listeTableau1" liste="liste">
+						
+						<sql>	SELECT DISTINCT v.ID AS id2update
+										, v.EntiteLibelleCourt AS Entité
+										, v.xStatutLibelleCourt AS Statut
+										, DATE_FORMAT(v.DateEmission,'%%d/%%m/%%Y') AS Date
+										, CONCAT(
+											v.EmetteurDenomination
+											,'\n'
+											, v.CpteEmetteurNomBanque, '-', v.CpteEmetteurIntitule
+											,'\n'
+											,v.RibEmetteurBanque,'-',v.RibEmetteurGuichet,'-',v.RibEmetteurCompte,'-',v.RibEmetteurCle
+											) AS Emetteur
+										, CONCAT(v.BeneficiaireDenomination,'\n',v.RibBeneficiaireBanque,'-',v.RibBeneficiaireGuichet,'-',v.RibBeneficiaireCompte,'-',v.RibBeneficiaireCle) AS Beneficiaire
+										, v.Montant AS Montant
+										, CONCAT('act_',v.xType,'_Update') AS ACTION_FORM
+							FROM virement_completeread v
+							LEFT JOIN do_dossier do ON (do.fkClient=v.fkClient AND do.Id=v.fkDossier)
+							WHERE v.fkclient=%SESSION_ClientId% AND v.xStatut='AValider' AND v.DateEmission #sup# ADDDATE(DATE(NOW()),1)
+							AND do.fkUserTuteur = %SESSION_UserId%
+							ORDER BY v.DateEmission DESC;
+						</sql>
+						<liste>id2update</liste>
+						<tri>
+							<champ  libelle="Date">
+								<champsql  ordre="croissant">v.DateEmission ASC</champsql>
+								<champsql  ordre="decroissant">v.DateEmission DESC</champsql>
+							</champ>
+						</tri>
+						</defautValue>
+						
+					</champsTexte>
+
+					<!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+					<listesReference>
+					</listesReference>
+				</defaultValues>
+				
+				<!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+				<liens>
+				</liens>
+
+				<!-- _________________________________    SQL des actions     _____________________________________________ -->
+				<actions>
+				</actions>
+			</formConfigSql>
+			
+			<!-- ______________________________________________________________________
+
+							Mise en page du formulaire
+			_________________________________________________________________________ -->
+			<formConfigLayout>
+				<gauche>
+					<nouvellesActions>
+						<input libelle="Virmt. - Saisir des virements" lien="TRANS://..//act_VirementChoixCpte_List" />
+						<input libelle="Virmt. - A Valider immédiatement" lien="TRANS://..//act_VirementAValider_List" />
+						<input libelle="Virmt. - Fax à envoyer" lien="TRANS://..//act_VirementFaxAEnvoyer_List" />
+					</nouvellesActions>
+					<dossiers>
+						<input libelle="Virmt. - Saisis" lien="TRANS://..//act_VirementSaisi_List" />
+						<input libelle="Virmt. - Validés" lien="TRANS://..//act_VirementValide_List" />
+						<input libelle="Virmt. - Envoyés (par remise)" lien="TRANS://..//act_LoRemiseVirt_List" />
+						<input libelle="Virmt. - Envoyés (tous)" lien="TRANS://..//act_VirementEnvoye_List" />
+						<input libelle="Virmt. - Comptes autorisés" lien="TRANS://..//act_OcTeletransCpteVirt_List" />
+						<input libelle="----------------------------" lien="TRANS://..//act_CliGestionTeletrans" />
+						<input libelle="Rlv. - Opérations en attente" lien="TRANS://..//act_ImpEcEtape2_ListKO" />
+					</dossiers>
+	 			</gauche>
+				<zone titre="Virements > J+1 (à valider plus tard)" id="zone1">
+					<groupement>
+						<input id="listeTableau1" liste="liste" />
+					</groupement>
+				</zone>
+			</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

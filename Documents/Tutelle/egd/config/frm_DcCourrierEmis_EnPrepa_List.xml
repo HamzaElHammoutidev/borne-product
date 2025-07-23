@@ -1,0 +1,192 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+	<passageSession>
+		<nom></nom>
+		<valeur></valeur>
+	</passageSession>
+
+			<!-- ________________________________________________________________
+						Configuration Zend du formulaire
+			__________________________________________________________________ -->
+
+			<formConfig>
+				<name>frm_DcCourrierEmis_EnPrepa_List</name>		<!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method>
+				<elements>
+				<!-- ____________________________   ZONE DE TABLEAU CLIQUABLE   ___________________________________ -->
+
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+
+					<!-- listeTableau va contenir par la suite le tableau.
+					 Il faut toujours mettre une balise type, contenant l'information "textarea" -->
+					<listeTableau>
+						<type>textarea</type>
+					</listeTableau>
+					<selection>
+						<type>hidden</type>
+					</selection>
+					<note_01>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Une fois que vous avez terminé de préparer votre courrier vous pouvez le finaliser afin qu'il puisse être envoyé.
+Pour cela sélectionnez les courriers dont le statut est "Généré" et utilisez le bouton "Finaliser les courriers sélectionnés".
+Ils disparaîtront alors de cette liste et seront visibles dans l'écran d'envoi postal en ligne.</value>
+							<cols>140</cols>
+							<rows>3</rows>
+						</options>
+					</note_01>
+					<submitValider>
+						<type>submit</type>
+						<options>
+							<label>Finaliser les courriers sélectionnés</label>
+						</options>
+					</submitValider>
+				</elements>
+			</formConfig>
+
+			<!-- ______________________________________________________________________
+
+					Configuration "métier" spécifique du formulaire
+			____________________________________________________________________________ -->
+
+			<formConfigSql>
+				<!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+				<defaultValues>
+					<!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+					<champsTexte>
+
+						<defautValue>
+							<sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+								, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+								, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+								, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+								, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+						<!--		, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')	-->
+							) AS variables_session;
+							</sql>
+						</defautValue>
+
+						<!-- Dans le cadre d'une liste, le tag "for" indiquant la zone où écrire est indispensable,
+						 et le tag liste contenant "liste" permet d'indiquer qu'il s'agit d'une liste à afficher  -->
+						<defautValue for="listeTableau" liste="liste">
+							<sql>SELECT d.Id AS donneeListeDoc
+							  , CONCAT(ChronoClientType,'|',if(d.fkVariante is not null and v.xStatut='Temporaire','Publip.','')) AS 'Chrono|Publip.'
+								, CONCAT(DATE_FORMAT(d.DCreation, '%%d%/%%m%/%%y %%H:%%i'), '|', DATE_FORMAT(d.DMaj, '%%d%/%%m%/%%y %%H:%%i')) AS 'Création|Maj'
+								-- , DATE_FORMAT(d.c_date, '%%d%/%%m%/%%y') AS 'Création'
+								-- , DATE_FORMAT(d.DMaj, '%%d%/%%m%/%%y\n%%H:%%i') AS 'Maj'
+								-- , IF(Courrier_AdresseControle(d.c_destinataire)
+	              , IF(d.TypeEnvoi='Mail', CONCAT_WS('|',p.Denomination_NP,d.mail_To,d.mail_Cc,d.mail_Cci),
+									  IF(Courrier_AdresseControle(d.c_destinataire)
+											, CONCAT(d.c_destinataire, "\n\nAu moins une ligne de l'adresse est trop longue (supérieure à 50 caractères).\nL'envoi postal en ligne ne fonctionnera pas. Merci de corriger.")
+											, d.c_destinataire)) AS 'Destinataire'
+								, d.Intitule AS 'Intitulé'
+								<!--, IF(CHAR_LENGTH(d.cour_Objet) #sup# 50,CONCAT(LEFT(d.cour_Objet,50),'...'),d.cour_Objet) AS 'Objet'-->
+								, CONCAT(IFNULL(stat.LibelleCourt,''),'\n',IF(CHAR_LENGTH(histo.shortstatus) #sup# 20,CONCAT(LEFT(histo.shortstatus,20),'...'),IFNULL(histo.shortstatus,''))) AS 'Statut'
+								<!--, d.TailleFichier AS 'Taille\n(ko)'
+								, CONCAT(n.LibelleCourt,' / ',nb.LibelleCourt,'\nArch std : ',archs.LibelleCourt,'\nArch lég. : ',archs.LibelleCourt) AS 'Envoi Postal' -->
+								, IF(d.TypeEnvoi='Mail','&amp;nbsp;&amp;nbsp;','&amp;nbsp;') as 'Type&lt;br/&gt;envoi'
+								<!-- , CONCAT(IFNULL(d.TypeEnvoi,''),'\n',IFNULL(n.LibelleCourt,''),'\n',IFNULL(nb.LibelleCourt,'')) AS 'Option\nenvoi' -->
+								, CONCAT(IFNULL(n.LibelleCourt,''),'\n',IFNULL(nb.LibelleCourt,'')) AS 'Option\nenvoi'
+								<!--, CONCAT('DOWN:act_AssCourrierPreparation_Update?SESSION_CourrierId=', d.Id) AS 'META_NAVIGATION'-->
+								, CONCAT('DOWN:act_DcCourrierEmis_CompleteRead?SESSION_DocumentId=',d.Id) AS 'META_NAVIGATION'
+								, CONCAT('DOWN:act_',d.xType,'_Update?POST_id2update=', d.Id) AS 'META_NAVIGATION_UPDATE'
+								, CONCAT('DOWN:act_DcGenerique_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', d.Id) AS 'META_NAVIGATION_DELETE'
+								, CONCAT('{'
+									, '"all" : '
+									, IF(Courrier_AdresseControle(d.c_destinataire),'"color:red@ font-weight:bold"','""')
+									,'}') AS 'CSS_STYLE'
+								, CONCAT('{"Type&lt;br/&gt;envoi" : "',IF(d.TypeEnvoi='Mail','Envoi mail',IF(d.TypeEnvoi='Lettre','Envoi postal','')),'"'
+													',"Chrono|Publip." : "',IF(d.fkVariante is not null and v.xStatut='Temporaire',CONCAT('Publi #',d.fkVariante),''),'"'
+													,'}') AS 'INFO_BULLE'
+								, CONCAT('{"Type&lt;br/&gt;envoi" : "', IF(d.TypeEnvoi='Mail','iconEnvoiEmail',IF(d.TypeEnvoi='Lettre','iconEnvoiPostal','')), '"}' ) AS 'CSS_CLASS'
+							FROM dccourrieremis_completeread d
+							-- dccourrieremis_shortread d
+							  left join cor_ct_variante v ON (v.fkClient=d.fkClient AND v.Id=d.fkVariante)
+                left join pegenerique p ON (p.fkClient = d.fkClient  AND p.ID = d.fkPersonne)
+								left join nmdccoemisaffr n on (n.Name=d.Courrier_Envoi_Affr)
+  							left join nmdccoemisnb_c nb on (nb.Name=d.Courrier_Envoi_NB_Couleur)
+  							left join nmdccoemisarchstd archs on (archs.Name = d.ArchStdDuree)
+  							left join nmdccoemisarchlegal archl on (archs.Name=d.ArchLegDuree)
+							left join histo_courrier histo ON (histo.id_doc=d.Id AND histo.id_client=d.fkClient AND histo.state=200)
+							left join nmdccoemisstatut stat on (stat.Name=d.xStatut)
+							WHERE d.fkClient=%SESSION_ClientId% AND d.fkDossier=%SESSION_DossierId% AND d.TopSuppr = 0
+							AND d.xStatut IN('Initialise','OkPourFusion','Genere')
+							ORDER BY d.DCreation DESC;</sql>
+							<!-- Entre deux balises "liste" : la donnée a passer en paramètre d'appel du formulaire suivant.
+							 Elle NE SERA PAS AFFICHEE dans le tableau et le formulaire y fera reference par %POST_donneeListe% -->
+							<liste>donneeListeDoc</liste>
+							<tri>
+								<champ  libelle="Création">
+									<champsql  ordre="croissant">d.c_date ASC</champsql>
+									<champsql  ordre="decroissant">d.c_date DESC</champsql>
+								</champ>
+								<champ libelle="Maj" >
+									<champsql  ordre="croissant">d.DMaj ASC</champsql>
+									<champsql ordre="decroissant">d.DMaj DESC</champsql>
+								</champ>
+							</tri>
+							<checktable id="unIdObligatoire" post="selection" libelle="Sél." position='gauche'/>
+						</defautValue>
+
+					</champsTexte>
+
+					<!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+					<listesReference>
+					</listesReference>
+				</defaultValues>
+
+				<!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+				<liens>
+				</liens>
+
+				<!-- _________________________________    SQL des actions     _____________________________________________ -->
+				<actions>
+					<submitValider>
+						<validation>
+              					<sql>CALL PS_DcCourrierEmis_UpdateStatut_OkPourEnvoi(@xml, %SESSION_UserId%, %SESSION_ClientId%,
+              %SESSION_DossierId%,%FIELD_selection%); SELECT @xml;
+							</sql>
+						</validation>
+					</submitValider>
+				</actions>
+			</formConfigSql>
+
+			<!-- ______________________________________________________________________
+
+							Mise en page du formulaire
+			_________________________________________________________________________ -->
+			<formConfigLayout>
+				<gauche>
+					<nouvellesActions>
+						<input libelle="Nouveau courrier" lien="DOWN:/act_AssCourrierPreparation_Create?SESSION_ProcessName=prc_CourrierPreparation" />
+					</nouvellesActions>
+					<dossiers>
+						<input libelle="Tous" lien="TRANS://act_DcCourrierEmis_List?SESSION_FiltreName=#et#SESSION_TriName=" />
+						<input libelle="En préparation" lien="TRANS://act_DcCourrierEmis_EnPrepa_List" />
+						<input libelle="En attente d'envoi" lien="TRANS://act_DcCourrierEmis_List?SESSION_FiltreName=En Attente#et#SESSION_TriName=" />
+						<input libelle="Envoyés" lien="TRANS://act_DcCourrierEmis_List?SESSION_FiltreName=Envoyé#et#SESSION_TriName=" />
+					</dossiers>
+				</gauche>
+				<zone titre="Liste des courriers en préparation" id="zone5">
+					<groupement alignement="vertical">
+						<input id="note_01" type="note"/>
+					</groupement>
+					<groupement>
+		<!--				<input id="variables_session" type="note" />-->
+						<input id="selection" />
+						<input id="listeTableau" liste="liste"   droite="3"/>
+					</groupement>
+				</zone>
+			</formConfigLayout>
+		</user>
+	</localhost>
+</form>

@@ -1,0 +1,186 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><localhost>	<user>
+
+<!-- ___________________________________________________________
+    Configuration Zend du formulaire
+__________________________________________________________________ -->
+
+<formConfig>
+  <name>frm_AssTr_DoDossier_Gestion_filtre</name>
+  <method>post</method>
+  <elements>
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols>
+        <rows>1</rows>
+      </options>
+    </variables_session>
+
+    <e_Annee>
+      <type>text</type>
+      <options>
+        <label>Année</label>
+      </options>
+    </e_Annee>
+
+    <e_User>
+      <type>Text</type>
+      <options>
+        <label>Utilisateur</label>
+      </options>
+    </e_User>
+
+    <e_Nature>
+      <type>Text</type>
+      <options>
+        <label>Nature</label>
+      </options>
+    </e_Nature>
+
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Filtrer</label>
+      </options>
+    </submitSauver>
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Retour</label>
+      </options>
+    </submitAnnuler>
+
+  </elements>
+</formConfig>
+
+<!-- ______________________________________________________________________
+    Configuration "métier" spécifique du formulaire
+____________________________________________________________________________ -->
+
+<formConfigSql>
+  <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+  <defaultValues>
+    <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+          SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+            , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+            , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+            , ' ; ctxActAssTrHistoMvmtAdminFiltre=',IFNULL('%SESSION_ctxActAssTrHistoMvmtAdminFiltre%','null')
+            ) AS variables_session;
+        </sql>
+      </defautValue>
+      <!-- Dans le cadre d'une liste, le tag "for" indiquant la zone où écrire est indispensable,
+       et le tag liste contenant "liste" permet d'indiquer qu'il s'agit d'une liste à afficher  -->
+
+      <defautValue>
+        <sql>
+        SELECT  ExtractString('%SESSION_ctxActAssTrHistoMvmtAdminFiltre%', '|', 1) AS e_Annee
+              , ExtractString('%SESSION_ctxActAssTrHistoMvmtAdminFiltre%', '|', 2) AS e_User
+              , ExtractString('%SESSION_ctxActAssTrHistoMvmtAdminFiltre%', '|', 3) AS e_Nature
+              ;
+        </sql>
+      </defautValue>
+
+      <defautValue for="e_User" liste="liste" execution="noExecution">
+        <sql>
+          SELECT j.jos_users_id AS id
+               , j.denomination_NP AS Name
+               , j.fon_libelle AS cadregroup
+            FROM peusers_shortread_profil j
+            WHERE j.fkClient=%SESSION_ClientId%
+            ORDER BY cadregroup, Name;
+        </sql>
+        <valueCol>id</valueCol>
+        <labelCol>Name</labelCol>
+        <group>cadregroup</group>
+        <pHolderLabel>TOUS</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+
+      <defautValue for="e_Nature" liste="liste" execution="noExecution">
+        <sql>
+        SELECT Name, LibelleCourt
+          FROM nmbpeveadminnature
+          ORDER BY LibelleCourt;
+        </sql>
+        <valueCol>Name</valueCol>
+        <labelCol>LibelleCourt</labelCol>
+        <pHolderLabel>TOUTES</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+
+      <defautValue for="e_Annee" liste="liste" execution="noExecution">
+        <sql>
+          SELECT Annee AS e_annee, Annee AS Libelle, Annee AS Ordre
+            FROM tr_cal_an
+            WHERE (Annee #sup# ValeurConstante_v2(%SESSION_ClientId%, 'AssConAnDebCalcInc')-1)
+              AND (Annee #inf# (YEAR(now())+1))
+          ORDER BY Ordre DESC;
+        </sql>
+        <valueCol>e_annee</valueCol>
+        <labelCol>Libelle</labelCol>
+        <pHolderLabel>TOUTES</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+    </champsTexte>
+
+    <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+
+  <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+  <liens>
+  </liens>
+
+  <!-- _________________________________    SQL des actions     _____________________________________________ -->
+  <actions>
+    <submitSauver>
+      <validation>
+        <sql>	CALL PS_Charge_5_VariableSession_Val(@xml
+                          , 'ctxActAssTrHistoMvmtAdminFiltre', CONCAT_WS('|'
+                                              , IFNULL(%FIELD_e_Annee%,'')
+                                              , IFNULL(%FIELD_e_User%,'')
+                                              , IFNULL(%FIELD_e_Nature%,'')
+                                              )
+                    , NULL, NULL
+                    , NULL, NULL
+                    , NULL, NULL
+                    , 'ctxActAssTrHistoMvmtAdminFiltre_sqlString', fn_bp_ExtractStringToSQL('frm_AssTr_DoDossier_Gestion_filtre', CONCAT_WS('|'
+                                              , IFNULL(%FIELD_e_Annee%,'')
+                                              , IFNULL(%FIELD_e_User%,'')
+                                              , IFNULL(%FIELD_e_Nature%,'')
+                                        ))
+                    );
+                    SELECT @xml;
+        </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+<!-- ______________________________________________________________________
+
+        Mise en page du formulaire
+_________________________________________________________________________ -->
+<formConfigLayout>
+  <zone titre="Critères de filtres" id="zone1">
+    <groupement>
+      <input id="e_Annee" taille="large" class="ListeAutoComplete"/>
+    </groupement>
+    <groupement>
+      <input id="e_User"    taille="large" class="ListeAutoComplete"/>
+    </groupement>
+    <groupement>
+    <input id="e_Nature"  taille="large" class="ListeAutoComplete"/>
+    </groupement>
+  </zone>
+</formConfigLayout>
+</user>
+</localhost>
+</form>

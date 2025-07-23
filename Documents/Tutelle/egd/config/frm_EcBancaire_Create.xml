@@ -1,0 +1,187 @@
+<?xml version="1.0" encoding="utf-8"?>
+<form>
+  <localhost>
+    <user>
+      <!-- *********** XML genere le 2009-04-19 02:12:26 avec la version 1 de tools_ConstruireXml ******** -->
+      <!-- ****** Preambule : variables de session, etc. ****** -->
+      <!-- Pas de preambule requis pour ce formulaire -->
+
+      <!-- ****** Configuration Zend du formulaire ******* -->
+      <formConfig>
+        <name>frm_EcBancaire_Create</name>
+        <method>post</method>
+        <elements>
+          <e_DateOperation>
+            <type>customElement</type>
+            <options>
+              <validators>
+                <isDate>
+                  <validator>Date</validator>
+                </isDate>
+              </validators>
+              <label>Date d'opération (jj/mm/aaaa)</label>
+              <required>True</required>
+            </options>
+          </e_DateOperation>
+          <e_fkCompteBancaire>
+            <type>select</type>
+            <options>
+              <label>Compte</label>
+            </options>
+          </e_fkCompteBancaire>
+          <e_Libelle>
+            <type>text</type>
+            <options>
+              <label>Libellé de l'opération</label>
+            </options>
+          </e_Libelle>
+          <e_MontantDebit>
+            <type>text</type>
+            <options>
+              <label>Débit</label>
+              <validators>
+                <nomdufiltre>
+                   <validator>Float</validator>
+<options>
+	<locale>en_US</locale>
+</options>
+                </nomdufiltre>
+              </validators>
+            </options>
+          </e_MontantDebit>
+          <e_MontantCredit>
+            <type>text</type>
+            <options>
+              <label>Crédit</label>
+              <validators>
+                 <nomdufiltre>
+                    <validator>Float</validator>
+<options>
+	<locale>en_US</locale>
+</options>
+                 </nomdufiltre>
+              </validators>
+            </options>
+          </e_MontantCredit>
+          <e_NumPiece>
+            <type>text</type>
+            <options>
+              <label>N° de pièce</label>
+            </options>
+          </e_NumPiece>
+          <e_fkDocument>
+            <type>select</type>
+            <options>
+              <label>Document comptable</label>
+            </options>
+          </e_fkDocument>
+          <e_Commentaires>
+            <type>text</type>
+            <options>
+              <label>Commentaires</label>
+            </options>
+          </e_Commentaires>
+          <e_xStatutOrdre>
+            <type>select</type>
+            <options>
+              <label>Statut</label>
+              <required>True</required>
+            </options>
+          </e_xStatutOrdre>
+          <submitSauver>
+            <type>submit</type>
+            <options>
+              <label>Valider</label>
+            </options>
+          </submitSauver>
+          <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Annuler</label>
+            </options>
+          </submitAnnuler>
+        </elements>
+      </formConfig>
+      <!-- ****** Configuration metier du formulaire ******* -->
+      <formConfigSql>
+        <defaultValues>
+          <!-- SQL de lecture du (ou des) objet(s) existant -->
+          <champsTexte>
+            <defautValue>
+              <sql>SELECT %SESSION_CompteBancaireId% AS e_fkCompteBancaire
+												, 0.00 AS e_MontantDebit, 0.00 AS e_MontantCredit;
+              </sql> 
+            </defautValue>
+          </champsTexte>
+          <!-- SQL d'alimentation des listes deroulantes  -->
+          <listesReference>
+            <e_fkCompteBancaire>
+              <sql>(SELECT Id AS CpteId
+								, CONCAT(IFNULL(Intitule,''), ' - ', IFNULL(Reference, '')) AS Libelle 
+							FROM ob_obligation 
+							WHERE fkClient=%SESSION_ClientId% 
+								AND fkDossier=%SESSION_DossierId% 
+								AND xType='ObCompteBancaire')
+					UNION (SELECT 0 AS Id
+									, '-- Choisir un compte --' AS Libelle
+							);
+					</sql>
+               <valueCol>CpteId</valueCol>
+               <labelCol>Libelle</labelCol>
+            </e_fkCompteBancaire>
+
+            <e_xStatutOrdre>
+              <sql>Select Name as Name, LibelleLong as LibelleLong FROM nmecbstatutordre;</sql>
+              <valueCol>Name</valueCol>
+              <labelCol>LibelleLong</labelCol>
+            </e_xStatutOrdre>
+          </listesReference>
+        </defaultValues>
+        <!-- SQL d'execution des actions -->
+        <actions>
+          <submitSauver>
+            <validation>
+              <sql>CALL PS_EcBancaire_Create_Val(@xml, %SESSION_UserId%, %SESSION_ClientId%, %SESSION_DossierId%
+												, 'EcBancaire', Null
+												, %FIELD_e_MontantDebit%, %FIELD_e_MontantCredit%
+												, %FIELD_e_DateOperation%, 'EUR'
+												, %FIELD_e_fkCompteBancaire%, %FIELD_e_Libelle%, Null
+												, %FIELD_e_xStatutOrdre%, Null, Null
+												, Null, %FIELD_e_NumPiece%, %FIELD_e_fkDocument%
+												, Null, %FIELD_e_Commentaires%);
+									SELECT @xml;
+              </sql>            
+	     </validation>
+          </submitSauver>
+        </actions>
+      </formConfigSql>
+      <!-- *********** Mise en page du formulaire *********** -->
+      <formConfigLayout>
+        <!-- Début de formConfigLayout -->
+        <zone titre="Saisie d'une ligne de relevé bancaire" id="zone1">
+          
+          <groupement alignement="vertical">
+            <input id="e_fkCompteBancaire"  taille="large" />
+          </groupement>
+          <groupement  alignement="vertical">
+            <input id="e_DateOperation"  date="both"/>
+						<input id="e_Libelle"  taille="xl" />
+          </groupement>
+          <groupement libelle="Montant" alignement="horizontal" position="top">
+            <input id="e_MontantDebit"  taille="moyen" />
+            <input id="e_MontantCredit"  taille="moyen" />
+          </groupement>
+          <groupement>
+            <input id="e_NumPiece" taille="moyen" />
+						<input id="e_fkDocument"  />
+          </groupement>
+          <groupement alignement="vertical">
+          <input id="e_xStatutOrdre"  />
+          <input id="e_Commentaires"  taille="xl" />
+          </groupement>
+        </zone>
+         <!-- Fin de formConfigLayout -->
+      </formConfigLayout>
+    </user>
+  </localhost>
+</form>

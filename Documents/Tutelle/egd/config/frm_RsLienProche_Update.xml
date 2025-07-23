@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+		<!--************  Partie 1 (formConfig): Configuration Zend du formulaire  *********-->
+			<formConfig>
+				<name>frm_RsLienProche_Update</name><!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method>
+				<elements>
+				<!-- Les éléments de la zone "ZONE1" -->
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+					<xNature>
+						<type>Select</type>
+						<options>
+							<label>Nature du lien</label>
+							<required>true</required>
+						</options>
+					</xNature>
+					<Commentaires>
+						<type>Text</type>
+						<options>
+							<label>Commentaires</label>
+						</options>
+					</Commentaires>
+					
+				<!-- Les boutons de niveau formulaire -->
+					<submitSauver>
+						<type>submit</type>
+						<options>
+							<label>Valider</label>
+						</options>
+					</submitSauver>
+					
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>
+
+				</elements>
+			</formConfig>
+			
+		<!--*******************************************************************************************
+			*******  Partie 2 (formConfigSql): Configuration "métier" spécifique du formulaire  *******-->
+			<formConfigSql>
+				<defaultValues>
+					<!-- Lecture de l'objet présenté par le formulaire  -->
+					<champsTexte>
+						<defautValue>
+							<sql>
+							SELECT xNature, Commentaires FROM pe_relationsociale 
+							WHERE Id=%POST_id2update%;
+							</sql>
+						</defautValue>
+						<defautValue>
+							<sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+								, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+								, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+								, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+								, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+							) AS variables_session;
+							</sql>
+						</defautValue>
+					</champsTexte>
+					
+					<!-- 	Contenu des listes de références -->
+					<listesReference>
+						<!-- Liste des champs devant faire l'objet d'une requête SQL pour alimentation -->
+						<xNature>
+							<sql> SELECT Name, LibelleLong FROM nmlienprochetype ORDER BY LibelleLong; </sql>
+							<valueCol>Name</valueCol><!-- indique la colonne dont la valeur sera postée -->
+							<labelCol>LibelleLong</labelCol><!-- indique la colonne dont la valeur sera affichée -->
+						</xNature>
+					</listesReference>
+
+				</defaultValues>
+				
+			<!--*********** SQL des actions **************-->
+				<actions>
+					<submitSauver>
+						<prevalidation>
+						</prevalidation>
+						<validation>
+							<sql> 
+							CALL PS_RsLienProche_Update_Val(%SESSION_UserId%, %SESSION_ClientId%, %SESSION_DossierId%, @xml, %POST_id2update%, 'RsLienProche'
+							, %FIELD_xNature%, %SESSION_PersonneId%, %SESSION_PersonneProtegeeId%, %FIELD_Commentaires%);
+							SELECT @xml;
+							</sql>
+						</validation>
+					</submitSauver>
+				</actions>
+			</formConfigSql>
+
+		<!--*****************************************************************************
+			*********  Partie 3 (formConfigLayout): Mise en page du formulaire  *********-->
+			<formConfigLayout>
+				<zone titre="Relations du protégé avec le proche">
+					<groupement alignement="vertical">
+			<!--			<input id="variables_session" type="note" />
+			-->			<input id="xNature" taille="large" />
+						<input id="Commentaires" taille="xl" />
+					</groupement>
+				</zone>
+			</formConfigLayout>
+		</user>
+	</localhost>
+</form>

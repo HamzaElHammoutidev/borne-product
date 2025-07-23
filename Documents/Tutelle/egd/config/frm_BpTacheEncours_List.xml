@@ -1,0 +1,206 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+			<passageSession>
+				<nom></nom>
+				<valeur></valeur>
+			</passageSession>
+
+			<!-- _______________	Configuration Zend du formulaire 
+			__________________________________________________________________ -->
+
+			<formConfig>
+		 				<name>frm_BpTacheEncours_List</name>		<!-- L'id html du 
+			formulaire : <form id="...  --> <method>post</method> <elements> <!--
+			____________________________   ZONE DE TABLEAU CLIQUABLE 
+			___________________________________ -->
+
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+
+					<!-- listeTableau va contenir par la suite le tableau.
+					 Il faut toujours mettre une balise type, contenant l'information "textarea" -->
+					<listeTableau>
+						<type>textarea</type>
+					</listeTableau>
+
+			<!--<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>	-->
+				</elements>
+			</formConfig>
+			
+			<!-- ______________________________________________________________________
+
+					Configuration "métier" spécifique du formulaire
+			____________________________________________________________________________ -->
+
+			<formConfigSql>
+				<!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+				<defaultValues>
+					<!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+					<champsTexte>
+						<defautValue>
+							<sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+								, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+								, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+								, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+								, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+						<!--		, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')	-->
+							) AS variables_session;
+							</sql>
+						</defautValue>
+						<!-- Dans le cadre d'une liste, le tag "for" indiquant la zone où écrire est indispensable,
+						 et le tag liste contenant "liste" permet d'indiquer qu'il s'agit d'une liste à afficher  -->
+
+						<defautValue for="listeTableau" liste="liste">
+						
+						<sql>
+SELECT t.ID AS id2update2
+    , DATE_FORMAT(t.DEcheance,'%%d/%%m/%%Y') AS 'Echeance'
+    , CONCAT(UPPER(t.Libelle),IFNULL(CONCAT('\n',LEFT(t.Annotation,40),IF(CHAR_LENGTH(t.Annotation)>40,'...','')),'')) AS 'Détail'
+    , t.xNature_LibelleCourt AS 'Nature'
+    , CONCAT(t.xStatut_LibelleCourt,'|',t.xImportance) AS 'Statut|Importance'
+    , IFNULL(j.trigramme,'') AS 'En Charge'
+	, CONCAT( IFNULL(TIME_FORMAT(SEC_TO_TIME(t.Duree), '%%H:%%i'),'')
+		  , '|' , IFNULL(t.Km,'')
+		  , '|' , IFNULL(t.Frais,'')
+		  ) AS 'Durée|Km|Frais'
+    , CONCAT(DATE_FORMAT(t.DCreation,'%%d/%%m/%%Y'),'\n', IFNULL(j2.trigramme,'')) AS 'Création'
+    , CONCAT(DATE_FORMAT(t.DMAJ,'%%d/%%m/%%Y\n%%H:%%i')) AS 'Dernière&lt;br/&gt;modif'
+    , CONCAT(t.AfficheCRG_LibelleCourt,'|',t.AfficheIP_LibelleCourt) AS 'CRG|IP'
+    , CONCAT('{'
+            , IFNULL(CONCAT('"globalAction":"DOWN:act_BpTache_UpdateSuivi?SESSION_BpId=', t.Id,'",'), '')
+            , '"icon":['
+           -- , IFNULL(CONCAT('{"type" : "UPDATE" , "action" : "DOWN:act_',t.xType,'_Update?POST_id2update=', t.Id, '", "legend" : "Détailler ou modifier la tâche" , "mode" : "popup"}'),'{"class" : "iconEmpty"}')
+           -- , IFNULL(CONCAT(',{"type" : "DELETE" , "action" : "DOWN:act_BpGenerique_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', t.Id, '", "legend" : "Supprimer la tâche" , "mode" : "popup"}'),',{"class" : "iconEmpty"}')
+           -- , IFNULL(CONCAT(',{"type" : "DOWNLOAD" , "action" : "DOWN:act_DownloadFile?SESSION_id2download=', t.fkDocument, '", "legend" : "Visualiser le document rattaché" , "mode" : "nopopup"}'),',{"class" : "iconEmpty"}')
+            , Nav_ICON_ACTION( CONCAT('DOWN:act_BpTache_Update?SESSION_BpId=', t.Id)   -- in_action VARCHAR(50)
+                             , 'iconUpdate'                   -- in_class VARCHAR(20)
+                             , 'Permanent'                    -- in_comportement ENUM('Permanent','Fixe','Amovible')
+                             , 'Détailler ou modifier'        -- in_legend TEXT
+                             , 'nopopup'                      -- in_mode VARCHAR(20)
+                             )
+            , ','
+            , Nav_ICON_ACTION( CONCAT('DOWN:act_BpGenerique_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', t.Id)    -- in_action VARCHAR(50)
+                             , 'iconDelete'                   -- in_class VARCHAR(20)
+                             , 'Permanent'                    -- in_comportement ENUM('Permanent','Fixe','Amovible')
+                             , 'Supprimer la tâche'           -- in_legend TEXT
+                             , 'popup'                        -- in_mode VARCHAR(20)
+                             )
+            , ','
+            , Nav_ICON_ACTION( CONCAT('DOWN:act_DownloadFile?SESSION_id2download=', t.fkDocument)    -- in_action VARCHAR(50)
+                             , 'iconDownload'                     -- in_class VARCHAR(20)
+                             , 'Fixe'                             -- in_comportement ENUM('Permanent','Fixe','Amovible')
+                             , 'Visualiser le document rattaché'  -- in_legend TEXT
+                             , 'nopopup'                          -- in_mode VARCHAR(20)
+                             )
+            , ']}'		) AS 'ICON_ACTION'
+    , CONCAT('{"Détail" : "',REPLACE(t.Annotation,'"',"''"),'"}') AS 'INFO_BULLE'
+  FROM bptache_completeread t
+    LEFT JOIN peusers_shortread j ON (j.jos_users_id=t.fkuserencharge)
+    LEFT JOIN peusers_shortread j2 ON (j2.jos_users_id=t.fkuser)
+  WHERE xType='BpTache' AND t.xStatut NOT IN ('Annulee','Validee') AND t.fkclient=%SESSION_ClientId% AND t.fkdossier=%SESSION_DossierId%
+  ORDER BY IFNULL(t.DEcheance,'20991231') DESC, t.DMAJ DESC;
+						</sql>
+						<tri>
+							<champ libelle="Nature">
+								<champsql  ordre="croissant">t.xNature_LibelleLong ASC</champsql>
+								<champsql  ordre="decroissant">t.xNature_LibelleLong DESC</champsql>
+							</champ>
+							<champ libelle="Intitulé">
+								<champsql  ordre="croissant">Libelle ASC</champsql>
+								<champsql  ordre="decroissant">Libelle DESC</champsql>
+							</champ>
+							<champ libelle="Statut">
+								<champsql  ordre="croissant">t.xStatut_LibelleCourt ASC</champsql>
+								<champsql  ordre="decroissant">t.xStatut_LibelleCourt DESC</champsql>
+							</champ>
+							<champ libelle="Importance">
+								<champsql  ordre="croissant">t.xImportance ASC</champsql>
+								<champsql  ordre="decroissant">t.xImportance DESC</champsql>
+							</champ>
+							<champ libelle="Création">
+								<champsql  ordre="croissant">t.DCreation ASC</champsql>
+								<champsql  ordre="decroissant">t.DCreation DESC</champsql>
+							</champ>
+							<champ libelle="Dernière&lt;br/&gt;modif">
+								<champsql  ordre="croissant">t.DMAJ ASC</champsql>
+								<champsql  ordre="decroissant">t.DMAJ DESC</champsql>
+							</champ>
+							<champ libelle="CRG">
+								<champsql  ordre="croissant">t.AfficheCRG_LibelleCourt ASC</champsql>
+								<champsql  ordre="decroissant">t.AfficheCRG_LibelleCourt DESC</champsql>
+							</champ>
+							<champ libelle="IP">
+								<champsql  ordre="croissant">t.AfficheIP_LibelleCourt ASC</champsql>
+								<champsql  ordre="decroissant">t.AfficheIP_LibelleCourt DESC</champsql>
+							</champ>
+						</tri>
+						<!-- Il faut mettre encore deux balises "liste" la donnée que l'on veut passer en paramètre pour plus tard
+						 ET QUI NE SERA PAS AFFICHEE dans le tableau ( par exemple l'ID d'une personne)
+						Cette donnée servira dans le fichier XML indiqué dans la mise en page du formulaire sous le tag 'lien' (cf plus bas),
+						 et sera récupérée sous la forme %POST_donneeListe% -->
+						<liste>id2update2</liste>
+						</defautValue>
+					</champsTexte>
+
+					<!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+					<listesReference>
+					</listesReference>
+				</defaultValues>
+				
+				<!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+				<liens>
+				</liens>
+
+				<!-- _________________________________    SQL des actions     _____________________________________________ -->
+				<actions>
+					<submitSauver>
+						<validation>
+						</validation>
+					</submitSauver>
+				</actions>
+			</formConfigSql>
+			
+			<!-- ______________________________________________________________________
+
+							Mise en page du formulaire
+			_________________________________________________________________________ -->
+			<formConfigLayout>
+				<gauche>
+					<nouvellesActions>
+						<input libelle="Créer une note" lien="act_BpNote_Create" />
+						<input libelle="Créer un événement" lien="act_BpEvenement_Create" />
+						<input libelle="Créer une tâche" lien="DOWN://act_BpTache_Create?SESSION_DocumentId=0#et#SESSION_ObligationId=0" />
+					</nouvellesActions>
+					<dossiers>
+						<input libelle="Tout voir" lien="TRANS:DossierMP//act_BpGenerique_List" />
+						<input libelle="Voir les notes" lien="TRANS:DossierMP//act_BpNote_List" />
+						<input libelle="Voir les événements" lien="TRANS:DossierMP//act_BpEvenement_List" />
+						<input libelle="Voir les tâches en cours" lien="TRANS:DossierMP//act_BpTacheEncours_List" />
+						<input libelle="Voir toutes les tâches" lien="TRANS:DossierMP//act_BpTache_List" />
+					</dossiers>
+	 			</gauche>
+				<zone titre="tâches en cours" id="zone1">
+					<groupement>
+		<!--				<input id="variables_session" type="note" />
+		-->				<!-- Ici encore il faut indiquer que l'on traite une liste (par  liste="liste" )
+						 et il faut indiquer le fichier vers lequel on va se rediriger grace au tag "lien" -->
+						<input id="listeTableau" liste="liste" />
+					</groupement>
+				</zone>
+			</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

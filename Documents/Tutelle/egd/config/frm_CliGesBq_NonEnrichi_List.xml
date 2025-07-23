@@ -1,0 +1,238 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+  <!-- Le nom de la balise principale n'a pas d'impact -->
+  <localhost>
+    <!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+    <user>
+
+<!-- _________________  Configuration Zend du formulaire    ______________________________ -->
+<formConfig>
+  <name>frm_CliGesBq_NonEnrichi_List</name>
+  <method>post</method>
+  <elements>
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+
+    <liste_tableau>
+      <type>textarea</type>
+    </liste_tableau>
+   <!-- <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Annuler</label>
+      </options>
+    </submitAnnuler>	-->
+  </elements>
+</formConfig>
+
+<!-- _____________________     Configuration "métier" spécifique du formulaire      ________________________________ -->
+<formConfigSql>
+  <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+  <defaultValues>
+    <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+          , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+          , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+          , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+          , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+        <!--	, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')	-->
+          ) AS variables_session;
+        </sql>
+      </defautValue>
+
+      <defautValue for="liste_tableau" liste="liste">
+        <sql>
+SELECT DISTINCT cpt.Id AS donneeListe
+      , usr.trigramme AS MJPM
+      , pp.Denomination_NP AS 'Majeur Protégé'
+      , cpt.CleComptable AS 'Cpte : Clé'
+      , cpt.Intitule AS 'Cpte : Intitulé'
+      , cpt.RIB_Concat AS 'Cpte : RIB'
+  FROM cpta_ecriture ec
+      LEFT JOIN do_dossier do
+          ON do.fkClient = ec.fkClient
+          AND do.Id = ec.fkDossier
+	  <!-- MAN_202006001_Optimisation_XML_Cli peusers_shortread au lieu de peusers -->
+      LEFT JOIN peusers usr
+          ON usr.fkClient = do.fkClient
+          AND usr.jos_users_id = do.fkUserTuteur
+	  <!-- MAN_202006001_Optimisation_XML_Cli peprotegee_shortread au lieu de  peprotegee_completeread -->
+      LEFT JOIN peprotegee_completeread pp
+          ON pp.fkClient = do.fkClient
+          AND pp.fkDossier = do.Id
+	 <!-- MAN_202006001_Optimisation_XML_Cli obcomptebancaire_shortread au lieu de obcomptebancaire -->
+      LEFT JOIN obcomptebancaire_shortread cpt
+          ON cpt.fkClient = ec.fkClient
+          AND cpt.fkDossier = ec.fkDossier
+          AND cpt.CleComptable = ec.xCleComptableSource
+  WHERE ec.fkClient = %SESSION_ClientId%
+    AND ec.DateComptable #sup# '2014-06-10'
+    AND ec.Libelle LIKE '%%SEPA%%'
+    AND IFNULL(ec.Commentaires,'') = ''
+        </sql>
+        <tabEntry>
+          <champ libelle="MJPM" />
+          <champ libelle="Majeur Protégé" />
+          <champ libelle="Cpte : Clé" />
+          <champ libelle="Cpte : Intitulé" />
+          <champ libelle="Cpte : RIB" />
+        </tabEntry>
+        <liste>donneeListe</liste>
+      </defautValue>
+    </champsTexte>
+    <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+    <listesReference></listesReference>
+  </defaultValues>
+  <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+  <liens></liens>
+  <!-- _________________________________    SQL des actions     _____________________________________________ -->
+  <actions>
+    <submitSauver>
+      <validation></validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+<!-- _________________________________    Mise en page du formulaire   ___________________________________ -->
+<formConfigLayout>
+        <gauche>
+					<sql>
+						SELECT 'Retour' AS groupement
+							, "Retour à l'écran télétransmission" AS libelle
+							, 'TRANS://..//act_CliGestionTeletrans' AS lien
+							, '' AS infoBulle
+							, 0 AS popup
+						UNION  
+						SELECT 'Saisie de virements' 							AS groupement
+							, 'Virmt. - Saisir des virements'				AS libelle
+							, 'TRANS://..//act_VirementChoixCpte_List' 		AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						UNION
+						SELECT 'Saisie de virements' 							AS groupement
+							, 'Virmt. - Virement multiple'					AS libelle
+							, 'TRANS://..//act_AssCpta_MultiVirt' 			AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						UNION
+						SELECT 'Validation de virements'						AS groupement
+							, 'Virmt. - A Valider MJPM'						AS libelle
+							, 'TRANS://..//act_VirementAValiderMjpm_List' 	AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						FROM (SELECT 1) a 
+						WHERE IF(FIND_IN_SET('100605','%SESSION_Options%') > 0, 1, 0)
+						UNION
+						SELECT 'Validation de virements' 							AS groupement
+							, 'Virmt. - A Valider hiérarchie'				AS libelle
+							, 'TRANS://..//act_VirementAValiderSup_List' 	AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup	
+						UNION
+						SELECT 'Validation de virements' 							AS groupement
+							, 'Virmt. - A Valider pour envoi'				AS libelle
+							, 'TRANS://..//act_VirementAValider_List' 		AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup	
+						UNION
+						SELECT 'Validation de virements' 							AS groupement
+							, 'Virmt. - Fax à envoyer'						AS libelle
+							, 'TRANS://..//act_VirementFaxAEnvoyer_List' 		AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						UNION
+						SELECT 'Affichage de virements' 									AS groupement
+							, 'Virmt. - Saisis'								AS libelle
+							, 'TRANS://..//act_VirementSaisi_List' 			AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						UNION
+						SELECT 'Affichage de virements' 									AS groupement
+							, 'Virmt. - Validés'							AS libelle
+							, 'TRANS://..//act_VirementValide_List' 		AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						UNION
+						SELECT 'Affichage de virements' 									AS groupement
+							, 'Virmt. - Envoyés (par remise)'				AS libelle
+							, 'TRANS://..//act_LoRemiseVirt_List' 			AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						UNION
+						SELECT 'Affichage de virements' 									AS groupement
+							, 'Virmt. - Envoyés (tous)'						AS libelle
+							, 'TRANS://..//act_VirementEnvoye_List' 		AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						UNION
+						SELECT 'Affichage de virements' 									AS groupement
+							, 'Virmt. - Non reçus en banque'				AS libelle
+							, 'TRANS://..//act_VirementNonRecu_List' 		AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						UNION
+						SELECT 'Affichage de virements' 									AS groupement
+							, 'Virmt. - Délégations'						AS libelle
+							, 'TRANS://act_CliGestionTeletrans//act_BpOrgUsrUsr_List' 			AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						UNION
+						SELECT 'Relevés de télétransmission' 									AS groupement
+							, 'Rlv. - Opérations en attente'				AS libelle
+							, 'TRANS://..//act_ImpEcEtape2_ListKO' 			AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						UNION
+						SELECT 'Relevés de télétransmission' 									AS groupement
+							, 'Rlv. - Libellés non enrichis'				AS libelle
+							, 'TRANS://..//act_CliGesBq_NonEnrichi_List' 			AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup 
+						UNION
+						SELECT 'Virements périodiques' 									AS groupement
+							, "Vir.Pér. - Suivi d'avancement"				AS libelle
+							, 'frm_AssTr_CpPat_SyntList' 					AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						UNION
+						SELECT 'Virements périodiques' 									AS groupement
+							, 'Vir.Pér. - Liste sur mes dossiers'			AS libelle
+							, 'frm_AssTr_CpPat_UserList' 					AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup	
+						UNION
+						SELECT 'Comptabilité/Participation' 									AS groupement
+							, 'Comptabilité Publique'						AS libelle
+							, 'TRANS://act_CliGestionTeletrans//act_CliGestionCptaPub' 			AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						UNION
+						SELECT 'Comptabilité/Participation' 									AS groupement
+							, 'Participation - Virt à valider'				AS libelle
+							, 'TRANS:/../act_VirementAValider_List_AssCon' 	AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup  			
+						;
+					</sql>
+					
+	 			</gauche>
+        <zone titre="Télétransmission avec relevé non enrichi" id="zone1">
+    <groupement>
+<!--	<input id="variables_session" type="note" />
+ -->
+      <input id="liste_tableau" liste="liste" />
+    </groupement>
+  </zone>
+</formConfigLayout>
+
+    </user>
+  </localhost>
+</form>

@@ -1,0 +1,119 @@
+
+<div id="main">
+    <div id="content">
+        <div id="colcentre" class="zonePopup">
+            <form id="ajaxForm" class="ihmform">
+                <div class="zone">
+                    <h3 style="background:none;background-color:#753881;color:#FFFFFF;">Vérification de l'ouverture de l'Éditeur de texte</h3>
+                    <div class="intzone">
+                        <div class="clear debutDeZone">&nbsp;</div>
+                        <p class="toggleOnLoad" style="display:none">
+                            Vérification OK !<br>
+                            L'édition du courrier s'ouvrira automatiquement dans 5 secondes.
+                        </p>
+						<p class="toggleOnLocked" style="color:red;display:none;">
+							Votre navigateur n'autorise pas l'ouverture de fenêtre popup. 
+                            <br/>Afin d'accéder à l'éditeur de texte, vous devez configurer votre navigateur en suivant 
+							<a style="color:#753881;text-decoration:underline;"; href="https://assistance.tutelleauquotidien.fr/hc/fr/articles/4951485784210" target="_blank">ce mode opératoire</a>.
+						</p>
+						<br/>
+						<p class="toggleOnLocked" style="font-size:12px;display:none;font-style:italic;text-align:center;">
+                            (Cette fenêtre se fermera automatiquement dans quelques secondes.)
+                        </p>
+                        <div class="boutons">
+							 <div class="bouton" id="closeButton">
+                                <input type="button" name="Fermer2" value="Fermer" onClick="Close();" disabled>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script type="text/javascript">
+    //-- resize div conteneur (valable si on passe par popup.phtml)
+    //resizeHtmlElement("conteneur", 'auto', 'auto');
+
+    //-- resize and center popup
+    //resizePopup(2,850, 250);
+	
+	resizePopup(1, 850, 280);
+ 
+    var timer = null;
+
+	
+	detectBlocker("<?=$this->webviewUrl?>");
+    
+	function reloadAndClose() {
+        if (timer)
+            clearTimeout(timer);
+        if (window.opener) {
+            //window.open("<?=$this->webviewUrl?>");
+			this.onunload = refreshParent;
+			this.close();
+        }
+    }
+	
+	
+	function Close() {
+        if (timer)
+            clearTimeout(timer);
+        if (window.opener) {
+			//alert(this.location+'&blockedPopup=1');
+			//window.opener.location.href = this.location+'&blockedPopup=1';
+            //window.close();
+			<?php
+			$arrayUrl = array();
+			//$urlParameters = [];
+			//$urlParameters[]  = 'SESSION_blockedPopup=true';
+			//$urlParametersJoined = implode("&", $urlParameters);
+			$arrayURL = 	[
+								'controller' => 'index',
+								'action' => 'index',
+								'xml' =>  "<?=$this->redirectUrl?>",
+							];
+							
+			$url = $this->url($arrayURL);
+			?>
+			
+			//alert("<?=$redirectUrl?>");
+			//console.log("<?=$redirectUrl?>");
+			window.opener.location.href = "<?=$url?>";
+			this.close();
+        }
+    }
+
+    function unlock() {
+        //$('.toggleOnLoad').toggle();
+        //$('#updateButton input').removeAttr('disabled');
+        //timer = setTimeout(reloadAndClose, 5000);
+		reloadAndClose();
+    }
+	
+	function lock() {
+        $('.toggleOnLocked').toggle();
+        $('#closeButton input').removeAttr('disabled');
+        timer = setTimeout(Close, 12000);
+    }
+
+    function refreshParent() {
+        window.opener.location.reload();
+    }
+	
+	
+	function detectBlocker(url) {
+	
+		var popup_window = window.open(url);
+		try {
+		
+			popup_window.focus();
+			unlock();			
+		} catch (e) {
+			
+			lock();	
+			//alert("Pop-up Blocker is enabled! Please add this site to your exception list.");
+		}
+	}
+</script>

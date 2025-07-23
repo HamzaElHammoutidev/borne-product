@@ -1,0 +1,222 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+    <!-- Le nom de la balise principale n'a pas d'impact -->
+    <localhost>
+        <!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+        <user>
+            <passageSession>
+            </passageSession>
+            <!-- _____________________	Configuration Zend du formulaire
+    __________________________________________________________________ -->
+            <formConfig>
+                <name>frm_PrPrefPlanCompta_Filtre</name>
+                <!-- L'id html du formulaire : <form id="...  -->
+                <method>post</method>
+                <elements>
+                    <variables_session>
+                        <type>textarea</type>
+                        <options>
+                            <readonly/>
+                            <value>Var session = ?</value>
+                            <cols>100</cols>
+                            <rows>1</rows>
+                        </options>
+                    </variables_session>
+
+                    <e_compte>
+                        <type>Text</type>
+                        <options>
+                            <label>Compte :</label>
+                        </options>
+                    </e_compte>
+                    <e_sous_compte>
+                        <type>Text</type>
+                        <options>
+                            <label>Sous compte :</label>
+                        </options>
+                    </e_sous_compte>
+                    <e_cle_comptable>
+                        <type>Text</type>
+                        <options>
+                            <label>Catégorie comptable :</label>
+                        </options>
+                    </e_cle_comptable>
+                    <e_visible>
+                        <type>Text</type>
+                        <options>
+                            <label>Visible :</label>
+                        </options>
+                    </e_visible>
+                    <submitSauver>
+                        <type>submit</type>
+                        <options>
+                            <label>Filtrer</label>
+                        </options>
+                    </submitSauver>
+                    <submitAnnuler>
+                        <type>submit</type>
+                        <options>
+                            <label>Réinitialiser</label>
+                        </options>
+                    </submitAnnuler>
+                </elements>
+            </formConfig>
+            <!-- ______________________________________________________________________
+
+                    Configuration "métier" spécifique du formulaire
+            ____________________________________________________________________________ -->
+            <formConfigSql>
+                <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+                <defaultValues>
+                    <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+                    <champsTexte>
+                        <defautValue>
+                            <sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+                                , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+                                , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+                                , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+                                , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+                                ) AS variables_session;
+                            </sql>
+                        </defautValue>
+                        <defautValue>
+                            <sql>
+                                SELECT  ExtractString('%SESSION_ctxPrPrefPlanCompta_Filtre%', '|', 1)	AS e_compte
+                                , ExtractString('%SESSION_ctxPrPrefPlanCompta_Filtre%', '|', 2)	AS e_sous_compte
+                                , ExtractString('%SESSION_ctxPrPrefPlanCompta_Filtre%', '|', 3)	AS e_cle_comptable
+                                , ExtractString('%SESSION_ctxPrPrefPlanCompta_Filtre%', '|', 4)	AS e_visible;
+                            </sql>
+                        </defautValue>
+                        <defautValue for="e_compte" liste="liste" execution="noExecution">
+                          <sql>
+                              SELECT N1_Code AS compte
+                              , CONCAT(N1_Code, ' - ', N1_LibelleLong) AS compte_libelle
+                              FROM cpta_plancomptable_c
+                              WHERE (fkClient = %SESSION_ClientId% AND fkDossier=0 AND CleComptable NOT LIKE '54%')
+                              GROUP BY compte
+                              ORDER BY compte;
+                          </sql>
+                          <valueCol>compte</valueCol>
+                          <labelCol>compte_libelle</labelCol>
+                          <pHolderLabel>TOUS</pHolderLabel>
+                          <pHolderValue>-1</pHolderValue>
+                          <RefCols>
+                              <RefCol>compte</RefCol>
+                          </RefCols>
+                        </defautValue>
+                        <defautValue for="e_sous_compte" liste="liste" execution="noExecution">
+                          <sql>
+                              SELECT N2_Code AS sous_compte
+                              , CONCAT(N2_Code, ' - ', N2_LibelleLong) AS sous_compte_libelle
+                              FROM cpta_plancomptable_c
+                              WHERE (fkClient = %SESSION_ClientId% AND fkDossier=0 AND N2_Code NOT LIKE '54')
+                              AND (CASE WHEN '@refList' != -1 THEN N1_Code='@refList' ELSE 1=1 END)
+                              GROUP BY sous_compte
+                              ORDER BY sous_compte;
+                          </sql>
+                          <valueCol>sous_compte</valueCol>
+                          <labelCol>sous_compte_libelle</labelCol>
+                          <pHolderLabel>TOUS</pHolderLabel>
+                          <pHolderValue>-1</pHolderValue>
+                          <RefCols>
+                              <RefCol>sous_compte</RefCol>
+                          </RefCols>
+                        </defautValue>
+                        <defautValue for="e_cle_comptable" liste="liste" execution="noExecution">
+                          <sql>
+                              SELECT pc.CleComptable AS cle_comptable
+                                    , CONCAT(pc.CleComptable, ' - ', pc.LibelleLong) AS cle_comptable_libelle
+                              FROM cpta_plancomptable_c pc
+                              LEFT JOIN tr_preference pr ON pr.fkClient=0 AND pr.Name = 'CodeCmptNoMask'
+                              WHERE (pc.fkClient = %SESSION_ClientId% AND pc.fkDossier=0 AND pc.CleComptable NOT LIKE '54___')
+                                AND (CASE WHEN '@refList' != -1 THEN N2_Code='@refList' ELSE 1=1 END)
+                                AND FIND_IN_SET(pc.CleComptable, IFNULL(pr.ValeurTxt,0)) = 0
+                                AND pc.CleComptable NOT LIKE '__000'
+                              ORDER BY pc.CleComptable;
+                          </sql>
+                          <valueCol>cle_comptable</valueCol>
+                          <labelCol>cle_comptable_libelle</labelCol>
+                          <pHolderLabel>TOUTES</pHolderLabel>
+                          <pHolderValue>-1</pHolderValue>
+                        </defautValue>
+
+                        <defautValue for="e_visible" liste="liste" execution="noExecution">
+                            <sql>
+                                SELECT 1 AS Visible_Val, 'Oui' AS Visible_Libelle
+                                UNION
+                                SELECT 0 AS Visible_Val, 'Non' AS Visible_Libelle;
+                            </sql>
+                            <valueCol>Visible_Val</valueCol>
+                            <labelCol>Visible_Libelle</labelCol>
+                            <pHolderLabel>TOUS</pHolderLabel>
+                            <pHolderValue>-1</pHolderValue>
+                        </defautValue>
+
+                        <!-- Pour une liste, le tag "for" indiquant la zone où écrire est indispensable,
+                         et le tag "liste" contenant 'liste' permet d'indiquer qu'il s'agit d'une liste à afficher  -->
+                    </champsTexte>
+                    <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+                    <listesReference/>
+                </defaultValues>
+
+                <defautValuesHtml>
+                    <defautValue for="note">
+                        <sql> SELECT 1;
+                        </sql>
+                        <html>
+                            <div class="font_default_color">
+                                <p>Pour <b>personnaliser</b> vos préavis par nature de contrat, vous pouvez modifier les préférences ci-dessous : :</p>
+                            </div>
+                        </html>
+                    </defautValue>
+                </defautValuesHtml>
+
+                <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+
+                <liens/>
+                <!-- _________________________________    SQL des actions     _____________________________________________ -->
+                <actions>
+                    <submitSauver>
+                        <validation>
+                            <sql>
+                                CALL PS_Charge_4_VariableSession_Val( @xml
+                                , 'ctxPrPrefPlanCompta_Filtre'
+                                , CONCAT_WS('|'
+                                ,IFNULL(%FIELD_e_compte%,'')
+                                ,IFNULL(%FIELD_e_sous_compte%,'')
+                                ,IFNULL(%FIELD_e_cle_comptable%,'')
+                                ,IFNULL(%FIELD_e_visible%,'')
+                                )
+                                , NULL, NULL
+                                , NULL, NULL
+                                , NULL, NULL);
+                                SELECT @xml;
+                            </sql>
+                        </validation>
+                    </submitSauver>
+                </actions>
+            </formConfigSql>
+            <!-- 	_____________________________________________________________________
+                            Mise en page du formulaire
+            _____________________________________________________________________ -->
+            <formConfigLayout>
+                <zone titre="Liste de filtres" id="zone1">
+                    <groupement alignement="vertical">
+                        <input id="e_compte" taille="xl" class="ListeAutoComplete"/>
+                        <input id="e_sous_compte" reference="e_compte" taille="xl" class="ListeAutoComplete"/>
+                        <input id="e_cle_comptable" reference="e_sous_compte" taille="xl" class="ListeAutoComplete"/>
+                        <input id="e_visible" taille="xl" class="ListeAutoComplete"/>
+                    </groupement>
+                </zone>
+                <gauche>
+                    <nouvellesActions>
+                    </nouvellesActions>
+                    <dossiers>
+                    </dossiers>
+                    <archives>
+                    </archives>
+                </gauche>
+            </formConfigLayout>
+        </user>
+    </localhost>
+</form>

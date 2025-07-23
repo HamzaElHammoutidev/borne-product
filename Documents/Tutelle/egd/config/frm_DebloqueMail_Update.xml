@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> 
+<localhost>
+
+
+<user>
+
+<!-- ****** Preambule : variables de session, etc. ****** -->
+<passageSession>
+<nom></nom>
+<valeur></valeur>
+</passageSession>	
+<!-- ______________________________________________________
+      Configuration Zend du formulaire
+______________________________________________________ -->
+<formConfig>
+  <name>frm_DebloqueMail_Update</name><!-- L'id html du formulaire : <form id="...  -->
+  <method>post</method>
+  <elements>
+
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+
+    <e_Denomination>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>100</cols><!-- KLEE: A ne pas changer -->
+        <rows>6</rows>
+      </options>
+    </e_Denomination>
+
+    <xType>
+      <type>hidden</type>
+    </xType>
+
+  <!-- Les boutons de niveau formulaire -->
+    <submitValider>
+      <type>submit</type>
+      <options>
+        <label>Valider</label>
+      </options>
+    </submitValider>
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Annuler</label>
+      </options>
+    </submitAnnuler>
+  </elements>
+</formConfig>
+
+<!-- ________________ Configuration "métier" spécifique du formulaire ______________________ -->
+<formConfigSql>
+  <defaultValues>
+    <!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+    <champsTexte>
+    </champsTexte>
+    <!-- _________________ SQL d'alimentation des listes de références _________________________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+  <defautValuesHtml>
+      <defautValue for="note">
+      <sql>
+  SELECT CONCAT( 'Voulez-vous vraiment débloquer '
+               , (CASE '%SESSION_Type%'
+                    WHEN 'DcCourrierEmis' THEN 'le courrier'
+                    WHEN 'cor_ct_variante' THEN 'la variante'
+                    WHEN 'cor_ct_modele_master' THEN 'le modèle de référence'
+                    ELSE 'le courrier'
+                  END)
+               , '?'
+               ) AS e_Denomination
+      </sql>
+        <html>
+          <div class="font_default_color">
+            <var>e_Denomination</var>
+          </div>
+        </html>
+      </defautValue>
+    </defautValuesHtml>
+  <!-- ______________________	SQL d'alimentation des liens __________________________________ -->
+<!--	<liens>
+  </liens>		-->
+
+  <!-- ______________________	SQL d'execution des actions ___________________________________ -->
+  <actions>
+    <submitValider>
+      <validation>
+                  <sql>
+          CALL egd.PS_void_RetourOk_Val(@xml);
+          SELECT @xml;
+        </sql>
+      </validation>
+    </submitValider>
+  </actions>
+</formConfigSql>
+
+<!-- _________________________________________________________________________
+        Mise en page du formulaire
+______________________________________________________________________________ -->
+<formConfigLayout>
+  <zone titre="Déblocage" id="zone1">
+    <groupement type="static">
+      <input id="xType"/>
+    </groupement>
+    <groupement>
+      <html id="note" />
+    </groupement>
+  </zone>
+</formConfigLayout>
+</user>
+</localhost>
+</form>

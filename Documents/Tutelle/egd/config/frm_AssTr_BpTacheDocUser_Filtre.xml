@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<form>
+	<localhost>
+		<user>
+			<passageSession>
+				<nom/>
+				<valeur/>
+			</passageSession>
+			<formConfig>
+				<name>frm_AssTr_BpTacheDocUser_Filtre</name>
+				<method>post</method>
+				<elements>
+					
+					<xProcessType>
+						<type>text</type>
+						<options>
+							<label>Processus</label>
+						</options>
+					</xProcessType>
+					
+					<xStatut>
+						<type>text</type>
+						<options>
+							<label>Statut</label>
+						</options>
+					</xStatut>
+					
+					<submitSauver>
+						<type>submit</type>
+						<options>
+							<label>Valider</label>
+						</options>
+					</submitSauver>
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>
+				</elements>
+			</formConfig>
+			<!-- ****** Configuration metier du formulaire ******* -->
+			<formConfigSql>
+				<defaultValues>
+					<!-- SQL de lecture du (ou des) objet(s) existant -->
+					<champsTexte>
+					
+						<defautValue>
+						  <sql>
+							SELECT 'NonTraite' AS xStatut;
+						  </sql>
+						</defautValue>
+						
+						<defautValue for="xProcessType" liste="liste">
+							<sql>SELECT Name, LibelleCourt FROM nmdcprocesstype WHERE fkClient=%SESSION_ClientId%;</sql>
+							<valueCol>Name</valueCol>
+							<labelCol>LibelleCourt</labelCol>
+							<pHolderLabel>TOUS</pHolderLabel>
+							<pHolderValue>null</pHolderValue>
+						</defautValue>
+
+						<defautValue for="xStatut" liste="liste">
+							<sql>SELECT Name, LibelleCourt FROM nmbptachedocstatut</sql>
+							<valueCol>Name</valueCol>
+							<labelCol>LibelleCourt</labelCol>
+							<pHolderLabel>TOUS</pHolderLabel>
+							<pHolderValue>null</pHolderValue>
+						</defautValue>
+						
+					</champsTexte>
+				</defaultValues>
+				<!-- SQL d'execution des actions -->
+				<actions>
+					<submitSauver>
+						<validation>
+							<sql>	CALL PS_Charge_4_VariableSession_Val(@xml
+              , 'FiltreName', CONCAT_WS('|'
+							,IFNULL(%FIELD_xStatut%,'')
+							,IFNULL(%FIELD_xProcessType%,''))
+              , NULL, NULL
+              , NULL, NULL
+              , NULL, NULL);
+              SELECT @xml;
+								<!-- CALL PS_EcGenerique_Update_Val(@xml, %SESSION_UserId%
+				, %FIELD_e_DateOperation%, %SESSION_ClientId%, %FIELD_e_xCleComptaSource%, %FIELD_e_xCleCompta%, %SESSION_DossierId%, %POST_donneeListe%
+				, %FIELD_e_Libelle%, 'EcGenerique', %FIELD_e_MontantCredit%, %FIELD_e_MontantDebit%
+				, %FIELD_e_xModePaiement%, %FIELD_e_NumPiece%
+				, %FIELD_e_fkCompteBancaire%, %FIELD_e_fkObligation%, %FIELD_e_fkPeTiersId%, %FIELD_e_fkBien%
+				, %FIELD_e_Commentaires%, %FIELD_e_xStatut%);
+			SELECT @xml;-->
+							</sql>
+						</validation>
+					</submitSauver>
+				</actions>
+			</formConfigSql>
+			<!-- *********** Mise en page du formulaire *********** -->
+			<formConfigLayout>
+				<!-- Début de formConfigLayout -->
+				<zone titre="Rechercher des documents" id="zone1">
+					<groupement>
+						<input id="xProcessType" taille="moyen" class="ListeAutoComplete"/>
+						<input id="xStatut" taille="moyen" class="ListeAutoComplete"/>
+					</groupement>
+				</zone>
+				<!-- Fin de formConfigLayout -->
+			</formConfigLayout>
+		</user>
+	</localhost>
+</form>

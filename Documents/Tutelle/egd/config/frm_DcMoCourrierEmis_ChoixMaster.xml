@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+  <localhost>
+    <user>
+
+<!-- ****************************************************
+*********  Configuration Zend du formulaire  ************
+********************************************************* -->
+<formConfig>
+  <name>frm_DcMoCourrierEmis_ChoixMaster</name>
+  <method>post</method>
+  <elements>
+    <e_MasterRef>
+      <type>text</type>
+      <options>
+        <label>Choix</label>
+        <required>Oui</required>
+      </options>
+    </e_MasterRef>
+
+    <!-- Boutons action -->
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Valider</label>
+      </options>
+    </submitSauver>
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Annuler</label>
+      </options>
+    </submitAnnuler>
+
+  </elements>
+</formConfig>
+
+
+<!-- **************************************************
+*******  Comportement "métier" du formulaire    *******
+******************************************************* -->
+<formConfigSql>
+
+  <defaultValues>
+    <!-- ______  SQL de lecture de l'objet affiche  ___________ -->
+    <champsTexte>
+      <defautValue for="e_MasterRef" liste="liste">
+        <sql>
+      SELECT v.Id
+           , v.Description
+        FROM cor_ct_modele m
+        LEFT JOIN cor_ct_variante v
+          ON v.fkClient = m.fkClient
+          AND v.xModele = m.Name
+        WHERE m.fkClient = 0
+        AND m.xNature = 'Master';
+        </sql>
+        <valueCol>Id</valueCol>
+        <labelCol>Description</labelCol>
+        <pHolderLabel>--- Choississez votre type de modèle de référence ---</pHolderLabel>
+        <pHolderValue>NULL</pHolderValue>
+      </defautValue>
+    </champsTexte>
+
+            <!-- _______  SQL d'alimentation des listes deroulantes  ________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+  <defautValuesHtml>
+    <defautValue for="e_Titre">
+      <html>
+        <div class="zoneInfo font_default_color">
+          <p class="title"><span class="label bold">Choix du modèle de référence</span></p>
+          <hr/> 
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+  <!-- ________  SQL de definition des listes de liens  _____ -->
+  <liens>
+  </liens>
+
+  <!-- ________   SQL des actions   _________ -->
+  <actions>
+    <submitSauver>
+      <validation>
+        <sql>
+  CALL PS_DcMoCourrierEmisCat_ChoixMaster_Val( @xml
+                                             , %SESSION_UserId%
+                                             , 'frm_DcMoCourrierEmis_ChoixMaster'
+                                             , 'act_DcMoCourrierEmis_ChoixMaster'
+                                             , %SESSION_ClientId%
+                                             , 0
+                                             , %FIELD_e_MasterRef%
+                                             );
+  SELECT @xml;
+        </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+
+<!-- ****************************************************
+*************  Mise en page du formulaire  **************
+********************************************************* -->
+<formConfigLayout>
+   <gauche>
+    <nouvellesActions>
+    </nouvellesActions>
+    <dossiers>
+    </dossiers>
+   </gauche>
+  <zone titre="Sélection" id="zone1">
+    <groupement>
+      <html id="e_Titre"/>
+      <input id="e_MasterRef" taille="xlarge" class="ListeAutoComplete"/>
+    </groupement>
+  </zone>
+</formConfigLayout>
+</user>
+</localhost>
+</form>

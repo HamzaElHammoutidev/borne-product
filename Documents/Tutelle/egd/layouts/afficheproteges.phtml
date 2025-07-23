@@ -1,0 +1,141 @@
+<?php 
+echo $this->docType();
+// Base de l'url pour les images
+$baseUrl = $this->baseUrl();
+?>
+<script type="text/javascript"> 
+		function souligne(element)
+		{
+			//element.style.textDecoration = "underline";
+			//if(element.style.textDecoration == "underline"?"none":"underline";
+			switch (element.style.textDecoration)
+			{
+				case "underline": element.style.textDecoration = "none";
+				break;
+				
+				case "none": element.style.textDecoration = "underline";
+				break;
+				default: element.style.textDecoration = "underline";
+			}
+		}
+
+		function alerteUtilisateur()
+		{
+			alert("Vous ne pouvez pas consulter ce dossier.");
+		}
+
+	</script>
+
+<?php 
+include_once 'entete.phtml';
+//include_once 'menu.phtml';
+?>
+</div><!-- a enlever si rajout menu.phtml-->
+	<div id="corps">
+	<div class="englobeFormulaire">
+<?php 
+	$liste = $this->listeProteges;
+	//fkDossier, xCivilite, Prenom, Nom, NomUsage
+	/*foreach($liste as $resultat)
+	{
+		$nom = $resultat['xCivilite']." ".$resultat['Prenom']." ";
+		if($resultat['Nom'] == "")
+		{
+			$nom .= $resultat['NomUsage'];
+		}
+		else
+		{
+			$nom .= $resultat['Nom'];
+		}
+	
+		$idPersonne = $resultat['ID'];
+		$lien = $this->baseUrl()."/protege/index/RG9zc2llck51bWVybw==/".base64_encode($idPersonne);
+		
+		//$page = http://localhost/egd/public/protege/index/RG9zc2llck51bWVybw==/MTAwMQ==*/
+?>
+	  <div id="colgauche">
+		<div class="zone">
+			<div class="debut"></div>
+				<h3 class="vert"> Liste des prot&eacute;g&eacute;s</h3>
+				<h4>Cliquez sur le prot&eacute;g&eacute; de votre choix</h4>
+			</div>
+		</div>
+		
+	</div>
+	
+		<!-- <div id="colcentre">-->
+<?php 
+	//}	
+			//Zend_debug::dump($liste);
+			
+?>
+		<div id="colcentre"><form>
+			<div class="zone">
+				<a href="#">
+<img class="bouton" src="<?php echo $this->baseUrl()?>/img/bt_moins.gif" alt="Réduire" title="Réduire"/>
+</a><h3>Liste</h3>
+				<div class="intzone">
+					<div class="clear debutDeZone"/></div>
+						<div class="liste">
+							<table>
+<?php
+
+	$ligne = 0;
+	if(!empty($liste))
+	{
+		foreach($liste as $resultat)
+		{
+			$class = "blanc";
+			if(bcmod($ligne,2)==0)
+			{
+				$class = "gris";
+			}		
+			
+			$ligne++;
+	?>
+			<tr class="<?php echo $class?>">
+	<?php 
+		
+			$nom = $resultat['xCivilite']." ".$resultat['Prenom']." ".$resultat['nom'];	
+			$idPersonne = $resultat['ID'];
+			$xml_listeProteges = base64_encode(urlencode("TRANS:ACCUEIL/act_pageListeProteges?POST_submit=valider&POST_dossier=$idPersonne"));
+			//$lien = $this->baseUrl()."/afficheproteges/verifie/RG9zc2llck51bWVybw==/".base64_encode($idPersonne);
+			$lien = $this->url(array('action'=>'index','controller'=>'index','xml'=>$xml_listeProteges));
+	?>
+			<td class="cursor"  onClick="chargerPage('<?php echo $lien?>');" onMouseOver="souligne(this);" onMouseOut="souligne(this);">
+			<img src="<?php echo $this->baseUrl()?>/img/exemple_photo.gif" alt=""  ALIGN="ABSMIDDLE" />
+			<b><?php echo $nom?></b></td>
+	<?php 
+			//if(bcmod($i,3)==0)
+			
+	?>
+			</tr>
+	<?php 
+			
+			
+		}
+	}
+	else
+		echo("Vous n'avez pas de personnes protégées.");
+	/*if(bcmod($i,3)!=0)
+	{
+		echo "</tr>";
+	}*/
+?>		
+							</table>
+						</div>
+					</div>
+				</form>
+			</div>
+		</div>
+
+	<?php include_once("lienEtPiedPage.phtml");
+		if($this->noConsult)
+		{
+			echo "<script type=\"text/javascript\">alerteUtilisateur();</script>";
+		}
+		
+	?>
+</div>
+</body>
+</html>

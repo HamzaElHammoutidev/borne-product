@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="utf-8"?>
+<form>
+	<localhost>
+		<user>
+
+			<passageSession>
+				<nom>PersonneId,ObligationId,BienId,CompteBancaireId</nom>
+				<valeur>0,0,0,0</valeur>
+			</passageSession>
+
+			<!-- _______________	Configuration Zend du formulaire
+			__________________________________________________________________ -->
+
+			<formConfig>
+				<name>frm_DcRapport_ChoixModele</name>		<!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method>
+				<elements>
+					<!-- ____________________________   ZONE DE TABLEAU CLIQUABLE
+					___________________________________ -->
+
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly />
+							<value>Var session = ?</value>
+							<cols>100</cols>
+							<rows>1</rows>
+						</options>
+					</variables_session>
+
+					<!-- listeTableau va contenir par la suite le tableau.
+					 Il faut toujours mettre une balise type, contenant l'information "textarea" -->
+					<listeTableau>
+						<type>textarea</type>
+					</listeTableau>
+
+					<!--<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>	-->
+				</elements>
+			</formConfig>
+
+			<!-- ______________________________________________________________________
+
+					Configuration "métier" spécifique du formulaire
+			____________________________________________________________________________ -->
+
+			<formConfigSql>
+				<!-- __________________________________   Alimentation des champs
+				___________________________________________ -->
+				<defaultValues>
+					<!-- __________________________________  SQL de lecture de l'objet affiche
+					__________________________________________ -->
+					<champsTexte>
+						<defautValue>
+							<sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null') , ' ;
+								UserId=',IFNULL(%SESSION_UserId%,'null') , ' ;
+								DossierId=',IFNULL(%SESSION_DossierId%,'null') , ' ;
+								PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null') , '
+								; PersonneId=',IFNULL(%SESSION_PersonneId%,'null') <!--		, ' ;
+								adresse_id=',IFNULL(%SESSION_adresse_id%,'null')	--> ) AS
+								variables_session; </sql>
+						</defautValue>
+
+						<defautValue for="listeTableau" liste="liste">
+
+							<sql>
+								SELECT
+									rm.Name AS 'donneeListe',
+									rm.nomvisuel AS 'Modèles de rapport',
+									CONCAT('act_', rm.DcRp_xType, '_Create') AS 'ACTION_FORM'
+								FROM report_modele rm
+                LEFT JOIN tr_preference tp
+                  ON tp.fkClient = %SESSION_ClientId%
+                  AND tp.xType = 'PrPrefRp'
+                  AND tp.Name = rm.Name
+                  AND tp.Validite_xType = 'DcRapport'
+                  AND tp.Validite_xNature = 'Affiche'
+                WHERE (rm.fkClient=0 OR rm.fkClient=%SESSION_ClientId%)
+                AND IF(%SESSION_donneeListe%='*', rm.DcRp_xNature NOT IN ('DcRpAssConFicheIndiv','DcRpCalculASH','DcRpCptaBonCommande','DcRpCptaPubBordereau','DcRpCptaPubPiMandat','DcRpCptaPubPiTitre','DcRpCRDiligences','DcRpCRGAnnuel','DcRpCRGPMP','DcRpFcPeProtegee','DcRpFinPubSimEtatNFi','DcRpFinPubSimEtatNXL','DcRpIP','DcRpIPPMP','DcRpPeSynthese','DcRpRIB','RpFaxConfirmVirement','RpFaxConfVirmtDetail','DcRpDIPM'), FIND_IN_SET(rm.DcRp_xNature,(%SESSION_donneeListe%)))
+                AND IF(rm.ProfilsConcernes = '*',1,FIND_IN_SET('%SESSION_Profil%',rm.ProfilsConcernes) > 0) AND IF(rm.Position = '*',1,FIND_IN_SET('MP',rm.Position) > 0)
+								AND (ISNULL(tp.valeur) OR tp.valeur = 1)
+                AND rm.xType != 'CerfaType'
+								ORDER BY
+									rm.nomvisuel;
+							</sql>
+							<liste>donneeListe</liste>
+						</defautValue>
+					</champsTexte>
+
+					<!-- ______________________________  SQL d'alimentation des listes deroulantes
+					_______________________________________ -->
+					<listesReference>
+					</listesReference>
+				</defaultValues>
+
+				<!-- ______________________________  SQL de definition des listes de liens
+				_____________________________________________ -->
+				<liens>
+				</liens>
+
+				<!-- _________________________________    SQL des actions
+				_____________________________________________ -->
+				<actions>
+					<submitSauver>
+						<validation>
+						</validation>
+					</submitSauver>
+				</actions>
+			</formConfigSql>
+
+			<!-- ______________________________________________________________________
+
+							Mise en page du formulaire
+			_________________________________________________________________________ -->
+			<formConfigLayout>
+				<gauche>
+					<nouvellesActions>
+						<!--<input
+						libelle="Générer un rapport (old)" lien="act_Rapport_List" />
+						<input libelle="Rafraîchir un rapport" lien="act_RapportRafraichir_List" />
+						<input libelle="Télécharger un rapport" lien="act_RapportGenere_List" /> -->
+					</nouvellesActions>
+					<dossiers>
+					</dossiers>
+				</gauche>
+				<zone titre="Générer un nouveau rapport" id="zone1">
+					<groupement>
+						<!--				<input id="variables_session" type="note" />
+		-->				<!-- Ici encore il faut indiquer que l'on traite une liste (par
+						liste="liste" )
+						 et il faut indiquer le fichier vers lequel on va se rediriger grace au tag "lien" -->
+						<input id="listeTableau" liste="liste" autoPagination="toutes"
+							disableExport="true" />
+					</groupement>
+				</zone>
+			</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

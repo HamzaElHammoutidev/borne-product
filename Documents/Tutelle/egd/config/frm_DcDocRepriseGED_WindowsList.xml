@@ -1,0 +1,338 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+			<!-- ___________________________________________________________
+
+					Configuration Zend du formulaire
+			__________________________________________________________________ -->
+
+			<formConfig>
+		 		<name>frm_DcDocRepriseGED_WindowsList</name>
+				<method>post</method>
+				<elements>
+
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+
+				<!--_________________   ZONE DE TABLEAU CLIQUABLE _____________________ -->
+					<!-- listeTableau va contenir par la suite le tableau.
+					 Il faut toujours mettre une balise <type>, contenant l'information "textarea" -->
+					<listeTableau>
+						<type>textarea</type>
+					</listeTableau>
+
+					<e_DateMin>
+						<type>customElement</type>
+						<options>
+							<validators>
+								<isDate>
+									<validator>Date</validator>
+								</isDate>
+							</validators>
+							<label>Date début</label>
+						</options>
+					</e_DateMin>
+					<e_DateMax>
+						<type>customElement</type>
+						<options>
+							<validators>
+								<isDate>
+									<validator>Date</validator>
+								</isDate>
+							</validators>
+							<label>Date fin</label>
+						</options>
+					</e_DateMax>
+					<Intitule>
+						<type>text</type>
+						<options>
+							<label>Intitulé</label>
+						</options>
+					</Intitule>
+
+					<e_GED_Index01>
+						<type>text</type>
+						<options>
+							<label>Répertoire</label>
+						</options>
+					</e_GED_Index01>
+					<e_GED_Index02>
+						<type>text</type>
+						<options>
+							<label>Sous-répertoire 1</label>
+						</options>
+					</e_GED_Index02>
+					<e_GED_Index03>
+						<type>text</type>
+						<options>
+							<label>Sous-répertoire 2</label>
+						</options>
+					</e_GED_Index03>
+					<e_GED_Index04>
+						<type>text</type>
+						<options>
+							<label>Sous-répertoire 3</label>
+						</options>
+					</e_GED_Index04>
+
+					<submitSauver>
+						<type>submit</type>
+						<options>
+							<label>Filtrer</label>
+						</options>
+					</submitSauver>
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Effacer le filtre</label>
+						</options>
+					</submitAnnuler>
+				</elements>
+			</formConfig>
+
+			<!-- ______________________________________________________________________
+
+					Configuration "métier" spécifique du formulaire
+			____________________________________________________________________________ -->
+
+			<formConfigSql>
+				<!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+				<defaultValues>
+					<!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+					<champsTexte>
+						<defautValue>
+							<sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+								, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+								, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+								, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+								, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+						<!--		, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')	-->
+							) AS variables_session;
+							</sql>
+						</defautValue>
+
+						<defautValue>
+							<sql>SELECT ExtractString('%SESSION_FiltreName%', '|', 1) AS e_GED_Index01
+								, ExtractString('%SESSION_FiltreName%', '|', 2) AS e_GED_Index02
+								, ExtractString('%SESSION_FiltreName%', '|', 3) AS e_GED_Index03
+								, ExtractString('%SESSION_FiltreName%', '|', 4) AS e_GED_Index04;
+							</sql>
+						</defautValue>
+
+						<defautValue for="listeArchive" liste="liste">
+
+						<sql>	SELECT DISTINCT d.Id AS donneeListeDocArch
+						<!--, DATE_FORMAT(IFNULL(d.DateReelle, d.DCreation), '%%d%/%%m%/%%y') AS 'Date'-->
+						, IFNULL(d.GED_Index01,'') AS 'Répertoire'
+						, CONCAT(IFNULL(d.GED_Index02,'')
+								,'\nI__ '
+								,IFNULL(d.GED_Index03,'')
+								,'\n#et#nbsp#et#nbspI__ '
+								,IFNULL(d.GED_Index04,'')
+								) AS 'Sous-répertoire 1|Sous-répertoire 2|Sous-répertoire 3'
+						, IFNULL(d.Intitule,'') AS 'Intitulé'
+						, CONCAT('{'
+							  ,IFNULL(CONCAT('"globalAction":"NONE:act_DownloadObjStor?SESSION_id2download=', d.Id, '",'), '')
+							  ,'"icon":['
+							  ,IFNULL(CONCAT('{"type" : "DOWNLOAD" , "action" : "NONE:act_DownloadObjStor?SESSION_id2download=', d.Id, '", "legend" : "Télécharger le document" , "mode" : "nopopup"}'),',{}')
+							  ,IF(d.fkDocEgdId IS NULL
+								,IFNULL(CONCAT(',{"type" : "DESARCHIVE" , "action" : "DOWN:act_DcDocRepriseGED_Desarch?SESSION_id2arch=', d.Id, '", "class":"iconUp", "legend" : "Désarchiver le document" , "mode" : "nopopup"}'),',{}')
+								,IFNULL(CONCAT(',{"type" : "READ" , "action" : "DOWN:act_DcDocRecus_CompleteRead?POST_donneeListeDoc=', d.fkDocEgdId, '&amp;SESSION_DocumentId=', d.fkDocEgdId, '", "legend" : "Ce document a déjà été désarchivé" , "mode" : "nopopup"}'),',{}')
+								)
+							  ,']}'
+							  ) AS 'ICON_ACTION'
+						FROM egdarch.tr_document_repriseGED_%SESSION_ClientId% d
+						WHERE d.fkClient=%SESSION_ClientId%
+						AND d.fkDossier=%SESSION_DossierId%
+						<!-- Critere GED_Index01 (position 1) -->
+						AND (CASE WHEN ExtractString('%SESSION_FiltreName%', '|', 1)!='' THEN d.GED_Index01=ExtractString('%SESSION_FiltreName%', '|', 1)
+							ELSE 1=1
+							END)
+						<!-- Critere GED_Index02 (position 2) -->
+						AND (CASE WHEN ExtractString('%SESSION_FiltreName%', '|', 2)!='' THEN d.GED_Index02=ExtractString('%SESSION_FiltreName%', '|', 2)
+							ELSE 1=1
+							END)
+						<!-- Critere GED_Index03 (position 3) -->
+						AND (CASE WHEN ExtractString('%SESSION_FiltreName%', '|', 3)!='' THEN d.GED_Index03=ExtractString('%SESSION_FiltreName%', '|', 3)
+							ELSE 1=1
+							END)
+						<!-- Critere GED_Index04 (position 4) -->
+						AND (CASE WHEN ExtractString('%SESSION_FiltreName%', '|', 4)!='' THEN d.GED_Index04=ExtractString('%SESSION_FiltreName%', '|', 4)
+							ELSE 1=1
+							END)
+						<!-- Critere Date (position 5 à 6) -->
+						AND (CASE	WHEN (ExtractString('%SESSION_FiltreName%', '|', 5)!='' OR ExtractString('%SESSION_FiltreName%', '|', 6)!='')
+									THEN IFNULL(d.DateReelle,d.DCreation) BETWEEN IF(ExtractString('%SESSION_FiltreName%', '|', 5)='','1901-01-01',ExtractString('%SESSION_FiltreName%', '|', 5)) AND IF(ExtractString('%SESSION_FiltreName%', '|', 6)='','2099-12-31',ExtractString('%SESSION_FiltreName%', '|', 6))
+							ELSE 1=1
+							END)
+						<!-- Critere Intitule (position 7) -->
+						AND (CASE WHEN ExtractString('%SESSION_FiltreName%', '|', 7)!='' THEN UPPER(d.Intitule) LIKE CONCAT('%%',UPPER(ExtractString('%SESSION_FiltreName%', '|', 7)), '%%')
+							ELSE 1=1
+							END)
+						;
+						</sql>
+						<!-- Il faut mettre encore deux balises "liste" la donnée que l'on veut passer en paramètre pour plus tard
+						 ET QUI NE SERA PAS AFFICHEE dans le tableau ( par exemple l'ID d'une personne)
+						Cette donnée servira dans le fichier XML indiqué dans la mise en page du formulaire sous le tag 'lien' (cf plus bas),
+						 et sera récupérée sous la forme %POST_donneeListe% -->
+						<liste>donneeListeDocArch</liste>
+						<tri>
+							<champ libelle="Date">
+								<champsql  ordre="croissant">IFNULL(d.DateReelle, d.DCreation) ASC</champsql>
+								<champsql  ordre="decroissant">IFNULL(d.DateReelle, d.DCreation) DESC</champsql>
+							</champ>
+							<champ libelle="Répertoire">
+								<champsql  ordre="croissant">d.GED_Index01 ASC</champsql>
+								<champsql  ordre="decroissant">d.GED_Index01 DESC</champsql>
+							</champ>
+							<champ libelle="Sous-répertoire 1">
+								<champsql  ordre="croissant">d.GED_Index02 ASC</champsql>
+								<champsql  ordre="decroissant">d.GED_Index02 DESC</champsql>
+							</champ>
+							<champ libelle="Sous-répertoire 2">
+								<champsql  ordre="croissant">d.GED_Index03 ASC</champsql>
+								<champsql  ordre="decroissant">d.GED_Index03 DESC</champsql>
+							</champ>
+							<champ libelle="Sous-répertoire 3">
+								<champsql  ordre="croissant">d.GED_Index04 ASC</champsql>
+								<champsql  ordre="decroissant">d.GED_Index04 DESC</champsql>
+							</champ>
+						</tri>
+						</defautValue>
+
+						<defautValue for="e_GED_Index01" liste="liste">
+							<sql>SELECT DISTINCT dc.GED_Index01 AS LibelleLong, dc.GED_Index01 AS Name
+							FROM egdarch.tr_document_repriseGED_%SESSION_ClientId% dc
+							WHERE dc.fkClient=%SESSION_ClientId% AND dc.fkDossier=%SESSION_DossierId%
+							ORDER BY dc.GED_Index01;</sql>
+							<valueCol>Name</valueCol>
+							<labelCol>LibelleLong</labelCol>
+							<pHolderLabel></pHolderLabel>
+							<pHolderValue>null</pHolderValue>
+						</defautValue>
+
+						<defautValue for="e_GED_Index02" liste="liste">
+							<sql>SELECT DISTINCT dc.GED_Index02 AS LibelleLong, dc.GED_Index02 AS Name
+							FROM egdarch.tr_document_repriseGED_%SESSION_ClientId% dc
+							WHERE dc.fkClient=%SESSION_ClientId% AND dc.fkDossier=%SESSION_DossierId%
+							ORDER BY dc.GED_Index02;</sql>
+							<valueCol>Name</valueCol>
+							<labelCol>LibelleLong</labelCol>
+							<pHolderLabel></pHolderLabel>
+							<pHolderValue>null</pHolderValue>
+						</defautValue>
+
+						<defautValue for="e_GED_Index03" liste="liste">
+							<sql>SELECT DISTINCT dc.GED_Index03 AS LibelleLong, dc.GED_Index03 AS Name
+							FROM egdarch.tr_document_repriseGED_%SESSION_ClientId% dc
+							WHERE dc.fkClient=%SESSION_ClientId% AND dc.fkDossier=%SESSION_DossierId%
+							ORDER BY dc.GED_Index03;</sql>
+							<valueCol>Name</valueCol>
+							<labelCol>LibelleLong</labelCol>
+							<pHolderLabel></pHolderLabel>
+							<pHolderValue>null</pHolderValue>
+						</defautValue>
+
+						<defautValue for="e_GED_Index04" liste="liste">
+							<sql>SELECT DISTINCT dc.GED_Index04 AS LibelleLong, dc.GED_Index04 AS Name
+							FROM egdarch.tr_document_repriseGED_%SESSION_ClientId% dc
+							WHERE dc.fkClient=%SESSION_ClientId% AND dc.fkDossier=%SESSION_DossierId%
+							ORDER BY dc.GED_Index04;</sql>
+							<valueCol>Name</valueCol>
+							<labelCol>LibelleLong</labelCol>
+							<pHolderLabel></pHolderLabel>
+							<pHolderValue>null</pHolderValue>
+						</defautValue>
+
+					</champsTexte>
+
+					<!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+					<listesReference>
+					</listesReference>
+				</defaultValues>
+
+				<defautValuesHtml>
+					<defautValue for="Filtre">
+						<sql>SELECT IF('%SESSION_FiltreName%'!='','Filtre activé','') AS Filtre
+						</sql>
+						<html>
+						  <div class="font_warning_color" style="text-align:center; font-weight:bold">
+							<span id="Filtre">
+								<var>Filtre</var>
+							</span>
+						  </div>
+						</html>
+					</defautValue>
+				</defautValuesHtml>
+				<!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+				<liens>
+			</liens>
+
+				<!-- _________________________________    SQL des actions     _____________________________________________ -->
+				<actions>
+					<submitSauver>
+						<validation>
+							<sql>
+							CALL PS_Charge_4_VariableSession_Val(@xml
+							, 'FiltreName'
+							, CONCAT_WS('|'
+											,IFNULL(%FIELD_e_GED_Index01%,'')
+											,IFNULL(%FIELD_e_GED_Index02%,'')
+											,IFNULL(%FIELD_e_GED_Index03%,'')
+											,IFNULL(%FIELD_e_GED_Index04%,'')
+											,IFNULL(%FIELD_e_DateMin%,'')
+											,IFNULL(%FIELD_e_DateMax%,'')
+											,IFNULL(%FIELD_Intitule%,''))
+							, NULL, NULL
+							, NULL, NULL
+							, NULL, NULL);
+							SELECT @xml;
+							</sql>
+						</validation>
+					</submitSauver>
+				</actions>
+			</formConfigSql>
+
+			<!-- ______________________________________________________________________
+
+							Mise en page du formulaire
+			_________________________________________________________________________ -->
+			<formConfigLayout>
+				<gauche>
+	 			</gauche>
+				<zone titre="Filtrer les documents" id="zone1">
+					<displayButtons>bottom</displayButtons>
+					<groupement>
+						<input id="Intitule" taille="large" />
+					</groupement>
+					<groupement>
+						<input id="e_GED_Index01" taille="large" class="ListeAutoComplete" />
+						<input id="e_GED_Index02" taille="large" class="ListeAutoComplete" />
+					</groupement>
+					<groupement>
+						<input id="e_GED_Index03" taille="large" class="ListeAutoComplete" />
+						<input id="e_GED_Index04" taille="large" class="ListeAutoComplete" />
+					</groupement>
+					<!--<groupement>
+						<input id="e_DateMin" date="both"/>
+						<input id="e_DateMax" date="both"/>
+					</groupement>-->
+				</zone>
+				<zone titre="Documents archivés" id="zone3">
+					<groupement>
+						<input id="listeArchive" liste="liste" nom="donneeListeDocArch"/>
+					</groupement>
+				</zone>
+
+
+			</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><localhost><user>
+
+<!-- ___________________________________________________________
+    Configuration Zend du formulaire 
+__________________________________________________________________ -->
+
+<formConfig>
+  <name>frm_PeHor_Gestion_Horaires_Delete</name>  <!-- Modifié -->
+  <method>post</method>
+  <elements>
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols>
+        <rows>1</rows>
+      </options>
+    </variables_session>
+
+  <!-- Critères organisationnels -->
+
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Valider</label>
+      </options>
+    </submitSauver>
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Retour</label>
+      </options>
+    </submitAnnuler>
+  </elements>
+</formConfig>
+
+<!-- ______________________________________________________________________
+    Configuration "métier" spécifique du formulaire
+____________________________________________________________________________ -->
+
+<formConfigSql>
+  <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+  <defaultValues>
+    <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+  , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+  , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+  , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+  , ' ; id2update=',IFNULL(%POST_id2update%,'null')
+) AS variables_session ;
+        </sql>
+      </defautValue>
+	</champsTexte>
+  
+
+    <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+
+  <defautValuesHtml>
+          <defautValue for="Habilitation">
+            <sql>
+SELECT CONCAT('Souhaitez-vous supprimer cet horaire de connexion ?') as v_Hab
+     , 'Cette action sera immédiatement répercutée sur les utilisateurs.' as v_info
+            </sql>
+            <html>
+              <div class="font_default_color">
+              <var>v_Hab</var>
+              </div>
+            </html>
+          </defautValue>
+  </defautValuesHtml>
+  <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+  <liens>
+  </liens>
+
+  <!-- _________________________________    SQL des actions     _____________________________________________ -->
+  <actions>
+    <submitSauver>
+      <validation>
+        <sql>
+CALL PS_PeHor_Connexion_Delete_Val( @xml
+                                  , %SESSION_UserId%
+                                  , %SESSION_ClientId%
+                                  , %POST_id2update%
+                                  );
+SELECT @xml;
+        </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+<!-- ______________________________________________________________________
+
+        Mise en page du formulaire
+_________________________________________________________________________ -->
+<formConfigLayout>
+  <zone titre="Confirmation" id="zone1">
+    <groupement>
+        <html id="Habilitation" />
+    </groupement>	
+  </zone>
+</formConfigLayout>
+
+</user></localhost></form>

@@ -1,0 +1,249 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+  <localhost>
+    <user>
+
+	<passageSession>
+		<nom></nom>
+		<valeur></valeur>
+	</passageSession>
+
+<!-- ****************************************************
+*********  Configuration Zend du formulaire  ************
+********************************************************* -->
+<formConfig>
+	<name>frm_FlMensuelle_Create</name>
+	<method>post</method>
+	<elements>
+		<!-- Elements -->
+		<e_resume_facture>
+			<type>textarea</type>
+			<options>
+				<readonly/>
+				<cols>100</cols><rows>1</rows>
+			</options>
+		</e_resume_facture>
+		<e_note1>
+			<type>textarea</type>
+            <options>
+                <readonly/>
+                <value>Chaque ligne de facture d'émolument doit être imputée sur un mois précis.
+Cela permet d'assurer le suivi mensuel de la facturation, mais également l'alimentation des budgets mensuels, la production des tableaux de financement DDASS, le calcul des reversements ASH, etc.
+				</value>
+                <cols>100</cols><rows>4</rows>
+            </options>
+		</e_note1>		
+
+		<e_AnneePrestation>
+			<type>select</type>
+			<options>
+				<label>Année</label>
+				<required>true</required>
+			</options>
+		</e_AnneePrestation>
+		<e_MoisPrestation>
+			<type>select</type>
+			<options>
+				<label>Mois</label>
+				<required>true</required>
+			</options>
+		</e_MoisPrestation>
+
+		<e_xNature>
+			<type>select</type>
+			<options>
+				<label>Nature</label>
+				<required>true</required>
+			</options>
+		</e_xNature>
+		<e_Intitule>
+			<type>text</type>
+			<options>
+				<label>Intitulé</label>
+				<required>true</required>
+			</options>
+		</e_Intitule>
+		<e_Description>
+			<type>text</type>
+			<options>
+				<label>Description</label>
+			</options>
+		</e_Description>
+		<e_Montant>
+            <type>text</type>
+            <options>
+				<label>Montant</label>
+				<required>true</required>
+				<validators>
+      				<nomdufiltre>
+				       	<validator>Float</validator>
+<options>
+	<locale>en_US</locale>
+</options>
+<options>
+	<locale>en_US</locale>
+</options>
+      				</nomdufiltre>
+    			</validators>
+            </options>
+		</e_Montant>
+		<e_Commentaires>
+			<type>text</type>
+			<options>
+				<label>Commentaires</label>
+			</options>
+		</e_Commentaires>
+		<e_note3>
+			<type>textarea</type>
+            <options>
+                <readonly/>
+                <value>Les commentaires permettent de noter des remarques diverses qui ne seront pas imprimées sur la facture.
+				</value>
+                <cols>100</cols><rows>3</rows>
+            </options>
+		</e_note3>		
+
+		<e_xStatut>
+            <type>select</type>
+            <options>
+              <label>Statut</label>
+            </options>
+		</e_xStatut>
+
+		<!-- Boutons action -->
+		<submitSauver>
+			<type>submit</type>
+			<options>
+				<label>Valider</label>
+			</options>
+		</submitSauver>
+		<submitAnnuler>
+			<type>submit</type>
+			<options>
+				<label>Annuler</label>
+			</options>
+		</submitAnnuler>
+
+	</elements>
+</formConfig>
+
+
+<!-- **************************************************
+*******  Comportement "métier" du formulaire    *******
+******************************************************* -->
+<formConfigSql>
+
+	<defaultValues>
+		<!-- ______  SQL de lecture de l'objet affiche  ___________ -->
+		<champsTexte>
+			<defautValue>
+				<sql> 
+				   SELECT CONCAT("Facture n°", IFNULL(Id,"-")
+								) AS e_resume_facture
+					<!-- MAN_202005006_Optimisation_Fcpe_flemolument mjpm_facture au lieu de fcpeprotegee -->
+					FROM mjpm_facture fc
+					WHERE fc.fkClient=%SESSION_ClientId% AND fc.Id=%SESSION_FactureId%;
+				</sql>
+			</defautValue>
+      	</champsTexte>
+
+          	<!-- _______  SQL d'alimentation des listes deroulantes  ________ -->
+       	<listesReference>
+			<e_xNature>
+				<sql>	SELECT Name AS Name1, LibelleLong AS Libelle1 
+					FROM nmflnature 
+					ORDER BY Groupe, Ordre;
+				</sql>
+              <valueCol>Name1</valueCol>
+              <labelCol>Libelle1</labelCol>
+            </e_xNature>
+			<e_AnneePrestation>
+				<sql>	SELECT Annee AS e_annee, Annee AS Libelle
+						FROM tr_cal_an
+						WHERE 	(Annee #sup# (YEAR(now())-2))
+								AND (Annee #inf# (YEAR(now())+3))
+					ORDER BY Libelle;
+				</sql>
+				<valueCol>e_annee</valueCol>
+				<labelCol>Libelle</labelCol>
+			</e_AnneePrestation>
+			<e_MoisPrestation>
+              <sql>SELECT RIGHT(Name,2) AS Mois2, LibelleLong AS Libelle2 FROM nmmois ORDER BY Ordre;</sql>
+              <valueCol>Mois2</valueCol>
+              <labelCol>Libelle2</labelCol>
+            </e_MoisPrestation>
+            <e_xStatut>
+              <sql>	SELECT Name, LibelleLong 
+					FROM nmstatutinfo
+					ORDER BY Ordre, Name;
+              </sql>
+              <valueCol>Name</valueCol>
+              <labelCol>LibelleLong</labelCol>
+            </e_xStatut>
+		</listesReference>
+	</defaultValues>
+
+	<!-- ________  SQL de definition des listes de liens  _____ -->
+	<liens>
+	</liens>
+
+	<!-- ________   SQL des actions   _________ -->
+	<actions>
+		<submitSauver>
+			<validation>
+				<sql>CALL PS_FlMensuelle_Create_Val(@xml
+												, %SESSION_UserId%, %SESSION_ClientId% 
+												, %SESSION_FactureId%, 'FlEmolument'
+												, %FIELD_e_xNature%
+												, %FIELD_e_Intitule%, %FIELD_e_Description%
+												, %FIELD_e_Montant%
+												, %FIELD_e_Commentaires%, %SESSION_DossierId%
+												, %FIELD_e_AnneePrestation%, %FIELD_e_MoisPrestation%
+												, 'Valide');
+					SELECT @xml;
+				</sql>
+			</validation>
+		</submitSauver>
+	</actions>
+
+</formConfigSql>
+
+
+<!-- ****************************************************
+*************  Mise en page du formulaire  **************
+********************************************************* -->
+<formConfigLayout>
+	 <gauche>
+		<nouvellesActions>
+		</nouvellesActions>
+		<dossiers>
+		</dossiers>
+	 </gauche>
+	<zone titre="Ajouter une ligne de facture en mode manuel" id="zone1">
+		<groupement>
+            <input id="e_resume_facture" type="note" />
+		</groupement>
+		<groupement>
+            <input id="e_note1" type="note" />
+		</groupement>
+		<groupement libelle="Mois de prestation" alignement="horizontal" position="top">
+			<input id="e_MoisPrestation" taille="petit" />
+			<input id="e_AnneePrestation" taille="petit" />
+		</groupement>
+		<groupement  alignement="vertical">
+			<input id="e_xNature" taille="large" />
+			<input id="e_Intitule" taille="large" />
+			<input id="e_Description" taille="xl" />
+			<input id="e_Montant" taille="moyen" />
+		</groupement>
+		<groupement  alignement="vertical">
+			<input id="e_Commentaires" taille="xl" />
+            <input id="e_note3" type="note" />
+		</groupement>
+	</zone>
+</formConfigLayout>
+
+
+    </user>
+  </localhost>
+</form>

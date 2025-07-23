@@ -1,0 +1,217 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+			<passageSession>
+				<nom></nom>
+				<valeur></valeur>
+			</passageSession>
+			
+		<!--*****************************************************************************
+			*********  Partie 1 (formConfig): Configuration Zend du formulaire  *********-->
+			<formConfig>
+				<name>frm_EfAgCpteBanque_UserUpdate</name>
+				<method>post</method>
+				<elements>
+
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+
+					<Valeur>
+						<type>text</type>
+						<options>
+							<label>Libellé du compte en ligne :</label>
+						</options>
+					</Valeur>
+
+					<Compte>
+						<type>text</type>
+						<options>
+							<label>Compte Proxima associé :</label>
+							<infoBulle>Ne s'affichent que les comptes qui ne sont pas déjà associés à un connecteur bancaire</infoBulle>
+						</options>
+					</Compte>
+					
+				
+					<Date_importation>					
+						<type>customElement</type>
+							<options>
+								<validators>
+									<isDate>
+										<validator>Date</validator>
+									</isDate>
+								</validators>
+								<label>Date d'intégration de la 1ère opération :</label>
+								<infoBulle>Suivant les banques, l'historique disponible peut atteindre plusieurs mois. Vous pouvez donc demander à Proxima d'essayer d'intégrer une période plus importante</infoBulle>
+							</options>
+					</Date_importation>
+					
+					<note_compte>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Seuls les comptes Proxima qui ne sont pas déjà associés à un compte en ligne sont affichés</value>
+							<cols>145</cols>
+							<rows>1</rows>
+						</options>
+					</note_compte>
+					
+				<!-- Les boutons de niveau formulaire -->
+					<submitSauver>
+						<type>submit</type>
+						<options>
+							<label>Valider</label>
+						</options>
+					</submitSauver>
+					
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>
+
+				</elements>
+			</formConfig>
+			
+		<!--*******************************************************************************************
+			*******  Partie 2 (formConfigSql): Configuration "métier" spécifique du formulaire  *******-->
+			<formConfigSql><!-- Exemple d'architecture pour les requêtes SQL -->
+			<!--******** Si aiguillage statique **********-->
+			<!--****** SQL d'alimentation des champs *****-->
+				<defaultValues>
+					<!-- Lecture de l'objet présenté par le formulaire  -->
+					<champsTexte>
+						<defautValue>
+							<sql>
+							SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+								, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+								, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+								, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+								, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+							) AS variables_session ;
+							</sql>
+						</defautValue>
+						<defautValue>
+							<sql>
+								  SELECT label AS Valeur, fkOblig AS Compte
+								  FROM egd.facturier_agent
+								  WHERE fkClient=%SESSION_ClientId%
+								  	AND fkDossier=%SESSION_DossierId%
+								  	AND id=%POST_id2update%;
+							</sql>
+							
+						</defautValue>
+						<defautValue>
+							<sql>
+								SELECT egd.w_LIRE_ENCADRE((SELECT ConfigTraitement FROM egd.facturier_agent WHERE Id = %POST_id2update%), "&lt;DateImportation&gt;", "&lt;/DateImportation&gt;", 1) AS Date_importation;
+							</sql>
+						</defautValue>
+						<defautValue for="Compte" liste="liste" execution="noExecution">
+							<sql>
+								SELECT c.fkCompteBancaire AS Val
+									  , CONCAT(IFNULL(p.Denomination_NP,'')
+											  , ' - ', IFNULL(c.CleComptable,'')
+											  , ' - ', IFNULL(c.LibelleLong,'')
+											  ,'  - ', IFNULL(ob.Banque,'')) AS LibelleLong
+									  , CONCAT(c.N2_Code, ' - ', c.N2_LibelleLong) AS cadregroup
+								  FROM cpta_plancomptable_completeread c
+									JOIN obcomptebancaire_shortread_agence ob ON ob.fkClient=c.fkClient AND ob.fkDossier=c.fkDossier AND ob.Id=c.fkCompteBancaire
+									LEFT JOIN peprotegee_shortread p ON (p.fkClient=c.fkClient AND p.fkDossier=c.fkDossier)
+								  WHERE  c.fkClient = %SESSION_ClientId%
+									 AND c.fkDossier = %SESSION_DossierId%
+									 AND c.fkCompteBancaire > 0
+									 AND (ISNULL(ob.DateFin) OR ob.DateFin > Now())
+									 AND ob.ID NOT IN(SELECT fkOblig FROM egd.facturier_agent WHERE fkClient=%SESSION_ClientId% AND fkDossier=%SESSION_DossierId% AND xType = 'EfAgCpteBanque' AND xNature = 'AgCpteBanque' AND fkOblig IS NOT NULL AND fkOblig != 0 AND id != %SESSION_id2update%)
+								  ORDER BY c.N1_Code DESC, c.CleComptable ASC;
+							</sql>
+							<valueCol>Val</valueCol>
+							<labelCol>LibelleLong</labelCol>
+							<group>cadregroup</group>
+							<pHolderLabel></pHolderLabel>
+							<pHolderValue>null</pHolderValue>
+						</defautValue>
+					</champsTexte>
+
+					<!-- 	Contenu des listes de références -->
+					<listesReference>
+					</listesReference>
+				</defaultValues>
+				<defautValuesHtml>
+					<defautValue for="InfosCompte">
+						<sql>
+							SELECT IFNULL(fc.label,'') AS d_Connecteur, IFNULL(fa.label,'') AS d_Label, IFNULL(param1,'') AS d_NumCompte , IFNULL(param2,'') AS d_Iban
+							FROM egd.facturier_agent fa
+							LEFT JOIN egd.facturier_connexion fc ON fa.fkClient = fc.fkClient AND fc.id = fa.connexionId
+							WHERE fa.fkClient=%SESSION_ClientId%
+							AND fa.fkDossier=%SESSION_DossierId% AND fa.id=%POST_id2update%;
+						</sql>
+						<html>
+							<div id="zoneRappelInfo"  class="font_default_color">
+								<p class="title"><span class="label">Rappel du connecteur bancaire sélectionné : </span><span class="data"><var>d_Connecteur</var></span></p>
+								<div class="encadre">
+									<fieldset>
+										<ul>
+											<li><span class="label">Libellé du compte :</span><span class="data"><var>d_Label</var></span></li>
+											<li><span class="label">N° Compte :</span><span class="data"><var>d_NumCompte</var></span></li>
+											<li><span class="label">IBAN :</span><span class="data"><var>d_Iban</var></span></li>
+										</ul>
+										<p class="note"><span class="label">Remarque</span><span class="data"> : ces informations ont été récupérées de la banque en ligne.</span></p>
+									</fieldset>
+								</div>
+							</div>
+						</html>
+					</defautValue>
+				</defautValuesHtml>
+				<!--********** SQL des actions **********-->
+				<actions>
+					<submitSauver>
+						<prevalidation>
+						</prevalidation>
+						<validation>
+							<sql>
+								CALL PS_EfAgCpteBanque_UserUpdate_Val(@xml
+																	, %SESSION_UserId%
+																	, %SESSION_ClientId%
+																	, %SESSION_DossierId%
+																	, %FIELD_Valeur%
+																	, %FIELD_Compte%
+																	, %POST_id2update%
+																	, %FIELD_Date_importation%
+								);                                                
+							 	SELECT @xml;
+							</sql>
+						</validation>
+					</submitSauver>
+				</actions>
+			</formConfigSql>
+
+		<!--*****************************************************************************
+			*********  Partie 3 (formConfigLayout): Mise en page du formulaire  *********-->
+			<formConfigLayout>
+				<zone titre="Modification des informations de synchronisation">		
+					<groupement>
+						<html id="InfosCompte"/>
+					</groupement>
+					<groupement>
+						<input id="Valeur" taille="xl"/>
+					</groupement>
+					<groupement alignement="vertical">
+						<!--<input id="variables_session" type="note" />-->
+						<input id="Compte"  taille="xl" class="ListeAutoComplete"/>
+						<input id="note_compte" type="note"/>
+					</groupement>
+					<groupement alignement="vertical">
+						<input id="Date_importation" date="both"/>
+					</groupement>
+				</zone>
+			</formConfigLayout>
+			
+		</user>
+	</localhost>
+</form>

@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><localhost><user>
+
+<!-- ___________________________________________________________
+    Configuration Zend du formulaire 
+__________________________________________________________________ -->
+
+<formConfig>
+  <name>frm_PrPrefConstantesClient_Update</name>
+  <method>post</method>
+  <elements>
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols>
+        <rows>1</rows>
+      </options>
+    </variables_session>
+    <e_Valeur>
+      <type>text</type>
+      <options>
+        <label>Nouvelle valeur (max 255 caractères)</label>
+        <required>true</required>
+        <validators>
+          <Lenght>
+            <validator>StringLength</validator>
+            <options>
+              <max>255</max>
+            </options>
+          </Lenght>
+        </validators>
+      </options>
+    </e_Valeur>
+    <e_Commentaire>
+      <type>textarea</type>
+      <options>
+        <label>Commentaire (max 255 caractères)</label>
+        <cols>65</cols> <rows>5</rows>
+        <validators>
+          <Lenght>
+            <validator>StringLength</validator>
+            <options>
+              <max>255</max>
+            </options>
+          </Lenght>
+        </validators>
+      </options>
+    </e_Commentaire>
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Valider</label>
+      </options>
+    </submitSauver>
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Retour</label>
+      </options>
+    </submitAnnuler>
+  </elements>
+</formConfig>
+<!-- ______________________________________________________________________
+    Configuration "métier" spécifique du formulaire
+____________________________________________________________________________ -->
+<formConfigSql>
+  <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+  <defaultValues>
+    <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+  SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+           , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+           , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+           , ' ; Id2Update=',IFNULL('%SESSION_Id2Update%','null')
+              ) AS variables_session;
+        </sql>
+      </defautValue>
+      <defautValue>
+        <sql>
+  SELECT c.Commentaires AS e_Commentaire
+       , c.Valeur AS e_Valeur
+    FROM tr_constante c 
+    WHERE c.fkClient = IFNULL(ExtractString('%SESSION_ctxActPrPrefConstanceFiltre%', '|', 1),'-1')
+    AND c.Name = '%SESSION_Id2Update%';
+        </sql>
+      </defautValue>
+    </champsTexte>
+    <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+  <defautValuesHtml>
+    <defautValue for="info_Constante">
+      <sql>
+  SELECT IFNULL(c.Name,'-') AS v_nom
+       , IFNULL(c.Valeur,'-') AS v_valeur
+       , IFNULL(cp.Valeur,'-') AS v_valeurdef
+       , IFNULL(c.Commentaires,'-')AS v_commentaire
+    FROM tr_constante c 
+    LEFT JOIN egd.tr_constante cp
+      ON (cp.Name = c.Name and cp.fkClient = 0)
+    WHERE c.Name = '%SESSION_Id2Update%'
+    AND c.fkClient= ExtractString('%SESSION_ctxActPrPrefConstanceFiltre%', '|', 1)
+    ;
+      </sql>
+      <html>
+        <div style="width:100%;clear:both;" class="font_default_color">
+          <br/>
+          <fieldset>
+           <legend><strong>Rappel des informations</strong></legend>
+             <table style="margin-bottom:0px;">
+                <tr><td valign="top" style="text-align:left;font-weight:bold;width:120px;">Nom de la constante : </td><td><var>v_nom</var></td></tr>
+                <tr><td valign="top" style="text-align:left;font-weight:bold;">Valeur actuelle : </td><td><var>v_valeur</var></td></tr>
+                <tr><td valign="top" style="text-align:left;font-weight:bold;">Valeur par défaut : </td><td><var>v_valeurdef</var></td></tr>
+                <tr><td valign="top" style="text-align:left;font-weight:bold;">Commentaire : </td><td><var>v_commentaire</var></td></tr>
+            </table>
+          </fieldset>
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+  <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+  <liens>
+  </liens>
+  <!-- _________________________________    SQL des actions     _____________________________________________ -->
+  <actions>
+    <submitSauver>
+      <validation>
+        <sql>
+  CALL PS_PrPrefConstante_Update_val( @xml
+                                    , %SESSION_UserId% 
+                                    , IFNULL(ExtractString('%SESSION_ctxActPrPrefConstanceFiltre%', '|', 1),'-1')
+                                    , '%SESSION_Id2Update%'
+                                    , IFNULL(%FIELD_e_Valeur%,'')
+                                    , IFNULL(%FIELD_e_Commentaire%,'')
+                                    );
+  SELECT @xml;
+        </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+<!-- ______________________________________________________________________
+
+        Mise en page du formulaire 
+_________________________________________________________________________ -->
+<formConfigLayout>
+  <gauche>
+  </gauche>
+  <zone titre="Modification de la valeur de la constante" id="zone1">
+    <groupement>
+      <html id="info_Constante" />
+    </groupement> 
+    <groupement>
+    <input id="e_Valeur" taille="xxl"/>
+    </groupement>
+    <groupement>
+      <input id="e_Commentaire" taille="xxl"/>
+    </groupement>
+  </zone>
+</formConfigLayout>
+</user></localhost></form>

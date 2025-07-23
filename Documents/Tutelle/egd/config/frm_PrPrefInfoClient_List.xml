@@ -1,0 +1,228 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+<passageSession>
+<nom></nom>
+<valeur></valeur>
+</passageSession>
+
+<!-- ****** Preambule : variables de session, etc. ****** -->
+
+<!-- ______________________________________________________
+      Configuration Zend du formulaire
+___________________________________________________________ -->
+<formConfig>
+  <name>frm_PrPrefInfoClient_List</name>
+  <method>post</method>
+  <elements>
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+    <e_ClientId>
+        <type>text</type>
+        <options>
+          <label>N° Client</label>
+          <required>True</required>
+        </options>
+    </e_ClientId>
+    <modif_contenu>
+      <type>hidden</type>
+    </modif_contenu>
+    <!-- ______________________________________________________
+          ZONE RELEVES DE COMPTE
+    ___________________________________________________________ -->
+
+    <listeSources>
+      <type>textarea</type>
+    </listeSources>
+    <ajoutSource>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>100</cols><!-- KLEE: A ne pas changer -->
+        <rows>3</rows>
+      </options>
+    </ajoutSource>
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Filtrer</label>
+      </options>
+    </submitSauver>
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Retour</label>
+      </options>
+    </submitAnnuler>
+  </elements>
+</formConfig>
+
+<!-- **************************************************************************
+____________   Configuration "métier" spécifique du formulaire    ___________
+_______________________________________________________________________________ -->
+
+<formConfigSql>
+  <defaultValues>
+    <!-- Lecture de l'objet présenté par le formulaire  -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+        <!-- ATTENTION Tous les champs rapportes par le SELECT doivent avoir un element de meme nom -->
+          SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+            , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+            , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+            , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+            , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+          <!--	, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')	-->
+            ) AS variables_session;
+        </sql>
+      </defautValue>
+
+      <defautValue>
+        <sql>
+          SELECT ExtractString('%SESSION_FiltreName%', '|', 1) AS e_ClientId;
+        </sql>
+      </defautValue>
+      <defautValue for="e_listeTableau" liste="liste"  >
+        <sql>
+  SELECT o.Name AS donneeListe
+       , o.Name AS 'Code'
+       , o.LibelleLong AS 'Intitulé'
+    FROM nmoptionclient o
+    JOIN ecommerce.compte_client c
+      ON (c.ccl_Id = IFNULL(ExtractString('%SESSION_FiltreName%', '|', 1),'-1'))
+    WHERE IF(FIND_IN_SET(o.Name,c.Options)> 0, 1,0)
+  ;
+        </sql>
+        <liste>donneeListe</liste> 
+        <tri>
+        </tri>
+      </defautValue>
+      <defautValue for="e_ClientId" liste="liste" execution="noExecution">
+        <sql>
+  SELECT c.ccl_Id  AS Id
+       , IF( %SESSION_ClientId% IN (54,10000054)
+           , CONCAT( c.ccl_raison_sociale,' (',c.ccl_Id, ')')
+           , c.ccl_raison_sociale
+           ) AS LibelleLong 
+    FROM peclient c
+    WHERE IF( %SESSION_ClientId% IN (54,10000054)
+            , 1
+            , c.ccl_Id = %SESSION_ClientId%
+            )
+		  AND c.ccl_si_actif = 1;
+        </sql>
+        <valueCol>Id</valueCol>
+        <labelCol>LibelleLong</labelCol>
+      </defautValue>
+    </champsTexte>
+    <!-- _______  Liste de références  _____________ -->
+    <listesReference><!-- Liste des champs devant faire l'objet d'une requête SQL pour alimentation -->
+    </listesReference>
+  </defaultValues>
+
+  <defautValuesHtml>
+    <defautValue for="FicheClient">
+      <sql>
+  SELECT IFNULL(cc.ccl_raison_sociale,'-') AS v_nom
+       , IFNULL(cc.ccl_statut_reg,'-') AS v_status
+       , IFNULL(cc.ccl_id,'-') AS v_id
+       , IFNULL(cc.ccl_siren,'-') AS v_siren
+       , IFNULL(cc.ccl_code_ape,'-') AS v_code_ape
+       , IFNULL(DATE_FORMAT(cc.ccl_date_creation,'%%d-%%m-%%Y'),'-') AS v_dCrea
+       , IFNULL(DATE_FORMAT(cc.ccl_dmaj,'%%d-%%m-%%Y'),'-') AS v_dMaj
+    FROM peclient cc 
+    WHERE cc.ccl_id = IFNULL(ExtractString('%SESSION_FiltreName%', '|', 1),'-1');
+      </sql>
+      <html>
+        <div class="font_default_color">
+          <fieldset style="width:50%;float:left;min-height:70px;">
+           <legend><strong>Fiche Client n° </strong><var>v_id</var></legend>
+             <table style="margin-bottom:0px;">
+                <tr><td valign="top" style="text-align:left;font-weight:bold;width:120px;">Raison sociale : </td><td><var>v_nom</var></td></tr>
+                <tr><td valign="top" style="text-align:left;font-weight:bold;width:120px;">SIREN n° : </td><td><var>v_siren</var></td></tr>
+                <tr><td valign="top" style="text-align:left;font-weight:bold;width:120px;">code APE : </td><td><var>v_code_ape</var></td></tr>
+            </table>
+          </fieldset>
+          <fieldset  style="width:40%;float:right;min-height:70px;">
+           <legend><strong>Informations client</strong></legend>
+             <table style="margin-bottom:0px;">
+                <tr><td valign="top" style="text-align:left;font-weight:bold;">Type : </td><td><var>v_status</var></td></tr>
+                <tr><td colspan="2" valign="top"></td></tr>
+                <tr><td valign="top" style="text-align:left;font-weight:bold;">Compte créé le : </td><td><var>v_dCrea</var></td></tr>
+                <tr><td valign="top" style="text-align:left;font-weight:bold;">Compte MàJ le : </td><td><var>v_dMaj</var></td></tr>
+            </table>
+          </fieldset>
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+
+  <actions>
+    <submitSauver>
+      <validation>
+        <sql>
+  CALL PS_Charge_4_VariableSession_Val(@xml
+                                      , 'FiltreName'
+                                      , CONCAT_WS( '|'
+                                                 , IFNULL(%FIELD_e_ClientId%,'-1')
+                                                 )
+                                      , NULL, NULL
+                                      , NULL, NULL
+                                      , NULL, NULL);
+  SELECT @xml;
+        </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+<!-- ______________________________________________________
+    Mise en page du formulaire
+______________________________________________________ -->
+<formConfigLayout>
+ <gauche>
+    <sql>
+   SELECT  'Configuration Client'                       AS groupement
+         , 'Liste des constantes'                            AS libelle
+         , 'TRANS:/act_CliPreferences/act_PrPrefConstantesClient_List?SESSION_ctxActPrPrefConstanceFiltre=%SESSION_ClientId%'   AS lien
+         , ''                                     AS infoBulle
+         ,  0                                     AS popup
+      FROM (SELECT 1) a
+      WHERE %SESSION_AfficheEcranConfigClient% = 1
+   UNION
+   SELECT  'Configuration Client'                       AS groupement
+         , 'Liste des préférences'                            AS libelle
+         , 'TRANS:/act_CliPreferences/act_PrPrefPreference_List?SESSION_ctxActPrPrefPreferenceFiltre=%SESSION_ClientId%|||'   AS lien
+         , ''                                     AS infoBulle
+         ,  0                                     AS popup
+      FROM (SELECT 1) a
+      WHERE %SESSION_AfficheEcranConfigClient% = 1
+    ;
+    </sql>
+  </gauche>	
+  <zone titre="CRITÈRES DE FILTRE APPLIQUÉS" id="zone1">
+    <groupement>
+      <input id="e_ClientId"  taille="large" class="ListeAutoComplete"/>
+    </groupement>
+    <displayButtons>bottom</displayButtons>
+  </zone>
+  <zone titre="Informations générales" id="zone2">
+    <groupement>
+      <html id="FicheClient"/>
+    </groupement>
+  </zone>
+  <zone titre="Liste des options configurées" id="zone3">
+    <groupement>
+      <input id="e_listeTableau" liste="liste" nom="donneeListe" espace="0" popup="false"  iconeSelection="true" autoPagination="toutes"/>
+    </groupement>
+  </zone>
+</formConfigLayout>
+</user>
+</localhost>
+</form>

@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="utf-8"?>
+<form>
+  <localhost>
+    <user>
+      <!-- ****** Preambule : variables de session, etc. ****** -->
+      <!-- Pas de preambule requis pour ce formulaire -->
+      <!-- ****** Configuration Zend du formulaire ******* -->
+      <formConfig>
+        <name>frm_AshCompFixe_Create</name>
+        <method>post</method>
+        <elements>
+          <e_xNature>
+            <type>text</type>
+            <options>
+              <label>Objet</label>
+              <required>True</required>
+            </options>
+          </e_xNature>
+          <e_Montant>
+            <type>text</type>
+            <options>
+              <label>Montant</label>
+              <required>True</required>
+			  <infoBulle>Montant fixe mensuel</infoBulle>
+              <validators>
+      			<nomdufiltre>
+			      	<validator>Float</validator>
+					<options>
+						<locale>en_US</locale>
+					</options>
+					<options>
+						<locale>en_US</locale>
+					</options>
+      			</nomdufiltre>
+           	</validators>
+            </options>
+          </e_Montant>
+          <e_Intitule>
+            <type>text</type>
+            <options>
+              <label>Intitulé</label>
+              <required>True</required>
+			  <infoBulle>Cet intitulé sera affiché dans le tableau produit lors du calcul du reversement</infoBulle>
+            </options>
+          </e_Intitule>
+          <e_Ordre>
+            <type>hidden</type>
+            <options>
+              <label></label>
+              <validators>
+      			<nomdufiltre>
+			      	<validator>Float</validator>
+					<options>
+						<locale>en_US</locale>
+					</options>
+					<options>
+						<locale>en_US</locale>
+					</options>
+      			</nomdufiltre>
+           	</validators>
+            </options>
+          </e_Ordre>
+          <e_Commentaires>
+            <type>text</type>
+            <options>
+              <label>Commentaires</label>
+			  <infoBulle>(pour une utilisation en interne)</infoBulle>
+            </options>
+          </e_Commentaires>
+
+          <submitSauver>
+            <type>submit</type>
+            <options>
+              <label>Valider</label>
+            </options>
+          </submitSauver>
+          <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Annuler</label>
+            </options>
+          </submitAnnuler>
+        </elements>
+      </formConfig>
+
+      <!-- ****** Configuration métier du formulaire ******* -->
+      <formConfigSql>
+        <defaultValues>
+          <!-- SQL de lecture du (ou des) objet(s) existant -->
+          <champsTexte>
+          	<defautValue>
+              <sql>SELECT '0' AS e_Ordre, 'AshArgentDePoche' AS e_xNature;
+              </sql>
+            </defautValue>
+			
+			<defautValue for="e_xNature" liste="liste" execution="noExecution">
+				<sql>
+					SELECT Name AS Name, LibelleCourt AS LibelleCourt 
+                   FROM nmashcompnature ORDER BY Groupe, Ordre;
+				</sql>
+				<valueCol>Name</valueCol>
+              <labelCol>LibelleCourt</labelCol>
+			</defautValue>
+			
+          </champsTexte>
+          <!-- SQL d'alimentation des listes deroulantes  -->
+          <listesReference>
+          </listesReference>
+        </defaultValues>
+        <!-- SQL d'execution des actions -->
+        <actions>
+          <submitSauver>
+            <validation>
+              <sql>	CALL PS_AshCompFixe_Create_Val(@xml, %SESSION_UserId%, %SESSION_ClientId%, %SESSION_DossierId%
+                                                  , 'AshCompFixe'
+                                                  , %FIELD_e_xNature%
+                                                 , %SESSION_ObligationId%
+                                                 , %FIELD_e_Intitule%
+                                                 , %FIELD_e_Montant%
+                                                 , %FIELD_e_Commentaires%
+                                                 , %FIELD_e_Ordre%);
+			SELECT @xml;
+              </sql>
+            </validation>
+          </submitSauver>
+        </actions>
+      </formConfigSql>
+      <!-- *********** Mise en page du formulaire *********** -->
+      <formConfigLayout>
+        <!-- Début de formConfigLayout -->
+        <zone titre="Composante de calcul de l'ASH basee sur un montant fixe" id="zone1">
+         <groupement alignement="vertical">
+            <input id="e_xNature"  taille="moyen" class="ListeAutoComplete"/>
+          </groupement>
+         <groupement>
+			<input id="e_Intitule"  taille="xl" />
+			<input id="e_Montant"  taille="moyen" />
+          </groupement>
+         <groupement>
+				<input id="e_Commentaires"  taille="xl" />
+				<input id="e_Ordre"  taille="moyen" />
+		 </groupement>
+        </zone>
+        <!-- Fin de formConfigLayout -->
+      </formConfigLayout>
+    </user>
+  </localhost>
+</form>

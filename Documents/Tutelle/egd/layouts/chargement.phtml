@@ -1,0 +1,188 @@
+<?php
+echo $this->docType();
+// Base de l'url pour les images
+$baseUrl = $this->baseUrl();
+
+// function autoVer($url) {
+// 				 $path = pathinfo($url);
+// 				 $ver = '.'.filemtime($_SERVER['DOCUMENT_ROOT'].$url);
+// 				 return $path['dirname'].'/'.preg_replace('#(\.(css|js))$#', $ver.'$1', $path['basename']);
+// 		 }
+
+?>
+<?php if($this->isPopup){ ?>
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="fr" lang="fr">
+<head>
+	<title><?php echo $this->escape($this->title); ?></title>
+	<meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+	<link rel="stylesheet"
+		type="text/css"
+		href="<?php echo $this->baseUrl(); ?>/css/styles.css" media="screen, print" />
+
+
+
+	<script type="text/javascript" src="<?php echo $baseUrl."/js/jquery-latest.js" ?>"></script>
+	 <script type="text/javascript" src="<?php echo $baseUrl; ?>/js/prototype.js"></script>
+    <script type="text/javascript" src="<?php echo $baseUrl; ?>/js/scriptaculous.js"></script>
+    <script type="text/javascript" src="<?php echo $baseUrl; ?>/js/effects.js"></script>
+    <script type="text/javascript" src="<?php echo $baseUrl; ?>/js/multiupload.js"></script>
+	<!--<script type="text/javascript" src="<?php echo $baseUrl; ?>/js/scripts.js"></script>-->
+
+    <script>
+		function test()
+		{
+			var haut = document.getElementById("colcentre").offsetWidth;
+			var TypeNavigateur = navigator.appName;
+			var largeur = document.getElementById("colcentre").offsetWidth; //597  = largeur
+			largeur += 60;
+			var hauteur = (document.body.offsetHeight)+20;
+
+			if (TypeNavigateur == "Netscape") // cas fixerox : ne prend pas en compte la taille de la zone de bouton
+			{
+				hauteur += 55;
+			}
+			//hauteur += 60;
+			var largeur_ecran = screen.width;
+			var hauteur_ecran = screen.height;
+			var pos_gauche = (largeur_ecran - largeur)/2;
+			var pos_haut = (hauteur_ecran - hauteur)/2;
+			window.moveTo(pos_gauche,pos_haut);
+			//a revoir...
+			window.resizeTo(800,380);
+		}
+	</script>
+
+
+    <?php echo $this->headScript(); ?>
+    <?php echo $this->headStyle() ?>
+
+</head>
+
+<body onload='init();<?php if($this->isPopup) echo "test();";?>'>
+
+<!-- [Debug] $this->baseUrl() : <?php echo $this->baseUrl(); ?> -->
+
+<div id="conteneur">
+<?php }
+else {
+	include_once 'entete.phtml';
+//	-- 20200602 - BLE  : fix double affichage du menu vert : on fait appel à "include_once" plutôt qu à "include"
+	if(!empty($session->DossierId) && strtolower($session->typeAction) != 'monbureau')
+	{
+		include_once 'menu.phtml';
+	}
+	else
+	{
+		echo "</div>" ; //a enlever si rajout menu.phtml
+	}
+} ?>
+
+	<div id="corps">	
+	<?php if(!$this->isPopup) { ?>
+	<div class="englobeFormulaire">
+	  <div id="colgauche">
+		<div class="zone">
+			<div class="debut"></div>
+			<h3 class="vert">Actions</h3>
+			<?php
+			$actionClassement = base64_encode(urlencode('TRANS:/act_DcDocRecus_Classement'));
+			$actionChargement = base64_encode(urlencode('TRANS:/act_DcDocRecus_Chargement'));
+			?>
+			<h4><a href="<?php echo $this->url(array('action'=>'index', 'controller'=>'index', 'xml'=>$actionClassement),null,true);?>">Classement de documents</a></h4>
+			<h4><a href="<?php echo $this->url(array('action'=>'index', 'controller'=>'index', 'xml'=>$actionChargement),null,true);?>">Chargement de documents</a></h4>
+		</div>
+	</div>
+	</div>
+	<?php } ?>
+
+		<!-- <div id="colcentre">-->
+		<div id="colcentre">
+		<h3 class="vert">Chargement de documents</h3>
+		<form style="background-image:none;" name=formged action="<?php echo $this->baseUrl()?>/chargement/index/fonction/charge<?php echo ($this->isPopup ? '/'.base64_encode('popupEdition').'/'.base64_encode('true') :'') ?>" method="post" enctype="multipart/form-data" style="padding:0px;">
+           <div class="zone">
+				<div class="intzone">
+					<div class="clear debutDeZone"/></div>
+					<?php if(empty($this->messageretour) && empty($this->tabfile)){?>
+							 <?php if($_GET['retour']!=1){ ContextsManager::getInstance()->getCurrentContext()->pop() ;}?>
+					<div id="upload">
+						<div style="margin-left:5px;padding-bottom:5px;">Liste des fichiers à charger :</div>
+            			<div id="fichiers">Aucun fichier à charger</div>
+            			<br/>
+            			<input type='hidden' name='MAX_FILE_SIZE'  VALUE="<?php echo max_file_size; ?>" />
+                		<input type='hidden' id='CHEMIN_IMAGE' name='CHEMIN_IMAGE' VALUE=<?php echo chemin_image; ?> />
+                		<div style="display:block;float:left;height:16px;padding-left:5px;padding-top:4px;">Sélectionner un fichier :</div>
+                		<!-- CE SPAN RECOIT LES DIFFERENTS INPUTS CREES PUIS CACHES UNE FOIS UTILISES -->
+                		<span id="input"></span>
+                		<br/>
+                		<div style="clear:both;margin-top:20px;">
+                			<div style="display:block;float:left;height:16px;padding-left:5px;padding-top:4px;">Charger la liste de fichiers :</div>
+                			<div><input class="ged" type="submit" value="Charger"/></div>
+                		</div>
+
+					</div>
+					<?php } else { ?>
+					<div id="messageged">
+						<?php
+						if(!empty($this->messageretour)){
+							//echo '<pre>tutu = ';print_r($this->messageretour);
+							if(!is_array($this->messageretour)){
+								echo $this->messageretour;
+							} else {
+						?>
+						<b>Echec</b> sur le chargement des documents suivants :
+						<ul COMPACT TYPE=square>
+						<?php
+								foreach ($this->messageretour as $key => $val){
+									echo '<li>'.$val[0].'&nbsp;&nbsp;:&nbsp;&nbsp;'.$val[1];
+								}
+						?>
+						</ul>
+						<br />
+						<?php
+							}
+						}
+						if(!empty($this->tabfile)){
+						?>
+						<b>Réussite</b> du chargement des documents suivants :
+						<ul COMPACT TYPE=square>
+						<?php
+							foreach ($this->tabfile as $k => $v){
+								echo '<li>'.$v[0].'&nbsp;&nbsp;('.$v[1].'&nbsp;Ko)';
+							}
+						?>
+						</ul>
+						<?php
+						}
+						?>
+						<br />
+						<div>
+						<div class="bouton">
+							<a href="<?php echo $this->baseUrl()?>/chargement/index<?php echo ($this->isPopup ? '/'.base64_encode('popupEdition').'/'.base64_encode('true').'/retour/1' :'') ?>" style="color:blue;" title="retour à la page de chargement de documents">Retour</a>
+						</div>
+						</div>
+						<?php if($this->isPopup){ ?>
+						<div>
+						<div class="bouton">
+							<a href="#" id='scriptrefreshlink' style="color:blue;"  onclick="window.opener.location.reload() ; window.close() ;">Fermer</a>
+
+						</div>
+						</div>
+						<?php }
+
+
+						?>
+
+
+
+					</div>
+					<?php } ?>
+				</div>
+
+			</div></form>
+
+
+
+	</div>
+</div>
+</body>
+</html>

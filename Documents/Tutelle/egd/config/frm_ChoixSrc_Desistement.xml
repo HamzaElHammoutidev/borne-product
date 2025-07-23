@@ -1,0 +1,398 @@
+<?xml version="1.0" encoding="utf-8"?>
+<form>
+  <localhost>
+    <user>
+      <!-- ****** Préambule : variables de session, etc. ****** -->
+          <passageSession>
+            <nom>CourrierId</nom>
+            <valeur>%POST_id2update%</valeur>
+          </passageSession>
+
+      <!-- ****** Configuration Zend du formulaire ******* -->
+      <formConfig>
+        <name>frm_ChoixSrc_Desistement</name>
+        <method>post</method>
+        <elements>
+		<variables_session>
+			<type>textarea</type>
+			<options>
+				<readonly/>
+				<value>Var session = ?</value>
+				<cols>100</cols> <rows>1</rows>
+			</options>
+		</variables_session>
+
+          <tout_sur_dccourrieremis>
+            <type>textarea</type>
+            <options>
+              <readonly/>
+              <cols>100</cols> <rows>3</rows>
+            </options>
+          </tout_sur_dccourrieremis>
+
+          <e_dest_pm_id>
+            <type>hidden</type>
+            <options> <readonly/> </options>
+          </e_dest_pm_id>
+          
+          <e_dest_pm_objet_id>
+          	<type>hidden</type>
+            <options> <readonly/> </options>
+          </e_dest_pm_objet_id>
+          
+          <e_dest_pm_adresse_id>
+            <type>select</type>
+            <options>
+              <label>Destinataire + adr.</label>
+              <required>True</required>
+            </options>
+          </e_dest_pm_adresse_id>
+          
+          <adresse_visu>
+		  			<type>textarea</type>
+						<options>
+							<readonly/>
+							<cols>100</cols>
+							<rows>1</rows>
+						</options>
+		  		</adresse_visu>
+
+					<e_dest_pp_id>
+            <type>hidden</type>
+            <options> <readonly/> </options>
+          </e_dest_pp_id>
+          
+          <e_courrier_date>
+            <type>customElement</type>
+            <options>
+              <validators>
+                <isDate>
+                  <validator>Date</validator>
+                </isDate>
+              </validators>
+              <label>Date de rédaction</label>
+            </options>
+          </e_courrier_date>
+          <e_courrier_lieu>
+            <type>Text</type>
+            <options>
+              <label>Lieu de rédaction</label>
+            </options>
+          </e_courrier_lieu>
+          <e_courrier_objet>
+            <type>Text</type>
+            <options>
+              <label>Objet</label>
+            </options>
+          </e_courrier_objet>
+          <e_courrier_textelibre1>
+            <type>Text</type>
+            <options>
+              <label>Si nouveau tuteur/curateur, précisez le nom</label>
+            </options>
+          </e_courrier_textelibre1>
+          <e_courrier_textelibre2>
+            <type>Text</type>
+            <options>
+              <label>Nouvel intitulé du/des contrats</label>
+            </options>
+          </e_courrier_textelibre2>
+          <e_date_nv_jugement>
+						<type>Text</type>
+						<options>
+							<label>Date du nouveau jugement</label>
+						</options>
+					</e_date_nv_jugement>
+					<e_motif_nv_jugement>
+						<type>Select</type>
+						<options>
+							<label>Motif du nouveau jugement</label>
+						</options>
+					</e_motif_nv_jugement>
+          
+          
+          <e_listeSources>
+            <type>textarea</type>
+          </e_listeSources>
+
+					<e_politesse>
+						<type>Select</type>
+						<options>
+							<label>Formule de politesse</label>
+						</options>
+					</e_politesse>
+
+          <e_emet_pp_id>
+            <type>hidden</type>
+            <options> <readonly/> </options>
+          </e_emet_pp_id>
+          
+          <e_emet_pp_objet_id>
+            <type>select</type>
+            <options>
+              <label>Signataire</label>
+            </options>
+          </e_emet_pp_objet_id>
+ 		  
+          <submitSauver>
+            <type>submit</type>
+            <options>
+              <label>Valider</label>
+            </options>
+          </submitSauver>
+          <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Annuler</label>
+            </options>
+          </submitAnnuler>
+        </elements>
+      </formConfig>
+
+      <!-- ****** Configuration métier du formulaire ******* -->
+      <formConfigSql>
+        <defaultValues>
+
+          <!-- SQL de lecture du (ou des) objet(s) existant -->
+          <champsTexte>
+            <defautValue>
+              <sql>
+                SELECT CONCAT( 'ClientId=',IFNULL(%SESSION_ClientId%,'null')
+                             , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+                             , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+                             , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+                             , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+                             , ' ; ObligationId=', IFNULL(%SESSION_ObligationId%,'null')
+                             , ' ; POST_id2update=', IFNULL(%POST_id2update%,'null')
+                             ) AS variables_session;
+              </sql>
+            </defautValue>
+            <defautValue>
+              <sql> SELECT CONCAT(	  'Destinataire = '
+					, IFNULL(c.c_destinataire, 'inconnu')
+					, ' ; Maj le '
+					, IFNULL(DATE_FORMAT(c.DMaj, '%%d%/%%m%/%%Y'), '?')
+					, '\n'
+					, 'Basé sur : Modele "'
+					, IFNULL(c.m_Intitule, ' ? ')
+					, '" - Variante "'
+					, IFNULL(c.v_Intitule, ' ? ')
+					, '"'
+					, '\n'
+					, IF	(c.fkDossier=0
+						, 'Courrier non rattaché a un majeur protégé'
+						, CONCAT('Courrier dans le dossier de '
+							 , IFNULL(d.Denomination, 'Non inconnu')
+							 , CONCAT(' (',d.Ref,')')
+							 )
+						)
+					) AS tout_sur_dccourrieremis
+                                  , DATE_FORMAT(c_date, '%%d%/%%m%/%%Y') AS e_courrier_date
+                                  , c_lieu AS e_courrier_lieu
+                                  , c_objet AS e_courrier_objet
+                                  , c_textelibre1 AS e_courrier_textelibre1
+			FROM    dccourrieremis_completeread c
+			LEFT JOIN synt_liste_dossiers d ON (d.Id=c.fkDossier AND d.fkClient=%SESSION_ClientId%)
+                WHERE c.Id=%POST_id2update%;
+              </sql>
+            </defautValue>
+            <defautValue>
+              <sql>	SELECT s.Id AS e_dest_pm_id, s.Objet_Id AS e_dest_pm_objet_id, s.Sous_Objet_Id AS e_dest_pm_adresse_id
+			FROM tr_doc_source s
+			WHERE s.fkClient=%SESSION_ClientId% AND s.fkDocument=%POST_id2update%
+				AND s.xNature='Dest_pm';
+		</sql>
+            </defautValue>
+            <defautValue>
+              <sql>	SELECT s.Id AS e_dest_pp_id
+			FROM tr_doc_source s
+			WHERE s.fkClient=%SESSION_ClientId% AND s.fkDocument=%POST_id2update%
+				AND s.xNature='Dest_pp';
+		</sql>
+            </defautValue>
+            <defautValue>
+              <sql>	SELECT s.Id AS e_emet_pp_id, s.Objet_Id AS e_emet_pp_objet_id
+			FROM tr_doc_source s
+			WHERE s.fkClient=%SESSION_ClientId% AND s.fkDocument=%POST_id2update%
+				AND s.xNature='Emet_pp';
+		</sql>
+            </defautValue>
+
+            <defautValue for="listeSources" liste="liste">
+              <sql>
+                SELECT s.Id AS donneeListe
+                     , s.xNature AS Nature
+                     , s.Intitule AS Intitule
+                     , s.Objet_xType AS Obj_xType
+                     , s.Objet_Id AS Obj_Id
+                     , s.Sous_Objet_xType AS SsObj_xType
+                     , s.Sous_Objet_Id AS SsObj_Id
+                     , CONCAT('act_', xType, '_Update') AS 'ACTION_FORM'
+                FROM tr_doc_source s
+                WHERE s.fkClient = %SESSION_ClientId%
+                  AND s.fkDossier = %SESSION_DossierId%
+                  AND s.fkDocument = %SESSION_CourrierId%
+                ORDER BY s.Ordre;
+              </sql>
+              <liste>donneeListe</liste>
+            </defautValue>
+            
+            <defautValue>
+              <sql>	SELECT p.Denomination AS e_courrier_textelibre2
+			FROM peprotegee_completeread p
+			WHERE p.fkClient=%SESSION_ClientId% AND p.fkDossier=%SESSION_DossierId%;
+		</sql>
+            </defautValue>
+          </champsTexte>
+
+          <!-- SQL d'alimentation des listes deroulantes  -->
+          <listesReference>
+
+            <e_dest_pm_adresse_id>
+              <sql>	
+ (SELECT 
+   IF(p.xType = 'PeFournisseur', c.LibelleLong, e.LibelleCourt) AS Categorie
+   , ad.ID AS Id, ad.ID AS JsBase_Compare, p.Id AS e_dest_pm_objet_id_input, CONCAT('Détail de l''adresse : ', `concat_adresseligne`(`ad`.`L2_Apt_Esc`, `ad`.`L3_Residence`, `ad`.`L4_No_Voie`, `ad`.`L5_BP_LieuDit`, `ad`.`CP`, `ad`.`Localite`)) AS adresse_visu_input
+   , CONCAT(p.Denomination, ' --- ', IFNULL(ad.Intitule, 'ATTENTION ! Aucune adresse')) AS Denomination
+ FROM
+   ((tr_doc_source s
+   LEFT JOIN tr_document d ON (d.fkClient = s.fkClient AND d.fkDossier = s.fkDossier AND d.Id = s.fkDocument))
+   LEFT JOIN cor_ct_source st ON (st.xModele = d.Courrier_xModele AND st.Source_xNature = s.xNature))
+   , (((pe_relationsociale rs
+   LEFT JOIN pegenerique_shortread p ON ((p.fkClient = rs.fkClient OR p.fkClient = 0) AND (p.fkDossier = rs.fkDossier OR p.fkDossier = 0) AND (p.ID = rs.fkPE1))
+   LEFT JOIN tr_adresse ad ON ((ad.fkClient = %SESSION_ClientId% OR ad.fkClient = 0) AND (ad.fkDossier = p.fkDossier OR ad.fkDossier = 0) AND (ad.fkPers = p.ID)))
+   LEFT JOIN nmcatfournastel c ON (c.Name = p.xCategorie))
+   LEFT JOIN mm_entite e ON (e.Name = p.xType))
+ WHERE
+   (rs.fkClient = %SESSION_ClientId% OR rs.fkClient = 0)
+   AND rs.fkDossier = s.fkDossier
+   AND s.fkDocument = %POST_id2update%
+   AND s.xNature = 'Dest_pm'
+   AND EstFilleDe(p.xType, st.Objet_xType)
+   <!-- AND p.xType IN ( SELECT fille_name
+							FROM mm_entite_estfillede
+							WHERE Mere_Name = st.Objet_xType 
+							AND EstFilleDe = 1
+							)   -->
+ )
+ UNION
+ (SELECT
+   '--' AS Categorie
+   , 0 AS Id
+   , 0 AS JsBase_Compare
+   , 0 AS input_e_dest_pm_objet_id
+   , '' AS adresse_visu_input
+   , '-- Choisir un correspondant --' AS Libelle
+ )
+ ORDER BY
+   Categorie, Denomination;
+		</sql>
+     		<group>Categorie</group>
+              <valueCol>Id</valueCol>
+              <labelCol>Denomination</labelCol>
+              <jsBase>e_dest_pm_adresse_id</jsBase>
+            </e_dest_pm_adresse_id>
+
+            <e_emet_pp_objet_id>
+              <sql>
+			(SELECT null AS id, '-- Choisir un intervenant --' AS completeName)
+              UNION
+			(SELECT u.uti_id AS id
+                           , CONCAT(IFNULL(CONCAT(u.civilite, ' '), '')
+					, IFNULL(CONCAT(u.firstname, ' '), '')
+					, IFNULL(CONCAT(u.name, ''), '')) AS completeName
+			FROM peusers u
+			WHERE u.fkClient=%SESSION_ClientId% order by u.name);
+		</sql>
+ 		<valueCol>id</valueCol>
+		<labelCol>completeName</labelCol>
+            </e_emet_pp_objet_id>
+
+						<e_politesse>
+							<!-- KLEE : Rajout de :    LibelleLong AS Intitule_input      pour remplir l'input "Intitule" grace à la comparaison selon le nom :     Name AS JsBase_Compare       -->
+							<sql>SELECT Name, LibelleLong FROM cor_texte
+							WHERE xType like 'TxPolitesse%%';</sql>
+							<valueCol>Name</valueCol>
+							<labelCol>LibelleLong</labelCol>
+							<jsBase>e_xNature</jsBase> <!-- KLEE : Nom de l'input-->
+						</e_politesse>
+						
+						<e_motif_nv_jugement>
+							<sql>(SELECT 'levé cette mesure de protection' AS Name, 'Levée' AS LibelleLong)
+							UNION (SELECT 'transformé cette mesure de protection' AS Name , 'Transformation' AS LibelleLong)
+							UNION (SELECT 'transmis cette mesure de protection à' AS Name, 'Changement de tuteur-curateur' AS LibelleLong);</sql>
+							<valueCol>Name</valueCol>
+							<labelCol>LibelleLong</labelCol>
+						</e_motif_nv_jugement>
+						
+          </listesReference>
+          
+        </defaultValues>
+
+        <!-- SQL d'execution des actions -->
+        <actions>
+          <submitSauver>
+            <validation>
+              <sql>CALL PS_DcCourrierEmis_UpdateSources_Val(
+                               @Xml, %SESSION_UserId%, %SESSION_ClientId%, %SESSION_DossierId%, %POST_id2update%
+                             , %FIELD_e_dest_pm_id%, %FIELD_e_dest_pm_objet_id%, %FIELD_e_dest_pm_adresse_id%
+                             , %FIELD_e_courrier_date%, %FIELD_e_courrier_lieu%, %FIELD_e_courrier_objet%
+                             , %FIELD_e_courrier_textelibre1%, %FIELD_e_courrier_textelibre2%, %FIELD_e_date_nv_jugement%, %FIELD_e_motif_nv_jugement%, %FIELD_e_politesse%, Null, Null
+                             , Null, Null, Null, Null, Null, Null
+                             , %FIELD_e_emet_pp_id%, %FIELD_e_emet_pp_objet_id%,%FIELD_e_dest_pp_id%, %FIELD_e_dest_pm_objet_id%, Null);
+                   SELECT @Xml;
+              </sql>
+            </validation>
+          </submitSauver>
+        </actions>
+      </formConfigSql>
+      <!-- *********** Mise en page du formulaire *********** -->
+      <formConfigLayout>
+        <!-- Début de formConfigLayout -->
+				<jsRemplissage>Remplissage</jsRemplissage>
+
+        <zone titre="Courrier" id="zone1">
+          <groupement alignement="vertical">
+        <!--    <input id="variables_session" />	-->
+        		<input id="e_dest_pm_id" />
+            <input id="e_dest_pp_id" />
+            <input id="e_dest_pm_objet_id" />
+            <input id="tout_sur_dccourrieremis" type="note" />
+          </groupement>
+          <groupement>
+        <!--    <input id="e_listeSources" liste="liste" /> -->
+          </groupement>
+        </zone>
+        <zone titre="Choix des données personnalisées" id="zone2">
+          <groupement alignement="vertical">
+            <input id="e_dest_pm_adresse_id" jsBase='jsBase' />
+          </groupement>
+          <groupement alignement="vertical"> 
+            <input id="adresse_visu" type="note"/>
+            <input id="e_courrier_date" date="both" />
+            <input id="e_courrier_lieu" taille="xl" />
+            <input id="e_courrier_objet" taille="xl" />
+           </groupement>
+           <groupement alignement="vertical">
+            <input id="e_date_nv_jugement" taille="moyen"/>
+           </groupement>
+           <groupement alignement="vertical">
+            <input id="e_motif_nv_jugement" taille="xl"/>
+           </groupement>
+           <groupement alignement="vertical">
+            <input id="e_courrier_textelibre1" taille="xl"/>
+           </groupement>
+           <groupement alignement="vertical">
+            <input id="e_courrier_textelibre2" taille="xl"/>
+           </groupement>
+           <groupement alignement="vertical">
+            <input id="e_politesse" />
+            <input id="e_emet_pp_id" />
+            <input id="e_emet_pp_objet_id" />
+          </groupement>
+        </zone>
+        <!-- Fin de formConfigLayout -->
+      </formConfigLayout>
+    </user>
+  </localhost>
+</form>

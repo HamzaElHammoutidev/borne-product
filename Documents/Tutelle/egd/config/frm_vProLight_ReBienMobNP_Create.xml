@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="utf-8"?>
+<form>
+  <localhost>
+    <user>
+      <!-- ****** Preambule : variables de session, etc. ****** -->
+      <!-- Pas de preambule requis pour ce formulaire -->
+      <!-- ****** Configuration Zend du formulaire ******* -->
+      <formConfig>
+        <name>frm_vProLight_ReBienMobNP_Create</name>
+        <method>post</method>
+        <elements>
+          <e_Annee>
+			<type>hidden</type>
+			<options>
+              <readonly/>
+			</options>
+          </e_Annee>
+          <e_xNature>
+            <type>select</type>
+            <options>
+              <label>Nature</label>
+              <required>True</required>
+            </options>
+          </e_xNature>
+          <e_Intitule>
+            <type>text</type>
+            <options>
+              <label>Intitulé</label>
+              <required>True</required>
+            </options>
+          </e_Intitule>
+          <e_Note1>
+			<type>textarea</type>
+			<options>
+				<readonly/>
+				<cols>100</cols> <rows>2</rows>
+			</options>
+          </e_Note1>
+
+          <e_Montant>
+            <type>text</type>
+            <options>
+              <label>Valeur au 31/12</label>
+              <validators>
+      			<nomdufiltre>
+			      	<validator>Float</validator>
+<options>
+	<locale>en_US</locale>
+</options>
+<options>
+	<locale>en_US</locale>
+</options>
+      			</nomdufiltre>
+           	</validators>
+            </options>
+          </e_Montant>
+          <e_Commentaires>
+            <type>text</type>
+            <options>
+              <label>Commentaires</label>
+            </options>
+          </e_Commentaires>
+          <e_xStatut>
+            <type>select</type>
+            <options>
+              <label>Statut</label>
+            </options>
+          </e_xStatut>
+
+          <submitSauver>
+            <type>submit</type>
+            <options>
+              <label>Valider</label>
+            </options>
+          </submitSauver>
+          <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Annuler</label>
+            </options>
+          </submitAnnuler>
+        </elements>
+      </formConfig>
+
+      <!-- ****** Configuration métier du formulaire ******* -->
+      <formConfigSql>
+        <defaultValues>
+          <!-- SQL de lecture du (ou des) objet(s) existant -->
+          <champsTexte>
+            <defautValue>
+				<sql>	SELECT YEAR(DDebIncluse) AS e_Annee
+							, "CONSEIL DE SAISIE : Choisissez un type de bien meuble : selon votre choix un modèle d'intitulé vous sera proposé." AS e_Note1
+						FROM asscon_situation 
+						WHERE fkClient=%SESSION_ClientId% AND Id=%SESSION_SitAssietteId%;
+				</sql>
+			</defautValue>
+          </champsTexte>
+          <!-- SQL d'alimentation des listes deroulantes  -->
+          <listesReference>
+            <e_xNature>
+              <sql>	(	SELECT Null AS Name, Null AS JsBase_Compare
+							, "-- Indiquer la nature du bien --" AS Libelle, Null AS e_Intitule_input
+							, "CONSEIL DE SAISIE : Choisissez un type de bien meuble : selon votre choix un modèle d'intitulé vous sera proposé." AS e_Note1_input
+							, "--" AS xGroupe, 0 AS Ordre
+					)
+				UNION
+					(	SELECT Name AS Name, Name AS JsBase_Compare
+							, LibelleLong AS Libelle, Remplissage_Valeur AS e_Intitule_input
+							, CONCAT("CONSEIL DE SAISIE : ", IFNULL(Remplissage_Indication,"-")) AS e_Note1_input
+							, xGroupe AS xGroupe, Ordre AS Ordre
+						FROM asscon_ressourcenature 
+						WHERE xType='ReBienMobNP'
+					)
+				ORDER BY xGroupe, Ordre, Name;
+				</sql>
+				<group>xGroupe</group>
+              <valueCol>Name</valueCol>
+              <labelCol>Libelle</labelCol>
+			  <jsBase>e_xNature</jsBase>
+            </e_xNature>
+            <e_xStatut>
+              <sql>Select Name as Name, LibelleLong as LibelleLong FROM nmstatutecriture;</sql>
+              <valueCol>Name</valueCol>
+              <labelCol>LibelleLong</labelCol>
+            </e_xStatut>
+          </listesReference>
+        </defaultValues>
+        <!-- SQL d'execution des actions -->
+        <actions>
+          <submitSauver>
+            <validation>
+              <sql>	CALL vProLight_ReBienMobNP_Create_Val(@xml, %SESSION_UserId%, %SESSION_ClientId%, %SESSION_DossierId%
+				, 'ReBienMobNP', %FIELD_e_xNature%, %FIELD_e_Annee%, %FIELD_e_Intitule%
+				, %FIELD_e_Montant%, %FIELD_e_Commentaires%, %FIELD_e_xStatut%);
+			SELECT @xml;</sql>
+            </validation>
+          </submitSauver>
+        </actions>
+      </formConfigSql>
+      <!-- *********** Mise en page du formulaire *********** -->
+      <formConfigLayout>
+        <jsRemplissage>Remplissage</jsRemplissage>
+        <zone titre="Nouveau bien ou capital non productif (hors immobilier)" id="zone1">
+         <groupement alignement="vertical">
+            <input id="e_xNature"  taille="large" jsBase="jsBase" />
+          </groupement>
+         <groupement alignement="vertical">
+            <input id="e_Intitule" taille="xl" />
+            <input id="e_Note1"  type="note" />
+            <input id="e_Montant"  taille="moyen" />
+            <input id="e_Commentaires"  taille="xl" />
+			<input id="e_Annee" />
+    <!--        <input id="e_xStatut"  />
+    -->
+          </groupement>
+        </zone>
+        <!-- Fin de formConfigLayout -->
+      </formConfigLayout>
+    </user>
+  </localhost>
+</form>

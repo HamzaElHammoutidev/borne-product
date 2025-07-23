@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+  <localhost>
+    <user>
+      <formConfig>
+        <name>frm_DcRpChapitreDate_Ordre</name>
+        <!-- L'id html du formulaire : <form id="...  -->
+        <method>post</method>
+        <elements>
+          <variables_session>
+            <type>textarea</type>
+            <options>
+              <readonly/>
+              <value>Var session = ?</value>
+              <cols>100</cols>
+              <rows>1</rows>
+            </options>
+          </variables_session>
+          <e_ordre>
+            <type>Text</type>
+            <options>
+              <label>Ordre</label>
+              <required>True</required>
+            </options>
+          </e_ordre>
+          <submitValider>
+            <type>submit</type>
+            <options>
+              <label>Confirmer</label>
+            </options>
+          </submitValider>
+          <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Annuler</label>
+            </options>
+          </submitAnnuler>
+        </elements>
+      </formConfig>
+
+      <formConfigSql>
+        <defaultValues>
+        
+          <!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+          <champsTexte>
+            <defautValue>
+              <sql>
+                  SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+                  , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+                  , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+                  , ' ; DocumentId=',IFNULL(%SESSION_DocumentId%,'null')
+                  , ' ; id2update=',IFNULL(%SESSION_id2update%,'null')
+                  ) AS variables_session;
+              </sql>
+            </defautValue>
+            <defautValue>
+              <sql>
+                SELECT d.Id AS e_ordre
+                FROM dcrapport_piecejointe d
+                WHERE d.fkClient=%SESSION_ClientId%
+                AND d.a_fkDocPrincipal=%SESSION_DocumentId% AND d.a_xType != 'DcFusionne' 
+                AND d.a_Ordre =IF('%SESSION_Ordre%'='DOWN', %POST_Numordre% + 1, %POST_Numordre% - 1);
+              </sql>
+            </defautValue>
+            <defautValue for="e_ordre" liste="liste" execution="noExecution">
+              <sql>
+                SELECT d.Id AS Id
+                      ,IFNULL(CONCAT(d.a_Ordre,' - ',IFNULL(d.d_Intitule,'')),'Document supprimé') AS Libelle
+                FROM dcrapport_piecejointe d
+                WHERE d.fkClient=%SESSION_ClientId%
+                AND d.a_fkDocPrincipal=%SESSION_DocumentId% AND d.a_xType != 'DcFusionne' AND d.Id != %SESSION_id2update%
+                ORDER BY d.a_Ordre ;
+              </sql>
+              <valueCol>Id</valueCol>
+              <labelCol>Libelle</labelCol>
+              <pHolderLabel>-- Sélectionner le nouvel ordre --</pHolderLabel>
+              <pHolderValue>Null</pHolderValue>
+            </defautValue>
+          </champsTexte>
+          <!-- _________________ SQL d'alimentation des listes de références _________________________ -->
+          <listesReference>
+          </listesReference>
+        </defaultValues>
+        <defautValuesHtml>
+          <defautValue for="Ordre">
+            <sql>
+              SELECT IF('%SESSION_Ordre%'='DOWN'
+                              , 'après'
+                              , 'avant'
+                              ) AS v_Ordre;
+            </sql>
+            <html>
+              <div class="font_default_color">
+                Placez le document <strong><var>v_Ordre</var></strong> le document suivant ?
+              </div>
+            </html>
+          </defautValue>
+        </defautValuesHtml>
+        <actions>
+          <submitValider>
+            <validation>
+              <sql>
+                Call PS_DcRpChapitreDate_Ordre_Val( @xml
+                                              , %SESSION_UserId%
+                                              , %SESSION_ClientId%
+                                              , %SESSION_DossierId%
+                                              , %SESSION_id2update%
+                                              , %SESSION_DocumentId%
+                                              , '%SESSION_Ordre%'
+                                              , %FIELD_e_ordre%
+                                              );
+                SELECT @xml;
+              </sql>
+            </validation>
+          </submitValider>
+        </actions>
+      </formConfigSql>
+
+<!-- _________________________________________________________________________
+        Mise en page du formulaire
+______________________________________________________________________________ -->
+      <formConfigLayout>
+        <zone titre="Ordre" id="zone1">
+          <groupement>
+            <html id="Ordre"/>
+          </groupement>
+          <groupement alignement="vertical">
+            <input id="e_ordre" taille="large" class="ListeAutoComplete"/>
+          </groupement>
+          
+        </zone>
+      </formConfigLayout>
+
+    </user>
+  </localhost>
+</form>

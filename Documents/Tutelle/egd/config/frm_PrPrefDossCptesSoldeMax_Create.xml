@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><localhost><user>
+
+<!-- ___________________________________________________________
+    Configuration Zend du formulaire
+__________________________________________________________________ -->
+
+<formConfig>
+  <name>frm_PrPrefDossCptesSoldeMax_Create</name>
+  <method>post</method>
+  <elements>
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols>
+        <rows>1</rows>
+      </options>
+    </variables_session>
+
+    <e_Seuil>
+      <type>Text</type>
+      <options>
+        <label>Seuil</label>
+      </options>
+    </e_Seuil>
+
+    <e_TypeMesure>
+      <type>Text</type>
+      <options>
+        <label>Type mesure</label>
+      </options>
+    </e_TypeMesure>
+
+    <e_TypeCompteBancaire>
+      <type>Text</type>
+      <options>
+        <label>Type compte bancaire</label>
+      </options>
+    </e_TypeCompteBancaire>
+
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Valider</label>
+      </options>
+    </submitSauver>
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Annuler</label>
+      </options>
+    </submitAnnuler>
+
+  </elements>
+</formConfig>
+
+<!-- ______________________________________________________________________
+    Configuration "métier" spécifique du formulaire
+____________________________________________________________________________ -->
+
+<formConfigSql>
+  <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+  <defaultValues>
+    <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+          SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+            , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+            , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+            ) AS variables_session;
+        </sql>
+      </defautValue>
+      <!-- Dans le cadre d'une liste, le tag "for" indiquant la zone où écrire est indispensable,
+       et le tag liste contenant "liste" permet d'indiquer qu'il s'agit d'une liste à afficher  -->
+
+       <defautValue for="e_TypeMesure" liste="liste" execution="noExecution">
+         <sql>
+             SELECT Name,Libelle  FROM mm_entite mes
+             WHERE (EstFilleDe(mes.Name, 'ObMesureProtection') AND mes.Name !='ObMesureProtection')
+             ORDER BY Libelle;
+         </sql>
+         <valueCol>Name</valueCol>
+         <labelCol>Libelle</labelCol>
+         <pHolderLabel>TOUS</pHolderLabel>
+         <pHolderValue>*</pHolderValue>
+       </defautValue>
+
+       <defautValue for="e_TypeCompteBancaire" liste="liste" execution="noExecution">
+         <sql>
+             SELECT Name,LibelleLong  FROM nmcptebqtype cpte
+             WHERE cpte.Groupe='Compte bancaire'
+             ORDER BY LibelleLong;
+         </sql>
+         <valueCol>Name</valueCol>
+         <labelCol>LibelleLong</labelCol>
+         <pHolderLabel>TOUS</pHolderLabel>
+         <pHolderValue>*</pHolderValue>
+       </defautValue>
+
+    </champsTexte>
+
+    <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+
+  <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+  <liens>
+  </liens>
+
+  <!-- _________________________________    SQL des actions     _____________________________________________ -->
+  <actions>
+    <submitSauver>
+      <validation>
+        <sql>
+            CALL PS_PrPrefDossCptesSoldeSeuil_Create_Val( @xml, %SESSION_UserId%, %SESSION_ClientId%, 0, %FIELD_e_TypeMesure%, %FIELD_e_TypeCompteBancaire%,'CpteBanqueSoldeMax',%FIELD_e_Seuil%,'Seuil max d''alerte de compte bancaire');
+              SELECT @xml;
+        </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+<!--
+*/ ______________________________________________________________________
+
+        Mise en page du formulaire
+_________________________________________________________________________ -->
+<formConfigLayout>
+  <gauche>
+    <nouvellesActions>
+    </nouvellesActions>
+    <dossiers>
+      <input libelle="Argent de vie non utilisé"        lien="TRANS:MonBureau/act_CliPreferences/act_PrPrefBpCptr_Select/act_PrPrefArgentVieNonUtilise_Update" />
+      <input libelle="Contrat ASH"                      lien="TRANS:MonBureau/act_CliPreferences/act_PrPrefBpCptr_Select/act_PrPrefContratASH_Update" />
+      <input libelle="Cptes inf seuil min"              lien="TRANS:MonBureau/act_CliPreferences/act_PrPrefBpCptr_Select/act_PrPrefDossCptesSoldeMin_List" />
+      <input libelle="Cptes sup seuil max"              lien="TRANS:MonBureau/act_CliPreferences/act_PrPrefBpCptr_Select/act_PrPrefDossCptesSoldeMax_List" />
+      <input libelle="CRG à envoyer"                    lien="TRANS:MonBureau/act_CliPreferences/act_PrPrefBpCptr_Select/act_PrPrefDossiersCRGAEnvoyer_List" />
+      <input libelle="Mesures terminées non arch."  lien="TRANS:MonBureau/act_CliPreferences/act_PrPrefBpCptr_Select/act_PrPrefDossMesTermNonArch_Update" />
+      <input libelle="Renouvellement mesure"            lien="TRANS:MonBureau/act_CliPreferences/act_PrPrefBpCptr_Select/act_PrPrefRenouvellementMesure_List" />
+      <input libelle="Renouvellement papier officiel"   lien="TRANS:MonBureau/act_CliPreferences/act_PrPrefBpCptr_Select/act_PrPrefDossPapIdentARenouv_Update" />
+    </dossiers>
+    <archives>
+    </archives>
+  </gauche>
+
+  <zone titre="Préférences client" id="zone1">
+    <groupement alignement="vertical">
+      <input id="e_TypeMesure"             taille="large" class="ListeAutoComplete"/>
+      <input id="e_TypeCompteBancaire"     taille="large" class="ListeAutoComplete"/>
+      <input id="e_Seuil" taille="moyen" />
+    </groupement>
+  </zone>
+</formConfigLayout>
+
+</user></localhost></form>

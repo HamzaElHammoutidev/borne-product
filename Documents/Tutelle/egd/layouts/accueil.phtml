@@ -1,0 +1,594 @@
+<?php
+
+$session = Zend_Registry::get('session');
+$session->specific = 1;
+/** indique aux popup que l'on est sur une page spécifique **/
+function format_francais($date)
+{
+  $pos = strpos($date, " ");
+  $heure = "";
+  $dateAConvertir = $date;
+  if ($pos !== false) {
+    $array = explode(" ", $date);
+    $heure = $array[1];
+    $dateAConvertir = $array[0];
+  }
+
+  $arrayDate = explode("-", $dateAConvertir);
+  $dateFinale = @$arrayDate[2] . "/" . @$arrayDate[1] . "/" . @$arrayDate[0];
+  if (!empty($heure)) {
+    $dateFinale .= " " . $heure;
+  }
+  return $dateFinale;
+}
+function jour_francais($jour)
+{
+  if ($jour == "Monday")
+    return "Lundi";
+  if ($jour == "Tuesday")
+    return "Mardi";
+  if ($jour == "Wednesday")
+    return "Mercredi";
+  if ($jour == "Thursday")
+    return "Jeudi";
+  if ($jour == "Friday")
+    return "Vendredi";
+  if ($jour == "Saturday")
+    return "Samedi";
+  if ($jour == "Sunday")
+    return "Dimanche";
+  return $jour;
+}
+
+function autoVer($url)
+{
+  $path = pathinfo($url);
+  $ver = '.' . filemtime($_SERVER['DOCUMENT_ROOT'] . $url);
+  return $path['dirname'] . '/' . preg_replace('#(\.(css|js))$#', $ver . '$1', $path['basename']);
+}
+
+
+echo $this->docType();
+// Base de l'url pour les images
+$baseUrl = $this->baseUrl();
+$dossierClient = $session->dossierClient;
+unset($session->dossierClient);
+$listeTache = $session->tache;
+unset($session->tache);
+$listeAlerte1 = $session->alerte1;
+$listeAlerte2 = $session->alerte2;
+$categories = $session->cats;
+unset($session->alerte);
+// Initialisation du tableau contenant l'action et le controller à utiliser pour les fichiers XML
+$arrayLien = array('action' => 'index', 'controller' => 'index');
+?>
+
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="fr" lang="fr">
+
+<head>
+  <title>Espace de gestion</title>
+  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+  <link href="https://fonts.googleapis.com/css?family=Raleway" rel="stylesheet">
+  <link rel="stylesheet" type="text/css" href="<?php echo autoVer($this->baseUrl() . "/css/styles.css") ?>" media="screen" />
+  <!--[if lte IE 6.5]> <link type='text/css' rel='stylesheet' href='<?php /*echo $baseUrl;*/ ?>/css/styles_ie6.css' /> <![endif]-->
+  <script type="text/javascript" src="<?php echo autoVer($baseUrl . "/js/jquery-latest.js") ?>"></script>
+  <script type="text/javascript">
+    /*Laurent Pouyet creation d'un script de recherche de dossier dans un table*/
+    $(document).ready(function() {
+      var count = 0;
+      $('.userList').each(function() {
+        count++;
+      });
+      $('#userCount').text(count);
+
+      $('#search').keyup(function(e) {
+        count = 0;
+        if (e.keyCode == 13)
+          $('.userList:visible:first').click();
+        $('.userList').each(function() {
+          if ($(this).text().toUpperCase().match("[a-zA-Z0-9]*" + $('#search').val().toUpperCase() + "[a-zA-Z0-9]*")) {
+            $(this).show();
+            count++;
+          } else
+            $(this).hide();
+          $('#userCount').text(count);
+        });
+      });
+    });
+  </script>
+  <script type="text/javascript" src="<?php echo autoVer($this->baseUrl() . "/js/compteurs.js") ?>"></script>
+  <script type="text/javascript" src="<?php echo autoVer($this->baseUrl() . "/js/droplist.js") ?>"></script>
+  <script type="text/javascript" src="<?php echo autoVer($this->baseUrl() . "/js/scripts.js") ?>"></script>
+  <script type="text/javascript">
+    function chargerPage(page) {
+      window.location.replace(page);
+    }
+  </script>
+  <!--<script type="text/javascript" src="<?php echo $this->baseUrl(); ?>/js/prototype.js"></script>
+<script type="text/javascript" src="<?php echo $this->baseUrl(); ?>/js/scriptaculous.js"></script>
+<script type="text/javascript" src="<?php echo $this->baseUrl(); ?>/js/effects.js"></script>-->
+</head>
+
+<body>
+
+  <script text="type/javascript">
+    if ((navigator.userAgent.indexOf("MSIE") != -1) || (!!document.documentMode == true)) {
+      var ie = '<div style="line-height : 4px; text-align: center; background: #FE642E; font-size: 1.12em; color: #fff; padding: 1px; " id="bandeau-IE">' +
+        '<p><b>Nous vous informons que l\'Espace de Gestion Proxima est compatible avec les navigateurs Internet suivants : <a href="http://www.google.fr/chrome" target="_blank">Google Chrome</a> et <a href="http://www.mozilla.org/fr/firefox/" target="_blank">Mozilla Firefox</a>.</b></p>' +
+        '<p><b>Vous utilisez actuellement Internet Explorer. Vous risquez de rencontrer des problèmes d\'affichage et de fonctionnalité.</b></p>' +
+        '<p><b>En conséquence merci d\'utiliser l\'un des navigateurs cités ci-dessus pour naviguer dans Proxima.</b></p>' +
+        '</div>'
+      document.write(ie);
+    } else if ((window.navigator.language).toLowerCase() != "fr" && (window.navigator.language).toLowerCase() != "fr-fr") {
+      if (navigator.userAgent.indexOf("Firefox") != -1) {
+        var f = '<div style="line-height : 4px; text-align: center; background: #FE642E; font-size: 1.12em; color: #fff; padding: 1px; " id="bandeau-IE">' +
+          '<p><b>Information Proxima :</b></p>' +
+          '<p><b>Votre navigateur n\'est pas configuré en langue française, les saisies de dates seront donc faussées.</b></p>' +
+          '<p><b>Il est impératif de changer la langue de votre navigateur avant de poursuivre dans Proxima.</b></p>' +
+          '<p><b> Voici la procédure à suivre : Sur la barre d\'adresse, en bout de ligne, cliquez sur le bouton représentant 3 lignes horizontales puis "Options" > "Contenu" > "Langues" > "Choisir".</b></p>' +
+          // '<p><b>Voici la procédure à suivre : <a href="faq TAQ" target="_blank">Modifier la langue pour Mozilla Firefox</a></b></p>' +
+          '</div>'
+        document.write(f);
+      } else if (navigator.userAgent.indexOf("Chrome") != -1) {
+        var c = '<div style="line-height : 4px; text-align: center; background: #FE642E; font-size: 1.12em; color: #fff; padding: 1px; " id="bandeau-IE">' +
+          '<p><b>Information Proxima :</b></p>' +
+          '<p><b>Votre navigateur n\'est pas configuré en langue française, les saisies de dates seront donc faussées.</b></p>' +
+          '<p><b>Il est impératif de changer la langue de votre navigateur avant de poursuivre dans Proxima.</b></p>' +
+          '<p><b>Voici la procédure à suivre : Sur la barre d\'adresse, en bout de ligne, cliquez sur le bouton représentant 3 lignes horizontales puis "Paramètres" > "Langues" > "Paramètres de langues et de saisie".</b></p>' +
+          // '<p><b>Voici la procédure à suivre : <a href="faq TAQ" target="_blank">Modifier la langue pour Google Chrome</a></b></p>' +
+          '</div>'
+        document.write(c);
+
+      } else {
+        var x = '<div style="line-height : 4px; text-align: center; background: #FE642E; font-size: 1.12em; color: #fff; padding: 1px; " id="bandeau-IE">' +
+          '<p><b>Information Proxima :</b></p>' +
+          '<p><b>Votre navigateur n\'est pas configuré en langue française, les saisies de dates seront donc faussées.</b></p>' +
+          '<p><b>Il est impératif de changer la langue de votre navigateur avant de poursuivre dans Proxima.</b></p>' +
+          '</div>'
+        document.write(x);
+      }
+    } else {}
+  </script>
+
+  <?php
+  $db = Zend_Db_Table_Abstract::getDefaultAdapter();
+
+  $connectionStatus = empty($_SESSION["EGD"]["ClientId"]) ? 'deconnecte' : 'connecte';
+  $ignoredAlerts = array_key_exists('alert_ignore', $_SESSION) ? $_SESSION['alert_ignore'] : null;
+  $query = "SELECT *".
+      " FROM egd.banniere_info b".
+      " LEFT JOIN ecommerce.compte_client c ON c.ccl_id=".$_SESSION["EGD"]["ClientId"].
+      " WHERE ZoneAffichage IN ('proxima', 'tous')".
+      " AND DateDebut < NOW()".
+      " AND (DateFin IS NULL OR DateFin > NOW() )".
+      " AND StatutConnexion IN ('".$connectionStatus."', 'tous')".
+      " AND (b.OptionsConcernees = '*' OR FIND_IN_SET(b.OptionsConcernees, c.Options) > 0)";
+
+  if ($ignoredAlerts !== null)
+    $query .= "AND Id NOT IN (" . implode(',', $ignoredAlerts) . ")";
+  $banners = $db->fetchAll($query);
+  ?>
+
+  <?php foreach ($banners as $banner) : ?>
+    <div id="banner-<?= $banner['Id'] ?>" class="banner alert alert-<?= $banner['Niveau'] ?>">
+      <p><?= $banner['Texte'] ?></p>
+      <span class="close"><img src="/img/cross.png" data-id="<?= $banner['Id'] ?>"></span>
+    </div>
+  <?php endforeach; ?>
+
+  <?php
+  if (!$this->isPopup) {
+    // echo '<pre>' . print_r($_SESSION, true). '</pre>';
+    echo '<div id="conteneur">',
+      '<div id="entete">',
+      '<a href="' . path_portail . '" class="map"></a>',
+      '<img src="' . $baseUrl . '/img/titre_espace_gestion.gif" alt="Espace gestion" class="titre"/>';
+
+    /** LPO menu dynamique VIOLET **/
+    echo $this->menu()->render('menu1');
+
+    echo '<div id="chemin">',
+      /** div ouvrant fil ariane */
+      $this->breadcrumb()->render(),
+      /** fil d'ariane */
+      '</div>';
+    /** div fermant fil d\'ariane */
+    $action = strtolower($session->typeAction);
+    if ($session->erreurTrouvee != 1 && $action != "monbureau" && $action != 'accueil')
+      include_once 'menu.phtml';
+    else
+      unset($session->erreurTrouvee);
+
+    echo '<!-- entete -->';
+  }
+  ?>
+  <div id="corps" class="adjust conteneuraccueil">
+    <div id="colgauche">
+      <div class="bloc">
+        <h3 style="font-size: 1.2em; padding: 15px; padding-top: 10px; padding-bottom: 5px;">MES DOSSIERS (<span id="userCount"></span>)</h3>
+        <!-- Laurent Pouyet 27/05/2011 ajout du champ de recherche de dossier -->
+        <input id="search" type="text" name="recherche" placeholder="recherche" style="font-size: 11px; width: 150px; margin: auto; margin-left: 25px; margin-bottom: 5px;
+                                       background: url(<?php echo $baseUrl; ?>/img/rechercher.png);
+                                       background-repeat:no-repeat;background-position:right;border: 1px solid #DDD;background-size:contain;" AUTOCOMPLETE="OFF" />
+        <div class="overflgauche">
+          <table class="table">
+            <?php
+            $i = 0;
+            foreach ($dossierClient as $cle => $tableau) {
+              $id = base64_encode($tableau['id']);
+              $nomPersonne = $tableau['NomComplet'];
+              $infoDossier = $tableau['InfoDossier'];
+              //$nomPersonne = $tableau['nomPersonne'];
+              if ($nomPersonne != NULL) {
+                $class = "";
+                //Zend_debug::dump($i);
+                if (!($i % 2))
+                  $class = " class=\"pair\"";
+                $i++;
+                //$encodeDossier = base64_encode("DossierNumero");
+                $xml = base64_encode(urlencode('TRANS:DossierMP?SESSION_DossierId=' . $tableau['DossierId'] . '&SESSION_PersonneProtegeeId=' . $tableau['id'] . '/act_Peprotegee_Synthese?SESSION_FiltreName='));
+                //$arrayDossier = array('action'=>'index','controller'=>'protege',$encodeDossier=>$id);
+                $arrayDossier = array('action' => 'index', 'controller' => 'index', 'xml' => $xml);
+                echo '<tr' . $class . ' onClick=\'chargerPage("' . $this->url($arrayDossier) . '");\'>';
+                echo '<td class="td1 userList" title="' . $infoDossier . '">' . $nomPersonne . ' </td>'; /*Laurent Pouyet ajout d'une class User List pour recherche JS*/
+                echo '</tr>';
+              }
+              //Zend_debug::dump($nomPersonne);
+            }
+            /****************** EXEMPLE AVEC TREFLE ET COEUR ********************************
+            <tr>
+              <td class="td1">M. B</td>
+              <td><img src="<?php echo $this->baseUrl(); ?>/img/trefle.gif" alt="" /></td>
+              <td class="td3">90%</td>
+              <td class="td3">0/2</td>
+            </tr>
+            <tr class="pair">
+              <td class="td1">Mme C</td>
+              <td><img src="<?php echo $this->baseUrl(); ?>/img/coeur.gif" alt="" /></td>
+              <td class="td3">100%</td>
+              <td class="td3">1/6</td>
+            </tr>
+             *********************************************************************************/
+
+            ?>
+          </table>
+        </div>
+        <div class="boutons">
+          <?php
+          //$nom_etat_civil = trouver("CV01");
+          $nom_etat_civil = base64_encode(urlencode("TRANS:MonBureau?SESSION_ProcessName=&SESSION_DossierId=0&SESSION_PersonneProtegeeId=0/act_NouveauDossierEtape1"));
+          ?>
+          <div class="bouton"><input type="submit" value="Créer un nouveau dossier" onClick="javascript:location.href='<?php echo $this->url(array('action' => 'index', 'controller' => 'index', 'xml' => $nom_etat_civil)); ?>'" /></div>
+        </div>
+        <div class="clear"></div>
+      </div>
+    </div>
+    <div id="colcentreaccueil" class="autres">
+      <?php
+      setlocale(LC_TIME, "fr_FR", "fra");
+      $jour_cartouche = jour_francais(format_francais("%A"));
+      $today = $jour_cartouche . " " . format_francais("%d/%m/%y");
+      $heure = format_francais("%Hh%M");
+      //$today = date("l d/m/y");
+      ?>
+
+
+      <form name="ajoutAction" method="POST" action="<?php echo $this->baseUrl() ?>/index/index/xml/<?php echo base64_encode(urlencode("act_BpTache_Create")) ?>">
+        <!-- <div class="cartouchedate"><span class="date"><?php /*echo ucwords($today);*/ ?></span><span class="heure"><?php /*echo " ".$heure*/ ?></span></div> -->
+
+        <!-- <div class="bloc"> -->
+
+        <!-- modif gba 20090925 supression du bloc agenda					<h3>Agenda (inactif)</h3>
+          <div class="overflcentre">
+            <div class="ligneag premier"><span class="aujourdhui">Aujourd'hui</span><span class="heure">9h -10h :</span>RV Mme le Juge de Courterre</div>
+            <div class="ligneag"><span class="aujourdhui">Aujourd'hui</span><span class="heure">11h :</span>RV M. DURAND (chez lui)</div>
+            <div class="ligneag"><span class="autrejour">Demain</span><span class="heure">10h :</span>Module inactif</div>
+            <div class="ligneag"><span class="autrejour">Lundi 19</span><span class="heure">9h - 10h :</span>Module inactif</div>
+            <div class="ligneag"><span class="autrejour">Lundi 19</span><span class="heure">10h - 11h :</span>Module inactif</div>
+            <div class="ligneag"><span class="autrejour">Demain</span><span class="heure">10h :</span>Module inactif</div>
+            <div class="ligneag"><span class="autrejour">Lundi 19</span><span class="heure">9h - 10h :</span>Module inactif</div>
+            <div class="ligneag"><span class="autrejour">Lundi 19</span><span class="heure">10h - 11h :</span>Module inactif</div>
+          </div>
+          <div class="boutons">
+            <div class="bouton"><input type="submit" value="Ajouter un rendez-vous (inactif)" /></div>
+          </div>
+          <div class="clear"></div> -->
+        <!--	</div> -->
+
+        <div class="bloc">
+          <div class="en-tete">
+            <!-- 2014-03-30 MCO : Refresh page d'accueil -->
+            <?php $lienRefresh = array('controller' => 'accueil', 'action' => 'refresh', 'xml' => base64_encode(urlencode("neant"))); ?>
+            <div title="Rafraîchir" class="homeRefresh" style="float:right"><a href="<?= $this->url($lienRefresh) ?>"><img src="<?= $this->baseUrl() ?>/img/recharger.png"></img></a></div>
+            <!-- 2014-03-30 MCO : END -->
+
+            <img src="/img/alertes.png" class="title_img" />
+            <div class="title_txt">
+                <?php
+                $xml  = base64_encode(urlencode("TRANS:MonBureau?SESSION_ProcessName=&SESSION_DossierId=0&SESSION_PersonneProtegeeId=0/act_AssTr_BpAlerte_List?SESSION_FiltreName=|%SESSION_UserId%||Active&SESSION_ctxActAssTr_BpAlerteListeFiltre_sqlString=%SESSION_ctxActAssTr_BpAlerteListeFiltre_sqlStringInit%"));
+                $xml1 = base64_encode(urlencode("TRANS:MonBureau?SESSION_ProcessName=&SESSION_DossierId=0&SESSION_PersonneProtegeeId=0/act_AssTr_BpAlerte_List?SESSION_FiltreName=|SUBSTITUTES||Active&SESSION_ctxActAssTr_BpAlerteListeFiltre_sqlString=%SESSION_ctxActAssTr_BpAlerteListeFiltre_sqlString_suppleances%"));
+
+                echo '<h3 title="Générées automatiquement par le logiciel (contrats à échéance, soldes négatifs, anniversaires...)">Mes Alertes</h3><a title="Cliquez-ici pour voir toutes les alertes" href="' . $this->url(array('action' => 'index', 'controller' => 'index', 'xml' => $xml), null, true) . '" >tout voir</a>&nbsp;|&nbsp;';
+                echo '<a title="Cliquez-ici pour voir toutes les alertes suppléances" href="' . $this->url(array('action' => 'index', 'controller' => 'index', 'xml' => $xml1), null, true) . '">suppléances</a>';
+                ?>
+            </div>
+          </div>
+
+          <div class="alertes_pic">
+            <?php
+
+            if ($listeAlerte1[0]) {
+              foreach ($listeAlerte1 as $alerte) {
+                $arrayLien = array('controller' => 'index', 'action' => 'index', 'xml' => base64_encode(urlencode($alerte['Filtre'])));
+
+                echo '
+                    <a href="' . $this->url($arrayLien) . '" class="alerte_pic">
+                      <p> ' . $alerte['Valeur'] . '</p>
+                      <p> ' . $alerte['LibelleCourt'] . '</p>
+                    </a>
+                  ';
+              }
+            }
+
+            ?>
+
+
+
+          </div>
+
+          <div class="overflalertes">
+            <?php
+            if ($listeAlerte2[0]) // Si il y a des alertes
+            {
+
+
+              foreach ($categories as $cat) {
+                echo "<div><table width='100%'><thead>
+                      <tr class='cat_alerte pliage'> <td colspan='3'><span style='vertical-align:middle;'> - </span> " . $cat["Libelle"] . " (" . $cat["cmpt"] . ") </td></tr>
+                      </thead></table>
+                      <div class='list_cat_alerte' ><table width='100%'>";
+                foreach ($listeAlerte2 as $alerte) {
+                  if ($alerte['Libelle'] == $cat['Libelle']) {
+                    $arrayLien = array('controller' => 'index', 'action' => 'index', 'xml' => base64_encode(urlencode($alerte['META_NAVIGATION'])));
+                    $arrayDelete = array('controller' => 'index', 'action' => 'index', 'xml' => base64_encode(urlencode($alerte['META_NAVIGATION_DELETE'])), base64_encode('popupEdition') => base64_encode('true'), base64_encode('popupAgain') => base64_encode('true'));
+
+                    /* MISE AU FORMAT FRANCAIS DE LA DATE */
+                    $date = format_francais($alerte['Date']);
+
+                    // POUR COMPARAISON DE DATES
+                    $dateExplose = explode("/", $date);
+                    $dateJour = (int) $dateExplose[0];
+                    $dateMois = (int) $dateExplose[1];
+                    $dateAnnee = (int) $dateExplose[2];
+                    $dateTimestamp = gmmktime(0, 0, 0, $dateMois, $dateJour, $dateAnnee); //1233273600
+                    setlocale(LC_TIME, "fr_FR", "fra");
+                    $jour = date("l", $dateTimestamp);
+
+                    $jour = jour_francais($jour);
+
+                    $todayAnnee = format_francais("%Y");
+                    $todayMois = format_francais("%m");
+                    $todayJour = format_francais("%d");
+                    // 20221107 migration PHP8
+                    //$todayTimestamp = gmmktime(0, 0, 0, intval($todayMois), intval($todayJour), intval($todayAnnee)); //1233187200
+                    $todayTimestamp = gmmktime(0, 0, 0, date('m'), date('d'), date('Y'));
+                    $oneweekTimestamp = strtotime("+1 week", $todayTimestamp);
+
+                    $theDate = $dateJour . "/" . $dateMois . "/" . $dateAnnee;
+
+
+                    if ($dateTimestamp < $todayTimestamp) {
+                      $imp = " urgent";
+                    } elseif ($dateTimestamp <= $oneweekTimestamp) {
+                      $imp = " proche";
+                    } else {
+                      $imp = "";
+                    }
+
+                    echo '	<tr>
+                        <td class="td2">' . $alerte['Nom'] . '</td>
+                        <td class="td1"><a href="' . $this->url($arrayLien) . '">' . $alerte['Info'] . '</a></td>
+                        <td class="td3' . $imp . '">' . $date . '</td>
+                        <td class="td4" style="text-align:center"><a href="#" onclick="javascript:popup=window.open(\'' . $this->url($arrayDelete) . '\',\'Popup\',\'width=600,height=200,location=no,resizable=no,scrollbar=no,directories=no,menubar=no,status=no,toolbar=no\');"><img src="' . $this->baseUrl() . '/img/reporter.png" width="20px" title="Reporter"></a>
+                        </tr>';
+                  }
+                }
+
+                echo "</table></div></div>";
+              }
+            } else
+              echo '<tr class="pair"><td class="td2">Aucune alerte en cours</td></tr>';
+            echo '</div>';
+            ?>
+          </div>
+          <div class="bloc">
+            <div class="en-tete">
+              <div class="boutons" style="float:right">
+                <?php
+                $lienTacheCreate = array('controller' => 'index', 'action' => 'index', 'xml' => base64_encode(urlencode("TRANS:MonBureau?SESSION_ProcessName=&SESSION_DossierId=0&SESSION_PersonneProtegeeId=0/act_BpTache_Create")));
+                $lienNoteCreate = array('controller' => 'index', 'action' => 'index', 'xml' => base64_encode(urlencode("TRANS:MonBureau?SESSION_ProcessName=&SESSION_DossierId=0&SESSION_PersonneProtegeeId=0/act_BpNote_Create")));
+                $lienEventCreate = array('controller' => 'index', 'action' => 'index', 'xml' => base64_encode(urlencode("TRANS:MonBureau?SESSION_ProcessName=&SESSION_DossierId=0&SESSION_PersonneProtegeeId=0/act_BpEvenement_Create")));
+                $lienAppelCreate = array('controller' => 'index', 'action' => 'index', 'xml' => base64_encode(urlencode("TRANS:MonBureau?SESSION_ProcessName=&SESSION_DossierId=0&SESSION_PersonneProtegeeId=0/act_BpTache_Create")));
+                ?>
+                <div id="bouton_deroulant">
+                  <span>Ajouter</span>
+                  <ul>
+                    <a href="<?php echo $this->url($lienTacheCreate); ?>">
+                      <li>Une tâche</li>
+                    </a>
+                    <a href="<?php echo $this->url($lienNoteCreate); ?>">
+                      <li>Une note</li>
+                    </a>
+                    <a href="<?php echo $this->url($lienEventCreate); ?>">
+                      <li>Un événement</li>
+                    </a>
+                  </ul>
+                </div>
+              </div>
+
+
+              <img src="/img/listeTaches.png" class="title_img" />
+              <div class="title_txt">
+                <?php
+                
+                $xml  = base64_encode(urlencode("TRANS:MonBureau?SESSION_ProcessName=&SESSION_DossierId=0&SESSION_PersonneProtegeeId=0/act_AssTr_BpTache_List?SESSION_ctxActAssTr_BpTacheListeFiltre=%SESSION_ctxActAssTr_BpTacheListeFiltreInit%&SESSION_ctxActAssTr_BpTacheListeFiltre_sqlString=%SESSION_ctxActAssTr_BpTacheListeFiltre_sqlStringInit%"));
+                $xml1 = base64_encode(urlencode("TRANS:MonBureau?SESSION_ProcessName=&SESSION_DossierId=0&SESSION_PersonneProtegeeId=0/act_AssTr_BpTache_List?SESSION_ctxActAssTr_BpTacheListeFiltre=%SESSION_ctxActAssTr_BpTacheListeSupplFiltreInit%&SESSION_ctxActAssTr_BpTacheListeFiltre_sqlString=%SESSION_ctxActAssTr_BpTacheListeSupplFiltre_sqlStringInit%"));
+
+                echo '<h3>Mes tâches en cours</h3><a title="Cliquez-ici pour voir toutes les tâches" href="' . $this->url(array('action' => 'index', 'controller' => 'index', 'xml' => $xml), null, true) . '" >tout voir</a>&nbsp;|&nbsp;';
+                echo '<a title="Cliquez-ici pour voir toutes les tâches suppléances" href="' . $this->url(array('action' => 'index', 'controller' => 'index', 'xml' => $xml1), null, true) . '" >suppléances</a>';
+                ?>
+              </div>
+            </div>
+            <!-- modif gba 20090925 remplacement overflcentre par overflgauche <div class="overflcentre"> -->
+            <div class="overfltaches" style="clear:both">
+
+              <?php
+
+              // TRI DU TABLEAU POUR AVOIR EN HAUT LES DATES D'AUJOURD'HUI, LES ASAP ET ENSUITE LES AUTRES DATES
+              $tableau_depasse = array("Nom" => "<strong>En retard</strong>", "taches" => array());
+              $tableau_haut = array("Nom" => "Aujourd'hui", "taches" => array());
+              $tableau_asap = array();
+              $tableau_autre = array();
+
+              foreach ($listeTache as $tache) {
+                $tacheType = $tache['Tache'];
+                $dateEch = $tache['Date'];
+                $libelle = $tache['ShortLibelle'];
+                $nom = $tache['nom'];
+                $annotation = $tache['Annotation'];
+                $importance = $tache['Ordre'];
+                $importance_text = $tache['Importance'];
+                $navigation = $tache['META_NAVIGATION'];
+                $id = $tache['Id'];
+                $class = "";
+                if ($dateEch != NULL) {
+                  /* MISE AU FORMAT FRANCAIS DE LA DATE */
+                  $date = format_francais($dateEch);
+
+                  // POUR COMPARAISON DE DATES
+                  $dateExplose = explode("/", $date);
+                  $dateJour = (int) $dateExplose[0];
+                  $dateMois = (int) $dateExplose[1];
+                  $dateAnnee = (int) $dateExplose[2];
+                  $dateTimestamp = gmmktime(0, 0, 0, $dateMois, $dateJour, $dateAnnee); //1233273600
+                  setlocale(LC_TIME, "fr_FR", "fra");
+                  $jour = date("l", $dateTimestamp);
+
+                  $jour = jour_francais($jour);
+
+                  $todayAnnee = format_francais("%Y");
+                  $todayMois = format_francais("%m");
+                  $todayJour = format_francais("%d");
+                  // 20221107 migration PHP8
+                  //$todayTimestamp = gmmktime(0, 0, 0, intval($todayMois), intval($todayJour), intval($todayAnnee)); //1233187200
+                  $todayTimestamp = gmmktime(0, 0, 0, date('m'), date('d'), date('Y'));
+                  $oneweekTimestamp = strtotime("+1 week", $todayTimestamp);
+
+                  if ($dateTimestamp < $todayTimestamp) {
+                    $date = "<span class='urgent'>$date</span>";
+                    //$tableau_depasse[] = array('id'=>$id,'Tache'=> $tacheType,'Date'=>$date, 'Libelle'=>	$libelle ,'Annotation'=> $annotation , 'Importance' => $importance, 'Image'=>$image);
+                    $tableau_depasse["taches"][] = array('id' => $id, 'Tache' => $tacheType, 'Date' => $date, 'Libelle' => $libelle, 'nom' => $nom, 'Annotation' => $annotation, 'Importance' => $importance, 'Importance_text' => $importance_text, 'META_NAVIGATION' => $navigation);
+                  } elseif ($dateTimestamp === $todayTimestamp) {
+                    $date = "<span class='proche'>Aujourd'hui<span>";
+
+
+                    //$tableau_haut[] = array('id'=>$id,'Tache'=> $tacheType,'Date'=>$date, 'Libelle'=>	$libelle ,'Annotation'=> $annotation , 'Importance' => $importance, 'Image'=>$image);
+                    $tableau_haut["taches"][] = array('id' => $id, 'Tache' => $tacheType, 'Date' => $date, 'Libelle' =>	$libelle, 'nom' => $nom, 'Annotation' => $annotation, 'Importance' => $importance, 'Importance_text' => $importance_text, 'META_NAVIGATION' => $navigation);
+                  } elseif ($dateTimestamp < $oneweekTimestamp) {
+                    $date = "<span class='proche'>$date</span>";
+                    $tableau_autre[] = array('id' => $id, 'Tache' => $tacheType, 'Date' => $date, 'Libelle' => $libelle, 'nom' => $nom, 'Annotation' => $annotation, 'Importance' => $importance, 'Importance_text' => $importance_text, 'META_NAVIGATION' => $navigation);
+                  } else {
+                    //$tableau_autre[] = array('id'=>$id,'Tache'=> $tacheType,'Date'=>$date, 'Libelle'=>$libelle ,'Annotation'=> $annotation , 'Importance' => $importance, 'Image'=>"");
+                    $tableau_autre[] = array('id' => $id, 'Tache' => $tacheType, 'Date' => $date, 'Libelle' => $libelle, 'nom' => $nom, 'Annotation' => $annotation, 'Importance' => $importance, 'Importance_text' => $importance_text, 'META_NAVIGATION' => $navigation);
+                  }
+                } else {
+
+                  $date = "<span class='proche'>Au plus tôt</span>";
+                  //$tableau_asap[] = array('id'=>$id,'Tache'=> $tacheType,'Date'=>$date, 'Libelle'=>$libelle ,'Annotation'=> $annotation , 'Importance' => $importance , 'Image'=>$image);
+                  $tableau_asap[] = array('id' => $id, 'Tache' => $tacheType, 'Date' => $date, 'Libelle' => $libelle, 'nom' => $nom, 'Annotation' => $annotation, 'Importance' => $importance, 'Importance_text' => $importance_text, 'META_NAVIGATION' => $navigation);
+                }
+              }
+
+              $tableau_venir["Nom"] = "A venir";
+              $tableau_venir["taches"] = array_merge($tableau_asap, $tableau_autre);
+              // $tableau_inter = array_merge($tableau_depasse,$tableau_haut);
+              // $tableau_inter2 = array_merge($tableau_inter,$tableau_asap);
+              // $tableau_envoi = array_merge($tableau_inter2,$tableau_autre);
+              $tableau_envoi = array($tableau_depasse, $tableau_haut, $tableau_venir);
+              $ligne = 0;
+
+              // echo "<pre>";
+              // print_r($tableau_envoi); echo"</pre>";
+
+              foreach ($tableau_envoi as $tableau_cat) {
+
+                if ($tableau_cat['taches']) {
+                  echo "<div><table class='table' style='width:100%;'><thead>
+                    <tr class='cat_alerte pliage'> <td colspan='3'><span>-</span>" . $tableau_cat["Nom"] . " (" . count($tableau_cat["taches"]) . ")</td></tr>
+                    </thead></table><div class='list_cat_alerte'><table class='table'>";
+                  foreach ($tableau_cat["taches"] as $tache) {
+                    $tacheType = $tache['Tache'];
+                    $date = $tache['Date'];
+                    $libelle = $tache['Libelle'];
+                    $annotation = $tache['Annotation'];
+                    $importance = $tache['Importance'];
+                    $Importance_text = $tache['Importance_text'];
+                    $navigation = $tache['META_NAVIGATION'];
+                    $id = $tache['id'];
+                    $nom = $tache['nom'];
+                    $class = "";
+
+                    if (fmod($ligne, 2) == 0)
+                      $class = "class='pair'";
+                    $ligne++;
+
+                    //}
+                    ?>
+                    <tr <?php echo $class ?>>
+                      <?php
+                            //$arrayLien = array('controller'=>'index','action'=>'index','xml'=>base64_encode('act_BpTache_Update'),base64_encode('id2update2')=>base64_encode($id));
+                            $arrayLien = array('controller' => 'index', 'action' => 'index', 'xml' => base64_encode(urlencode($navigation)));
+                            switch ($importance) {
+                              case '1':
+                                $color = "#c3d240";
+                                break;
+                              case '2':
+                                $color = "#753881";
+                                break;
+                              case '3':
+                                $color = "#ec0053";
+                                break;
+                              default:
+                                $color = "white";
+                                break;
+                            }
+                            ?>
+                        <td class="td5" title="<?php echo "Importance : " . $Importance_text; ?>">
+                          <svg height="15px" width="15px">
+                            <circle cx="50%" cy="50%" r="5" fill="<?php echo $color ?>" />
+                          </svg>
+                        </td>
+                        <td class="td2"><?php echo $nom ?></td>
+                        <td class="td1"><a href="<?php echo $this->url($arrayLien); ?>"><?php echo $libelle ?></a></td>
+                        <td class="td3"><?php echo $date ?></td>
+                    </tr>
+              <?php
+                  }
+                  echo "</table></div></table></div>";
+                }
+              }
+              ?>
+
+            </div>
+            <!-- ancienne position bouton -->
+            <div class="clear"></div>
+
+
+          </div>
+      </form>
+    </div>
+    <?php include_once("lienEtPiedPage.phtml"); ?>
+  </div>
+</body>
+
+</html>

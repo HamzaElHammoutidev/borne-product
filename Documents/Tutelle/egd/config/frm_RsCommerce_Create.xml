@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+	<localhost>
+		<user>
+
+			<passageSession>
+				<nom/>
+				<valeur/>
+			</passageSession>
+
+			<!-- _______________	Configuration Zend du formulaire
+			__________________________________________________________________ -->
+
+			<formConfig>
+				<name>frm_RsCommerce_Create</name>
+				<!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method>
+				<elements>
+					<!-- ____________________________   ZONE DE TABLEAU CLIQUABLE   ___________________________________ -->
+
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols>
+							<rows>1</rows>
+						</options>
+					</variables_session>
+
+					<note_01>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Sélectionnez le correspondant que vous souhaitez rattacher au dossier et validez.</value>
+							<cols>100</cols>
+							<rows>3</rows>
+						</options>
+					</note_01>
+
+					<e_fkPeTiersId>
+						<type>text</type>
+						<options>
+							<required>true</required>
+							<label>Correspondant</label>
+						</options>
+					</e_fkPeTiersId>
+
+					<!-- listeTableau va contenir par la suite le tableau.
+					 Il faut toujours mettre une balise type, contenant l'information "textarea" -->
+					<listeTableau>
+						<type>textarea</type>
+					</listeTableau>
+
+					<submitSauver>
+						<type>submit</type>
+						<options>
+							<label>Valider</label>
+						</options>
+					</submitSauver>
+
+				</elements>
+			</formConfig>
+
+			<!-- ______________________________________________________________________
+
+					Configuration "métier" spécifique du formulaire
+			____________________________________________________________________________ -->
+
+			<formConfigSql>
+				<!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+				<defaultValues>
+					<!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+					<champsTexte>
+						<defautValue>
+							<sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+								, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+								, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+								, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+								, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+								<!--		, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')	-->
+							) AS variables_session;
+							</sql>
+						</defautValue>
+						<defautValue for="e_fkPeTiersId" liste="liste" execution="noExecution">     
+							<sql>
+							SELECT p.Id AS Id, CONCAT(p.Denomination_NP, ' - ', IFNULL(p.CP,''), ' ',IFNULL(p.Localite,'')) AS Denomination, IF( p.xType = 'PeFournisseur', n.LibelleCourt, p.LibelleCourt ) AS Groupe 
+								FROM pegenerique_completeread p
+									  <!-- 202003005_pegenerique_Groupe - Les tables pe_personne, mm_entite et tr_adresse font déjà partie de la vue pegenerique_completeread --> 
+									  <!-- utilisation de p.libellecourt à la place de m.libellecourt, p.CP à la place de ad.CP, p.localite à la palace de ad.localite -->
+										LEFT JOIN nmcatfournastel n ON ( p.xCategorie = n.Name )
+										<!-- LEFT JOIN mm_entite m ON ( p.xType = m.Name )
+										LEFT JOIN tr_adresse ad ON (p.fkClient = ad.fkClient AND p.fkAdrParDefaut = ad.Id) -->
+								WHERE ((p.fkClient =%SESSION_ClientId%
+									AND (p.xType NOT IN ('PeProche','PeProtegee') 
+										OR (p.xType ='PeProche' AND p.fkDossier=%SESSION_DossierId%) 
+										OR (p.xType ='PeProtegee')
+										))									
+									OR (p.fkClient =0 AND p.xType='PeTribunalInstance'))
+									AND IF('@keySearch'='*',1,p.Denomination_NP LIKE '%@keySearch%')
+							ORDER BY Groupe,Denomination;</sql>
+							<group>Groupe</group>
+							<valueCol>Id</valueCol>
+							<labelCol>Denomination</labelCol>
+							<pHolderLabel>Pour rechercher dans l'annuaire, saisir 3 caractères minimum (ou * pour tous) puis touche "Entrée"</pHolderLabel>
+							<pHolderValue>null</pHolderValue>
+							<defautLoad>Empty</defautLoad>
+							<searchMinChar>3</searchMinChar>
+							<searchAll>True</searchAll>
+						</defautValue>
+					</champsTexte>
+
+					<!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+					<listesReference>
+					</listesReference>
+				</defaultValues>
+
+				<!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+				<liens>
+				</liens>
+
+				<!-- _________________________________    SQL des actions     _____________________________________________ -->
+				<actions>
+					<submitSauver>
+						<validation>
+							<sql>	CALL ChoixInit_RsRelationSociale_forIHM(
+							%SESSION_UserId%, %SESSION_ClientId%, %SESSION_DossierId%, @xml, 'RsCommerce', 'rel_client', %SESSION_e_fkPeTiersId%, %SESSION_PersonneProtegeeId%);
+              SELECT @xml;
+							</sql>
+						</validation>
+					</submitSauver>
+				</actions>
+			</formConfigSql>
+
+			<!-- ______________________________________________________________________
+
+							Mise en page du formulaire
+			_________________________________________________________________________ -->
+			<formConfigLayout>
+				<gauche>
+					<nouvellesActions>
+					</nouvellesActions>
+					<dossiers>
+					</dossiers>
+				</gauche>
+				<zone titre="Choix du correspondant" id="zone1">
+					<groupement>
+						<input id="note_01" type="note"/>
+						<input id="e_fkPeTiersId"  taille="xl" class="ListeAutoComplete"/>
+					</groupement>
+				</zone>
+			</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

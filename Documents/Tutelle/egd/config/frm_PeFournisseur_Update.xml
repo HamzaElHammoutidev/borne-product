@@ -1,0 +1,287 @@
+<?xml version="1.0" encoding="utf-8"?>
+<form>
+	<localhost>
+		<user>
+			<!-- *********** XML genere le 2009-04-13 21:16:23 avec la version 1 de tools_ConstruireXml ******** -->
+			<!-- ****** Preambule : variables de session, etc. ****** -->
+			<!-- Pas de preambule requis pour ce formulaire -->
+			<!-- ****** Configuration Zend du formulaire ******* -->
+			<formConfig>
+				<name>frm_PeFournisseur_Update</name>
+				<method>post</method>
+				<elements>
+					<e_RaisonSociale>
+						<type>text</type>
+						<options>
+							<label>Raison sociale</label>
+						</options>
+					</e_RaisonSociale>
+					<e_xcategorie>
+						<type>text</type>
+						<options>
+							<label>Catégorie</label>
+							<required>True</required>
+						</options>
+					</e_xcategorie>
+					<e_SIRET>
+						<type>text</type>
+						<options>
+							<label>SIRET</label>
+						</options>
+					</e_SIRET>
+					<xsexe>
+						<type>select</type>
+						<options>
+							<label>Genre</label>
+						</options>
+					</xsexe>
+					<xcivilite>
+						<type>select</type>
+						<options>
+							<label>Civilité</label>
+						</options>
+					</xcivilite>
+					<prenom>
+						<type>text</type>
+						<options>
+							<label>Prénom</label>
+						</options>
+					</prenom>
+					<nomusage>
+						<type>text</type>
+						<options>
+							<label>Nom</label>
+						</options>
+					</nomusage>
+					<e_fkadrpardefaut>
+						<type>select</type>
+						<options>
+							<label>Adresse par défaut</label>
+						</options>
+					</e_fkadrpardefaut>
+					<e_commentaires>
+						<type>textarea</type>
+						<options>
+							<label>Commentaires</label>
+							<cols>47</cols>
+							<rows>3</rows>
+							<maxlength>255</maxlength>
+							<warningLimit>25</warningLimit>
+						</options>
+					</e_commentaires>
+
+					<e_NomBanque>
+						<type>text</type>
+						<options>
+							<label>Nom banque</label>
+						</options>
+					</e_NomBanque>
+					<e_CodeBanque>
+						<type>text</type>
+						<options>
+							<label>Code banque</label>
+							<validators>
+								<Lenght>
+									<validator>StringLength</validator>
+									<options>
+										<min>5</min>
+										<max>5</max>
+									</options>
+								</Lenght>
+							</validators>
+						</options>
+					</e_CodeBanque>
+					<e_CodeGuichet>
+						<type>text</type>
+						<options>
+							<label>Code guichet</label>
+							<validators>
+								<Lenght>
+									<validator>StringLength</validator>
+									<options>
+										<min>5</min>
+										<max>5</max>
+									</options>
+								</Lenght>
+							</validators>
+						</options>
+					</e_CodeGuichet>
+					<e_NumCompte>
+						<type>text</type>
+						<options>
+							<label>Num de compte</label>
+							<validators>
+								<Lenght>
+									<validator>StringLength</validator>
+									<options>
+										<min>11</min>
+										<max>11</max>
+									</options>
+								</Lenght>
+							</validators>
+						</options>
+					</e_NumCompte>
+					<e_CleRIB>
+						<type>text</type>
+						<options>
+							<label>Cle RIB</label>
+							<validators>
+								<Lenght>
+									<validator>StringLength</validator>
+									<options>
+										<min>2</min>
+										<max>2</max>
+									</options>
+								</Lenght>
+							</validators>
+						</options>
+					</e_CleRIB>
+					<note_01>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>NB : Saisir Banque et Indicatif sur 5 chiffres, N° de compte sur 11 chiffres ou lettres, Clé sur 2 chiffres</value>
+							<cols>100</cols>
+							<rows>1</rows>
+						</options>
+					</note_01>
+					<submitSauver>
+						<type>submit</type>
+						<options>
+							<label>Valider</label>
+						</options>
+					</submitSauver>
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>
+				</elements>
+			</formConfig>
+			<!-- ****** Configuration metier du formulaire ******* -->
+			<formConfigSql>
+				<defaultValues>
+					<!-- SQL de lecture du (ou des) objet(s) existant -->
+					<champsTexte>
+						<defautValue>
+							<sql>
+								SELECT RaisonSociale AS e_RaisonSociale
+									, xCategorie AS e_xcategorie
+									, SIRET AS e_SIRET
+									, xSexe AS xsexe
+									,  xCivilite AS xcivilite
+									,  Prenom AS prenom
+									, NomUsage AS nomusage
+									, fkAdrParDefaut AS e_fkadrpardefaut
+									, Commentaires AS e_commentaires
+									, NULL AS e_NomBanque
+									, NULL AS e_CodeBanque
+									, NULL AS e_CodeGuichet
+									, NULL AS e_NumCompte
+									, NULL AS e_CleRIB
+				FROM pe_personne WHERE fkClient IN (0, %SESSION_ClientId%) AND Id=%POST_id2update%;</sql>
+						</defautValue>
+						<defautValue for="e_xcategorie" liste="liste">
+							<sql>SELECT Name, LibelleLong FROM nmcatfournastel ORDER BY LibelleLong;</sql>
+							<valueCol>Name</valueCol>
+							<!-- indique la colonne dont les valeurs seront enregistrées -->
+							<labelCol>LibelleLong</labelCol>
+							<!-- indique la colonne dont les valeurs seront affichées -->
+						</defautValue>
+					</champsTexte>
+					<!-- SQL d'alimentation des listes deroulantes  -->
+					<listesReference>
+						<xsexe>
+							<sql>SELECT null AS Name, '-- Choix --' AS LibelleLong
+				UNION
+				SELECT Name,LibelleLong FROM nmsexe ORDER BY LibelleLong;</sql>
+							<valueCol>Name</valueCol>
+							<!-- indique la colonne dont les valeurs seront enregistrées -->
+							<labelCol>LibelleLong</labelCol>
+							<!-- indique la colonne dont les valeurs seront affichées -->
+						</xsexe>
+						<xcivilite>
+							<sql>SELECT null AS Name, '-- Choix --' AS LibelleLong
+				UNION
+				SELECT Name,LibelleLong FROM nmcivilite ORDER BY LibelleLong;</sql>
+							<valueCol>Name</valueCol>
+							<!-- indique la colonne dont les valeurs seront enregistrées -->
+							<labelCol>LibelleLong</labelCol>
+							<!-- indique la colonne dont les valeurs seront affichées -->
+						</xcivilite>
+						<e_fkadrpardefaut>
+							<sql>SELECT Id AS Id,Intitule AS Intitule FROM tr_adresse 
+				WHERE ((fkClient=0 OR fkClient=%SESSION_ClientId%) AND (fkDossier=0 OR fkDossier=%SESSION_DossierId%)
+					AND (fkPers=%POST_id2update%));</sql>
+							<valueCol>Id</valueCol>
+							<!-- indique la colonne dont les valeurs seront enregistrées -->
+							<labelCol>Intitule</labelCol>
+							<!-- indique la colonne dont les valeurs seront affichées -->
+						</e_fkadrpardefaut>
+					</listesReference>
+				</defaultValues>
+				<!-- SQL d'execution des actions -->
+				<actions>
+					<submitSauver>
+						<validation>
+							<sql>CALL PS_PeFournisseur_Update_Val(@xml, %SESSION_UserId%, %SESSION_ClientId%, %SESSION_DossierId%, %POST_id2update%, 'PeFournisseur', %FIELD_e_RaisonSociale%, %FIELD_e_xcategorie%, %FIELD_e_SIRET%, %FIELD_xsexe%, %FIELD_xcivilite%, %FIELD_prenom%, %FIELD_nomusage%, %FIELD_e_fkadrpardefaut%, %FIELD_e_commentaires%, %FIELD_e_NomBanque%, %FIELD_e_CodeBanque%, %FIELD_e_CodeGuichet%, %FIELD_e_NumCompte%, %FIELD_e_CleRIB%); SELECT @xml;</sql>
+						</validation>
+					</submitSauver>
+				</actions>
+			</formConfigSql>
+			<!-- *********** Mise en page du formulaire *********** -->
+			<formConfigLayout>
+				<!-- Début de formConfigLayout -->
+				<zone titre="Correspondant" id="zone1">	
+					<groupement alignement="vertical">
+						<input id="e_xcategorie" taille ="large" class="ListeAutoComplete"/>
+						<input id="e_fkadrpardefaut" />
+					</groupement>
+				</zone>
+				<zone titre="Personne morale" id="zone2">
+					<!--<groupement>
+				<input id="variables_session" type="note" />
+			</groupement>
+	-->		<groupement>
+						<input id="e_RaisonSociale" taille="xl" />
+						<input id="e_SIRET" taille ="moyen" />
+					</groupement>
+				</zone>
+				<zone titre="Ou personne physique" id="zone3">
+					<groupement>
+						<input id="xcivilite" />
+						<input id="xsexe" />
+					</groupement>
+					<groupement>
+						<input id="nomusage" taille="xl" />
+					</groupement>
+					<groupement>
+						<input id="prenom" taille ="xl" />
+					</groupement>
+				</zone>
+				<zone titre="Commentaires sur le correspondant" id="zone6">
+					<groupement>
+						<input id="e_commentaires" taille="xl" />
+					</groupement>
+				</zone>
+
+				<!--<zone  id="zone4" titre="Références bancaires du correspondant (utilisé pour les émissions de virements)">
+					<groupement  libelle="RIB" alignement="horizontal" position="top">
+						<input id="e_CodeBanque"  />
+						<input id="e_CodeGuichet"  />
+						<input id="e_NumCompte"  />
+						<input id="e_CleRIB"  />
+					</groupement>
+					<groupement>
+						<input id="note_01" type="note"/>
+					</groupement>
+					<groupement>
+						<input id="e_NomBanque" taille="large" />
+					</groupement>
+				</zone>-->
+				<!-- Fin de formConfigLayout -->
+			</formConfigLayout>
+		</user>
+	</localhost>
+</form>

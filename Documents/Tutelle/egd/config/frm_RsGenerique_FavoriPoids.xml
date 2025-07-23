@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+		
+			<!-- ______________________________________________________
+
+						Configuration Zend du formulaire
+			______________________________________________________ -->
+			
+			<formConfig>
+				<name>frm_RsGenerique_FavoriPoids</name><!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method>
+				<elements>
+
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+
+					<e_Denomination>
+            <type>textarea</type>
+            <options>
+              <readonly/>
+              <cols>100</cols><!-- KLEE: A ne pas changer -->
+							<rows>6</rows>
+            </options>
+          </e_Denomination>
+
+				<!-- Les boutons de niveau formulaire -->
+					<submitValider>
+						<type>submit</type>
+						<options>
+							<label>Confirmer</label>
+						</options>
+					</submitValider>
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>
+				</elements>
+			</formConfig>
+			
+			<!-- ________________ Configuration "métier" spécifique du formulaire ______________________ -->
+			<formConfigSql>
+				<defaultValues>
+					<!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+					<champsTexte>
+					</champsTexte>
+					<!-- _________________ SQL d'alimentation des listes de références _________________________ -->
+					<listesReference>
+					</listesReference>
+				</defaultValues>
+
+				<defautValuesHtml>
+				  <defautValue for="Favori">
+				    <sql>
+		SELECT CONCAT('Voulez-vous vraiment ',IF('%SESSION_FavoriMode%'='DOWN','descendre d''un niveau cet élément ?', 'monter d''un niveau cet élément ?'))  AS Favori
+		<!--FROM pe_relationsociale rs
+		WHERE rs.fkClient = %SESSION_ClientId% AND rs.fkDossier=%SESSION_DossierId% AND rs.Id=%POST_id2update%-->
+		;
+				    </sql>
+				    <html>
+				      <div class="font_color">
+								<fieldset>
+									<legend><strong>Confirmation</strong></legend>
+									<br />
+									<strong><var>Favori</var></strong><br/><br/>
+								</fieldset>
+				      </div>
+				    </html>
+				  </defautValue>
+				</defautValuesHtml>
+
+				<!-- ______________________	SQL d'alimentation des liens __________________________________ -->
+			<!--	<liens>
+				</liens>		-->
+			
+				<!-- ______________________	SQL d'execution des actions ___________________________________ -->
+				<actions>
+				  <submitValider>
+						<validation>
+              <sql>
+							CALL PS_RsGenerique_FavoriPoids_Val(@xml, %SESSION_UserId%, %SESSION_ClientId%, %SESSION_DossierId%,%POST_id2update%,'%SESSION_FavoriMode%'); 
+              SELECT @xml;
+							</sql>
+						</validation>
+					</submitValider>
+				</actions>
+				</formConfigSql>
+			
+			<!-- _________________________________________________________________________
+							Mise en page du formulaire
+			______________________________________________________________________________ -->
+			<formConfigLayout>
+				<zone titre="Favori" id="zone1">
+					<groupement>
+					        <html id="Favori"/>
+					</groupement>
+				</zone>
+			</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

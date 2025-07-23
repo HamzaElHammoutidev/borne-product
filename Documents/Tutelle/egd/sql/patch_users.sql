@@ -1,0 +1,11 @@
+ALTER TABLE `jos_users` ADD `civilite` VARCHAR( 10 ) CHARACTER SET utf8 COLLATE utf8_general_ci NULL COMMENT 'Civilité venant de la gestion des dossiers';
+ALTER TABLE `jos_users` ADD `date_naissance` DATE NULL COMMENT 'complément EGD sur la date de naissance (mois / jour )';
+ALTER TABLE `jos_users` ADD `lieu_naissance` TEXT CHARACTER SET utf8 COLLATE utf8_general_ci NULL ;
+ALTER TABLE `jos_users` ADD `adresse_no_voie` TEXT CHARACTER SET utf8 COLLATE utf8_general_ci NULL ;
+ALTER TABLE `jos_users` ADD `adresse_cp` TEXT CHARACTER SET utf8 COLLATE utf8_general_ci NULL ;
+ALTER TABLE `jos_users` ADD `adresse_localite` TEXT NULL ;
+ALTER TABLE `jos_users` ADD `relation_protege` TEXT CHARACTER SET utf8 COLLATE utf8_general_ci NULL ;
+ALTER TABLE `jos_users` ADD `nationalite` TEXT NULL ;
+ALTER TABLE `jos_users` ADD `fkidclient` INT( 20 ) NULL COMMENT 'ID du ecommerce';
+ALTER TABLE `jos_users` ADD `fkcodefonction` TEXT CHARACTER SET utf8 COLLATE utf8_general_ci NULL COMMENT 'code venant de la table fonction du ecommerce';
+ALTER TABLE `jos_users` ADD `retourGeneral` VARCHAR( 255 ) CHARACTER SET utf8 COLLATE utf8_unicode_ci NOT NULL ;

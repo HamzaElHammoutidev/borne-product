@@ -1,0 +1,283 @@
+<?xml version="1.0" encoding="utf-8"?>
+<form>
+<localhost>
+<user>
+
+<!-- *********** XML genere le 2009-04-11 09:09:53 avec la version 1 de tools_ConstruireXml ******** -->
+<!-- ****** Preambule : variables de session, etc. ****** -->
+<!-- Pas de preambule requis pour ce formulaire -->
+<!-- ****** Configuration Zend du formulaire ******* -->
+<formConfig>
+  <name>frm_AdAdresse_Update</name>
+  <method>post</method>
+  <elements>
+    <e_xNature>
+      <type>Select</type>
+      <options>
+        <label>Nature</label>
+        <required>True</required>
+      </options>
+    </e_xNature>
+    <e_Intitule>
+      <type>text</type>
+      <options>
+        <label>Intitulé</label>
+        <required>True</required>
+      </options>
+    </e_Intitule>
+    <e_L2>
+      <type>text</type>
+      <options>
+        <label>Complt 1 (Apt, Esc.)</label>
+      </options>
+    </e_L2>
+    <e_L3>
+      <type>text</type>
+      <options>
+        <label>Complt 2 (Bât, Rés, Hôp)</label>
+      </options>
+    </e_L3>
+    <e_L4>
+      <type>text</type>
+      <options>
+        <label>N° et libellé voie</label>
+      </options>
+    </e_L4>
+    <e_L5>
+      <type>text</type>
+      <options>
+        <label>BP ou Lieu Dit</label>
+      </options>
+    </e_L5>
+    <e_ville>
+      <type>text</type>
+      <options>
+        <label>Rechercher CP/Localité</label>
+        <infoBulle>Saisissez 2 caractères minimum (ou * pour tous) puis touche "Entrée". Vous pouvez également renseigner manuellement les champs ci-dessous.</infoBulle>
+      </options>
+    </e_ville>
+    <code_postal_autre>
+      <type>text</type>
+      <options>
+        <label>Code postal (*)</label>
+        <!-- <required>True</required> -->
+      </options>
+    </code_postal_autre>
+    <localite_autre>
+      <type>text</type>
+      <options>
+        <label>Localité (*)</label>
+        <!-- <required>True</required> -->
+      </options>
+    </localite_autre>
+    <e_Pays>
+      <type>select</type>
+      <options>
+        <label>Pays</label>
+      </options>
+    </e_Pays>
+    <e_tel_fixe>
+      <type>text</type>
+      <options>
+        <label>Tél fixe local</label>
+      </options>
+    </e_tel_fixe>
+<noteValeur>
+<type>textarea</type>
+<options>
+  <readonly>true</readonly>
+  <cols>150</cols>
+  <rows>1</rows>
+</options>
+</noteValeur>
+    <e_Commentaires>
+      <type>text</type>
+      <options>
+        <label>Commentaires</label>
+      </options>
+    </e_Commentaires>
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Valider</label>
+      </options>
+    </submitSauver>
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Annuler</label>
+      </options>
+    </submitAnnuler>
+    <Supprimer>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>100</cols><!-- KLEE: A ne pas changer -->
+        <rows>1</rows>
+      </options>
+    </Supprimer>
+
+  </elements>
+</formConfig>
+<!-- ****** Configuration metier du formulaire ******* -->
+<formConfigSql>
+  <defaultValues>
+    <!-- SQL de lecture du (ou des) objet(s) existant -->
+    <champsTexte>
+      <defautValue>
+        <sql>SELECT xNature AS e_xNature, Intitule AS e_Intitule, L2_Apt_Esc AS
+        e_L2, L3_Residence AS e_L3, L4_No_Voie AS e_L4,
+        L5_BP_LieuDit AS e_L5
+        , a.CP AS code_postal_autre
+        , a.Localite AS localite_autre
+        , IFNULL(xPays, 'FR') AS e_Pays, tel_fixe AS e_tel_fixe,
+        Commentaires AS e_Commentaires
+  , CONCAT('Ne pas se soucier des séparations pour les numéros de téléphone à 10 chiffres, ils seront automatiquement formatés comme suit : ', CleanTelephone(%SESSION_ClientId%,'0102030405')) AS noteValeur
+  FROM tr_adresse a WHERE
+        fkClient=%SESSION_ClientId% AND Id=%POST_id2update%;</sql>
+      </defautValue>
+      <defautValue for="e_ville" liste="liste">
+        <sql>
+              SELECT DISTINCT Code_commune AS Id, Code_postal AS CP, CONCAT(Nom_commune, ' (', LPAD (Code_postal, 5, 0), ')') AS Libelle, LEFT (LPAD (Code_postal, 5, 0), 2) AS groupement, 
+               Code_commune AS JsBase_Compare, Nom_commune AS localite_autre_input, LPAD (Code_postal, 5, 0) AS code_postal_autre_input
+                FROM tr_commune
+                WHERE IF('@keySearch'='*'
+                        , 1
+                        , ( Nom_commune LIKE CONCAT('%%','@keySearch','%%') OR LPAD(Code_postal, 5, 0) LIKE CONCAT('@keySearch','%%'))
+                        )
+                ORDER BY groupement, 3 -- (IF(LENGTH('@keySearch') = LENGTH(CAST('@keySearch' as SIGNED))-1,2,3));
+        </sql>
+        <group>groupement</group>
+        <valueCol>Id</valueCol>
+        <labelCol>Libelle</labelCol>
+        <pHolderLabel>Facultatif - Saisissez 2 caractères minimum puis touche "Entrée"</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+        <defautLoad>Empty</defautLoad>
+        <searchMinChar>2</searchMinChar>
+        <searchAll>True</searchAll>
+      </defautValue>
+    </champsTexte>
+    <!-- SQL d'alimentation des listes deroulantes  -->
+    <listesReference>
+      <e_xNature>
+        <sql>SELECT Name, LibelleLong FROM nmadressetype;</sql>
+        <valueCol>Name</valueCol>
+        <labelCol>LibelleLong</labelCol>
+      </e_xNature>
+      <e_Pays>
+        <sql>SELECT Name, Libelle FROM nmpaysiso ORDER BY Libelle;</sql>
+        <valueCol>Name</valueCol>
+        <labelCol>Libelle</labelCol>
+      </e_Pays>
+    </listesReference>
+  </defaultValues>
+
+   <!-- ______________________________  SQL d'alimentation du msg filtre _______________________________________ -->
+  <defautValuesHtml>
+    <defautValue for="correspondant">
+      <sql>
+        select distinct if(Denomination_NP is null or Denomination_NP!='', Denomination_NP,'') AS v_msg from (
+            SELECT p.Denomination_NP,1 ordre FROM pe_relationsociale rs
+            INNER JOIN  pegenerique p ON ((p.fkClient = rs.fkClient OR p.fkClient = 0) AND p.ID = rs.fkPE1)
+            where rs.fkClient=%SESSION_ClientId% AND p.id=%SESSION_PersonneId%
+            AND rs.fkPE2 =%SESSION_PersonneProtegeeId% AND rs.fkPE1 !=%SESSION_PersonneProtegeeId%
+            -- AND '%SESSION_ProcessName%'='prc_Publipostage'
+            AND %SESSION_PersonneId%!=%SESSION_PersonneProtegeeId%
+          UNION
+            SELECT p2.Denomination_NP,2 ordre FROM peprotegee_completeread p2
+            WHERE p2.fkClient = %SESSION_ClientId% AND p2.Id = %SESSION_PersonneProtegeeId%
+            AND %SESSION_PersonneId%=%SESSION_PersonneProtegeeId%
+          UNION
+           SELECT '',3
+        )t ORDER BY ordre limit 1;
+      </sql>
+      <html>
+        <div id="zoneRappelInfo" class="font_default_color">
+          <fieldset>
+            <p class="label"><strong>Correspondant :</strong></p><var>v_msg</var>
+          </fieldset>
+        </div>
+        <br/>
+      </html>
+    </defautValue>
+    <defautValue for="Info">
+      <sql>
+        SELECT 'Si votre localité n''est pas dans la liste, veuillez rechercher &lt;b&gt;''Autre''&lt;/b&gt; puis écrire votre code postal ainsi que votre localité dans les champs ci-dessous' AS v_info
+      </sql>
+      <html>
+        <div class="font_default_color">
+        <var>v_info</var>
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+
+  <!-- SQL d'execution des actions -->
+  <actions>
+    <submitSauver>
+      <validation>
+        <sql>
+CALL PS_AdAdresse_Update_Val_v2( @xml
+                           , %SESSION_UserId%
+                           , %SESSION_ClientId%
+                           , %SESSION_DossierId%
+                           , %POST_id2update%
+                           , 'AdAdresse'
+                           , %FIELD_e_xNature%
+                           , %SESSION_PersonneId%
+                           , %SESSION_BienId%
+                           , null
+                           , %FIELD_e_Intitule%
+                           , %FIELD_e_L2%
+                           , %FIELD_e_L3%
+                           , %FIELD_e_L4%
+                           , %FIELD_e_L5%
+                           , IFNULL(%FIELD_code_postal_autre%,'')
+                           , IFNULL(%FIELD_localite_autre%,'')
+                           , %FIELD_e_Pays%
+                           , %FIELD_e_tel_fixe%
+                           , %FIELD_e_Commentaires%);
+SELECT @xml;
+        </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+<!-- *********** Mise en page du formulaire *********** -->
+<formConfigLayout>
+  <!-- Début de formConfigLayout -->
+   <zone titre="Adresse" id="zone1">
+    <groupement>
+      <html  id="correspondant"/>
+    </groupement>
+    <groupement type="vertical">
+      <input id="e_Intitule" taille="xl"/>
+    </groupement>
+    <groupement alignement="vertical">
+      <input id="e_xNature" />
+      <input id="e_L2" taille="xl" />
+      <input id="e_L3" taille="xl" />
+      <input id="e_L4" taille="xl" />
+      <input id="e_L5" taille="xl" />
+    </groupement>
+    <groupement>
+      <input id="e_ville" taille="xlarge" class="ListeAutoComplete"/>
+    </groupement>
+    <groupement>
+      <input id="code_postal_autre" taille="petit"/>
+      <input id="localite_autre" taille="large" />
+    </groupement>
+    <groupement>
+      <input id="e_Pays" taille="large" />
+    </groupement>
+    <groupement alignement="vertical">
+      <input id="e_tel_fixe" taille="large" />
+<input id="noteValeur" type="note" />
+      <input id="e_Commentaires" taille="xl" />
+    </groupement>
+  </zone>
+  <!-- Fin de formConfigLayout -->
+</formConfigLayout>
+</user>
+</localhost>
+</form>

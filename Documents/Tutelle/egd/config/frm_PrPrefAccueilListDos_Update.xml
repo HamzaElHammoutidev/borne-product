@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+<!-- __________     Configuration Zend du formulaire       _____________ -->
+
+<formConfig>
+  <name>frm_PrPrefAccueilListDos_Update</name><!-- L'id html du formulaire : <form id="...  -->
+  <method>post</method>
+  <elements>
+
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+    
+    <e_AccueilListDos>
+      <type>textarea</type>
+    </e_AccueilListDos>
+    <e_selection>
+      <type>hidden</type>
+    </e_selection>
+
+  <!-- Les boutons de niveau formulaire -->
+    <submitValider>
+      <type>submit</type>
+      <options>
+        <label>Envoyer</label>
+      </options>
+    </submitValider>
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Annuler</label>
+      </options>
+    </submitAnnuler>
+  </elements>
+</formConfig>
+
+<!-- ________________ Configuration "métier" spécifique du formulaire ______________________ -->
+<formConfigSql>
+  <defaultValues>
+    <!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+              , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+              , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+              , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+              ) AS variables_session ;
+        </sql>
+      </defautValue>
+      <defautValue for="e_AccueilListDos" liste="liste" >
+        <sql>
+SELECT pp.fkDossier AS donneeListe
+      , pp.Denomination_Courante_NP AS 'Majeur protégé'
+  FROM peprotegee_shortread pp
+  WHERE pp.fkClient=%SESSION_ClientId%
+  ORDER BY pp.Denomination_Courante_NP;
+        </sql>
+        <liste>donneeListe</liste>
+        <checktable id="unIdObligatoire" post="e_selection" libelle="Sél." />
+      </defautValue>
+
+      <defautValue>
+        <sql>
+SELECT pref.ValeurTxt AS e_selection
+  FROM tr_preference pref
+  WHERE pref.fkClient = %SESSION_ClientId%
+    AND pref.fkEntite = 0
+    AND pref.fkDossier = 0
+    AND pref.fkUser = %POST_id2update%
+    AND pref.xType = 'PrPrefAccueilListDos'
+    AND pref.Name = 'AccueilListDos';
+        </sql>
+      </defautValue>
+
+    </champsTexte>
+    <!-- _________________ SQL d'alimentation des listes de références _________________________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+
+  <defautValuesHtml>
+    <defautValue for="e_ResumeUser">
+      <sql>
+SELECT usr.denomination_NP AS v_Utilisateur
+  FROM peusers_shortread usr
+  WHERE usr.fkclient=%SESSION_ClientId%
+    AND usr.jos_users_id=%POST_id2update%;
+      </sql>
+      <html>
+        <div class="font_default_color">
+          <table style="width:100%; margin:10px;">
+            <tr>
+              <td style="width:200px;">Liste des dossiers favoris de </td><td><strong><var>v_Utilisateur</var></strong></td>
+            </tr>
+          </table>
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+
+
+  <!-- ______________________	SQL d'alimentation des liens __________________________________ -->
+  <!--	<liens>
+  </liens>		-->
+
+  <!-- ______________________	SQL d'execution des actions ___________________________________ -->
+  <actions>
+    <submitValider>
+      <validation>
+        <sql>
+CALL PS_PrPrefAccueilListDos_Update_Val(@xml, %SESSION_UserId%, %SESSION_ClientId%
+                                      , %POST_id2update%
+                                      , %FIELD_e_selection%); 
+SELECT @xml;
+        </sql>
+      </validation>
+    </submitValider>
+  </actions>
+</formConfigSql>
+
+<!-- _________________________________________________________________________
+        Mise en page du formulaire
+______________________________________________________________________________ -->
+<formConfigLayout>
+  <zone titre="Modification des dossiers favoris" id="zone1">
+    <groupement>
+<!--            <input id="variables_session" type="note" />    -->
+    </groupement>
+    <groupement>
+      <html id="e_ResumeUser" />  
+    </groupement>
+    <groupement>
+      <input id="e_selection" />
+      <input id="e_AccueilListDos" liste="liste" autoPagination="toutes" />
+    </groupement>
+  </zone>
+</formConfigLayout>
+
+</user>
+</localhost>
+</form>

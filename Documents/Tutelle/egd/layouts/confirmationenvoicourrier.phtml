@@ -1,0 +1,143 @@
+<?php 
+echo $this->docType();
+include_once 'entete.phtml';
+include_once 'menu.phtml';
+?>
+<script type="text/javascript">
+window.onload = Load;
+function Load() 
+{
+
+    var dateClick = document.getElementById("dateClick");
+  	var destinataireClick = document.getElementById("destinataireClick");
+  	var objetClick = document.getElementById("objetClick");
+  	
+    if (dateClick && destinataireClick && objetClick) 
+    {
+    	dateClick.onclick = changeOrdreDate;
+		destinataireClick.onclick = changeOrdreDestinataire;
+    	objetClick.onclick = changeOrdreObjet;
+	}
+}
+
+function changeOrdreDate()
+{
+	document.getElementById('changeOrdre').value = 'date';
+	document.forms[0].submit();
+	return true;
+}
+function changeOrdreDestinataire()
+{
+	document.getElementById('changeOrdre').value = 'destinataire';
+	document.forms[0].submit();
+	return true;
+}
+function changeOrdreObjet()
+{
+	document.getElementById('changeOrdre').value = 'objet';
+	document.forms[0].submit();
+	return true;
+}
+
+function detailCourrier(id)
+{
+	document.getElementById('actionToDo').value = "detailCourrier";
+	document.getElementById('idCourrier').value = id;
+	document.forms[0].submit();
+	return true;
+}
+
+function submitEtRedirect(adresse)
+{
+	document.getElementById('adresseChangement').value = adresse;
+	document.getElementById('form').submit();
+}
+</script>	
+
+<?php 
+$icone = $this->icone;
+$decroissant = $this->decroissant;
+$croissant = $this->croissant;
+$actif = $this->actif;
+?>
+	<div id="corps">
+		<div id="colgauche">
+			<?php echo $this->render("gauche.phtml") ?>
+		</div>
+		<div id="colcentre">
+			<h3 class="vert">Demande de confirmation pour l'envoi des courriers</h3>
+			<form enctype="application/x-www-form-urlencoded" method="post" action="" style='background:none'>
+			<div class="zone">
+				<a href="#"><img alt="Réduire" src="<?php echo $this->baseUrl() ?>/img/bt_moins.gif"/></a><h3>Liste des courriers à envoyer</h3>
+					
+				<div class="intzone">
+					<input type="hidden" name='decroissant' value="<?php echo $decroissant?>">
+					<input type="hidden" name='croissant' value="<?php echo $croissant?>">
+					<input type="hidden" name="actif" value="<?php echo $actif?>">
+					<input type="hidden" name="changeOrdre" id="changeOrdre" value="">
+					<input type="hidden" name="actionToDo" id="actionToDo" value="">
+					<input type="hidden" name="idCourrier" id="idCourrier" value="">
+					
+					<?php 
+						if(!empty($this->message))
+						{
+							echo "<div align='center'><b><font color='red'>".$this->message."</font></b></div><br>";
+						}
+					?>
+					<table class='tableau' style="border:1px solid black;text-align:left;width:770px">
+						<tr style="font-weight:bold;height:25px;padding-left:1px;font-family:arial;font-size:11px;">
+							<th style="width:30px;"><a href='#' id="dateClick">Date</a> <?php echo ($actif=='date'?$icone:'');?></th>
+							<th style="width:220px;"><a href='#' id="destinataireClick">Destinataire</a> <?php echo ($actif=='destinataire'?$icone:'');?></th>
+							<th style="width:250px;"><a href='#' id="objetClick">Intitulé</a> <?php echo ($actif=='objet'?$icone:'');?></th>
+							<th style="width:200px;"><a href='#' id="objetClick">Pièces Jointes</a> <?php echo ($actif=='PiecesJointes'?$icone:'');?></th>
+						</tr>
+			
+			<?php 
+			$listeCourrier = $this->listeCourrier;
+			$numeroLigne=0;
+			foreach($listeCourrier as $infos)
+			{
+				$style = '';
+				$styleTr = '';
+				if ( strpos($_SERVER['HTTP_USER_AGENT'], 'MSIE' ) !== FALSE ) 
+				{ 
+					$style = ' style="padding-left:4px;"';
+					$styleTr = ' style="height:9px;"';
+				}
+				
+				$classFirstTd = 'specialTd';
+				$dest = $infos['destinataire'];
+				if(strcmp($dest, "")==0)
+					$dest ="Inconnu";
+					
+				echo "<tr>";			
+				echo "<td style=\"font-family:arial;font-size:11px;width:25px;\">".$infos['date']."</td>";
+				echo "<td style=\"font-family:arial;font-size:11px;width:225px;\">".$dest."</td>";
+				//echo "<td style=\"font-family:arial;font-size:11px;width:225px;\"><a href='#' onClick='javascript:detailCourrier(".$infos['id'].");'>".$dest."</a></td>";
+				echo "<td style=\"font-family:arial;font-size:11px;width:225px;\">".$infos['objet']."</td>";
+				echo "<td style=\"font-family:arial;font-size:11px;width:225px;\">".$infos['PiecesJointes']."</td></tr>";
+				$numeroLigne++;
+			}
+			echo "</table><div class='clear'></div><div style=\"text-align:center;\">".$this->listeCourrier."</div>";?>
+				<div class='clear'></div><div class='clear'></div>
+				<div class="checkboxcourrier"><label><input type="checkbox" name='confirmation'><b> J'ai validé le(s) courrier(s) et les pièces jointes éventuelles. J'ai également pris connaissance du coût de l'envoi postal en ligne <a href="https://pro.tutelleauquotidien.fr/attachments/FicheTarif2016v1%20MJPM%20Courriers.pdf">ici</a>.</b></label></div><div class='clear'></div><div class='clear'></div>
+				<div class="boutons">
+					<div class="bouton">
+						<input type="submit" name="suspendre" id="suspendre" value="Annuler" />
+					</div>
+					<div class="bouton">
+						<input type="submit" name="ok" id="ok" value="OK" />
+					</div>		
+				</div><!-- fin de <div class="boutons"> -->
+						
+				<div class="clear"></div>
+				
+				</div>
+			</div>	
+			</form>
+		</div>
+
+			<?php include_once('lienEtPiedPage.phtml');?>
+</div>
+</body>
+</html>

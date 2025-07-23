@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+			<passageSession>
+				<nom></nom>
+				<valeur></valeur>
+			</passageSession>
+			
+		<!--*****************************************************************************
+			*********  Partie 1 (formConfig): Configuration Zend du formulaire  *********-->
+			<formConfig>
+				<name>frm_BpEvenementAdmin_Update</name>
+				<method>post</method>
+				<elements>
+
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+
+					<e_Annotation>
+						<type>textarea</type>
+						<options>
+							<label>Commentaire</label>
+							<cols>75</cols> <rows>8</rows>
+						</options>
+					</e_Annotation>
+
+
+				<!-- Les boutons de niveau formulaire -->
+					<submitSauver>
+						<type>submit</type>
+						<options>
+							<label>Valider</label>
+						</options>
+					</submitSauver>
+					
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Retour</label>
+						</options>
+					</submitAnnuler>
+
+				</elements>
+			</formConfig>
+			
+		<!--*******************************************************************************************
+			*******  Partie 2 (formConfigSql): Configuration "métier" spécifique du formulaire  *******-->
+			<formConfigSql><!-- Exemple d'architecture pour les requêtes SQL -->
+			<!--******** Si aiguillage statique **********-->
+			<!--****** SQL d'alimentation des champs *****-->
+				<defaultValues>
+					<!-- Lecture de l'objet présenté par le formulaire  -->
+					<champsTexte>
+						<defautValue>
+							<sql>
+							SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+								, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+								, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+								, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+								, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+							) AS variables_session ;
+							</sql>
+						</defautValue>
+						<defautValue>
+							<sql>
+								SELECT t.Annotation 'e_Annotation' FROM egd.bp_tache t
+							    WHERE t.fkClient=%SESSION_ClientId% AND t.fkDossier=%SESSION_DossierId% AND t.xType='BpEvenementAdmin' AND t.id=%POST_id2update%;
+							</sql>
+						</defautValue>
+					</champsTexte>
+
+					<!-- 	Contenu des listes de références -->
+					<listesReference>
+						<!-- Liste des champs devant faire l'objet d'une requête SQL pour alimentation -->
+					</listesReference>
+				</defaultValues>
+				<defautValuesHtml>
+					<defautValue for="RappelInfosSelection">
+						<sql>
+								SELECT IFNULL(DATE_FORMAT(t.DEcheance,'%%d/%%m/%%Y'),'') AS  'd_Date'
+										, u.denomination_PN AS 'd_User'
+										, n.LibelleLong  AS 'd_Nature'
+										,  t.Libelle 'd_Description'
+								FROM egd.bp_tache t
+								JOIN nmbpeveadminnature n ON n.Name=t.xNature
+								JOIN peusers_shortread u ON u.fkClient=t.fkClient AND u.jos_users_id=t.fkUserOwner
+								WHERE t.fkClient=%SESSION_ClientId% AND t.fkDossier=%SESSION_DossierId% AND t.xType='BpEvenementAdmin' AND t.id=%POST_id2update%;
+						</sql>
+						<html>
+							<div id="zoneRappelInfo"  class="font_default_color">
+								<p class="title"><span class="label">Rappel du mouvement administratif sélectionné : </span></p>
+								<div class="encadre">
+									<fieldset>
+										<ul>
+											<li><span class="label">Date :</span><span class="data"><var>d_Date</var></span></li>
+											<li><span class="label">Utilisateur :</span><span class="data"><var>d_User</var></span></li>
+											<li><span class="label">Nature :</span><span class="data"><var>d_Nature</var></span></li>
+											<li><span class="label">Description :</span><span class="data"><var>d_Description</var></span></li>
+										</ul>
+										<!--
+										<p class="note"><span class="label">Remarque</span><span class="data"> : Ces informations sont enregistrées automatiquement à chaque changement dans la gestion du dossier. 
+										Seul le commentaire est modifiable.</span></p>-->
+									</fieldset>
+								</div>
+							</div>
+						</html>
+					</defautValue>
+				</defautValuesHtml>
+			<!--********** SQL des actions **********-->
+				<actions>
+					<submitSauver>
+						<prevalidation>
+						</prevalidation>
+						<validation>
+							<sql>
+								CALL PS_BpEvenementAdmin_Update_Val(@xml
+																	, %SESSION_UserId%
+																	, %SESSION_ClientId%
+																	, %SESSION_DossierId%	
+																	, %POST_id2update%																	
+																	, %FIELD_e_Annotation%
+								);                                                
+							 	SELECT @xml;
+							</sql>
+						</validation>
+					</submitSauver>
+				</actions>
+			</formConfigSql>
+
+		<!--*****************************************************************************
+			*********  Partie 3 (formConfigLayout): Mise en page du formulaire  *********-->
+			<formConfigLayout>
+				<zone titre="Modifier le commentaire">		
+					<groupement>
+						<html id="RappelInfosSelection"/>
+					</groupement>
+					<groupement alignement="vertical">
+						<input id="e_Annotation" taille="large"/>
+					</groupement>
+				</zone>
+			</formConfigLayout>
+			
+		</user>
+	</localhost>
+</form>

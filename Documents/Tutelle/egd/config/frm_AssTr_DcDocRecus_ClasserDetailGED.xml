@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+	<localhost>
+		<user>
+
+			<!-- ___________________________________________________________
+
+					Configuration Zend du formulaire 
+			__________________________________________________________________ -->
+
+			<formConfig>
+				<name>frm_AssTr_DcDocRecus_ClasserDetailGED</name> 
+				<method>post</method>
+				<elements> 
+
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols>
+							<rows>1</rows>
+						</options>
+					</variables_session>
+
+					<!--_________________   ZONE DE TABLEAU CLIQUABLE _____________________ -->
+					<!-- listeTableau va contenir par la suite le tableau.
+					 Il faut toujours mettre une balise <type>, contenant l'information "textarea" -->
+					<listeTableau>
+						<type>textarea</type>
+					</listeTableau>
+				</elements>
+			</formConfig>
+
+			<!-- ______________________________________________________________________
+
+					Configuration "métier" spécifique du formulaire
+			____________________________________________________________________________ -->
+
+			<formConfigSql>
+				<!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+				<defaultValues>
+					<!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+					<champsTexte>
+						<defautValue>
+							<sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+								, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+								, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+								, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+								, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+								<!--		, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')	-->
+							) AS variables_session;
+							</sql>
+						</defautValue>
+						<!-- Dans le cadre d'une liste, le tag "for" indiquant la zone où écrire est indispensable,
+						 et le tag liste contenant "liste" permet d'indiquer qu'il s'agit d'une liste à afficher  -->
+
+						<defautValue for="listeTableau" liste="liste">
+
+							<sql>	SELECT DISTINCT bp.ID AS donneeListe
+								, j.Denomination_NP AS 'En Charge'
+								, IF(d.fkDossier=0,'-',mp.Denomination_NP) AS 'Dossier'
+								, DATE_FORMAT(d.DateReelle, '%%d%/%%m%/%%y') AS 'Date'
+								, uni.LibelleCourt AS 'Univers'
+								, nat.LibelleCourt AS 'Nature'
+								, CONCAT(IFNULL(d.Intitule,''),'|', IFNULL(CONCAT('(',d.ChronoClientType,')'),'')) AS 'Intitulé'
+								, CONCAT(IFNULL(ob.Intitule,'-'),' ',IFNULL(ob.Reference,''),'|',IFNULL(pe.Denomination_NP,'-'),'|',IFNULL(bi.Intitule,'-')) AS 'Contrat|Correspondant|Bien'
+								, CONCAT(IFNULL(pr.LibelleCourt,''),'|',IFNULL(nm.LibelleCourt,'')) AS 'Processus|Statut'
+								, CONCAT(IFNULL(CONCAT(d.NbPages,' pg'),''),'|',IFNULL(CONCAT(d.TailleFichier,' ko'),'')) AS 'Nb pages|Taille'
+								, CONCAT(IFNULL(DATE_FORMAT(d.DCreation, '%%d%/%%m%/%%y %%H:%%i'),'-'), '|', IFNULL(DATE_FORMAT(bp.DTraitement, '%%d%/%%m%/%%y'),'-')) AS 'Création|Traitement'
+								, CONCAT('DOWN:act_DcDocRecus_Update?SESSION_DocumentId=',d.Id,'&amp;POST_id2update=', d.Id, '&amp;SESSION_BpId=', bp.Id) AS 'META_NAVIGATION'
+								<!--, CONCAT('DOWN:act_', IF(LEFT(d.xType,4)='DcRp','DcRapport',d.xType), '_Update?POST_id2update=', d.Id) AS 'META_NAVIGATION_UPDATE'-->
+								, CONCAT('DOWN:act_DcDocRecus_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', d.Id) AS 'META_NAVIGATION_DELETE'
+								, CONCAT('NONE:act_DownloadFile?SESSION_id2download=',d.Id) AS 'META_NAVIGATION_DOWNLOAD'
+							FROM bp_tache bp
+								LEFT JOIN nmbptachedocstatut nm ON (nm.Name=bp.xStatut)
+								<!-- MAN_202005005_Optimisation_Pegenerique_lot3 peusers_shortread au lieu de peusers -->
+								LEFT JOIN peusers_shortread j ON (j.jos_users_id=bp.fkuserencharge)
+							    JOIN tr_document d ON (d.fkClient=bp.fkClient AND d.Id=bp.fkDocument AND d.TopSuppr=0)
+								LEFT JOIN nmdocnature nat ON (nat.Name=d.xNature)
+								LEFT JOIN nmdcprocesstype pr ON (pr.fkClient=%SESSION_ClientId% AND pr.Name=d.xProcessType)
+								<!-- MAN_202005005_Optimisation_Pegenerique_lot3 peprotegee_shortread au lieu de peprotegee_completeread -->
+								LEFT JOIN peprotegee_shortread mp ON (mp.fkClient=d.fkClient AND mp.fkDossier=d.fkDossier)
+								LEFT JOIN ob_obligation ob ON (ob.fkClient=d.fkClient AND ob.fkDossier=d.fkDossier AND ob.Id=d.fkOblig)
+                LEFT JOIN tr_reglecompatibilite UnPub
+                    ON    UnPub.fkClient=0 AND UnPub.xType='Rc2ObUniv' AND UnPub.xNature='ObligUniv'
+                      AND (UnPub.Obj1_xTypeComp=ob.xType OR UnPub.Obj1_xTypeComp='*')
+                      AND (UnPub.Obj1_xNatureComp=ob.xNature OR UnPub.Obj1_xNatureComp='*')
+                LEFT JOIN nmdcunivers uni ON (uni.Name= IFNULL(d.xUnivers, UnPub.Obj2_NameComp))
+								<!-- MAN_202005005_Optimisation_Pegenerique_lot3 pegenerique_shortread au lieu de pegenerique -->
+								LEFT JOIN pegenerique_shortread pe ON (pe.Id=d.fkPersonne)
+								LEFT JOIN bi_bien bi ON (bi.fkClient=d.fkClient AND bi.fkDossier=d.fkDossier AND bi.Id=d.fkBien)
+								LEFT JOIN do_dossier do ON (do.fkClient = d.fkClient AND do.Id = d.fkDossier)
+							WHERE bp.fkclient=%SESSION_ClientId%
+                AND bp.xType IN ('BpTacheDoc','BpTacheDocWkf','BpTacheDocFacWkf')
+                AND bp.xStatut='NonTraite'
+                AND (ISNULL(d.xNature) OR d.xNature='')
+                AND (%SESSION_UserId% IN (do.fkUserTuteur, do.fkUserAdmin, do.fkUserCompta) OR d.fkDossier=0)
+							ORDER BY bp.Id;
+							</sql>
+							<!-- Il faut mettre encore deux balises "liste" la donnée que l'on veut passer en paramètre pour plus tard
+						 ET QUI NE SERA PAS AFFICHEE dans le tableau ( par exemple l'ID d'une personne)
+						Cette donnée servira dans le fichier XML indiqué dans la mise en page du formulaire sous le tag 'lien' (cf plus bas),
+						 et sera récupérée sous la forme %POST_donneeListe% -->
+							<liste>donneeListe</liste>
+							<tri>
+								<champ  libelle="Date">
+									<champsql  ordre="croissant">d.DateReelle ASC</champsql>
+									<champsql  ordre="decroissant">d.DateReelle DESC</champsql>
+								</champ>
+								<champ  libelle="Contrat">
+									<champsql  ordre="croissant">ob.Intitule ASC</champsql>
+									<champsql  ordre="decroissant">ob.Intitule DESC</champsql>
+								</champ>
+								<champ  libelle="Correspondant">
+									<champsql  ordre="croissant">pe.Denomination_NP ASC</champsql>
+									<champsql  ordre="decroissant">pe.Denomination_NP DESC</champsql>
+								</champ>
+								<champ  libelle="Bien">
+									<champsql  ordre="croissant">bi.Intitule ASC</champsql>
+									<champsql  ordre="decroissant">bi.Intitule DESC</champsql>
+								</champ>
+								<champ  libelle="Processus">
+									<champsql  ordre="croissant">pr.LibelleCourt ASC</champsql>
+									<champsql  ordre="decroissant">pr.LibelleCourt DESC</champsql>
+								</champ>
+								<champ  libelle="Statut">
+									<champsql  ordre="croissant">nm.LibelleCourt ASC</champsql>
+									<champsql  ordre="decroissant">nm.LibelleCourt DESC</champsql>
+								</champ>
+								<champ  libelle="Nb pages">
+									<champsql  ordre="croissant">d.NbPages ASC</champsql>
+									<champsql  ordre="decroissant">d.NbPages DESC</champsql>
+								</champ>
+								<champ  libelle="Taille">
+									<champsql  ordre="croissant">d.TailleFichier ASC</champsql>
+									<champsql  ordre="decroissant">d.TailleFichier DESC</champsql>
+								</champ>
+								<champ  libelle="Création">
+									<champsql  ordre="croissant">d.DCreation ASC</champsql>
+									<champsql  ordre="decroissant">d.DCreation DESC</champsql>
+								</champ>
+								<champ  libelle="Traitement">
+									<champsql  ordre="croissant">bp.DTraitement ASC</champsql>
+									<champsql  ordre="decroissant">bp.DTraitement DESC</champsql>
+								</champ>
+							</tri>
+						</defautValue>
+					</champsTexte>
+
+					<!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+					<listesReference>
+					</listesReference>
+				</defaultValues>
+
+				<!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+				<liens>
+				</liens>
+
+				<!-- _________________________________    SQL des actions     _____________________________________________ -->
+				<actions>
+				</actions>
+			</formConfigSql>
+
+			<!-- ______________________________________________________________________
+
+							Mise en page du formulaire
+			_________________________________________________________________________ -->
+			<formConfigLayout>
+				<gauche>
+					<dossiers>
+					</dossiers>
+				</gauche>
+				<zone titre="Documents non classés (nature non renseignée et document non traité)" id="zone1">
+					<groupement>
+						<input id="listeTableau" liste="liste"  droite="9"/>
+					</groupement>
+				</zone>
+			</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

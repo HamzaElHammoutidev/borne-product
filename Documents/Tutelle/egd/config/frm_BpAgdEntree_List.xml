@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+<passageSession>
+  <nom></nom>
+  <valeur></valeur>
+</passageSession>
+
+<!-- _______________	Configuration Zend du formulaire 
+__________________________________________________________________ -->
+
+<formConfig>
+  <name>frm_BpAgdEntree_List</name>   <!-- L'id html du formulaire : <form id="...  --> 
+  <method>post</method>
+  <elements>
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+    
+    <listeTableau>
+      <type>textarea</type>
+    </listeTableau>
+
+    
+  </elements>
+</formConfig>
+
+<!--  **********  Configuration "métier" spécifique du formulaire  **********  -->
+
+<formConfigSql>
+  <!--  ******   Alimentation des champs   ******  -->
+  <defaultValues>
+    <!--  ******    SQL de lecture de l'objet affiche  ******  -->
+    <champsTexte>
+      <defautValue>
+        <sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+          , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+          , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+          , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+          , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+        ) AS variables_session;
+        </sql>
+      </defautValue>
+      
+      <defautValue for="listeTableau" liste="liste">
+        <sql>
+SELECT  ent.Id AS ListeId
+      , agd.Intitule AS Agenda
+      , DATE_FORMAT(ent.DTDebut, '%%d%/%%m%/%%Y %%H%:%%i%')   AS Debut
+      , IF( DATE(ent.DTFin)=DATE(ent.DTDebut)
+          , DATE_FORMAT(ent.DTFin, '%%H%:%%i%')
+          , DATE_FORMAT(ent.DTFin, '%%d%/%%m%/%%Y %%H%:%%i%'))   AS Fin
+      , Objet         AS Objet
+      , ent.fkUserOwner AS Util
+      
+    , CONCAT( '{'
+            , IFNULL(CONCAT('"globalAction":"'
+                            , IF( ent.fkUserOwner = %SESSION_UserId%
+                                , CONCAT('DOWN:act_BpAgdEntree_Update?SESSION_AgdEntreeId=',ent.Id)
+                                , CONCAT('DOWN:act_BpAgdEntree_CompleteRead?SESSION_AgdEntreeId=',ent.Id))
+                            , '",'), '')
+            , '"icon":['
+            , IFNULL(CONCAT('{ "type" : "READ"'
+                          , ', "action" : "DOWN:act_BpAgdEntree_CompleteRead?SESSION_AgdEntreeId=', ent.Id, '"'
+                          , ', "legend" : "Afficher le détail"'
+                          , ', "mode" : "popup"}')
+                    , '{}')
+            , ','
+            , Nav_ICON_ACTION( IF( ent.fkUserOwner = %SESSION_UserId%
+                                , CONCAT('DOWN:act_BpAgdEntree_Update?SESSION_AgdEntreeId=',ent.Id)
+                                , '')                             -- in_action VARCHAR(50)
+                             , 'iconUpdate'                       -- in_class VARCHAR(20)
+                             , 'Permanent'                        -- in_comportement ENUM('Permanent','Fixe','Amovible')
+                             , 'Détailler ou modifier'            -- in_legend TEXT
+                             , 'popup'                            -- in_mode VARCHAR(20)
+                             )
+            , ','
+            , Nav_ICON_ACTION( CONCAT('DOWN:act_BpAgEntree_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', ent.Id)    -- in_action VARCHAR(50)
+                             , 'iconDelete'                   -- in_class VARCHAR(20)
+                             , 'Permanent'                    -- in_comportement ENUM('Permanent','Fixe','Amovible')
+                             , 'Supprimer'                    -- in_legend TEXT
+                             , 'popup'                        -- in_mode VARCHAR(20)
+                             )
+            , ']}'
+            ) AS 'ICON_ACTION'
+
+  FROM bp_agdentree ent
+    LEFT JOIN bp_agenda agd
+      ON  agd.fkclient=ent.fkClient
+      AND agd.Id=ent.fkAgenda
+  WHERE ent.fkClient=%SESSION_ClientId%
+    AND ent.fkAgenda=%POST_ListeId%
+    AND ent.topSuppr=0;
+      </sql>
+      <liste>ListeId</liste>
+      </defautValue>
+    </champsTexte>
+
+    <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+  
+  
+  <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+  <liens>
+  </liens>
+
+  <!-- _________________________________    SQL des actions     _____________________________________________ -->
+  <actions>
+    <submitSauver>
+      <validation>
+        <sql>
+        CALL PS_Charge_4_VariableSession_Val(@xml
+        , 'FiltreName'
+        , CONCAT_WS('|'
+                ,IFNULL(%FIELD_e_fkEntite%,'')
+                ,IFNULL(%FIELD_e_fkUser%,'')
+                ,IFNULL(%FIELD_e_fkOwner%,'')
+                ,IFNULL(%FIELD_e_xNature%,'')
+                ,IFNULL(%FIELD_e_xStatut%,'')
+                ,IFNULL(%FIELD_e_Importance%,'')
+                ,IFNULL(%FIELD_e_DateMin%,'')
+                ,IFNULL(%FIELD_e_DateMax%,'')
+                ,IFNULL(%FIELD_e_FullDisplay%,'')
+                )
+        , NULL, NULL
+        , NULL, NULL
+        , NULL, NULL);
+        SELECT @xml;
+        </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+<!-- ______________________________________________________________________
+
+        Mise en page du formulaire
+_________________________________________________________________________ -->
+<formConfigLayout>
+  <gauche>
+    <actions>
+    </actions>
+    <nouvellesActions>
+      <input libelle="Nouvelle entrée d'agenda" lien="DOWN:act_BpAgdEntree_Create" />
+    </nouvellesActions>
+    <dossiers>
+      <input libelle="Agendas" lien="frm_AssTr_BpAgenda_List" />
+      <input libelle="Messagerie" lien="frm_AssTr_BpMessage_List" />
+      <input libelle="Brouillons" lien="frm_AssTr_BpMsgBrouillon_List" />
+      <input libelle="Envoyés" lien="frm_AssTr_BpMsgEnvoye_List" />
+      <input libelle="Reçus" lien="frm_AssTr_BpMsgRecu_List" />
+    </dossiers>
+    <archives>
+    </archives>
+  </gauche>
+  <zone titre="Contenu de l'agenda" id="zone1">
+    <groupement>
+      <input id="listeTableau" liste="liste" />
+    </groupement>
+  </zone>
+</formConfigLayout>
+
+</user>
+</localhost>
+</form>

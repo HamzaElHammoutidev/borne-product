@@ -1,0 +1,334 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+  <!-- Le nom de la balise principale n'a pas d'impact -->
+  <localhost>
+    <!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+    <user>
+      <passageSession>
+      </passageSession>
+      <!-- _____________________	Configuration Zend du formulaire
+  __________________________________________________________________ -->
+      <formConfig>
+        <name>frm_PrPrefProcessCollDoc_List</name>
+        <!-- L'id html du formulaire : <form id="...  -->
+        <method>post</method>
+        <elements>
+          <variables_session>
+            <type>textarea</type>
+            <options>
+              <readonly/>
+              <value>Var session = ?</value>
+              <cols>100</cols>
+              <rows>1</rows>
+            </options>
+          </variables_session>
+          
+          <e_univers>
+            <type>Text</type>
+            <options>
+            <label>Univers :</label>
+            </options>
+          </e_univers>
+          <e_groupe>
+            <type>Text</type>
+            <options>
+            <label>Groupe :</label>
+            </options>
+          </e_groupe>
+          <e_process>
+            <type>Text</type>
+            <options>
+              <label>Processus :</label>
+            </options>
+          </e_process>
+          <e_PrPrefProcessCollDoc_Filtre>
+            <type>textarea</type>
+            <options>
+              <readonly/>
+              <cols>100</cols>
+              <rows>3</rows>
+            </options>
+          </e_PrPrefProcessCollDoc_Filtre>
+          <e_supp>
+            <type>checkbox</type>
+            <options>
+              <label>Suppression à vide</label>
+              <infoBulle>Si la case est cochée, la valeur existante sera supprimée si le champ est vide</infoBulle>
+            </options>
+          </e_supp>
+          <e_type_obligation>
+            <type>text</type>
+            <options>
+              <label>Nature de contrat</label>
+            </options>
+          </e_type_obligation>
+          <!-- ______________________________   ZONE DE TABLEAU CLIQUABLE   ______________________________________ -->
+          <!-- ____	liste_tableau contiendra par la suite le tableau. Il faut toujours un type "textarea"	_____-->
+          <liste_tableau>
+            <type>textarea</type>
+          </liste_tableau>
+          
+          <!-- <submitSauver> -->
+          <!-- </submitSauver> -->
+          <submitSauver>
+            <type>submit</type>
+            <options>
+            <label>Valider</label>
+            </options>
+          </submitSauver>
+          <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Retour</label>
+            </options>
+          </submitAnnuler>
+          <selection>
+            <type>hidden</type>
+          </selection>
+        </elements>
+      </formConfig>
+      <!-- ______________________________________________________________________
+
+          Configuration "métier" spécifique du formulaire
+      ____________________________________________________________________________ -->
+      <formConfigSql>
+        <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+        <defaultValues>
+          <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+          <champsTexte>
+            <defautValue>
+              <sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+                , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+                , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+                , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+                , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+                , ' ; FiltreName=',IFNULL('%SESSION_ctxPrPrefProcessCollDoc_Filtre%','null')
+                ) AS variables_session;
+              </sql>
+            </defautValue>			
+            <defautValue for="liste_tableau" liste="liste">
+              <sql>	
+  SELECT natDc.Name AS donneeListe
+       , colDoc.LibelleLong AS 'Collecteur'
+       , natDc.LibelleLong AS 'Nature de documents'
+       , IFNULL(nmprocess.LibelleLong, '-- A renseigner --') AS 'Processus'
+       , IFNULL(nmcontrat.LibelleLong, '-- A renseigner --') AS 'Nature de contrat'
+       , CONCAT( '{'
+               , '"icon":['
+               , IF( ISNULL(pr.Name)
+                   , CONCAT('{"type" : "UPDATE" , "action" : "DOWN:act_PrPrefProcessCollDoc_Update?SESSION_Id2Update=', natDc.Name, '", "legend" : "Modifier la préférence" , "mode" : "nopopup"}')
+                   , CONCAT( '{"type" : "UPDATE" , "action" : "DOWN:act_PrPrefProcessCollDoc_Update?SESSION_Id2Update=', natDc.Name, '", "legend" : "Modifier la préférence" , "mode" : "nopopup"}'
+                           , ',{"type" : "DELETE" , "action" : "DOWN:act_PrPrefProcessCollDoc_Delete?SESSION_Id2Delete=', natDc.Name, '", "legend" : "Supprimer la préférence" , "mode" : "nopopup"}'
+                           )
+                   )
+               , ']}'
+               ) AS 'ICON_ACTION'
+    FROM nmcollecteurdoc colDoc
+    LEFT JOIN nmcollecteurdocnatdc natDc
+      ON natDc.fkClient = colDoc.fkClient AND natDc.Groupe = colDoc.Name
+    LEFT JOIN tr_preference pr
+      ON pr.name = natDc.name
+      AND pr.xType = 'PrPrefCollDocProcess'
+      AND pr.fkClient = %SESSION_ClientId%
+    LEFT JOIN nmdcprocesstype nmprocess
+      ON nmprocess.fkClient = %SESSION_ClientId%
+      AND nmprocess.Name = pr.ValeurTxt
+    LEFT JOIN tr_preference prct
+      ON prct.name = natDc.name
+      AND prct.xType = 'PrPrefCollDocObNat'
+      AND prct.fkClient = %SESSION_ClientId%
+    LEFT JOIN nmobnature nmcontrat
+      ON nmcontrat.Name = prct.ValeurTxt
+    WHERE colDoc.fkClient = 0
+    <!-- Filtre collecteur-->
+    AND (CASE
+      WHEN ExtractString('%SESSION_ctxPrPrefProcessCollDoc_Filtre%', '|', 1) NOT IN ('',-1)
+      THEN
+        colDoc.Name = ExtractString('%SESSION_ctxPrPrefProcessCollDoc_Filtre%', '|', 1)
+      ELSE
+        1 = 1
+      END)
+    <!-- Filtre typeDc -->
+    AND (CASE
+      WHEN ExtractString('%SESSION_ctxPrPrefProcessCollDoc_Filtre%', '|', 2) NOT IN ('',-1)
+      THEN
+        natDc.Name = ExtractString('%SESSION_ctxPrPrefProcessCollDoc_Filtre%', '|', 2)
+      ELSE
+        1 = 1
+      END)
+    ORDER BY colDoc.LibelleLong, natDc.LibelleLong;
+              </sql>
+              <checktable id="unIdObligatoire" post="selection" libelle="Sél." position="gauche"/>
+              <liste>donneeListe</liste>
+            </defautValue>
+
+            <defautValue for="e_process" liste="liste" execution="noExecution">
+              <sql>
+              SELECT DISTINCT nm.Name AS Name, nm.LibelleLong AS LibelleLong
+                FROM nmdcprocesstype nm
+                WHERE nm.fkClient=%SESSION_ClientId% order by nm.LibelleLong;
+              </sql>
+              <valueCol>Name</valueCol>
+              <labelCol>LibelleLong</labelCol>
+              <pHolderLabel></pHolderLabel>
+              <pHolderValue>null</pHolderValue>
+            </defautValue>
+            <defautValue for="e_type_obligation" liste="liste" execution="noExecution">
+              <sql>
+        SELECT UPPER(u.LibelleLong) AS Univers
+           , tmp.Groupe
+           , tmp.Name
+           , tmp.LibelleLong
+           , tmp.Ordre 
+        FROM
+          (	SELECT nat.Name
+               , nat.LibelleLong
+               , nat.Groupe
+               , nat.Ordre
+               , UnivPub.Obj2_NameComp AS xUnivers
+            FROM nmobnature nat
+            LEFT JOIN tr_reglecompatibilite UnivPub
+              ON UnivPub.fkClient=0 AND UnivPub.xType='Rc2ObUniv' AND UnivPub.xNature='ObligUniv'
+              AND (UnivPub.Obj1_xTypeComp='ObGenerique' OR UnivPub.Obj1_xTypeComp='*')
+              AND (UnivPub.Obj1_xNatureComp=nat.Name OR UnivPub.Obj1_xNatureComp='*')
+            WHERE (nat.Filtre = "ObGenerique" OR Filtre = "*") AND TopObsolete = 0
+          ) tmp
+        LEFT JOIN tr_nomenclatures u
+          ON u.fkClient = 0 AND u.xType = 'NmDcUnivers' AND u.Name = tmp.xUnivers
+        ORDER BY Univers, Groupe, Ordre, LibelleLong;
+              </sql>
+              <valueCol>Name</valueCol>
+              <labelCol>LibelleLong</labelCol>
+                <groupList>
+                  <group>Univers</group>
+                  <group>Groupe</group>
+                </groupList>
+            <pHolderLabel></pHolderLabel>
+              <pHolderValue>null</pHolderValue>
+            </defautValue>
+          </champsTexte>
+          <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+          <listesReference/>
+        </defaultValues>
+
+        <defautValuesHtml>
+          <defautValue for="Filtre">
+            <sql>
+            SELECT IF( ExtractString('%SESSION_ctxPrPrefProcessCollDoc_Filtre%', '|', 1) IN ('',-1)
+                  , 'Tous'
+                  , (SELECT LibelleLong
+                    FROM nmcollecteurdoc
+                    WHERE fkclient = 0
+                    AND Name = ExtractString('%SESSION_ctxPrPrefProcessCollDoc_Filtre%', '|', 1))
+                  ) AS v_collecteur
+                , IF( ExtractString('%SESSION_ctxPrPrefProcessCollDoc_Filtre%', '|', 2) IN ('',-1)
+                  , 'Toutes'
+                  , (SELECT LibelleLong
+                    FROM nmcollecteurdocnatdc
+                    WHERE fkclient = 0
+                    AND Name = ExtractString('%SESSION_ctxPrPrefProcessCollDoc_Filtre%', '|', 2))
+                  ) AS v_natDc
+          ;
+            </sql>
+            <html>
+              <div class="font_default_color">
+                <table style="width:80%;border-collapse:collapse; border: 0px solid; margin:auto;">
+                  <tr>
+                    <td style="width:80%;padding:5px;">Collecteur : 
+                      <b><var>v_collecteur</var></b>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style="width:30%;padding:5px;">Nature de documents : 
+                      <b><var>v_natDc</var></b>
+                    </td>
+                  </tr>
+
+                </table>
+              </div>
+            </html>
+          </defautValue>
+          <defautValue for="e_Note">
+            <html>
+              <div class="font_default_color noteEncadre">
+                <p>
+                  Vous pouvez définir un processus par défaut pour chaque nature de documents de chaque collecteur.
+                  Les valeurs ainsi définies seront reprises automatiquement lorsqu'un collecteur sera synchronisé.
+                  Pour cela, il vous suffit de :
+                  <ul>
+                    <li>modifier si besoin les critères de filtres ci-dessus pour limiter la liste affichée aux natures de contrat concernées.</li>
+                    <li>Cocher le ou les éléments du tableau souhaité(s).</li>
+                    <li>Renseigner le processus à appliquer par défaut dans la liste située en dessous du tableau</li>
+                    <li>Si vous souhaitez réinitialiser la valeur définie laisser le champ vide et cocher la case "suppression à vide". Si la case n'est pas cochée la valeur appliquée sera celle déjà définie.</li>
+                  </ul>
+                </p>
+              </div>
+            </html>
+          </defautValue>
+          
+        </defautValuesHtml>
+        
+        <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+        <liens/>
+        <!-- _________________________________    SQL des actions     _____________________________________________ -->
+        <actions>
+        <submitSauver>
+            <validation>
+              <sql>
+  CALL PS_PrPrefCollDoc_Update_Multi_val( @xml
+                                         , %SESSION_UserId%
+                                         , 'frm_PrPrefProcessCollDoc_List'
+                                         , 'act_PrPrefProcessCollDoc_List'
+                                         , %SESSION_ClientId%
+                                         , IFNULL(%FIELD_selection%,'')
+                                         , %FIELD_e_process%
+                                         , %FIELD_e_type_obligation%
+                                         , %FIELD_e_supp%
+                                         );
+  SELECT @xml;
+              </sql>
+            </validation>
+          </submitSauver>
+        </actions>
+      </formConfigSql>
+      <!-- 	_____________________________________________________________________
+              Mise en page du formulaire
+      _____________________________________________________________________ -->
+      <formConfigLayout>
+        <!--<zone titre="Présentation de l'écran" id="zone1">
+          <groupement>
+            <html id="e_Note" />
+          </groupement>
+        </zone>-->
+        <zone titre="CRITÈRES DE FILTRE APPLIQUÉS " id="zone1">
+          <groupement>
+            <!-- <input id="variables_session" type="note" /> -->
+            <html id="Filtre" />
+          </groupement>
+          <groupement type="static">
+            <input id="e_PrPrefProcessCollDoc_Filtre" bouton="bas">
+              <lienPopup libelle="Modifier les filtres" url="NOPOPUP" idForm="act_PrPrefProcessCollDoc_Filtre" />
+            </input>
+          </groupement>
+        </zone>
+
+        <zone titre="Préférences collecteurs de documents" id="zone1">
+          <groupement>
+            <html id="e_Note" />
+            <input id="selection"/>
+            <input id="liste_tableau" liste="liste" nom="donneeListe"/>
+          </groupement>
+          <groupement>
+            <input id="e_process" taille="large" class="ListeAutoComplete"/>
+          </groupement>
+          <groupement>
+            <input id="e_type_obligation" taille="large" class="ListeAutoComplete"/>
+          </groupement>
+          <groupement>
+            <input id="e_supp"/>
+          </groupement>
+        </zone>
+      </formConfigLayout>
+    </user>
+  </localhost>
+</form>

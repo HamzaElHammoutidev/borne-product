@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+<passageSession>
+  <nom></nom>
+  <valeur></valeur>
+</passageSession>
+
+<!--*****************************************************************************
+*********  Partie 1 (formConfig): Configuration Zend du formulaire  *********-->
+<formConfig>
+  <name>frm_PrPrefTachesAvanceesTaches_Update</name>
+  <method>post</method>
+  <elements>
+
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+
+    <e_TacheValue>
+      <type>text</type>
+      <options>
+        <label>Libellé (Max 100 caractères)</label>
+        <required>true</required>
+        <validators>
+          <Lenght>
+            <validator>StringLength</validator>
+            <options>
+              <max>100</max>
+            </options>
+          </Lenght>
+        </validators>
+      </options>
+    </e_TacheValue>
+    <e_GroupeValue>
+      <type>Text</type>
+      <options>
+        <label>Groupe</label>
+        <!-- <required>true</required> -->
+      </options>
+    </e_GroupeValue>
+  <!-- Les boutons de niveau formulaire -->
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Valider</label>
+      </options>
+    </submitSauver>
+    
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Annuler</label>
+      </options>
+    </submitAnnuler>
+
+  </elements>
+</formConfig>
+
+<!--*******************************************************************************************
+*******  Partie 2 (formConfigSql): Configuration "métier" spécifique du formulaire  *******-->
+<formConfigSql><!-- Exemple d'architecture pour les requêtes SQL -->
+<!--******** Si aiguillage statique **********-->
+<!--****** SQL d'alimentation des champs *****-->
+  <defaultValues>
+    <!-- Lecture de l'objet présenté par le formulaire  -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+        SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+          , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+          , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+          , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+          , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+        ) AS variables_session ;
+        </sql>
+      </defautValue>
+      <defautValue>
+        <sql>
+  SELECT m.Intitule AS e_TacheValue
+       , g.Name AS e_GroupeValue
+    FROM bp_tache_modele m
+    LEFT JOIN nmbptachenature n
+      ON n.fkClient = m.fkClient
+      AND n.Name = m.xNature_value
+    LEFT JOIN nmbptachegroupe g
+      ON g.fkClient = n.fkClient
+      AND g.Name = n.Groupe
+    WHERE m.fkClient = %SESSION_ClientId%
+    AND m.Id='%SESSION_id2update%';
+        </sql>
+      </defautValue>
+      <defautValue for="e_GroupeValue" liste="liste">
+        <sql>
+SELECT Name
+     , LibelleLong
+  FROM nmbptachegroupe g
+  WHERE g.fkClient = %SESSION_ClientId%;
+        </sql>
+        <valueCol>Name</valueCol>
+        <labelCol>LibelleLong</labelCol>
+        <pHolderLabel>--- Aucun ---</pHolderLabel>
+        <pHolderValue>Null</pHolderValue>
+      </defautValue>
+    </champsTexte>
+
+    <!-- 	Contenu des listes de références -->
+    <listesReference>
+      <!-- Liste des champs devant faire l'objet d'une requête SQL pour alimentation -->
+    </listesReference>
+  </defaultValues>
+
+<!--********** SQL des actions **********-->
+  <actions>
+    <submitSauver>
+      <prevalidation>
+      </prevalidation>
+      <validation>
+        <sql>
+  CALL PS_PrPrefTATache_Update_Val( @xml
+                                   , %SESSION_UserId%
+                                   , %SESSION_ClientId%
+                                   , 0
+                                   , %FIELD_e_TacheValue%
+                                   , '%SESSION_id2update%'
+                                   , %FIELD_e_GroupeValue%
+                                   );
+  SELECT @xml;
+        </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+<!--*****************************************************************************
+*********  Partie 3 (formConfigLayout): Mise en page du formulaire  *********-->
+<formConfigLayout>
+  <zone titre="Modification du nom de la tâche avancée">
+    <groupement>
+      <input id="e_GroupeValue" taille="large" class="ListeAutoComplete" />
+    </groupement>
+    <groupement>
+      <input id="e_TacheValue" taille="xl"/>
+    </groupement>
+  </zone>
+</formConfigLayout>
+
+</user>
+</localhost>
+</form>

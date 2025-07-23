@@ -1,0 +1,952 @@
+<?php
+
+/**
+ * ClassementController
+ * 
+ * @author
+ * @version 
+ */
+
+require_once 'Zend/Controller/Action.php';
+require_once "../application/classes/listeFonction.php";
+
+class ClassementController extends Zend_Controller_Action {
+	/**
+	 * The default action - show the home page
+	 */
+	public function indexAction() 
+	{
+		$logger = Zend_Registry::get("logger");
+		$session=Zend_Registry::get('session');
+	
+		$this->view->actionEnCours = 'act_DcDocRecus_Classement_Global';
+		$post_fusionSubmit = ContextsManager::getInstance()->getRequest()->getParam('fusionSubmit');
+		$post_chargementSubmit = ContextsManager::getInstance()->getRequest()->getParam('chargementSubmit');
+		//unset($session->ClassementSauveId);
+		/*Zend_debug::dump($_POST);
+		Zend_debug::dump(ContextsManager::getInstance()->getRequest()->getParams(),'get ');
+		Zend_debug::dump(ContextsManager::getInstance()->getLiveRequest()->getParams(),'getLive ');
+		die;*/
+		$page = ContextsManager::getInstance()->getRequest()->getParam("page");
+		
+		//Destruction des courriers cochés si on arrive sur la page sans variables post
+		$post_idCourrier = ContextsManager::getInstance()->getRequest()->getParam("idCourrier");
+		$post_changeOrdre = ContextsManager::getInstance()->getRequest()->getParam("changeOrdre");
+
+		$post_tri = ContextsManager::getInstance()->getLiveRequest()->getParam('tri');
+
+		$actionToDo = ContextsManager::getInstance()->getLiveRequest()->getParam('actionToDo');
+		$post_adresseChangement = ContextsManager::getInstance()->getRequest()->getParam('adresseChangement');
+
+		if(!isset($post_caseCochee) && 
+		   !isset($post_envoyer) && 
+		   !isset($post_idCourrier) &&
+		   !isset($page)
+		   )
+		{
+			unset($session->ClassementSauveId);
+			unset($session->ordreDate);
+			unset($session->actifDate);
+		}
+		$DossierId = (empty($session->DossierId) ? "NULL" : $session->DossierId);
+		
+		// *************************************************
+		//  ACTIONS impliquant de se rediriger quelque part
+		// *************************************************
+		
+		// ACTION de Submit du bouton "Fusion de documents"
+		if(!empty($post_fusionSubmit))
+		{
+			//$this->getHelper('redirector')->gotoSimpleAndExit('index', 'fusion');
+			$actionFusion = base64_encode(urlencode('TRANS:/act_DcDocRecus_Fusion'));
+			$this->getHelper('redirector')->gotoSimpleAndExit('index', 'index',null,array('xml'=>$actionFusion));
+		}
+		
+		// ACTION de Submit du bouton "Chargement de documents"
+		if(!empty($post_chargementSubmit))
+		{
+			$actionChargement = base64_encode(urlencode('TRANS:/act_DcDocRecus_Chargement'));
+			//die("her");
+			/*if(empty($session->DossierId))
+				$actionChargement = base64_encode('TRANS:MonBureau//act_DcDocRecus_Chargement');*/
+			$this->getHelper('redirector')->gotoSimpleAndExit('index', 'index',null,array('xml'=>$actionChargement));
+		}
+
+		// ACTION de changement de pagination
+		if(!empty($post_adresseChangement) && !empty($actionToDo))
+		{
+			if(empty($session->ClassementSauveId))
+			{
+				$session->ClassementSauveId=array();
+			}
+			
+			$post = ContextsManager::getInstance()->getRequest()->getParams();
+			$this->integrationInformationPost($post);
+			$actionChangement = base64_encode(urlencode('TRANS:/act_DcDocRecus_Classement?POST_page='.$post_adresseChangement/*.'&POST_tri='.$post_tri*/));
+			$this->getHelper('redirector')->gotoSimpleAndExit('index', 'index',null,array('xml'=>$actionChangement));
+		}
+		
+		// *************************************************
+		//  ACTIONS "principales" (sans redirection)
+		// *************************************************
+		
+		$db = Zend_Db_Table_Abstract::getDefaultAdapter();
+		//$_SESSION['type_utilisateur']="PRO";
+		$this->view->title = "Classement de documents";
+		$this->view->styleged = 'ged';
+		$this->view->messageretour = '';
+	
+		$resultatTableau = "";
+		// INFOS :
+		// URL_acces_doc    => pour ouvrir le document
+		// Vignette         => pour afficher ou ouvrir sa vignette
+		// pour les documents classés : AND xStatut = 'Classe' 
+		// pour tous les documents : AND xStatut IN ('NonClasse','Classe');";
+		
+		// Initialisation du tableau;
+		$tableau = array();
+
+		// Réattribution des options définies (filtre, tri, ...)
+		$page = $this->_getParam('page');
+		//Zend_debug::dump($page);die();
+		if(!empty($page))
+		{
+			$ordre = $session->ordreDate;
+			$actif = $session->actifDate;
+			$statut = $session->filtreChoisi;
+			$xStatut = " AND xStatut IN ('NonClasse','Classe')";
+			$this->view->filtreChoisi = 'tous';
+			$this->view->page = $page;
+			$nouvellePage = 0;
+			if($session->pageClassement != $page)
+			{
+				$nouvellePage = 1;
+			}
+			$session->pageClassement= $page;
+			if($statut == 'nonClasse' || empty($statut))
+			{
+				$xStatut = " AND xStatut = 'NonClasse'";
+				$this->view->filtreChoisi = 'nonClasse';
+			}
+		}
+		else
+		{
+			$nouvellePage = 0;
+			if($session->pageClassement !== 1)
+			{
+				$nouvellePage = 1;
+			}
+			$session->pageClassement = 1;
+			$xStatut = " AND xStatut = 'NonClasse'";
+			$this->view->filtreChoisi = 'nonClasse';
+			$session->filtreChoisi = 'nonClasse';
+		}
+		//Zend_debug::dump($session->filtreChoisi);die;
+		// Flag qui détermine si on doit réinitialiser le tableau ou pas (pour les récupérations de POST)
+		$resetTableau = 0;
+		// On conserve l'état du TRI si jamais rien ne se passe
+		$post_filtreSelected = ContextsManager::getInstance()->getLiveRequest()->getParam('filtreSelected');
+		$post_changeOrdre = ContextsManager::getInstance()->getLiveRequest()->getParam('changeOrdre');
+		
+		if(!empty($post_tri) || !empty($post_filtreSelected))
+		{
+			if($post_tri != $post_filtreSelected)
+			{
+				//$resetTableau = 1;
+				$logger->debug("Classement : nouveau filtre choisi = ".$post_tri);
+			}
+			if($post_tri=='tous')
+			{
+				$xStatut = " AND xStatut IN ('NonClasse','Classe')";
+				$this->view->filtreChoisi = 'tous';
+				$session->filtreChoisi = 'tous';
+			}
+			elseif($post_tri=='nonClasse')
+			{
+				$xStatut = " AND xStatut = 'NonClasse'";
+				$this->view->filtreChoisi = 'nonClasse';
+				$session->filtreChoisi = 'nonClasse';
+			}
+		}
+		//Zend_debug::dump($post_tri);die;
+		
+		// *************************************************
+		// ********************      ACTION "trier" (Attention : nom mal choisi car en réalité il s'agit d'appliquer un filtre
+		if($actionToDo == 'trier')
+		{
+			if($post_tri=='tous')
+			{
+				$xStatut = " AND xStatut IN ('NonClasse','Classe')";
+				$this->view->filtreChoisi = 'tous';
+				$session->filtreChoisi = 'tous';
+			}
+			elseif($post_tri=='nonClasse')
+			{
+				$xStatut = " AND xStatut = 'NonClasse'";
+				$this->view->filtreChoisi = 'nonClasse';
+				$session->filtreChoisi = 'nonClasse';
+			}
+		}
+		// ********************      ACTION "trier" : FIN
+		// *************************************************
+		
+		// *************************************************
+		// ********************      ACTION "classer"
+		elseif($actionToDo == 'classer' && empty($post_changeOrdre)) //début de classement
+		{
+			// Vérification des checks :
+			$post_check = ContextsManager::getInstance()->getRequest()->getParam('check');
+			// ************      ACTION "classer" - 1er cas : $post_check non vide ET $session->ClassementSauveId est vide
+			if(!empty($post_check) && empty($session->ClassementSauveId))
+			{
+				$post_protege = ContextsManager::getInstance()->getRequest()->getParam('protege');
+				$post_univers = ContextsManager::getInstance()->getRequest()->getParam('univers');
+				$post_nature = ContextsManager::getInstance()->getRequest()->getParam('nature');
+				$post_dateReelle = ContextsManager::getInstance()->getRequest()->getParam('dateReelle');
+				$post_intitule = ContextsManager::getInstance()->getRequest()->getParam('intitule');
+				$post_Correspondant = ContextsManager::getInstance()->getRequest()->getParam('Correspondant');
+				$post_Contrat = ContextsManager::getInstance()->getRequest()->getParam('Contrat');
+				$post_Bien = ContextsManager::getInstance()->getRequest()->getParam('Bien');
+				$ligneAsuppr=array();
+				foreach ($post_check as $ligne=>$on)
+				{
+					$registry = Zend_Registry::getInstance();
+					$dbConfig = $registry->get('dbConfig');
+			
+					$mysqli = new mysqli(	$dbConfig->db->params->host,
+								$dbConfig->db->params->username,
+								$dbConfig->db->params->password,
+								$dbConfig->db->params->dbname)or die ('Error connecting to mysql: ' . mysqli_error($mysqli));
+
+
+					$ligneAsuppr[]=$ligne;
+					$nomInputHiddenCourrier = 'idCourrier'.$ligne;
+					$idCourrier = ContextsManager::getInstance()->getRequest()->getParam($nomInputHiddenCourrier);
+					
+					$personneProtegee = (is_null($post_protege[$ligne]) ? 'NULL' : ("'".$post_protege[$ligne]."'"));
+					$universId  = (empty($post_univers[$ligne])       ? 'NULL' : ("'".$post_univers[$ligne]."'"));
+					$natureId   = (empty($post_nature[$ligne])        ? 'NULL' : ("'".$post_nature[$ligne]."'"));
+					$dateReelle = (empty($post_dateReelle[$ligne])    ? 'NULL' : ("'".conversionDateSQL($post_dateReelle[$ligne], false, 'long')."'"));
+					$intitule   = (empty($post_intitule[$ligne])      ? 'NULL' : ("'".$mysqli->real_escape_string($post_intitule[$ligne])."'"));
+					$fkPersonne = (empty($post_Correspondant[$ligne]) ? 'NULL' : ("'".$post_Correspondant[$ligne]."'"));
+					$fkOblig    = (empty($post_Contrat[$ligne])       ? 'NULL' : ("'".$post_Contrat[$ligne]."'"));
+					$fkBien     = (empty($post_Bien[$ligne])          ? 'NULL' : ("'".$post_Bien[$ligne]."'"));
+					
+					// Requete de classement
+					$requeteClassement = "CALL PS_DcDocRecus_Classer_Val_v2(
+										@xml, 
+										".$session->UserId.", 
+										".$session->ClientId.", 
+										".$personneProtegee.", 
+										".$idCourrier.",
+										'DcDocRecus' , 
+										".$natureId.", 
+										".$universId.", 
+										".$dateReelle.", 
+										".$intitule.", 
+										".$fkPersonne.", 
+										".$fkOblig.", 
+										".$fkBien.",
+										0
+									);
+									SELECT @xml;"; 
+					
+	
+					// Passage en UTF8 des infos
+					$requeteInit="SET NAMES UTF8;";
+					$mysqli->multi_query($requeteInit);
+					$logger->debug('Classement de documents : appel à une procédure stoquée : '.$requeteClassement);
+					$res = $mysqli->multi_query($requeteClassement);
+		
+					if( $res ) 
+					{
+						$results = 0;
+						do 
+						{
+							if ($result = $mysqli->store_result()) 
+							{
+								// Fonctionnement en sachant que seul du xml est retourné
+								$xml = $result->fetch_row(); 
+								$result->free();
+								//Zend_debug::dump($xml);die();
+								if($xml[0]!="<xml><param><paramName>app_code_retour</paramName><paramValue>001</paramValue></param></xml>")
+								{
+									//$this->_forward("index","classement");
+									$this->view->message = "Le classement n'a pas pu aboutir.";
+									$logger->crit('Erreur d\'execution de la requete suivante : '.$requeteClassement);
+								}
+							}
+						} 
+						while($mysqli->next_result());
+					} 
+					else 
+					{
+						$this->view->message = "Le classement n'a pas pu aboutir.";
+						$logger->crit('Erreur d\'appel à la fonction : '.$requeteClassement);
+					}
+					$mysqli->close();
+				}
+				// Fin de la boucle itérant sur les documents à classer
+			}
+			// ************      ACTION "classer" - Fin du 1er cas
+			
+			// ************      ACTION "classer" - 2ème cas : $session->ClassementSauveId non vide
+			elseif(!empty($session->ClassementSauveId))
+			{
+				$post = ContextsManager::getInstance()->getRequest()->getParams();
+				$this->integrationInformationPost($post);
+				
+				$listeIdToDelete = array();
+				foreach($session->ClassementSauveId AS $idCourrier=>$infos)
+				{
+
+					$registry = Zend_Registry::getInstance();
+					$dbConfig = $registry->get('dbConfig');
+				
+					$mysqli = new mysqli($dbConfig->db->params->host,
+								$dbConfig->db->params->username,
+								$dbConfig->db->params->password,
+								$dbConfig->db->params->dbname)or die ('Error connecting to mysql: ' . mysqli_error($mysqli));
+
+					if($infos['check']=='on')
+					{
+						$listeIdToDelete[] = $idCourrier;
+						
+						$personneProtegee = (is_null($infos['protege']) ? 'NULL' : ("'".$infos['protege']."'"));
+						$universId    = (empty($infos["univers"])       ? 'NULL' : ("'".$infos["univers"]."'"));
+						$natureId     = (empty($infos["nature"])        ? 'NULL' : ("'".$infos["nature"]."'"));
+						$dateReelle   = (empty($infos['dateReelle'])    ? 'NULL' : ("'".conversionDateSQL($infos['dateReelle'], false, 'long')."'"));
+						$intitule     = (empty($infos['intitule'])      ? 'NULL' : ("'".$infos['intitule']."'"));
+						$fkPersonne   = (empty($infos['correspondant']) ? 'NULL' : ("'".$infos['correspondant']."'"));
+						$fkOblig      = (empty($infos['contrat'])       ? 'NULL' : ("'".$infos['contrat']."'"));
+						$fkBien       = (empty($infos['bien'])          ? 'NULL' : ("'".$infos['bien']."'"));
+						
+						// Requete de classement
+						$requeteClassement = "CALL PS_DcDocRecus_Classer_Val_v2(
+											@xml, 
+											".$session->UserId.", 
+											".$session->ClientId.", 
+											".$personneProtegee.", 
+											".$idCourrier.",
+											'DcDocRecus' , 
+											".$natureId.",
+											".$universId.",
+											".$dateReelle.", 
+											".$intitule.", 
+											".$fkPersonne.", 
+											".$fkOblig.", 
+											".$fkBien.",
+											0
+										);SELECT @xml;"; 
+						
+		
+						// Passage en UTF8 des infos
+						$requeteInit="SET NAMES UTF8;";
+						$mysqli->multi_query($requeteInit);
+				
+						$res = $mysqli->multi_query($requeteClassement);
+						$logger->debug('Classement de documentss : appel à une procédure stoquée : '.$requeteClassement);
+					
+						if( $res ) 
+						{
+							$results = 0;
+							do 
+							{
+								if ($result = $mysqli->store_result()) 
+								{
+									// Fonctionnement en sachant que seul du xml est retourné
+									$xml = $result->fetch_row(); 
+									$result->free();
+									if($xml[0]!="<xml><param><paramName>app_code_retour</paramName><paramValue>001</paramValue></param></xml>")
+									{
+										$this->view->message = "Le classement n'a pas pu aboutir.";
+										$logger->crit('Erreur d\'execution de la requete suivante : '.$requeteClassement);
+									}
+									else
+									{
+										unset($session->ClassementSauveId[$id]);
+									}
+								}
+							} 
+							while($mysqli->next_result());
+						} 
+						else 
+						{
+							$this->view->message = "Le classement n'a pas pu aboutir.";
+							$logger->crit('Erreur d\'appel à la fonction : '.$requeteClassement);
+						}
+						$mysqli->close();
+					}
+					
+					
+				}//die;
+				if(!empty($listeIdToDelete))
+				{
+					foreach ($listeIdToDelete AS $id)
+					{
+						unset($session->ClassementSauveId[$id]);
+					}
+				}
+			}
+			// ************      ACTION "classer" - FIN du 2ème cas ($session->ClassementSauveId non vide)
+			
+			// ************      ACTION "classer" - Autres cas => aucun document sélectionné
+			else
+			{
+				$this->view->message = "Vous devez cocher des documents pour pouvoir les classer.";
+			}
+		}
+		// ********************      ACTION "classer" : FIN
+		// *************************************************
+
+		
+		// *************************************************
+		//      GESTION DE L'AFFICHAGE DU TABLEAU
+		// *************************************************
+		
+		$requeteTableau = "SELECT Id
+								, DCreation AS `dateChangement`
+								, Doc_nom AS `nom`
+								, fkDossier AS `protege`
+								, xUnivers AS `univers`
+								, xNature AS `nature`
+								, DateReelle AS `dateReelle`
+								, Intitule AS `intitule`
+								, fkOblig AS `contrat`
+								, fkPersonne AS `correspondant`
+								, fkBien AS `biens`
+								, URL_acces_doc  
+								, Vignette 
+ 						FROM dcdocrecus
+						WHERE fkClient=".$session->ClientId." AND EstFilleDe(xType,'DcDocRecus') AND TopSuppr=FALSE
+						AND (	CASE
+										WHEN (".$DossierId."=0 OR ISNULL(".$DossierId."))  THEN true
+										ELSE fkdossier = ".$DossierId."
+									END)
+								".$xStatut;
+	
+		// Appel à la fonction de tri :
+		$post_actif = ContextsManager::getInstance()->getRequest()->getParam('actif');
+		$post_croissant = ContextsManager::getInstance()->getRequest()->getParam('croissant');
+		$post_decroissant = ContextsManager::getInstance()->getRequest()->getParam('decroissant');
+		if(!empty($post_actif))
+		{
+			$actif = 'date';
+			$ordre= $post_croissant=='oui'?'croissant':'decroissant';
+		}
+		elseif(empty($actif)||empty($ordre))		// par défaut, c'est la date par ordre décroissant:
+		{
+			$actif = 'date';
+			$ordre= 'decroissant';
+		}
+		
+		if(empty($post_changeOrdre))
+			$changeOrdre = 0;
+		else
+		{
+			//Zend_debug::dump("change");die();
+			$orberBy_array = triOrder($post_changeOrdre,$post_actif,$post_croissant,$post_decroissant);
+			$ordre = $orberBy_array['ordre'];
+			$session->ordreDate = $ordre;
+			$actif = $orberBy_array['actif'];
+			$session->actifDate = $actif;
+			$changeOrdre = 1;
+		}
+		
+		// Construction de la clause ORDER BY 
+		$orderBy = " ORDER BY ";
+		if($actif == 'date')
+		{
+			$orderBy .= "DCreation";
+		}
+		
+		if($ordre=='croissant')
+		{
+			$this->view->icone = "<img src='".$this->view->baseUrl()."/img/icone_down.gif'>";
+			$this->view->croissant = 'oui';
+			$this->view->decroissant = "";
+			$orderBy .= " ASC";
+		}
+		else
+		{
+			$this->view->icone = "<img src='".$this->view->baseUrl()."/img/icone_up.gif'>";
+			$this->view->croissant = '';
+			$this->view->decroissant = "oui";
+			$orderBy .= " DESC";
+		}
+		$this->view->actif=$actif;
+		
+		$requeteTableau .= $orderBy;
+		$logger->debug("Classement : la requete suivante est jouée\n".$requeteTableau);
+		$resultatTableau = $db->fetchAll($requeteTableau);
+		if($resultatTableau)
+		{
+			foreach($resultatTableau AS $cle=>$infos)
+			{
+				$resultatTableau[$cle]['dateChangement'] = conversionDateEGD($infos['dateChangement'],false, 'long');
+				$resultatTableau[$cle]['dateReelle'] = conversionDateEGD($infos['dateReelle'],false, 'long');
+			}
+			$tableau = $resultatTableau;
+		}	
+		
+		// Réattribution des valeurs si tableau non vide:
+		
+		// Cas session
+		if(!empty($page) && $resetTableau == 0)
+		{
+			$numPage = (int)$page;
+			$taille_tableau = count($tableau);
+			$taille_max_affiche_page = $numPage * (int)nombre_page_classement;
+			$fin = $taille_max_affiche_page;
+			if($taille_tableau < $taille_max_affiche_page)
+			{
+				$fin = $taille_tableau;
+			}
+			for($i = ($numPage-1);$i<$fin;$i++)
+			{
+				$idTableau = $tableau[$i]['Id'];
+				if(!empty($session->ClassementSauveId))
+				{
+					foreach ($session->ClassementSauveId AS $id=>$infos)
+					{
+						if((int)$idTableau===$id)
+						{
+							foreach($infos AS $cle=>$valeur)
+							{
+								$tableau[$i][$cle]=$valeur;
+							}
+							break;
+						}
+					}
+				}
+			}
+		}
+		
+		if(!empty($tableau) && $resetTableau == 0)
+		{
+			//Zend_debug::dump($session->ClassementSauveId);die();
+			// Cas particulier : réorganisation document selon la date
+			
+			if($changeOrdre == 1)
+			{
+				// Réattribution des infos
+				foreach($tableau AS $cle=>$infos)
+				{
+					$id = $tableau[$cle]['Id'];
+					$tailleTableau = count($tableau);
+					for($i =0;$i<$tailleTableau ;$i++)
+					{
+						$idCourrier = 'idCourrier'.$i;
+						$post_id = ContextsManager::getInstance()->getRequest()->getParam($idCourrier);
+						if($post_id === $id)
+						{
+							$post_check = ContextsManager::getInstance()->getRequest()->getParam('check');
+							$post_protege = ContextsManager::getInstance()->getRequest()->getParam('protege');
+							$post_univers = ContextsManager::getInstance()->getRequest()->getParam('univers');
+							$post_nature = ContextsManager::getInstance()->getRequest()->getParam('nature');
+							$post_dateReelle = ContextsManager::getInstance()->getRequest()->getParam('dateReelle');
+							$post_Contrat = ContextsManager::getInstance()->getRequest()->getParam('Contrat');
+							$post_Correspondant = ContextsManager::getInstance()->getRequest()->getParam('Correspondant');
+							$post_Bien = ContextsManager::getInstance()->getRequest()->getParam('Bien');
+							
+							$tableau[$cle]['check']= $post_check[$i]==''?'':'on';
+							$tableau[$cle]['protege']=$post_protege[$i]==''?'':$post_protege[$i];
+							$tableau[$cle]['univers']=$post_univers[$i]==''?'':$post_univers[$i];
+							$tableau[$cle]['nature']=$post_nature[$i]==''?'':$post_nature[$i];
+							$tableau[$cle]['dateReelle']=$post_dateReelle[$i]==''?'':$post_dateReelle[$i];
+							$tableau[$cle]['contrat']=$post_Contrat[$i]==''?'':$post_Contrat[$i];
+							$tableau[$cle]['correspondant']=$post_Correspondant[$i]==''?'':$post_Correspondant[$i];
+							$tableau[$cle]['bien']=$post_Bien[$i]==''?'':$post_Bien[$i];
+						}
+					}
+				}
+				
+				// Mise en session des éléments non affichés sur la page
+				if(count($tableau)>(int)nombre_page_classement)
+				{
+					for($i=(int)nombre_page_classement;$i<count($tableau);$i++)
+					{
+						if(empty($session->ClassementSauveId))
+						{
+							$session->ClassementSauveId = array();
+						}
+						$id = $tableau[$i]['Id'];
+						$session->ClassementSauveId[$id] = $tableau[$i];
+					}
+				}
+			}
+			else
+			{
+				//Zend_debug::dump($_POST);die();
+				$numero_page = (int)$this->_getParam('page');
+				$place = 0;
+				if(!empty($numero_page))
+				{
+					$place = ($numero_page-1)*(int)nombre_page_classement;
+					//Zend_debug::dump($place);die();
+				}
+				if($nouvellePage==1)
+				{
+					// Chargement des infos répertoriées en SESSION
+					// Numéro de page en cours
+					if(!empty($session->ClassementSauveId))
+					{
+						$num_page = $session->pageClassement;
+						$init = ($num_page-1) * (int)nombre_page_classement;
+						$fin = $num_page * (int)nombre_page_classement;
+						//Zend_debug::dump($num_page, 'Num page = ');
+						for($i=$init;$i<$fin;$i++)
+						{
+							$idTableau = $tableau[$i]['Id'];
+							//Zend_debug::dump($idTableau, "id Tableau = ");
+							foreach($session->ClassementSauveId AS $id=>$infos)
+							{
+								Zend_debug::dump($id, "Id session = ");
+								if($id == $idTableau)
+								{
+									$tableau[$i]['check']= $session->ClassementSauveId[$id]['check'];
+									$tableau[$i]['protege']=$session->ClassementSauveId[$id]['protege'];
+									$tableau[$i]['univers']=$session->ClassementSauveId[$id]['univers'];
+									$tableau[$i]['nature']=$session->ClassementSauveId[$id]['nature'];
+									$tableau[$i]['dateReelle']=$session->ClassementSauveId[$id]['dateReelle'];
+									$tableau[$i]['contrat']=$session->ClassementSauveId[$id]['contrat'];
+									$tableau[$i]['correspondant']=$session->ClassementSauveId[$id]['correspondant'];
+									$tableau[$i]['bien']=$session->ClassementSauveId[$id]['cien'];
+									//Zend_debug::dump($i, "i = ");
+									//Zend_debug::dump($tableau[$i], "tableau de i = ");
+									break;
+								}
+							}
+						}
+						//die();
+					}
+				}
+				else
+				{
+					$post_check = ContextsManager::getInstance()->getRequest()->getParam('check');
+					if(!empty($post_check) && $actionToDo == 'classer')
+					{
+						$listeAsuppr=array();
+						//Zend_debug::dump($post_check);
+						foreach ($post_check AS $id)
+						{
+							$post_protege = ContextsManager::getInstance()->getRequest()->getParam('protege');
+							$post_univers = ContextsManager::getInstance()->getRequest()->getParam('univers');
+							$post_nature = ContextsManager::getInstance()->getRequest()->getParam('nature');
+							$post_dateReelle = ContextsManager::getInstance()->getRequest()->getParam('dateReelle');
+							$post_Contrat = ContextsManager::getInstance()->getRequest()->getParam('Contrat');
+							$post_Correspondant = ContextsManager::getInstance()->getRequest()->getParam('Correspondant');
+							$post_Bien = ContextsManager::getInstance()->getRequest()->getParam('Bien');
+							$post_intitule = ContextsManager::getInstance()->getRequest()->getParam('intitule');
+							//Zend_debug::dump($post_protege);
+							$array_restitution = array();
+							$array_restitution['protege'] = array_splice($post_protege, $id+1,$id+2);
+							//Zend_debug::dump($post_protege);die;
+							$array_restitution['univers'] = array_splice($post_univers, $id+1,$id+2);
+							$array_restitution['nature'] = array_splice($post_nature, $id+1,$id+2);
+							$array_restitution['dateReelle'] = array_splice($post_dateReelle, $id+1,$id+2);
+							$array_restitution['Contrat'] = array_splice($post_Contrat, $id+1,$id+2);
+							$array_restitution['Correspondant'] = array_splice($post_Correspondant, $id+1,$id+2);
+							$array_restitution['Bien'] = array_splice($post_Bien, $id+1,$id+2);
+							$array_restitution['intitule'] = array_splice($post_intitule, $id+1,$id+2);
+							//Zend_debug::dump($post_check);
+							$array_restitution['check'] = array_splice($post_check, $id+1,$id+2);
+							$post_check = $array_restitution['check'];
+							//Zend_debug::dump($array_restitution['check']);die;
+							ContextsManager::getInstance()->getRequest()->setParams($array_restitution);
+							$listeAsuppr[]=$id;
+						}
+						/*foreach ($listeAsuppr AS $id)
+						{
+							$check = array_splice($post_check, $id+1,$id+2);
+							ContextsManager::getInstance()->getRequest()->setParam('check',$check);
+						}*/
+						
+					}
+					if(!empty($post_check))
+					{
+						foreach ($post_check as $ligne=>$on)
+						{
+							$position = $ligne;//+$place;
+							if(isset($tableau[$position]))
+								$tableau[$position]['check']='on';
+						}
+					}
+					
+					$post_protege = ContextsManager::getInstance()->getRequest()->getParam('protege');
+					if(!empty($post_protege))
+					{
+						foreach ($post_protege as $ligne=>$valeur)
+						{
+							$position = $ligne;//+$place;
+							//if(isset($tableau[$position]))
+								$tableau[$position]['protege']=$valeur;
+						}
+					}
+					
+					$post_univers = ContextsManager::getInstance()->getRequest()->getParam('univers');
+					if(!empty($post_univers))
+					{	
+						foreach ($post_univers as $ligne=>$valeur)
+						{
+							$position = $ligne;//+$place;
+							//if(isset($tableau[$position]))
+								$tableau[$position]['univers']=$valeur;
+						}
+					}
+					
+					$post_nature = ContextsManager::getInstance()->getRequest()->getParam('nature');
+					if(!empty($post_nature))
+					{	
+						foreach ($post_nature as $ligne=>$valeur)
+						{
+							$position = $ligne;//+$place;
+							//if(isset($tableau[$position]))
+								$tableau[$position]['nature']=$valeur;
+						}
+					}
+					
+					$post_dateReelle = ContextsManager::getInstance()->getRequest()->getParam('dateReelle');
+					if(!empty($post_dateReelle))
+					{			
+						foreach ($post_dateReelle as $ligne=>$valeur)
+						{
+							$position = $ligne;//+$place;
+							//if(isset($tableau[$position]))
+								$tableau[$position]['dateReelle']=$valeur;
+						}
+					}
+					
+					
+					$post_intitule = ContextsManager::getInstance()->getRequest()->getParam('intitule');
+					if(!empty($post_intitule))
+					{	
+						foreach ($post_intitule as $ligne=>$valeur)
+						{
+							$position = $ligne;//+$place;
+							//if(isset($tableau[$position]))
+								$tableau[$position]['intitule']=$valeur;
+						}
+					}
+					
+					$post_Contrat = ContextsManager::getInstance()->getRequest()->getParam('Contrat');
+					if(!empty($post_Contrat))
+					{	
+						foreach ($post_Contrat as $ligne=>$valeur)
+						{
+							$position = $ligne;//+$place;
+							//if(isset($tableau[$position]))
+								$tableau[$position]['contrat']=$valeur;
+						}
+					}
+					
+					$post_Correspondant = ContextsManager::getInstance()->getRequest()->getParam('Correspondant');
+					if(!empty($post_Correspondant))
+					{	
+						foreach ($post_Correspondant as $ligne=>$valeur)
+						{
+							$position = $ligne;//+$place;
+							//if(isset($tableau[$position]))
+								$tableau[$position]['correspondant']=$valeur;
+						}
+					}
+					$post_Bien = ContextsManager::getInstance()->getRequest()->getParam('Bien');
+					if(!empty($post_Bien))
+					{
+						foreach ($post_Bien as $ligne=>$valeur)
+						{
+							$position = $ligne;//+$place;
+							//if(isset($tableau[$position]))
+								$tableau[$position]['bien']=$valeur;
+						}
+					}
+				}
+			}
+		/*	Zend_debug::dump($tableau);
+			Zend_debug::dump($_POST);
+			Zend_debug::dump($session->ClassementSauveId);die();*/
+		}
+//Zend_debug::dump($_POST['Correspondant'],' reset tableau = ');die();
+		if($actionToDo == 'MAJ')
+		{			
+			$ligneToChange = ContextsManager::getInstance()->getLiveRequest()->getParam('changementToDo');
+			$numero_page = $this->_getParam('page');
+			if(empty($numero_page))
+			{
+				$numero_page = 1;
+			}
+			$position = ($numero_page-1) * nombre_page_classement + $ligneToChange;
+			
+			$post_protege = ContextsManager::getInstance()->getLiveRequest()->getParam('protege');
+			$post_intitule = ContextsManager::getInstance()->getRequest()->getParam('intitule');
+			$post_dateReelle = ContextsManager::getInstance()->getRequest()->getParam('dateReelle');
+			$post_univers = ContextsManager::getInstance()->getRequest()->getParam('univers');
+			$post_nature = ContextsManager::getInstance()->getRequest()->getParam('nature');
+	
+			$tableau[$position]['protege']=$post_protege[$ligneToChange];
+			$tableau[$position]['check']='on';
+			$tableau[$position]['intitule']=$post_intitule[$ligneToChange];
+			$tableau[$position]['dateReelle']=$post_dateReelle[$ligneToChange];
+			$tableau[$position]['univers']=$post_univers[$ligneToChange];
+			$tableau[$position]['nature']=$post_nature[$ligneToChange];
+		}
+		if(!empty($tableau))
+		{
+			Zend_View_Helper_PaginationControl::setDefaultViewPartial('common/pagination3.phtml');
+			$page = Zend_paginator::factory($tableau);
+			$nb_page = (int)nombre_page_classement;
+			
+			$numero_page=ContextsManager::getInstance()->getRequest()->getParam('page');
+			if(empty($numero_page))
+			{
+				$numero_page = 1;
+			}
+			$page->setItemCountPerPage($nb_page);
+			$page->getItemsByPage($numero_page);
+			$page->setCurrentPageNumber($numero_page);
+			$this->view->tableauNom = $page;
+			
+		}
+		else
+		{
+			$this->view->tableauNom = $tableau;
+		}
+		
+		
+		// *************************************************
+		// *********    LISTE des personnes protégées
+		$requeteProtege = "(SELECT 0 AS id, '--- GLOBAL ---' AS nom) UNION (SELECT fkDossier AS id, Denomination_NP AS nom FROM peprotegee_completeread WHERE fkClient=".$session->ClientId.") ORDER BY nom;";
+		$resultatRequete = $db->fetchAll($requeteProtege);
+		if($resultatRequete)
+		{
+			$this->view->listeProteges = $resultatRequete;
+		}
+		// *************************************************
+
+		// *************************************************
+		// *********    LISTE des univers de documents
+		$requeteUnivers = "SELECT Name, LibelleLong FROM nmdcunivers WHERE fkClient=0 ORDER BY Groupe, Ordre;";
+		$resultatUnivers = $db->fetchAll($requeteUnivers);
+		if($resultatUnivers)
+		{
+			$this->view->listeUnivers = $resultatUnivers;
+		}
+		// *************************************************
+
+		// *************************************************
+		// *********    LISTE des natures de documents
+		$requeteNature = "SELECT Groupe, Name, LibelleLong FROM nmdocnature ORDER BY Groupe, Ordre, LibelleLong;";
+		$resultatNature = $db->fetchAll($requeteNature);
+		if($resultatNature)
+		{
+			$this->view->listeNature = $resultatNature;
+		}
+		// *************************************************
+
+		// *************************************************
+		// *********    LISTE des contrats
+		$requeteContrat = "SELECT Id AS Id, CONCAT(IFNULL(Intitule,''),' - ',IFNULL(Reference,'')) AS Contrat, fkDossier AS fkPers FROM ob_obligation 
+						WHERE fkClient=".$session->ClientId;
+		if(!empty($session->DossierId))
+		{
+			$requeteContrat .=" AND fkDossier=".$session->DossierId;
+		} 
+		$requeteContrat .= " ORDER BY Intitule,Reference;";
+		//Zend_debug::dump($requeteContrat);
+		$resultatContrat = $db->fetchAll($requeteContrat);
+		if($resultatContrat)
+		{
+			$this->view->listeContrat = $resultatContrat;
+		}
+		// *************************************************
+
+		// *************************************************
+		// *********    LISTE des correspondants
+		$requeteCorrespondant = "SELECT IF(p.xType = 'PeFournisseur', n.LibelleLong, m.Libelle) AS Categorie,p.ID AS Id , p.Denomination AS Nom,  rs.fkDossier AS fkPers
+								FROM (pe_relationsociale rs 
+								LEFT JOIN pegenerique p 
+									ON  (p.ID = rs.fkPE1 
+										 AND (p.fkClient = rs.fkClient OR p.fkClient = 0) 
+										 AND (p.fkDossier = rs.fkDossier OR p.fkDossier = 0)
+										)
+								LEFT JOIN nmcatfournastel n	ON (p.xCategorie = n.Name)
+								LEFT JOIN mm_entite m	ON ( p.xType = m.Name )
+									)
+								WHERE (rs.fkClient = ".$session->ClientId." OR rs.fkClient = 0)";
+		if(!empty($session->PersonneProtegeeId))
+		{
+			$requeteCorrespondant .=" AND rs.fkPE2=".$session->PersonneProtegeeId;
+		} 
+		if(!empty($session->DossierId))
+		{
+			$requeteCorrespondant .=" AND  rs.fkDossier =".$session->DossierId;
+		} 
+		$requeteCorrespondant .= " ORDER BY Categorie,p.Denomination;";
+		$logger->debug("classement Controller:  requete correspondant = ".$requeteCorrespondant);
+		$resultatCorrespondant = $db->fetchAll($requeteCorrespondant);
+		//Zend_debug::dump($requeteCorrespondant);
+		if($resultatCorrespondant)
+		{
+			$this->view->listeCorrespondant = $resultatCorrespondant;
+		}
+		// *************************************************
+
+		// *************************************************
+		// *********    LISTE des biens
+		$requeteBien = "SELECT b.Id AS Id, CONCAT(IFNULL(n.LibelleLong,''),' - ',IFNULL(b.Intitule,'')) AS Bien, fkDossier AS fkPers 
+						FROM bi_bien b LEFT JOIN nmbiennature n ON (b.xNature=n.Name)
+						WHERE b.fkClient=".$session->ClientId;
+		if(!empty($session->DossierId))
+		{
+			$requeteBien .=" AND fkDossier=".$session->DossierId;
+		} 
+		$requeteBien .= " ORDER BY n.LibelleLong,b.Intitule;";
+		//Zend_debug::dump($requeteBien);die();
+		$resultatBien = $db->fetchAll($requeteBien);
+		if($resultatBien)
+		{
+			$this->view->listeBien = $resultatBien;
+		}
+		// *************************************************
+
+		// *************************************************
+		// *********    DERNIERE ETAPE : DEFINITION DU LAYOUT
+		// *************************************************
+		$this->_helper->layout->setLayout('classement');
+		$logger->debug("NOMBRE ELEMENTS DANS TABLEAU = ".count($tableau));
+	}
+	
+	private function integrationInformationPost($post)
+	{
+		$session = Zend_Registry::get('session');
+		$post_check = $post['check'];
+		// Mise en session des données en POST
+		for($i = 0; $i < (int)nombre_page_classement ; $i ++)
+		{
+			$idCourrier = 'idCourrier'.$i;
+			$id = ContextsManager::getInstance()->getRequest()->getParam($idCourrier);
+			$post_check = $post['check'];
+			$post_protege = $post['protege'];
+			$post_nature = $post['nature'];
+			$post_intitule = $post['intitule'];
+			$post_dateReelle = $post['dateReelle'];
+			$post_Contrat = $post['Contrat'];
+			$post_Correspondant = $post['Correspondant'];
+			$post_Bien = $post['Bien'];
+			if(!empty($id))
+			{
+				$infosTotales = array();
+				$infosTotales['check']= $post_check[$i]==''?'':'on';
+				$infosTotales['protege']=$post_protege[$i]==''?'':$post_protege[$i];
+				$infosTotales['nature']=$post_nature[$i]==''?'':$post_nature[$i];
+				$infosTotales['intitule']=$post_Bien[$i]==''?'':$post_intitule[$i];
+				$infosTotales['dateReelle']=$post_dateReelle[$i]==''?'':$post_dateReelle[$i];
+				$infosTotales['contrat']=$$post_Contrat[$i]==''?'':$post_Contrat[$i];
+				$infosTotales['correspondant']=$post_Correspondant[$i]==''?'':$post_Correspondant[$i];
+				$infosTotales['bien']=$post_Bien[$i]==''?'':$post_Bien[$i];
+				$session->ClassementSauveId[$id] = $infosTotales;
+			}
+		}
+	}
+}
+?>

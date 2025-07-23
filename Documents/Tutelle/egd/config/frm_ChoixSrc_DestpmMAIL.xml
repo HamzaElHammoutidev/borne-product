@@ -1,0 +1,527 @@
+<?xml version="1.0" encoding="utf-8"?>
+<form>
+  <localhost>
+    <user>
+      <!-- ****** Préambule : variables de session, etc. ****** -->
+          <passageSession>
+            <nom>DocumentId</nom>
+            <valeur>%POST_id2update%</valeur>  <!-- L'écran spécifique de sélection d'un modèle de courrier envoi un post id2update -->
+          </passageSession>
+
+      <!-- ****** Configuration Zend du formulaire ******* -->
+      <formConfig>
+        <name>frm_ChoixSrc_DestpmMAIL</name>
+        <method>post</method>
+        <elements>
+          <variables_session>
+            <type>textarea</type>
+            <options>
+              <readonly/>
+              <value>Var session = ?</value>
+              <cols>100</cols> <rows>1</rows>
+            </options>
+          </variables_session>
+
+          <e_dest_pm_id>
+            <type>hidden</type>
+            <options> <readonly/> </options>
+          </e_dest_pm_id>
+
+          <e_dest_pm_objet_id>
+          	<type>hidden</type>
+            <options> <readonly/> </options>
+          </e_dest_pm_objet_id>
+
+    			<e_type_envoi>
+    				<type>select</type>
+    				<options>
+    					<label>Type d'Envoi</label>
+    					<required>True</required>
+    				</options>
+    			</e_type_envoi>
+
+          <e_dest_pm_adresse_id>
+            <type>text</type>
+            <options>
+              <label>Destinataire + adr.</label>
+            </options>
+          </e_dest_pm_adresse_id>
+
+          <e_mail_to>
+            <type>text</type>
+            <options>
+              <label>Mail</label>
+            </options>
+          </e_mail_to>
+
+          <adresse_visu>
+            <type>textarea</type>
+            <options>
+              <readonly/>
+              <cols>150</cols>
+              <rows>12</rows>
+            </options>
+          </adresse_visu>
+
+					<e_dest_pp_id>
+            <type>hidden</type>
+            <options> <readonly/> </options>
+          </e_dest_pp_id>
+
+          <e_contrat_id>
+            <type>hidden</type>
+            <options> <readonly/> </options>
+          </e_contrat_id>
+          <e_contrat_objet_id>
+            <type>text</type>
+            <options>
+              <label>Contrat</label>
+            </options>
+          </e_contrat_objet_id>
+
+          <e_sujetbien_id>
+            <type>hidden</type>
+            <options> <readonly/> </options>
+          </e_sujetbien_id>
+          <e_sujetbien_objet_id>
+            <type>text</type>
+            <options>
+              <label>Bien</label>
+            </options>
+          </e_sujetbien_objet_id>
+
+          <e_listeSources>
+            <type>textarea</type>
+          </e_listeSources>
+
+					<e_politesse>
+						<type>Select</type>
+						<options>
+							<label>Formule de politesse</label>
+						</options>
+					</e_politesse>
+
+          <e_emet_pp_id>
+            <type>hidden</type>
+            <options> <readonly/> </options>
+          </e_emet_pp_id>
+
+          <e_emet_pp_objet_id>
+            <type>text</type>
+            <options>
+              <label>Signataire</label>
+            </options>
+          </e_emet_pp_objet_id>
+
+          <submitSauver>
+            <type>submit</type>
+            <options>
+              <label>Valider</label>
+            </options>
+          </submitSauver>
+          <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Annuler</label>
+            </options>
+          </submitAnnuler>
+        </elements>
+      </formConfig>
+
+      <!-- ****** Configuration métier du formulaire ******* -->
+      <formConfigSql>
+        <defaultValues>
+
+          <!-- SQL de lecture du (ou des) objet(s) existant -->
+          <champsTexte>
+            <defautValue>
+              <sql>
+                SELECT CONCAT( 'ClientId=',IFNULL(%SESSION_ClientId%,'null')
+                             , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+                             , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+                             , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+                             , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+                             , ' ; ObligationId=', IFNULL(%SESSION_ObligationId%,'null')
+                             , ' ; SESSION_DocumentId=', IFNULL(%SESSION_DocumentId%,'null')
+                             ) AS variables_session
+                    , IFNULL((SELECT Valeur FROM tr_constante WHERE fkClient=%SESSION_ClientId% AND Name = 'Envoi_Type'),'Lettre') AS e_type_envoi;
+              </sql>
+            </defautValue>
+            <defautValue>
+              <sql>
+SELECT s.Id AS e_dest_pm_id
+      , IFNULL(s.Objet_Id,%SESSION_PersonneId%) AS e_dest_pm_objet_id
+      , IFNULL(s.Sous_Objet_Id,CONCAT(LPAD(%SESSION_PersonneId%,10,'0'), LPAD(IFNULL(%SESSION_AdresseId%,0),10,'0'))) AS e_dest_pm_adresse_id
+  FROM tr_doc_source s
+  WHERE s.fkClient=%SESSION_ClientId% AND s.fkDocument=%SESSION_DocumentId%
+    AND s.xNature='Dest_pm';
+              </sql>
+            </defautValue>
+            <defautValue>
+              <sql>
+SELECT s.Id AS e_dest_pp_id
+  FROM tr_doc_source s
+  WHERE s.fkClient=%SESSION_ClientId% AND s.fkDocument=%SESSION_DocumentId%
+    AND s.xNature='Dest_pp';
+              </sql>
+            </defautValue>
+            <defautValue>
+              <sql>
+SELECT s.Id AS e_emet_pp_id, s.Objet_Id AS e_emet_pp_objet_id
+  FROM tr_doc_source s
+  WHERE s.fkClient=%SESSION_ClientId% AND s.fkDocument=%SESSION_DocumentId%
+    AND s.xNature='Emet_pp';
+            </sql>
+            </defautValue>
+            <defautValue>
+              <sql>
+SELECT s.Id AS e_contrat_id, IFNULL(s.Objet_Id,%SESSION_ObligationId%) AS e_contrat_objet_id
+  FROM tr_doc_source s
+  WHERE s.fkClient=%SESSION_ClientId% AND s.fkDocument=%SESSION_DocumentId%
+    AND s.xNature='SujetOblig';
+              </sql>
+            </defautValue>
+
+            <defautValue>
+              <sql>
+SELECT s.Id AS e_sujetbien_id, IFNULL(s.Objet_Id,%SESSION_BienId%) AS e_sujetbien_objet_id
+  FROM tr_doc_source s
+  WHERE s.fkClient=%SESSION_ClientId% AND s.fkDocument=%SESSION_DocumentId%
+    AND s.xNature='SujetBien';
+              </sql>
+            </defautValue>
+
+            <defautValue for="listeSources" liste="liste">
+              <sql>
+                SELECT s.Id AS donneeListe
+                     , s.xNature AS Nature
+                     , s.Intitule AS Intitule
+                     , s.Objet_xType AS Obj_xType
+                     , s.Objet_Id AS Obj_Id
+                     , s.Sous_Objet_xType AS SsObj_xType
+                     , s.Sous_Objet_Id AS SsObj_Id
+                     , CONCAT('act_', xType, '_Update') AS 'ACTION_FORM'
+                FROM tr_doc_source s
+                WHERE s.fkClient = %SESSION_ClientId%
+                  AND s.fkDossier = %SESSION_DossierId%
+                  AND s.fkDocument = %SESSION_DocumentId%
+                ORDER BY s.Ordre;
+              </sql>
+              <liste>donneeListe</liste>
+            </defautValue>
+
+			<defautValue for="e_contrat_objet_id" liste="liste" execution="noExecution">
+							<sql>
+SELECT if(ob.favori,'Favoris','') as Favori,ob.Id AS Id
+      , CONCAT(IF(ob.xType='ObGenerique'
+                , IFNULL(ob.Nature_LibelleCourt,'')
+                , CONCAT(IFNULL(ob.Type_LibelleCourt,''), ' - ', IFNULL(ob.Nature_LibelleCourt,''))
+                )
+              , ' - ', IFNULL(ob.Intitule,'')
+              , ' - ', IFNULL(ob.Reference,'')
+              ) AS Libelle
+      , UPPER(IF((ISNULL(ob.DateFin) OR ob.DateFin #sup# NOW()),'Contrats actifs','Contrats clos')) AS IsActif
+      , NmUniv.LibelleLong AS Univers
+      , IFNULL(GROUP_CONCAT(rc.Obj2_xNatureComp SEPARATOR ","),'*') AS LesNatures
+  FROM (((((tr_doc_source s
+            LEFT JOIN tr_document d ON d.Id = s.fkDocument)
+            LEFT JOIN cor_ct_source st ON st.xModele = d.Courrier_xModele AND st.Source_xNature = s.xNature)
+            JOIN obgenerique ob ON ob.fkClient = s.fkClient AND ob.fkDossier = s.fkDossier)
+			LEFT JOIN tr_reglecompatibilite UnPub
+				ON    UnPub.fkClient=0 AND UnPub.xType='Rc2ObUniv' AND UnPub.xNature='ObligUniv'
+				  AND (UnPub.Obj1_xTypeComp=ob.xType OR UnPub.Obj1_xTypeComp='*')
+				  AND (UnPub.Obj1_xNatureComp=ob.xNature OR UnPub.Obj1_xNatureComp='*')
+			LEFT JOIN nmdcunivers NmUniv
+				ON NmUniv.fkClient=0 AND NmUniv.Name=UnPub.Obj2_NameComp
+			LEFT JOIN tr_reglecompatibilite rc
+				ON    rc.fkClient=0 AND rc.xType='Rc2ObDcNat' AND rc.xNature='ObligDoc'
+				  AND (rc.Obj1_xTypeComp=ob.xType OR rc.Obj1_xTypeComp='*')
+				  AND (rc.Obj1_xNatureComp=ob.xNature OR rc.Obj1_xNatureComp='*')
+            LEFT JOIN mm_entite mm ON mm.Name = ob.xType)
+            LEFT JOIN mm_entite mm2 ON mm2.Name = ob.xNature)
+  WHERE s.fkClient = %SESSION_ClientId%
+      AND s.fkDocument = %SESSION_DocumentId%
+      AND s.xNature = 'SujetOblig'
+      AND (  
+		  EstFilleDe(ob.xType, st.Objet_xType) 
+		  <!-- ob.xType IN ( SELECT fille_name
+							FROM mm_entite_estfillede
+							WHERE Mere_Name = st.Objet_xType 
+							AND EstFilleDe = 1
+						)
+		  -->
+          OR EstFilleDe(ob.xNature, st.Objet_xType)
+		  <!-- OR ob.xNature IN ( SELECT fille_name
+							FROM mm_entite_estfillede
+							WHERE Mere_Name = st.Objet_xType 
+							AND EstFilleDe = 1
+						)		  
+		   -->
+          OR FIND_IN_SET(ob.xType,st.Objet_xType)>0
+          OR FIND_IN_SET(ob.xNature,st.Objet_xType)>0
+          )
+  GROUP BY ob.Id
+  ORDER BY ob.Favori desc, IsActif, Univers, Libelle;
+              </sql>
+              <valueCol>Id</valueCol>
+              <labelCol>Libelle</labelCol>
+              <groupList>
+                <group>Favori</group>
+                  <group>IsActif</group>
+                <group>Univers</group>
+              </groupList>
+              <pHolderLabel/>
+              <pHolderValue>null</pHolderValue>
+            </defautValue>
+
+			<defautValue for="e_sujetbien_objet_id" liste="liste" execution="noExecution">
+							<sql>
+SELECT Id AS BiId
+        , CONCAT(IFNULL(Nature_LibelleLong,''),' - ',IFNULL(Intitule,'')) AS BiIntitule
+    FROM bigenerique
+    WHERE fkClient=%SESSION_ClientId% AND fkDossier=%SESSION_DossierId%
+              </sql>
+              <valueCol>BiId</valueCol>
+              <labelCol>BiIntitule</labelCol>
+              <pHolderLabel/>
+              <pHolderValue>null</pHolderValue>
+            </defautValue>
+
+			<defautValue for="e_dest_pm_adresse_id" liste="liste" execution="noExecution">
+				<sql>
+        (SELECT
+           'Protégée' AS Categorie
+           -- On cree un ID "deux en un" car s il n y a pas d adresse postale alors ad.Id est NULL.
+           -- Le probleme est que cela griserait la liste liee des adresses mail et donc on ne pourrait pas choisir d adresse mail si le correspondant n a pas d adresse postale
+           , CONCAT(LPAD(p.Id,10,'0'), LPAD(IFNULL(ad.Id,0),10,'0')) AS Id
+           , CONCAT(LPAD(p.Id,10,'0'), LPAD(IFNULL(ad.Id,0),10,'0')) AS JsBase_Compare
+           , p.Id AS e_dest_pm_objet_id_input
+           -- , CONCAT('Détail de l''adresse : ', ad.adresseligne) AS adresse_visu_input
+           , CONCAT('Détail de l''adresse : \n'
+                   , ifnull(p.Denomination_NP,''),'\n'
+                   , ad.adresse
+                   , IF(ad.checkAdresse is not null OR length(ifnull(p.Denomination_NP,''))>50
+                        , CONCAT( '\n\n&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;',
+                                  '  ADRESSE NON CONFORME POUR ENVOI POSTAL  ',
+                                  '&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;',
+                                  '\n\n',check_adresse_explain(ad.fkClient,ad.Id),
+                                  IF(length(ifnull(p.Denomination_NP,''))>50,'  - La première ligne (Destinataire) doit contenir moins de 50 caractères',''),
+                                  '\n&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;',
+                                  '  ADRESSE NON CONFORME POUR ENVOI POSTAL  ',
+                                  '&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;'
+                                  )
+                        ,'')
+             ) AS adresse_visu_input
+           , IF(check_adresse_conforme(ad.fkClient,ad.Id)=0
+               , CONCAT(LEFT(CONCAT(p.Denomination_NP, ' --- ', IFNULL(CONCAT(ad.Intitule, ' : ',ad.adresseligne), 'Aucune adresse')),110)
+                      , IF(ad.checkAdresse is null OR length(ifnull(p.Denomination_NP,''))>50,'',CONCAT('&lt;FONT color="#fc7e1e"&gt;',' Adr.NC','&lt;/FONT&gt;')))
+               , CONCAT(p.Denomination_NP, ' --- ','&lt;FONT color="#fc7e1e"&gt;',' Adr. trop longue','&lt;/FONT&gt;',' - ','&lt;FONT color="#fc3c1e"&gt;',IFNULL(CONCAT(ad.Intitule, ' : ',ad.adresseligne), 'Aucune adresse'),'&lt;/FONT&gt;')
+             ) AS Denomination
+           , null AS e_contrat_objet_id_input
+           , p.Id AS 'fkPers', '' as Favori
+         FROM
+           peprotegee_shortread p
+           LEFT JOIN tr_adresse ad ON (ad.fkClient = p.fkClient AND ad.fkDossier = p.fkDossier AND ad.fkPers = p.ID)
+         WHERE
+           p.fkClient = %SESSION_ClientId%
+           AND p.fkDossier = %SESSION_DossierId%
+         )
+         UNION
+         (SELECT
+           IF(p.xType = 'PeFournisseur', c.LibelleLong, e.LibelleCourt) AS Categorie
+           -- On cree un ID "deux en un" car s il n y a pas d adresse postale alors ad.Id est NULL.
+           -- Le probleme est que cela griserait la liste liee des adresses mail et donc on ne pourrait pas choisir d adresse mail si le correspondant n a pas d adresse postale
+           , CONCAT(LPAD(p.Id,10,'0'), LPAD(IFNULL(ad.Id,0),10,'0')) AS Id
+           , CONCAT(LPAD(p.Id,10,'0'), LPAD(IFNULL(ad.Id,0),10,'0')) AS JsBase_Compare
+           , p.Id AS e_dest_pm_objet_id_input
+           -- , CONCAT('Détail de l''adresse : ', ad.adresseligne) AS adresse_visu_input
+           , CONCAT('Détail de l''adresse : \n'
+                   , ifnull(p.Denomination_NP,''),'\n'
+                   , ad.adresse
+                   , IF(ad.checkAdresse is not null OR length(ifnull(p.Denomination_NP,''))>50
+                        , CONCAT( '\n\n&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;',
+                                  '  ADRESSE NON CONFORME POUR ENVOI POSTAL  ',
+                                  '&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;',
+                                  '\n\n',check_adresse_explain(ad.fkClient,ad.Id),
+                                  IF(length(ifnull(p.Denomination_NP,''))>50,'  - La première ligne (Destinataire) doit contenir moins de 50 caractères',''),
+                                  '\n&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;',
+                                  '  ADRESSE NON CONFORME POUR ENVOI POSTAL  ',
+                                  '&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;&gt;'
+                                  )
+                        ,'')
+             ) AS adresse_visu_input
+           , IF(check_adresse_conforme(ad.fkClient,ad.Id)=0
+               , CONCAT(LEFT(CONCAT(p.Denomination_NP, ' --- ', IFNULL(CONCAT(ad.Intitule, ' : ',ad.adresseligne), 'Aucune adresse')),110)
+                      , IF(ad.checkAdresse is null OR length(ifnull(p.Denomination_NP,''))>50,'',CONCAT('&lt;FONT color="#fc7e1e"&gt;',' Adr.NC','&lt;/FONT&gt;')))
+               , CONCAT(p.Denomination_NP, ' --- ','&lt;FONT color="#fc7e1e"&gt;',' Adr. trop longue','&lt;/FONT&gt;',' - ','&lt;FONT color="#fc3c1e"&gt;',IFNULL(CONCAT(ad.Intitule, ' : ',ad.adresseligne), 'Aucune adresse'),'&lt;/FONT&gt;')
+             ) AS Denomination
+           , MAX(ob.Id) AS e_contrat_objet_id_input
+           , p.Id AS 'fkPers',  if(rs.Favori,'Favoris','') as Favori
+         FROM
+           ((tr_doc_source s
+           LEFT JOIN tr_document d ON (d.fkClient = s.fkClient AND d.fkDossier = s.fkDossier AND d.Id = s.fkDocument))
+           LEFT JOIN cor_ct_source st ON (st.xModele = d.Courrier_xModele AND st.Source_xNature = s.xNature))
+           , (((pe_relationsociale rs
+           LEFT JOIN pegenerique_shortread p ON ((p.fkClient = rs.fkClient OR p.fkClient = 0) AND (p.fkDossier = rs.fkDossier OR p.fkDossier = 0) AND (p.ID = rs.fkPE1))
+           LEFT JOIN tr_adresse ad ON ((ad.fkClient = %SESSION_ClientId% OR ad.fkClient = 0) AND (ad.fkDossier = p.fkDossier OR ad.fkDossier = 0) AND (ad.fkPers = p.ID)))
+           LEFT JOIN ob_obligation ob ON (ob.fkClient=rs.fkClient AND ob.fkDossier=rs.fkDossier AND ob.fkIdRelation=rs.ID AND (ISNULL(ob.DateFin) OR ob.DateFin #sup# NOW()))
+           LEFT JOIN nmcatfournastel c ON (c.Name = p.xCategorie))
+           LEFT JOIN mm_entite e ON (e.Name = p.xType))
+         WHERE
+           (rs.fkClient = %SESSION_ClientId% OR rs.fkClient = 0)
+           AND rs.fkDossier = s.fkDossier
+           AND s.fkDocument = %SESSION_DocumentId%
+           AND s.xNature = 'Dest_pm'
+           AND EstFilleDe(p.xType, st.Objet_xType)
+		   <!-- AND p.xType IN ( SELECT fille_name
+							FROM mm_entite_estfillede
+							WHERE Mere_Name = st.Objet_xType 
+							AND EstFilleDe = 1
+						)	
+		 -->						
+         GROUP BY (CONCAT(IFNULL(p.Id,''), IFNULL(ad.Id,'')))
+         )
+         ORDER BY
+         Favori desc,Categorie, Denomination;
+				</sql>
+        <groupList>
+          <group>Favori</group>
+          <group>Categorie</group>
+        </groupList>
+			<!--	<group>Categorie</group>-->
+				<valueCol>Id</valueCol>
+				<labelCol>Denomination</labelCol>
+				<RefCols>
+					<RefCol>fkPers</RefCol>
+				</RefCols>
+				<pHolderLabel/>
+				<pHolderValue>null</pHolderValue>
+			</defautValue>
+
+			<defautValue for="e_mail_to" liste="liste" execution="noExecution">
+              <sql>
+				  SELECT c.Valeur AS Id, CONCAT(n.LibelleLong,' : ',c.Valeur,IF(c.Commentaires IS NOT NULL,CONCAT(' (',c.Commentaires,')'),'')) AS LIBELLE
+					 FROM pe_coordonnee c LEFT JOIN nmcoordtype n ON (c.xNature = n.Name)
+					 WHERE c.fkClient = %SESSION_ClientId%
+						AND (xNature='EmailPro' OR xNature='EmailPerso')
+						AND c.fkPers=IFNULL('@refList', c.fkPers)
+					 ORDER BY LIBELLE;
+              </sql>
+			  <group>Categorie</group>
+              <valueCol>Id</valueCol>
+              <labelCol>LIBELLE</labelCol>
+              <pHolderLabel/>
+              <pHolderValue>null</pHolderValue>
+            </defautValue>
+
+			<defautValue for="e_emet_pp_objet_id" liste="liste" execution="noExecution">
+				<sql>
+					SELECT j.uti_id AS id
+						 , j.denomination_NP AS Name
+						 , j.fon_libelle AS cadregroup
+					  FROM lst_peusers j
+					  WHERE j.fkClient=%SESSION_ClientId% order by j.fon_id;
+				</sql>
+				<valueCol>id</valueCol>
+				<labelCol>Name</labelCol>
+				<group>cadregroup</group>
+				<pHolderLabel/>
+				<pHolderValue>null</pHolderValue>
+			</defautValue>
+
+          </champsTexte>
+
+          <!-- SQL d'alimentation des listes deroulantes  -->
+          <listesReference>
+			<e_type_envoi>
+				<sql>
+					SELECT 'Lettre' as type
+					UNION SELECT 'Mail' as type;
+				</sql>
+				<valueCol>type</valueCol>
+				<labelCol>type</labelCol>
+			</e_type_envoi>
+
+						<e_politesse>
+							<sql>
+SELECT Name, LibelleLong
+  FROM cor_texte
+  WHERE xType like 'TxPolitesse%%';
+              </sql>
+							<valueCol>Name</valueCol>
+							<labelCol>LibelleLong</labelCol>
+							<jsBase>e_xNature</jsBase> <!-- KLEE : Nom de l'input-->
+						</e_politesse>
+
+          </listesReference>
+
+        </defaultValues>
+
+        <!-- SQL d'execution des actions -->
+        <actions>
+          <submitSauver>
+            <validation>
+              <sql>CALL PS_DcCourrierEmis_UpdateSources_Val_v3(
+                               @Xml, %SESSION_UserId%, %SESSION_ClientId%, %SESSION_DossierId%, %SESSION_DocumentId%
+                             , %FIELD_e_dest_pm_id%, %FIELD_e_dest_pm_objet_id%, IF(RIGHT(%FIELD_e_dest_pm_adresse_id%,10)='0000000000',NULL,RIGHT(%FIELD_e_dest_pm_adresse_id%,10)) -- on ne recupere que la partie de droite correspondant a l ID de l adresse. Si c est a zero on envoie NULL
+                             , Null, Null, %FIELD_e_contrat_id%, %FIELD_e_contrat_objet_id%, %FIELD_e_sujetbien_id%, %FIELD_e_sujetbien_objet_id%
+                             , %FIELD_e_emet_pp_id%, %FIELD_e_emet_pp_objet_id%,%FIELD_e_dest_pp_id%, %FIELD_e_dest_pm_objet_id%, Null
+							 , %FIELD_e_type_envoi%, %FIELD_e_mail_to%);
+                   SELECT @Xml;
+              </sql>
+            </validation>
+          </submitSauver>
+        </actions>
+      </formConfigSql>
+      <!-- *********** Mise en page du formulaire *********** -->
+      <formConfigLayout>
+        <!-- Début de formConfigLayout -->
+				<jsRemplissage>Remplissage</jsRemplissage>
+        <zone titre="Choix des données à injecter dans le courrier" id="zone1">
+    		  <groupement>
+    			  <input id="e_type_envoi"/>
+    		  </groupement>
+          <groupement alignement="vertical">
+            <input
+              id="e_dest_pm_adresse_id"
+              taille="xl"
+              class="ListeAutoComplete"
+              jsBase='jsBase'
+              addPopup="iconAdd"
+              nom="TRANS:act_RsCommerce_Create"
+              ascenseur="non"
+            />
+            <input
+              id="e_mail_to"
+              reference="e_dest_pm_adresse_id"
+              reference_col="fkPers"
+              taille="xl"
+              class="ListeAutoComplete"
+              ascenseur="non"
+              addPopup="iconAdd"
+              nom="TRANS:act_CoCoordonnee_CreateMAIL"
+              addPopupTarget="e_dest_pm_adresse_id|dest"
+            />
+          </groupement>
+          <groupement alignement="vertical">
+          	<input id="adresse_visu" type="note"/>
+            <input id="e_emet_pp_objet_id" taille="large" class="ListeAutoComplete"/>
+          </groupement>
+        </zone>
+        <zone titre="Facultatif" id="zone1">
+          <groupement alignement="vertical">
+            <input id="e_contrat_objet_id" taille="xl" class="ListeAutoComplete"/>
+            <input id="e_sujetbien_objet_id" taille="xl" class="ListeAutoComplete"/>
+            <input id="e_emet_pp_id" />
+            <input id="e_dest_pm_id" />
+            <input id="e_dest_pp_id" />
+            <input id="e_dest_pm_objet_id" />
+            <input id="e_contrat_id" />
+            <input id="e_sujetbien_id" />
+          </groupement>
+        </zone>
+        <!-- Fin de formConfigLayout -->
+      </formConfigLayout>
+    </user>
+  </localhost>
+</form>

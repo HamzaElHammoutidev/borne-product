@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+			<!-- ______________________________________________________
+
+						Configuration Zend du formulaire
+			______________________________________________________ -->
+
+			<formConfig>
+				<name>frm_DcRapport_UpdateStatut</name><!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method>
+				<elements>
+
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+
+					<date>
+						<type>customElement</type>
+						<options>
+							  <validators>
+								<isDate>
+								  <validator>Date</validator>
+								</isDate>
+							  </validators>
+							<label>Date</label>
+						</options>
+					</date>
+
+					<xType>
+						<type>hidden</type>
+					</xType>
+
+				<!-- Les boutons de niveau formulaire -->
+					<submitValider>
+						<type>submit</type>
+						<options>
+							<label>Valider</label>
+						</options>
+					</submitValider>
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>
+				</elements>
+			</formConfig>
+
+			<!-- ________________ Configuration "métier" spécifique du formulaire ______________________ -->
+			<formConfigSql>
+				<defaultValues>
+					<!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+					<champsTexte>
+					</champsTexte>
+					<!-- _________________ SQL d'alimentation des listes de références _________________________ -->
+					<listesReference>
+					</listesReference>
+				</defaultValues>
+
+				<defautValuesHtml>
+					<defautValue for="e_Info">
+						<sql>   SELECT
+									tr.LibelleCourt AS xStatut
+									, (SELECT LibelleCourt FROM tr_nomenclatures where xType='NmDcRpStatut' AND Name='%SESSION_FavoriMode%') AS xStatutNew
+									, CONCAT (
+											  'Tout verrouillage est définitif&lt;br/&gt;&lt;br/&gt;Voulez-vous vraiment verrouiller le document "'
+											, IFNULL(Intitule,'')
+											, '" ?'
+										) AS e_verrou
+									, CONCAT (
+												CASE
+													WHEN '%SESSION_FavoriMode%'='Termine' THEN
+														'Vous ne pourrez plus apporter de modifications au rapport produit. Toutefois, vous pourrez encore modifier ses caractéristiques.'
+													WHEN '%SESSION_FavoriMode%'='Valide' THEN
+														'Vous ne pourrez plus apporter de modifications au rapport produit.'
+													WHEN '%SESSION_FavoriMode%'='Envoye' THEN
+														'Vous ne pourrez plus apporter de modifications au rapport produit.'
+													ELSE
+														''
+												END
+												,
+												CASE
+													WHEN '%SESSION_FavoriMode%'='Initialise' THEN
+														' Si oui, veuillez sélectionner une date de réouverture du document ci-dessous :'
+													ELSE
+														' Si oui, veuillez sélectionner une date de verrou du document ci-dessous :'
+												END
+											) AS e_conditions
+								<!-- 202003002_optimisation_XML_Dcrapport : utilisation de la vue dcrapport_shortread au lieu de dcrapport -->
+								<!-- FROM dcrapport d -->
+								FROM dcrapport_shortread d
+								LEFT JOIN tr_nomenclatures tr ON tr.Name=d.xStatut AND tr.xType='NmDcRpStatut'
+								WHERE Id=%POST_id2update%;
+							</sql>
+						<html>
+							<div class="font_default_color">
+								<fieldset title="">
+								  <b>
+									  <p style="color:red">
+										<var>e_verrou</var><br/>
+										(Passer le statut de <font color="green"><var>xStatut</var></font> à <font color="green"><var>xStatutNew</var></font>)
+									  </p><br/>
+								  </b>
+								  <p><var>e_conditions</var></p><br/>
+								  <!-- <b><p>Si vous souhaitez la modifier, merci de la changer ci-dessous :</p></b>	 -->
+								</fieldset>
+							</div>
+						</html>
+					</defautValue>
+				</defautValuesHtml>
+
+				<!-- ______________________	SQL d'alimentation des liens __________________________________ -->
+			<!--	<liens>
+				</liens>		-->
+
+				<!-- ______________________	SQL d'execution des actions ___________________________________ -->
+				<actions>
+					<submitValider>
+						<validation>
+							<sql>
+								CALL PS_DcRapport_UpdateStatut_Val_v2(@xml
+									, %SESSION_UserId%
+									, %SESSION_ClientId%
+									, %SESSION_DossierId%
+									, %POST_id2update%
+									, '%SESSION_FavoriMode%'
+									, %FIELD_date%);
+								SELECT @xml;
+							</sql>
+						</validation>
+					</submitValider>
+				</actions>
+			</formConfigSql>
+
+			<!-- _________________________________________________________________________
+							Mise en page du formulaire
+			______________________________________________________________________________ -->
+			<formConfigLayout>
+				<zone titre="Validation" id="zone1">
+					<groupement type="vertical">
+						<html id="e_Info" />
+						<input id="date" date="both"/>
+					</groupement>
+				</zone>
+			</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

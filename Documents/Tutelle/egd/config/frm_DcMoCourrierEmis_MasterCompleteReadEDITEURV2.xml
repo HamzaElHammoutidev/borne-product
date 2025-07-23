@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+      
+      <passageSession>
+  <nom></nom>
+  <valeur></valeur>
+      </passageSession>
+      
+      <!-- ****** Preambule : variables de session, etc. ****** -->
+      
+      <!-- ______________________________________________________
+     Configuration Zend du formulaire
+     ___________________________________________________________ -->
+      <formConfig>
+  <name>frm_DcMoCourrierEmis_MasterCompleteReadEDITEURV2</name>
+  <!-- L'id html du formulaire : <form id="...  -->
+        <method>post</method>
+  <elements>
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+    <listeMaster>
+      <type>textarea</type>
+    </listeMaster>
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Retour</label>
+      </options>
+    </submitAnnuler>
+    
+  </elements>
+  
+      </formConfig>
+      
+      <!-- **************************************************************************
+     ____________   Configuration "métier" spécifique du formulaire    ___________
+     _______________________________________________________________________________ -->
+      
+      <formConfigSql>
+  <defaultValues>
+    <!-- Lecture de l'objet présenté par le formulaire  -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+    <!-- ATTENTION Tous les champs rapportes par le SELECT doivent avoir un element de meme nom -->
+    SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+    , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+    , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+    , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+    , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+    , ' ; ObligationId=', IFNULL(%SESSION_ObligationId%,'null')
+    ) AS variables_session;
+        </sql>
+      </defautValue>
+      <defautValue for="listeMaster" liste="liste">
+        <sql>
+  SELECT 'Master' AS donneeListe
+       , Intitule
+       , 'Modèle de référence permettant de gérer la mise en page globale ainsi que le contenu\n de l''en-tête et du pied de page des courriers.' AS Description
+       , CONCAT( '{'
+               , '"icon":['
+               , IFNULL( CONCAT( '{"type" : "COURUPDATE"'
+                               , ', "action" : "NONE:act_DcMoCorEmisVariante_UpdateTexteCollabora?SESSION_id2update=', Id, '#et#SESSION_ODTName=%SESSION_ClientId%_cor_ct_modele_master.odt"'
+                               , ', "class":"iconCourrierUpdate", "legend" : "Editer le modèle de référence", "mode" : "popup"}'
+                               )
+                       , '{}')
+               , ','
+               , IFNULL(CONCAT( '{"type" : "READ"'
+                              , ', "action" : "act_DcMoCourrierEmis_MasterReinit"'
+                              , ', "class":"iconUndo", "legend" : "Réinitialiser" , "mode" : "nopopup"}')
+                       , '{}'
+                       )
+               , ','
+               , IF( peu.isAdmin = 1 
+                   , CONCAT( '{"type" : "UNLOCK"'
+                           , ', "action" : "DOWN:act_DebloqueMail_Update?SESSION_Type=cor_ct_modele_master#et#SESSION_id2update=', Id, '#et#SESSION_ODTName=%SESSION_ClientId%_cor_ct_modele_master.odt"'
+                           , ', "class":"iconCourrierDebloc", "legend" : "Débloquer le modèle de référence", "mode" : "nopopup"}'
+                           )
+                   , '{}'
+                   )
+               , ']'
+               , '}'
+               ) AS 'ICON_ACTION'
+    FROM  cor_ct_modele cor
+    LEFT JOIN peusers_shortread peu 
+      ON peu.fkClient = cor.fkClient AND peu.jos_users_id = %SESSION_UserId%
+    WHERE cor.fkClient = %SESSION_ClientId% AND cor.xType = 'CourrierType' AND cor.xNature = 'Master' 
+    ORDER BY id DESC;
+        </sql>
+        <liste>donneeListe</liste>
+      </defautValue>
+    </champsTexte>
+
+    <!-- _______  Liste de références  _____________ -->
+    <listesReference><!-- Liste des champs devant faire l'objet d'une requête SQL pour alimentation -->
+    </listesReference>
+    
+  </defaultValues>
+  
+  <defautValuesHtml>
+    
+    <defautValue for="Modele">
+      <sql> SELECT 1;
+      </sql>
+      <html>
+        <div class="font_default_color">
+    <fieldset title="Modele" style="text-align:left">
+      <legend><strong>Modèle de référence</strong></legend>
+      <strong>Description : </strong>Modification....<br/>
+    </fieldset>
+        </div>
+        <br/>
+      </html>
+    </defautValue>	  
+    
+    <defautValue for="e_url_collabora">
+      <sql>SELECT concat(%SESSION_ClientId%, '_cor_ct_modele_master.odt') AS Url_Modele_Collabora;
+      </sql>
+      <html>
+        <div class="boutoncentre">
+          <div class="bouton" id="boutonPopup">
+            <div title="" class="infoBulle" style="cursor: help;">
+              <a href="#var#Url_Modele_Collabora#/var#" target="_blank">Modifier le contenu du modèle</a>
+            </div>
+          </div><!--<span style="color:#632289;font-weight:bold;"><i>(nouvel éditeur)</i></span>-->
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+  
+  <!-- ________	SQL des actions  ______________ -->
+  <actions>
+    <submitSauver>
+      <validation>
+        <sql></sql>
+      </validation>
+    </submitSauver>
+  </actions>
+      </formConfigSql>
+      
+      
+      <!-- ______________________________________________________
+     Mise en page du formulaire
+     ______________________________________________________ -->
+      <formConfigLayout >
+
+    <!-- <zone titre="Détails du modèle de référence" id="zone1"> -->
+      <!-- <groupement type="static"> -->
+      <!-- <html id="Modele" /> -->
+      <!-- </groupement> -->
+    <!-- </zone> -->
+    <zone titre="Modèles de référence" id="zone2">
+      <groupement>
+        <input id="listeMaster" liste="liste"/>
+      </groupement>
+      <!-- <groupement> -->
+        <!-- <html id="e_url_collabora" /> -->
+      <!-- </groupement> -->
+    </zone>
+      </formConfigLayout>
+      
+    </user>
+  </localhost>
+</form>

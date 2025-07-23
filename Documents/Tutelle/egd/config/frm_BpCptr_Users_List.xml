@@ -1,0 +1,455 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+	<!-- Le nom de la balise principale n'a pas d'impact -->
+	<localhost>
+		<!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+<user>
+  <passageSession>
+  </passageSession>
+  <!-- _____________________	Configuration Zend du formulaire
+  __________________________________________________________________ -->
+  <formConfig>
+    <name>frm_BpCptr_Users_List</name>
+    <!-- L'id html du formulaire : <form id="...  -->
+    <method>post</method>
+    <elements>
+      <variables_session>
+        <type>textarea</type>
+        <options>
+          <readonly/>
+          <value>Var session = ?</value>
+          <cols>100</cols>
+          <rows>1</rows>
+        </options>
+      </variables_session>
+
+      <e_ModifFiltre>
+        <type>textarea</type>
+        <options>
+          <readonly/>
+          <cols>100</cols>
+          <rows>3</rows>
+        </options>
+      </e_ModifFiltre>
+      <liste_equipe>
+        <type>textarea</type>
+      </liste_equipe>
+
+      <liste_utilisateur>
+        <type>textarea</type>
+      </liste_utilisateur>
+
+
+<!--			<submitSauver>
+				<type>submit</type>
+				<options>
+					<label>Filtrer</label>
+				</options>
+			</submitSauver>
+-->
+			<submitAnnuler>
+				<type>submit</type>
+				<options>
+					<label>Retour</label>
+				</options>
+			</submitAnnuler>
+
+    </elements>
+  </formConfig>
+  <!-- ______________________________________________________________________
+
+      Configuration "métier" spécifique du formulaire
+  ____________________________________________________________________________ -->
+  <formConfigSql>
+    <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+    <defaultValues>
+      <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+      <champsTexte>
+        <defautValue>
+          <sql>
+			SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+              , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+              , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+              , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+              , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+							, ' ; ProcessName=',IF('%SESSION_ProcessName%'='','null','%SESSION_ProcessName%')
+              ) AS variables_session;
+          </sql>
+        </defautValue>
+
+        <defautValue for="liste_utilisateur" liste="liste" >
+          <sql>
+						SELECT CONCAT(ordre_grp,'|',ordre,'|',fkclient,'|',IFNULL(grp_LibelleCourt,''),'|',name,'|',IFNULL(usr_Libelle,''),'') as id_utilisateur,
+									 CONCAT(ifnull(usr_Libelle,'-'),'|',ifnull(fon_libelle,'-'),'|',ifnull(grp_LibelleLong,'-')) as 'Utilisateur|Fonction|Equipe',
+									 -- CONCAT(ifnull(fkUser,''),'-',ifnull(usr_Libelle,''),'|',ifnull(fon_libelle,''),'|',ifnull(grp_LibelleCourt,'')) as 'Utilisateur|Fonction|Equipe',
+									 IFNULL(LibelleCourt_GrpCpt,'') as 'Famille check-list', LibelleCourt as 'Check-list', Valeur,  ICON_ACTION, INFO_BULLE
+						FROM (
+							SELECT ordre_grp,ordre,name,fkclient, ifnull(grp_id,'') grp_id, LibelleCourt, LibelleCourt_GrpCpt, ifnull(fkUser,'') fkUser, usr_Libelle, fon_libelle -- CONCAT(fkUser,' - ',ifnull(usr_Libelle,'')) usr_Libelle
+							 , SUM(Valeur) Valeur, grp_LibelleCourt, grp_LibelleLong
+
+							 , CONCAT('{',
+								 IFNULL(
+									 CONCAT('"globalAction":"'
+													 ,CASE
+															WHEN name='DossiersSansNIR'       THEN concat(REPLACE(Filtre,'..','../act_BpCptr_Users_List'),'?SESSION_ProcessName=prc_DossiersSansNIR_Via_BpCptr#et#SESSION_ctxActDossiersSansNIRListFiltre=',							ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', '|', 1),'|',ifnull(t.fkUser,'-1'),'|',-1)
+															WHEN name='DossiersSansRCACTIF'   THEN concat(REPLACE(Filtre,'..','../act_BpCptr_Users_List'),'?SESSION_ProcessName=prc_DossiersSansRCACTIF_Via_BpCptr#et#SESSION_ctxActDossiersSansRCListFiltre=',						ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', '|', 1),'|',ifnull(t.fkUser,'-1'),'|',-1)
+															WHEN name='RenouvellementMesure'  THEN concat(REPLACE(Filtre,'..','../act_BpCptr_Users_List'),'?SESSION_ProcessName=prc_DossRenouvellementMesure_Via_BpCptr#et#SESSION_ctxActDossRenouvellementMesureFiltre=',ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', '|', 1),'|',ifnull(t.fkUser,'-1'),'|',-1,'|')
+															-- WHEN name='MesureSsPapIdentite'   THEN concat(REPLACE(Filtre,'..','../act_BpCptr_Users_List'),'?SESSION_ProcessName=prc_DossSsPapIdentite_Via_BpCptr#et#SESSION_ctxActDossSsPapIdentiteFiltre=',							ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', '|', 1),'|',ifnull(t.fkUser,'-1'),'|',-1,'|')
+															WHEN name='MesureTermNonArch'     THEN concat(REPLACE(Filtre,'..','../act_BpCptr_Users_List'),'?SESSION_ProcessName=prc_DossMesTermNonArch_Via_BpCptr#et#SESSION_ctxActDossMesTermNonArchFiltre=',						ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', '|', 1),'|',ifnull(t.fkUser,'-1'),'|',-1)
+															-- WHEN name='ContratASH'         THEN concat(REPLACE(Filtre,'..','../act_BpCptr_Users_List'),'?SESSION_ProcessName=prc_DossContratASH_Via_BpCptr#et#SESSION_ctxActDossContratASHFiltre=',ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', '|', 1),'|',ifnull(t.fkUser,'-1'),'|',-1)
+															ELSE concat('TRANS:/../act_BpCptr_Dossiers_List?SESSION_ProcessName=prc_BpCptr'
+																		,'#et#SESSION_ctxActBpCptrListDossiersFiltre=', ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', '|', 1),'|',ifnull(t.fkUser,'-1'),'|',-1,'|-1||',ifnull(name,'')
+																		,'#et#SESSION_ctxActBpCptrListDossiersFiltre_sqlString=',fn_BpCptr_ExtractStringToSQL('frm_BpCptr_Dossiers_List_Filtre', %SESSION_ClientId%, CONCAT_WS('|', ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', '|', 1),ifnull(t.fkUser,'-1'),'-1','-1','',ifnull(name,'')))
+																		)
+                             END
+	 													,'"'
+	 												)
+	 									,'')
+	 								,'}') AS 'ICON_ACTION'
+							 /*
+								 ,CONCAT('{',IFNULL(CONCAT('"globalAction":"TRANS:/../act_BpCptr_Dossiers_List?SESSION_ProcessName=prc_BpCptr#et#SESSION_ctxActBpCptrListDossiersFiltre=',ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', '|', 1),'|',ifnull(fkUser,'-1'),'|',-1,'|-1||',ifnull(name,''),'"'),''),'}')
+							   ) AS 'ICON_ACTION'
+							*/
+							 , CONCAT('{"all" : "',REPLACE(LibelleLong,'"',"''"),'"}') AS 'INFO_BULLE'
+							FROM (
+
+											SELECT ordre_grp,name_grp,ordre,name,LibelleCourt,LibelleLong,LibelleCourt_GrpCpt,Filtre,fkclient,grp_id,fon_id,fon_libelle,fkUser,usr_Libelle,fkdossier,max(valeur) as valeur,grp_LibelleCourt,grp_LibelleLong
+								 			FROM (
+											      SELECT  nm.ordre_grp,ifnull(nm.groupe,'') as name_grp,nm.ordre,nm.name, nm.LibelleCourt, nm.LibelleLong, nm.Filtre
+																	, (SELECT distinct gpct.LibelleCourt as Libelle FROM nmbpgrpcompteurdoss gpct where name=nm.Groupe) as LibelleCourt_GrpCpt
+																	, fkclient, g.id as grp_id, t.fon_id, t.fon_libelle
+												          , t.jos_users_id as fkUser, t.usr_Libelle
+														      , 0 as fkdossier, 0 as valeur, g.LibelleCourt as grp_LibelleCourt, g.LibelleLong as grp_LibelleLong
+														FROM bp_groupe g
+										        inner join(
+										          SELECT jos_users_id ,grp_id, IFNULL(fon_id,-1) fon_id, UPPER(IFNULL(fon_libelle,'')) as fon_libelle,denomination_NP_initiale as usr_Libelle
+										          FROM lst_peusers
+										          WHERE fkClient=%SESSION_ClientId%
+        												%SESSION_ctxActBpCptrListUsersFiltre_1_sqlString%
+													/*
+										        	AND (ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', '|', 1)=-1
+																		 OR (ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', '|', 1)!=-1 AND ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', '|', 1)=grp_id)
+																		 OR	( ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', 	'|', 1)!='-1' AND grp_id in ( select fkGroup1 from bp_orga where fkclient=%SESSION_ClientId% AND xType='OrgGrpGrp' AND fkGroup=ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', 	'|', 1)))
+																	 )
+										        	AND (ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', '|', 2)=-1 OR (ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', '|', 2)!=-1 AND ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', '|', 2)=jos_users_id))
+											        AND (ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', '|', 3)=-1 OR (ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', '|', 2)!=-1 AND ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', '|', 3)=fon_id))
+													*/
+										        )t on (g.id=t.grp_id or t.grp_id is null), nmbpcompteurdoss nm
+														WHERE g.fkclient=%SESSION_ClientId%
+        												%SESSION_ctxActBpCptrListUsersFiltre_2_sqlString%
+														/*
+														AND (	ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', 				'|', 1)='-1'
+																		OR	( ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', 	'|', 1)!='-1'
+																				AND g.id=ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', 					'|', 1))
+																		OR	( ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', 	'|', 1)!='-1'
+																				AND g.id in ( select fkGroup1 from bp_orga where fkclient=%SESSION_ClientId% AND xType='OrgGrpGrp' AND fkGroup=ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', 	'|', 1)))
+																				)
+														AND (	ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', 				'|', 4) = ''
+																		OR 	( ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', 	'|', 4) != ''
+																				AND nm.groupe=ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', 			'|', 4)))
+														AND (	ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', 				'|', 5) = ''
+																		OR 	(ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', 	'|', 5) in ('CourrierMailAValider','MailMPNonLu','SoldeBancaireKO','DossiersSansNIR','DossCptesSoldeMin','DossCptesSoldeMax','DossiersSansMRHACTIF','DossiersSansPNOACTIF','DossiersSansRCACTIF','ArgentVieNonUtilise','DossiersCRGAEnvoyer','RenouvellementMesure','ContratASH','MesureSsPapIdentite','MesureTermNonArch','MesureEnAnomalie')
+																				AND nm.Name=ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', 				'|', 5)))
+														*/
+														/*
+														SELECT t.ordre_grp,t.name_grp,t.ordre,t.name, t.LibelleCourt, t.LibelleLong, t.Filtre, t.fkclient, g.Id as grp_id, IFNULL(p.fon_id,-1) fon_id, UPPER(IFNULL(p.fon_libelle,'')) as fon_libelle,
+															p.jos_users_id as fkUser, p.denomination_NP_initiale as usr_Libelle,
+															t.fkdossier, t.valeur, g.LibelleCourt as grp_LibelleCourt, g.LibelleLong as grp_LibelleLong
+														FROM (
+																	SELECT nm.ordre_grp,ifnull(nm.groupe,'') as name_grp,nm.ordre,nm.name, nm.LibelleCourt, nm.LibelleLong, nm.Filtre, fkclient, d.id as fkdossier,d.fkGrpEquipe, 0 as valeur,t.jos_users_id as fkjos_users_id
+																	FROM do_dossier d
+                                  inner join(
+                                    SELECT jos_users_id ,grp_id
+                                    FROM lst_peusers
+                                    WHERE fkClient=%SESSION_ClientId%
+                                     AND (ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', '|', 1)=-1 or (ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', '|', 1)!='-1' AND '%SESSION_ctxActBpCptrListUsersFiltre%'=grp_id))
+                                  )t on (d.fkGrpEquipe=t.grp_id or t.grp_id is null), nmbpcompteurdoss nm
+																	WHERE d.fkclient=%SESSION_ClientId%
+																	 AND d.TopArchive=0
+																	 AND (	ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', 				'|', 1)='-1'
+																					OR	( ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', 	'|', 1)!='-1'
+																							AND d.fkGrpEquipe=ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', 	'|', 1))
+																					OR	( ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', 	'|', 1)!='-1'
+																							AND d.fkGrpEquipe in ( select fkGroup1 from bp_orga where fkclient=%SESSION_ClientId% AND xType='OrgGrpGrp' AND fkGroup=ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', 	'|', 1)))
+																							)
+																	 AND (	ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', 				'|', 4) = ''
+																					OR 	( ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', 	'|', 4) != ''
+																							AND nm.groupe=ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', 			'|', 4)))
+																	 AND (	ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', 				'|', 5) = ''
+																					OR 	(ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', 	'|', 5) in ('CourrierMailAValider','MailMPNonLu','SoldeBancaireKO','DossiersSansNIR','DossCptesSoldeMin','DossCptesSoldeMax','DossiersSansMRHACTIF','DossiersSansPNOACTIF','DossiersSansRCACTIF','ArgentVieNonUtilise','DossiersCRGAEnvoyer','RenouvellementMesure','ContratASH','MesureSsPapIdentite','MesureTermNonArch','MesureEnAnomalie')
+																							AND nm.Name=ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', 				'|', 5)))
+														) t
+														LEFT JOIN bp_groupe g ON g.fkclient=t.fkclient AND g.id=t.fkGrpEquipe
+														INNER JOIN lst_peusers p ON p.fkClient = t.fkClient
+														AND p.jos_users_id=t.fkjos_users_id
+														-- AND p.grp_id=g.id
+														AND (p.grp_id=g.id or (p.grp_id is null AND g.id is null and ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', '|', 1)='-1'))
+														AND (ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', '|', 1)='-1' OR (ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', '|', 1)!='-1' AND ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', '|', 1)=p.grp_id))
+														WHERE (	ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', 							'|', 2)='-1'
+																		OR	( ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', 				'|', 2)!='-1'
+																				AND p.jos_users_id=ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', '|', 2)))
+														 AND  (	ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', 							'|', 3)='-1'
+																		OR	ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', 					'|', 3)=p.fon_id)
+														*/
+
+														UNION ALL
+
+														SELECT nm.ordre_grp, ifnull(nm.groupe,'') as name_grp, nm.ordre,nm.name,  nm.LibelleCourt, nm.LibelleLong, nm.Filtre, gpct.LibelleCourt as LibelleCourt_GrpCpt
+																	, c.fkclient, g.Id as grp_id, IFNULL(p.fon_id,-1) fon_id, UPPER(IFNULL(p.fon_libelle,'')) as fon_libelle
+																	, p.jos_users_id as fkUser, p.denomination_NP_initiale as usr_Libelle
+																	, c.fkDossier, c.Valeur, g.LibelleCourt as grp_LibelleCourt, g.LibelleLong as grp_LibelleLong
+														FROM bp_compteur c
+														LEFT JOIN nmbpcompteurdoss  nm  ON nm.Name=c.xNature
+														LEFT JOIN nmbpgrpcompteurdoss gpct ON gpct.name=nm.Groupe
+														LEFT JOIN do_dossier d ON d.fkclient=c.fkclient AND d.id=c.fkdossier
+														LEFT JOIN bp_groupe g ON g.fkclient=c.fkclient AND g.id=d.fkGrpEquipe
+														INNER JOIN lst_peusers p ON p.fkClient = c.fkClient
+														AND (p.jos_users_id=d.fkusertuteur or p.jos_users_id=d.fkuseradmin or p.jos_users_id=d.fkusercompta or p.jos_users_id=d.fkuserpatrim or p.jos_users_id=d.fkuserjuridi)
+														-- AND p.grp_id=g.id														
+        												%SESSION_ctxActBpCptrListUsersFiltre_3_sqlString%
+														/*
+														AND (p.grp_id=g.id or ( -- p.grp_id is null AND
+														g.id is null AND ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', '|', 1)='-1')
+                            or (g.id is null AND ExtractString('0|-1|-1||DossCptesSoldeMin', '|', 1)='0'))
+														AND (ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', '|', 1)='-1'
+																	OR (ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', '|', 1) not in ('0','-1') AND ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', '|', 1)=p.grp_id)
+																	OR (ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', '|', 1) not in ('0','-1') AND p.grp_id in ( select fkGroup1 from bp_orga where fkclient=%SESSION_ClientId% AND xType='OrgGrpGrp' AND fkGroup=ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', 	'|', 1)))
+																  OR (ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', '|', 1)='0' AND (d.fkGrpEquipe is null or d.fkGrpEquipe=0))
+																)
+														*/
+														WHERE c.fkclient=%SESSION_ClientId%
+														 AND  c.xType='BpCptrDoss'
+														 AND  c.Valeur>0
+														 AND  c.TopSuppr=0
+														 AND  c.TopArchive=0														 
+        												%SESSION_ctxActBpCptrListUsersFiltre_4_sqlString%
+														/*
+														 AND (	ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', 	 			'|', 1)='-1'
+																		OR	( ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', 	'|', 1) not in ('0','-1')
+																				AND d.fkGrpEquipe=ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', '|', 1))
+																		OR	( ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', 	'|', 1) not in ('0','-1')
+																				AND d.fkGrpEquipe in ( select fkGroup1 from bp_orga where fkclient=%SESSION_ClientId% AND xType='OrgGrpGrp' AND fkGroup=ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', 	'|', 1)))
+																		OR	( ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', 	'|', 1)='0'
+																				AND d.fkGrpEquipe=0 OR d.fkGrpEquipe IS NULL)
+																				)
+														 AND (	ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', 				'|', 2)='-1'
+																		OR	( ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', 	'|', 2)!='-1'
+																				AND p.jos_users_id=ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', '|', 2)))
+			 											 AND (	ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', 				'|', 3)='-1'
+			 											  			OR	ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', 		'|', 3)=p.fon_id)
+														 -- AND (	ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', 				'|', 3)=''OR	ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', 		'|', 3)='UserTuteur')
+														 AND (	ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', 				'|', 4) = ''
+																		OR 	( ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', 	'|', 4) != ''
+																				AND nm.groupe=ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', 			'|', 4)))
+														 AND (	ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', 				'|', 5) = ''
+																		OR 	(	ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', 	'|', 5) in ('CourrierMailAValider','MailMPNonLu','SoldeBancaireKO','DossiersSansNIR','DossCptesSoldeMin','DossCptesSoldeMax','DossiersSansMRHACTIF','DossiersSansPNOACTIF','DossiersSansRCACTIF','ArgentVieNonUtilise','DossiersCRGAEnvoyer','RenouvellementMesure','ContratASH','MesureSsPapIdentite','MesureTermNonArch','MesureEnAnomalie')
+																				AND c.xNature=ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', 			'|', 5)))
+														*/
+
+		                  ) t
+		                  GROUP BY ordre_grp,name_grp,ordre,name,LibelleCourt,LibelleLong,LibelleCourt_GrpCpt,Filtre,fkclient,grp_id,fon_id,fon_libelle,fkUser,usr_Libelle,fkdossier,grp_LibelleCourt,grp_LibelleLong
+
+
+							)t GROUP BY fkclient, ordre, name, grp_id, grp_LibelleCourt, grp_LibelleLong, fkUser, usr_Libelle, fon_id, fon_libelle, LibelleCourt_GrpCpt
+						)t ORDER BY LibelleCourt_GrpCpt,LibelleCourt,grp_LibelleLong,usr_Libelle,fon_libelle -- ordre_grp,ordre,id_utilisateur
+
+          </sql>
+					<tri>
+						<champ libelle="Utilisateur" >
+							<champsql  ordre="croissant">usr_Libelle ASC</champsql>
+							<champsql ordre="decroissant">usr_Libelle DESC</champsql>
+						</champ>
+						<champ libelle="Fonction" >
+							<champsql  ordre="croissant">fon_libelle ASC</champsql>
+							<champsql ordre="decroissant">fon_libelle DESC</champsql>
+						</champ>
+						<champ  libelle="Equipe">
+							<champsql  ordre="croissant">grp_LibelleCourt ASC</champsql>
+							<champsql  ordre="decroissant">grp_LibelleCourt DESC</champsql>
+						</champ>
+					</tri>
+          <liste>id_utilisateur</liste>
+        </defautValue>
+
+        <defautValue for="liste_util" liste="liste">
+          <sql>select 1 as id_util, 'test' as test</sql>
+          <liste>id_util</liste>
+        </defautValue>
+
+			</champsTexte>
+    </defaultValues>
+<!--
+			SELECT IF('%POST_ctxActBpCptrListFiltreEquipe%'!= ''
+						,(SELECT CONCAT(IFNULL(LibelleCourt,''), ' - ', IFNULL(LibelleLong,''))
+						  FROM bp_groupe
+						  WHERE fkClient=%SESSION_ClientId%
+							AND Id = '%POST_ctxActBpCptrListFiltreEquipe%')
+						, IF( '%SESSION_ctxActBpCptrListFiltreEquipe%' = '-1'
+							 , 'Toutes'
+							 , (SELECT CONCAT(IFNULL(LibelleCourt,''), ' - ', IFNULL(LibelleLong,''))
+								  FROM bp_groupe
+								  WHERE fkClient=%SESSION_ClientId%
+									AND Id = '%SESSION_ctxActBpCptrListFiltreEquipe%')
+							 )
+					) AS v_Equipe
+	-->
+  <defautValuesHtml>
+    <defautValue for="Filtre">
+      <sql>
+  		SELECT IF( ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', '|', 1) = '-1', 'Toutes'
+         , IF( ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', '|', 1) = '0','-'
+         , (SELECT CONCAT(IFNULL(LibelleCourt,''), ' - ', IFNULL(LibelleLong,''))
+              FROM bp_groupe
+              WHERE fkClient=%SESSION_ClientId%
+                AND Id = ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', '|', 1))
+         )) AS v_Equipe
+			 , IF( ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', '|', 2) = '-1'
+					, 'Tous'
+					, (SELECT
+							 IFNULL(denomination_NP,'Inconnu')
+							 -- concat(ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', '|', 2),' - ', IFNULL(denomination_NP,'Inconnu'))
+							 FROM lst_peusers
+							 WHERE fkClient=%SESSION_ClientId%
+								 AND jos_users_id = ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', '|', 2))
+					) AS v_User
+			 , IF(  ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', '|', 3) = '-1'
+					, 'Toutes'
+					, (SELECT
+							 IFNULL(fon_libelle,'Inconnue')
+							 FROM lst_peusers
+							 WHERE fkClient=%SESSION_ClientId%
+							 GROUP BY fon_id,fon_libelle
+							 HAVING fon_id= ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', '|', 3))
+					) AS v_Fonction
+			 , IF( ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', '|', 4) = ''
+					 , 'Tous'
+					 , (SELECT replace(IFNULL(LibelleCourt,''),' ','#et#nbsp;')
+							 FROM tr_nomenclatures
+							 WHERE xType= 'NmBpGrpCompteurDoss'
+								AND  name = ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', '|', 4))
+					 ) AS v_GrpCpt
+			 , IF( ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', '|', 5) = ''
+	 				 , 'Tous'
+	 				 , (SELECT replace(IFNULL(LibelleCourt,''),' ','#et#nbsp;')
+	 				 		 FROM tr_nomenclatures
+	 				 		 WHERE xType= 'NmBpCompteurDoss'
+	 			 				AND  name = ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', '|', 5))
+	 				 ) AS v_Cpt
+	      , CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+	          , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+	          , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+	          ) AS v_session
+				;
+      </sql>
+      <html>
+        <div class="font_default_color">
+				<table style="width:90%;border-collapse:collapse; border: 0px solid; margin:auto;">
+					<tr>
+						<td style="width:30%;padding:5px;">Equipe : <b><var>v_Equipe</var></b></td>
+						<td style="width:30%;padding:5px;">Utilisateur : <b><var>v_User</var></b></td>
+						<td style="width:30%;padding:5px;">Famille de check-lists : <b><var>v_GrpCpt</var></b></td>
+					</tr>
+					<tr>
+						<td style="width:30%;padding:5px;">Fonction : <b><var>v_Fonction</var></b></td>
+						<td style="width:30%;padding:5px;"></td>
+						<td style="width:30%;padding:5px;">Type de check-lists : <b><var>v_Cpt</var></b></td>
+					</tr>
+				</table>
+				<!--<td style="width:40%;padding:5px;">Rôle sur les dossiers: <b><var>v_Role</var></b></td>-->
+<!--
+/*, IF( ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', '|', 3) = ''
+, 'Tous'
+, (SELECT Libelle FROM (
+			 SELECT 'UserTuteur' 	as Id, 'Mandataire' 	as Libelle
+			 UNION
+			 SELECT 'UserAdmin' 	as Id, 'Gestion' 			as Libelle
+			 UNION
+			 SELECT 'UserCompta' 	as Id, 'Comptabilité' as Libelle
+			 UNION
+			 SELECT 'UserPatrim' 	as Id, 'Patrimoine' 	as Libelle
+			 UNION
+			 SELECT 'UserJuridi' 	as Id, 'Juridique' 		as Libelle
+			 )t WHERE Id=ExtractString('%SESSION_ctxActBpCptrListUsersFiltre%', '|', 3)
+		)
+) AS v_Role*/
+         <p><var>v_session</var></p>    -->
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+    <!-- ____________________  SQL de definition des listes de liens __________________________ -->
+    <liens/>
+    <!-- ___________________________    SQL des actions     ___________________________________ -->
+    <!--<actions>
+      <submitSauver>
+        <validation>
+          <sql>
+          CALL PS_Charge_4_VariableSession_Val(@xml
+          , 'ctxActCliSuivActivAASyntListFiltre'
+          , CONCAT_WS('|'
+                  ,IFNULL(%FIELD_e_filtreNature%,'')
+                  )
+          , NULL, NULL
+          , NULL, NULL
+          , NULL, NULL);
+          SELECT @xml;
+          </sql>
+        </validation>
+      </submitSauver>
+    </actions>-->
+  </formConfigSql>
+
+  <!--  _____________________________________________________________________
+            Mise en page du formulaire
+    _____________________________________________________________________ -->
+  <formConfigLayout>
+    <gauche>
+      <nouvellesActions>
+      </nouvellesActions>
+      <dossiers>
+		<input libelle="------ PILOTAGE ACTIVITE ------"		lien="TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_CliTableauBord"/>
+		<input libelle="Répartition par MJPM"					lien="TRANS:/../act_AssTr_DossParMjpmSynt_List?SESSION_FiltreName="/>
+		<input libelle="Statistiques DDETS"						lien="TRANS:/../act_CliStatDDCS_List"/>
+		<input libelle="Suivi d'activité"						lien="TRANS:/../act_CliSuivActivAASynt_List"/>
+
+		<input libelle="Check-lists par équipe"					lien="TRANS:/../act_BpCptr_Equipes_List?SESSION_ProcessName=prc_BpCptr"/>
+		<input libelle="Check-lists par utilisateur"			lien="TRANS:/../act_BpCptr_Users_List?SESSION_ProcessName=prc_BpCptr"/>
+		<input libelle="------ LIENS DIRECT ------"				lien="TRANS:/../act_BpCptr_Users_List?SESSION_ProcessName=prc_BpCptr"/>
+		<!--
+		<input libelle="Check-lists de mon équipe"				lien="TRANS:/../act_BpCptr_Equipes_List?SESSION_ProcessName=prc_BpCptr#et#SESSION_ctxActBpCptrListEquipesFiltre=%SESSION_GroupeId%||"/>
+		<input libelle="Mes check-lists"						lien="TRANS:/../act_BpCptr_Users_List?SESSION_ProcessName=prc_BpCptr#et#SESSION_ctxActBpCptrListUsersFiltre=%SESSION_GroupeId%|%SESSION_UserId%|-1||"/>
+		-->
+		<input libelle="Check-lists de mon équipe"				lien="TRANS:/../act_BpCptr_Equipes_List?SESSION_ProcessName=prc_BpCptr#et#SESSION_ctxActBpCptrListEquipesFiltre=%SESSION_ctxActBpCptrListEquipesFiltreInit%#et#SESSION_ctxActBpCptrListEquipesFiltre_1_sqlString=%SESSION_ctxActBpCptrListEquipesFiltre_1_sqlStringInit%#et#SESSION_ctxActBpCptrListEquipesFiltre_2_sqlString=%SESSION_ctxActBpCptrListEquipesFiltre_2_sqlStringInit%"/>
+		<input libelle="Mes check-lists"						lien="TRANS:/../act_BpCptr_Users_List?SESSION_ProcessName=prc_BpCptr#et#SESSION_ctxActBpCptrListUsersFiltre=%SESSION_ctxActBpCptrListUsersFiltreInit%#et#SESSION_ctxActBpCptrListUsersFiltre_1_sqlString=%SESSION_ctxActBpCptrListUsersFiltre_1_sqlStringInit%#et#SESSION_ctxActBpCptrListUsersFiltre_2_sqlString=%SESSION_ctxActBpCptrListUsersFiltre_2_sqlStringInit%#et#SESSION_ctxActBpCptrListUsersFiltre_3_sqlString=%SESSION_ctxActBpCptrListUsersFiltre_3_sqlStringInit%#et#SESSION_ctxActBpCptrListUsersFiltre_4_sqlString=%SESSION_ctxActBpCptrListUsersFiltre_4_sqlStringInit%"/>
+		<input libelle="--------------------------------------"	lien="TRANS:/../act_BpCptr_Users_List?SESSION_ProcessName=prc_BpCptr"/>
+		<input libelle="Supervision"							lien="TRANS:/../act_BpCptr_Checklists_List?SESSION_ProcessName=prc_BpCptr_Checklist" infoBulle="Éléments décelés par les check-lists"/>
+		<input libelle="Exclusions"								lien="TRANS:MonBureau/act_CliTableauBord/act_BpCptr_Exclusion_List?SESSION_ProcessName=prc_BpCptr_Exclusion" infoBulle="Éléments exclus des check-lists"/>
+      </dossiers>
+      <archives>
+      </archives>
+    </gauche>
+	  <zone titre="Check-lists par utilisateur" id="zone2">
+		  <displayButtons position="top">true</displayButtons>
+    <!--<zone titre="Filtrer" id="zone1">
+			<displayButtons>true</displayButtons>-->
+			<!-- Pour voir les variables_session en mode debug: -->
+			<!--<groupement alignement="vertical"><input id="variables_session" /></groupement>-->
+      <groupement>
+   <!-- <input id="variables_session" type="note" /> -->
+        <html id="Filtre" />
+      </groupement>
+      <groupement type="static">
+        <input id="e_ModifFiltre" bouton="bas">
+          <lienPopup libelle="Modifier le filtre" url="NOPOPUP" idForm="act_BpCptr_Users_Filtre" />
+        </input>
+      </groupement>
+    <!--</zone>
+	  <zone titre="Check-lists par utilisateur" id="zone2">-->
+      <groupement>
+        <input id="liste_utilisateur"  liste="liste"  nom="id_utilisateur"/>
+      </groupement>
+    </zone>
+  </formConfigLayout>
+</user>
+</localhost>
+</form>

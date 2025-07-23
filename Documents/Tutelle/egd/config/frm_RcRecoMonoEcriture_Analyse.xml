@@ -1,0 +1,180 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+  <!-- Le nom de la balise principale n'a pas d'impact -->
+  <localhost>
+    <!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+    <user>
+      <!-- ______________________________________________________
+						Configuration Zend du formulaire
+			______________________________________________________ -->
+      <formConfig>
+        <name>frm_RcRecoMonoEcriture_Analyse</name>
+        <!-- L'id html du formulaire : <form id="...  -->
+        <method>post</method>
+        <elements>
+          <!-- Eléments de la zone ZONE1  -->
+
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+					
+					<note_analyse>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Lors du chargement des opérations bancaires, Proxima analyse les opérations et les règles d'affectations. Pour une opération donnée :
+- si une seule règle correspond, la règle s'applique
+- si une règle globale et une règle de niveau dossier correspondent, la règle de niveau dossier s'applique
+- si deux règles de même niveau (global ou dossier) correspondent, un conflit est détecté et aucune règle ne s'applique</value>
+							<cols>145</cols>
+							<rows>4</rows>
+						</options>
+					</note_analyse>
+
+					<!-- listeTableau va contenir par la suite le tableau.
+					 Il faut toujours mettre une balise type, contenant l'information "textarea" -->
+					<listeTableau>
+						<type>textarea</type>
+					</listeTableau>
+
+          <!-- Les boutons de niveau formulaire -->
+          <!-- <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Annuler</label>
+            </options>
+          </submitAnnuler> -->
+        </elements>
+      </formConfig>
+      <!-- ________________ Configuration "métier" spécifique du formulaire ________________________ -->
+      <formConfigSql>
+        <defaultValues>
+          <!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+          <champsTexte>
+						<defautValue>
+							<sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+								, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+								, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+								, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+								, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+								, ' ; CompteBancaireId=',IFNULL(%SESSION_CompteBancaireId%,'null')	
+							) AS variables_session;
+							</sql>
+						</defautValue>
+						<!-- Dans le cadre d'une liste, le tag "for" indiquant la zone où écrire est indispensable,
+						 et le tag liste contenant "liste" permet d'indiquer qu'il s'agit d'une liste à afficher  -->
+
+						<defautValue for="listeTableau" liste="liste" execution="noExecution">
+							<sql>
+								SELECT 
+								 e.Id AS donneeListe
+								 , e.xCleComptableSource AS Compte
+								 , DATE_FORMAT(e.DateComptable,'%%d/%%m/%%Y') AS Date
+								 , CONCAT(IFNULL(e.Libelle,''),IFNULL(CONCAT('\n',e.Commentaires),'')) AS Libellé
+								 , FormaterMontant(e.MontantDebit) AS Débit
+								 , FormaterMontant(e.MontantCredit) AS Crédit
+								 , IF(tr.NbCrit_Cli #sup# 1 OR tr.NbCrit_Dos #sup# 1, 'Plusieurs règles en conflit', 'Aucune règle trouvée') AS Analyse
+								 -- , tr.NbCrit_Cli AS 'Nb règles de niveau global'
+								 , (SELECT CONCAT(COUNT(Id), ' règles en conflit :\n',CAST(GROUP_CONCAT(CONCAT('- ',Intitule) SEPARATOR '\n') AS CHAR)) FROM asscpta_reco_criteres WHERE fkclient=tr.fkClient AND FIND_IN_SET(Id,tr.fkRecoCrit_cli)) AS 'Règles globales\nen conflit'
+								 -- , tr.NbCrit_Dos AS 'Nb règles de niveau dossier'
+								 , (SELECT CONCAT(COUNT(Id), ' règles en conflit :\n',CAST(GROUP_CONCAT(CONCAT('- ',Intitule) SEPARATOR '\n') AS CHAR)) FROM asscpta_reco_criteres WHERE fkclient=tr.fkClient AND FIND_IN_SET(Id,tr.fkRecoCrit_dos)) AS 'Règles dossier\nen conflit' 
+								 FROM cpta_ecriturecomptable ec
+								 JOIN cpta_ecriture e ON (e.fkClient=ec.fkClient AND e.Id = ec.fkEcriturePrincipale AND e.xclecomptable='99999')
+								 LEFT JOIN cpta_operation_c op ON (op.fkClient = e.fkClient AND op.fkDossier = e.fkDossier AND op.Id = e.Id)
+								 -- sous requete permettant de ne récupérer que la derniere trace des ecritures traitées et KO
+								 <!-- MAN_202006009_Optimisation_XML_Rc_Re  Récupérer uniquement les colonnes nécessaires  -->
+								 <!-- LEFT JOIN (SELECT d1.* -->
+								 LEFT JOIN (SELECT d1.fkclient,d1.fkEcTraitee, d1.NbCrit_Cli,d1.NbCrit_Dos, d1.fkRecoCrit_cli, d1.fkRecoCrit_dos
+											  FROM asscpta_reco_trace_detail d1
+												JOIN (SELECT fkclient, MAX(Id) AS IdMax
+													  FROM asscpta_reco_trace_detail
+													  WHERE fkclient=%SESSION_ClientId%
+													  GROUP BY fkclient,fkEcTraitee) d2 ON (d2.fkclient=d1.fkclient AND d2.IdMax=d1.Id) WHERE d1.TopKO='KO' AND (NbCrit_pub #sup# 1 OR NbCrit_cli #sup# 1 OR NbCrit_dos #sup# 1 OR NbCrit_per #sup# 1
+													  )
+											) tr ON (tr.fkclient=ec.fkClient AND tr.fkEcTraitee=ec.Id) 
+								 WHERE ec.fkclient=%SESSION_ClientId%
+								 AND ec.fkDossier=%SESSION_DossierId%
+								 AND ec.xCleComptable LIKE '54%%'
+								 AND op.xType NOT IN ('OpDepRecVent', 'OpRglmtVirtEbicsVent')
+							</sql>
+							<sqlcount>SELECT COUNT(e.Id) as `nb_ligne`
+										FROM cpta_ecriturecomptable ec
+										JOIN cpta_ecriture e ON (e.fkClient=ec.fkClient AND e.Id = ec.fkEcriturePrincipale AND e.xclecomptable='99999')
+										LEFT JOIN cpta_operation_c op ON (op.fkClient = e.fkClient AND op.fkDossier = e.fkDossier AND op.Id = e.Id)
+										WHERE ec.fkclient=%SESSION_ClientId% AND ec.fkDossier=%SESSION_DossierId% AND ec.xCleComptable LIKE '54%%'
+										AND op.xType NOT IN ('OpDepRecVent', 'OpRglmtVirtEbicsVent')
+							</sqlcount>
+							<tabEntry>
+								<champ libelle="Compte" />
+								<champ libelle="Date" />
+								<champ libelle="Libellé" />
+								<champ libelle="Débit" />
+								<champ libelle="Crédit" />
+								<champ libelle="Analyse" />
+								<champ libelle="Règles globales&lt;br/&gt;en conflit" />
+								<champ libelle="Règles dossier&lt;br/&gt;en conflit" />
+							</tabEntry>
+							<liste>donneeListe</liste>
+							<tri>
+								<champ  libelle="Date">
+									<champsql  ordre="croissant">e.DateComptable ASC</champsql>
+									<champsql  ordre="decroissant">e.DateComptable DESC</champsql>
+								</champ>
+								<champ  libelle="Débit">
+									<champsql  ordre="croissant">e.MontantDebit ASC</champsql>
+									<champsql  ordre="decroissant">e.MontantDebit DESC</champsql>
+								</champ>
+								<champ  libelle="Crédit">
+									<champsql  ordre="croissant">e.MontantCredit ASC</champsql>
+									<champsql  ordre="decroissant">e.MontantCredit DESC</champsql>
+								</champ>
+							</tri>
+						</defautValue>
+					</champsTexte>
+          <!-- _________________ SQL d'alimentation des listes de références _________________________ -->
+          <listesReference>
+          </listesReference>
+        </defaultValues>
+        <!-- ______________________	SQL d'alimentation des liens __________________________________ -->
+        <!--	<liens>
+		</liens>		-->
+        <!-- ______________________	SQL d'execution des actions ___________________________________ -->
+		<actions>
+			<submitValider>
+				<validation>
+				</validation>
+			</submitValider>
+		</actions>
+      </formConfigSql>
+      <!-- _________________________________________________________________________
+							Mise en page du formulaire
+			______________________________________________________________________________ -->
+      <formConfigLayout>
+	 <gauche>
+		<nouvellesActions>
+		</nouvellesActions>
+		<dossiers>
+		</dossiers>
+	 </gauche>
+        <zone titre="Analyse des opérations en 99999" id="zone1">
+<!--		<groupement alignement="vertical">
+						<input id="variables_session" type="note" />
+		</groupement>		-->
+			<groupement>
+				<input id="note_analyse" type="note"/>
+			</groupement>
+			<groupement>
+						<!-- Ici encore il faut indiquer que l'on traite une liste (par  liste="liste" )
+						 et il faut indiquer le fichier vers lequel on va se rediriger grace au tag "lien" -->
+				<input id="listeTableau" liste="liste" popup="false"/>
+          	</groupement>
+        </zone>
+      </formConfigLayout>
+    </user>
+  </localhost>
+</form>

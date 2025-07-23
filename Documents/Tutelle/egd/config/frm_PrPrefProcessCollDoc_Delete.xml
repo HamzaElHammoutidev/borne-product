@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+      <formConfig>
+        <name>frm_PrPrefProcessCollDoc_Delete</name>
+        <method>post</method>
+        <elements>
+          <variables_session>
+            <type>textarea</type>
+            <options>
+              <readonly/>
+              <value>Var session = ?</value>
+              <cols>100</cols> <rows>1</rows>
+            </options>
+          </variables_session>
+          <submitSauver>
+            <type>submit</type>
+            <options>
+              <label>Valider</label>
+            </options>
+          </submitSauver>
+          <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Annuler</label>
+            </options>
+          </submitAnnuler>
+        </elements>
+      </formConfig>
+      <formConfigSql>
+        <defaultValues>
+          <champsTexte>
+          </champsTexte>
+          <listesReference>
+          </listesReference>
+        </defaultValues>
+        <defautValuesHtml>
+          <defautValue for="Delete">
+            <sql>
+      SELECT colDoc.LibelleLong AS v_Collecteur
+           , natDc.LibelleLong AS v_TypDc
+        FROM nmcollecteurdocnatdc natDc
+        LEFT JOIN nmcollecteurdoc colDoc
+          ON colDoc.fkClient = natDc.fkClient
+          AND colDoc.Name = natDc.Groupe
+        WHERE natDc.fkClient = 0
+          AND natDc.Name = '%SESSION_Id2Delete%';
+            </sql>
+            <html>
+              <div class="font_default_color">
+                <table style="width:80%;border-collapse:collapse; border: 0px solid; margin:auto;">
+                Voulez-vous vraiment supprimer le processus et la nature de contrat définis par défaut pour la nature de documents <b>"<var>v_TypDc</var>"</b> du collecteur de documents <b>"<var>v_Collecteur</var>"</b>?
+                </table>
+              </div>
+            </html>
+          </defautValue>
+        </defautValuesHtml>
+
+      <!--********** SQL des actions **********-->
+        <actions>
+          <submitSauver>
+            <validation>
+              <sql>
+  CALL PS_PrPrefCollDoc_Delete_val( @xml
+                                  , %SESSION_UserId%
+                                  ,'frm_PrPrefProcessCollDoc_Delete'
+                                  ,'act_PrPrefProcessCollDoc_Delete'
+                                  , %SESSION_ClientId%
+                                  , '%SESSION_Id2Delete%'
+                                  );
+  SELECT @xml; 
+              </sql>
+            </validation>
+          </submitSauver>
+        </actions>
+      </formConfigSql>
+
+    <!--*****************************************************************************
+      *********  Partie 3 (formConfigLayout): Mise en page du formulaire  *********-->
+      <formConfigLayout>
+        <zone titre="Suppression" id="zone1">
+          <groupement>
+            <html id="Delete" />
+          </groupement>
+        </zone>
+      </formConfigLayout>
+      
+    </user>
+  </localhost>
+</form>

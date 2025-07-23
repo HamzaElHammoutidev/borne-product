@@ -1,0 +1,176 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+  <localhost>
+    <user>
+
+	<passageSession>
+		<nom>PersonneId,ObligationId,BienId,CompteBancaireId</nom>
+		<valeur>0,0,0,0</valeur>
+	</passageSession>
+
+<!-- ****************************************************
+*********  Configuration Zend du formulaire  ************
+********************************************************* -->
+<formConfig>
+	<name>frm_CliTableauBord_Tech_8</name>
+	<method>post</method>
+	<elements>
+		<!-- Elements -->
+		<variables_session>
+			<type>textarea</type>
+			<options>
+				<readonly/>
+				<value>Var session = ?</value>
+				<cols>100</cols> <rows>1</rows>
+			</options>
+		</variables_session>
+
+		<e_ClientId>
+			<type>hidden</type>
+		</e_ClientId>
+
+		<e_ModifClient>
+			<type>textarea</type>
+			<options>
+				<readonly/>
+				<cols>100</cols>
+				<rows>3</rows>
+			</options>
+		</e_ModifClient>
+
+    <e_ModePaiement>
+      <type>text</type>
+      <options>
+        <label>Nouveau mode de paiement</label>
+        <required>True</required>
+      </options>
+    </e_ModePaiement>
+
+		<submitSauver>
+			<type>submit</type>
+			<options>
+				<label>Valider</label>
+			</options>
+		</submitSauver>
+
+		<submitAnnuler>
+			<type>submit</type>
+			<options>
+				<label>Annuler</label>
+			</options>
+		</submitAnnuler>
+
+	</elements>
+</formConfig>
+
+
+<!-- **************************************************
+*******  Comportement "metier" du formulaire    *******
+******************************************************* -->
+<formConfigSql>
+
+	<defaultValues>
+		<!-- ______  SQL de lecture de l'objet affiche  ___________ -->
+		<champsTexte>
+			<!-- "for" indique la zone a ecrire (indispensable) et le tag "liste" (='liste') indique qu'il s'agit d'une liste a afficher  -->
+			<defautValue>
+				<sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+					, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+					, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+					, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+					, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+					) AS variables_session;
+				</sql>
+			</defautValue>
+			<defautValue>
+				<sql>
+					SELECT ExtractString('%SESSION_FiltreName%', '|', 1) AS e_ClientId;
+				</sql>
+			</defautValue>
+      <defautValue for="e_ModePaiement" liste="liste" >
+        <sql>
+          SELECT mop_id,mop_libelle FROM ecommerce.mode_de_paiement WHERE mop_si_actif=1 ORDER BY mop_libelle;
+        </sql>
+        <valueCol>mop_id</valueCol>
+        <labelCol>mop_libelle</labelCol>
+      </defautValue>
+			<defautValue>
+				<sql>
+					SELECT IFNULL(cc.mode_de_paiement,'') AS e_ModePaiement
+          FROM ecommerce.compte_client cc
+          INNER JOIN ecommerce.mode_de_paiement mp ON cc.mode_de_paiement=mp.mop_id
+          WHERE cc.ccl_id=ExtractString('%SESSION_FiltreName%', '|', 1) limit 1;
+				</sql>
+			</defautValue>
+		</champsTexte>
+
+    <!-- _______  SQL d'alimentation des listes deroulantes  ________ -->
+    <listesReference>
+		</listesReference>
+	</defaultValues>
+
+	<defautValuesHtml>
+		<defautValue for="Filtre">
+			<sql>
+      SELECT IFNULL(cc.ccl_id,'') as Id, concat(cc.ccl_id, ' - ', cc.ccl_raison_sociale) as LibelleLong, cc.mode_de_paiement,
+      IFNULL(mp.mop_libelle,'') as mop_libelle, IF(mp.mop_description is null,concat('(',mop_description,')'),'') as mop_description
+      FROM ecommerce.compte_client cc
+      LEFT JOIN ecommerce.mode_de_paiement mp ON cc.mode_de_paiement=mp.mop_id
+      WHERE cc.ccl_id=%FIELD_e_ClientId%;
+			</sql>
+			<html>
+				<div class="font_default_color">
+					<p>Client sélectionné :</p>
+					<table style="width:80%;border-collapse:collapse; border: 0px solid; margin:auto;">
+						<tr>
+							<td style="width:30%;padding:5px;">Identifiant : <b><var>Id</var></b></td>
+							<td style="width:30%;padding:5px;">Nom : <b><var>LibelleLong</var></b></td>
+							<td style="width:30%;padding:5px;">Mode de paiement : <b><var>mop_libelle</var></b><i></i></td>
+						</tr>
+					</table>
+				</div>
+			</html>
+		</defautValue>
+	</defautValuesHtml>
+
+	<!-- ________  SQL de definition des listes de liens  _____ -->
+	<liens>
+	</liens>
+
+	<!-- ________   SQL des actions   _________ -->
+	<actions>
+		<submitSauver>
+			<validation>
+        <sql>
+			    CALL PS_Tech_ModePaiement_Update_Val(@xml, %FIELD_e_ClientId%, %FIELD_e_ModePaiement%); SELECT @xml;
+        </sql>
+			</validation>
+		</submitSauver>
+	</actions>
+
+</formConfigSql>
+
+
+<!-- ****************************************************
+*************  Mise en page du formulaire  **************
+********************************************************* -->
+<formConfigLayout>
+	<zone titre="Mode de paiement" id="zone1">
+		<groupement>
+			<html id="Filtre" />
+		</groupement>
+		<groupement type="static">
+			<input id="e_ModifClient" bouton="bas">
+				<lienPopup libelle="Modifier le client" url="#" idForm="frm_CliTableauBord_Tech_6_1" />
+			</input>
+		</groupement>
+		<groupement>
+			<input id="e_ClientId" />
+      <input id="e_ModePaiement" taille="large" class="ListeAutoComplete"/>
+		</groupement>
+	</zone>
+</formConfigLayout>
+
+    </user>
+  </localhost>
+</form>

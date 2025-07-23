@@ -1,0 +1,315 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+      
+      <passageSession>
+  <nom></nom>
+  <valeur></valeur>
+      </passageSession>
+      
+      <!-- ****** Preambule : variables de session, etc. ****** -->
+      
+      <!-- ______________________________________________________
+     Configuration Zend du formulaire
+     ___________________________________________________________ -->
+      <formConfig>
+  <name>frm_DcMoCourrierEmis_CompleteReadEDITEURV2</name>
+  <!-- L'id html du formulaire : <form id="...  -->
+        <method>post</method>
+  <elements>
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+    <!-- ______________________________________________________
+         DESCRIPTION DE L'OBLIGATION
+         ___________________________________________________________ -->
+    <tout_sur_modele>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>100</cols> <rows>8</rows>
+      </options>
+    </tout_sur_modele>
+    <listeVariante>
+      <type>textarea</type>
+    </listeVariante>
+    <listeVariantePublic>
+      <type>textarea</type>
+    </listeVariantePublic>
+    <ajoutVariante>
+      <type>textarea</type>
+    </ajoutVariante>
+    <!-- ______________________________________________________
+         ZONE RELEVES DE COMPTE
+         ___________________________________________________________ -->
+    
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Retour</label>
+      </options>
+    </submitAnnuler>
+    
+  </elements>
+  
+      </formConfig>
+      
+      <!-- **************************************************************************
+     ____________   Configuration "métier" spécifique du formulaire    ___________
+     _______________________________________________________________________________ -->
+      
+      <formConfigSql>
+  <defaultValues>
+    <!-- Lecture de l'objet présenté par le formulaire  -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+    <!-- ATTENTION Tous les champs rapportes par le SELECT doivent avoir un element de meme nom -->
+    SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+    , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+    , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+    , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+    , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+    , ' ; ObligationId=', IFNULL(%SESSION_ObligationId%,'null')
+    ) AS variables_session;
+        </sql>
+      </defautValue>
+      
+      <defautValue for="listeVariante" liste="liste">
+        <sql>
+        SELECT DISTINCT d.ID AS donneeListeDoc
+        , IF(d.fkclient=0,'Publique',IF(d.xType = 'CourrierTypeRef','Publique','Privé')) AS 'Type'
+        , d.Intitule AS 'Intitulé'
+        , CONCAT(LEFT(d.Description,50), IF(Length(d.Description) > 50, ' ...','')) AS 'Description'
+        , CONCAT(IF(d.AfficheEnTete = 0, 'Non', 'Oui'),'|',IF(d.AffichePiedDePage = 0, 'Non', 'Oui')) As 'En-tête|Pied-de-page'
+        , CASE
+            WHEN d.topArchive = 1 THEN 'Archivé'
+            WHEN d.topActif = 1 THEN 'Actif'
+            WHEN d.topActif = 0 THEN 'Inactif'
+            ELSE '-'
+          END AS 'Statut'
+        , CONCAT('{"all" : "'
+                , CASE
+                   WHEN (d.topArchive = 1) THEN 'color:#808080' 
+                   WHEN (d.topActif = 0) THEN 'color:#778899'
+                   ELSE ''
+                 END
+                ,'"}'
+                ) AS 'CSS_STYLE'
+        , CONCAT( '{"all" : "'
+                , 'Signataire responsable : '
+                , IFNULL(d.DataSignataire,'-')
+                , '\n'
+                , 'Signataire hiérarchique : '
+                , IFNULL(d.DataSignataireSup, '-')
+                , '"'
+                , ', "Description" : "'
+                , IFNULL(d.Description,'-')
+                , '"'
+                , '}'
+                ) AS 'INFO_BULLE'
+        ,CONCAT('{',
+            '"icon":[',
+              IFNULL(IF(m.topCollabora=1,
+                CONCAT('{"type" : "COURUPDATE" , "action" : "NONE:act_DcMoCorEmisVariante_UpdateTexteCollabora?SESSION_id2update=', d.Id, '#et#SESSION_ODTName=%SESSION_ClientId%_cor_ct_variante_', d.Id, '.odt", "class":"iconCourrierUpdate", "legend" : "Editer le modèle de courrier", "mode" : "popup"}'),
+                CONCAT('{"type" : "COURUPDATE" , "action" : "TRANS:MonBureau?SESSION_ProcessName=#et#SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_DcMoCourrierEmis_List/act_DcMoCourrierEmis_CompleteRead?SESSION_ModeleId=%SESSION_ModeleId%/act_DcMoCorEmisVariante_UpdateTexte?SESSION_id2update=', d.Id, '#et#SESSION_dcType=DcMoCoEmisVariante", "class":"iconCourrierUpdate", "legend" : "Editer le modèle de courrier" , "mode" : "nopopup"}')
+                )
+              ,'{}'),
+              ',',
+              IFNULL(CONCAT('{"type" : "UPDATE" , "action" : "DOWN:act_DcMoCorEmisVarianteCollabora_Update?POST_id2update=', d.Id, '", "legend" : "" , "mode" : "popup"}'),'{}'),
+              ',',
+              IFNULL(CONCAT('{"type" : "DELETE" , "action" : "DOWN:act_DcMoCorEmisVariante_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', d.Id, '", "legend" : "" , "mode" : "popup"}'),'{}'),
+              IF( peu.isAdmin = 1
+                , CONCAT(',', '{"type" : "UNLOCK" , "action" : "DOWN:act_DebloqueMail_Update?SESSION_Type=cor_ct_variante#et#SESSION_id2update=', d.Id, '", "class":"iconCourrierDebloc", "legend" : "Débloquer la variante", "mode" : "nopopup"}')
+                , ''
+                )
+            ,']',
+          '}') AS 'ICON_ACTION'
+        FROM cor_ct_variante d
+        JOIN cor_ct_modele m
+        ON m.fkClient IN (0,d.fkClient)
+        AND m.Name=d.xModele
+        AND m.Id=%SESSION_ModeleId%
+        LEFT JOIN peusers_shortread peu 
+        ON peu.fkClient = d.fkClient AND peu.jos_users_id = %SESSION_UserId%
+        WHERE d.fkclient=%SESSION_ClientId%
+        AND d.topSuppr = 0
+        AND d.xType = 'CourrierType'
+        AND d.xStatut='Permanent'
+        ORDER BY d.fkclient DESC,d.Intitule;
+        </sql>
+        <liste>donneeListeDoc</liste>
+        <tri>
+          <champ  libelle="En-tête">
+            <champsql  ordre="croissant">IF(d.AfficheEnTete = 0, 'Non', 'Oui') ASC</champsql>
+            <champsql  ordre="decroissant">IF(d.AfficheEnTete = 0, 'Non', 'Oui') DESC</champsql>
+          </champ>
+          <champ  libelle="Pied-de-page">
+            <champsql  ordre="croissant">IF(d.AffichePiedDePage = 0, 'Non', 'Oui') ASC</champsql>
+            <champsql  ordre="decroissant">IF(d.AffichePiedDePage = 0, 'Non', 'Oui') DESC</champsql>
+          </champ>
+          <champ  libelle="Actif">
+            <champsql  ordre="croissant">IF(d.topActif = 0, 'Non', 'Oui') ASC</champsql>
+            <champsql  ordre="decroissant">IF(d.topActif = 0, 'Non', 'Oui') DESC</champsql>
+          </champ>
+          <champ  libelle="Archivé">
+            <champsql  ordre="croissant">IF(d.topArchive = 0, 'Non', 'Oui') ASC</champsql>
+            <champsql  ordre="decroissant">IF(d.topArchive = 0, 'Non', 'Oui') DESC</champsql>
+          </champ>
+        </tri>
+      </defautValue>
+    <defautValue for="listeVariantePublic" liste="liste">
+        <sql>
+        SELECT DISTINCT d.ID AS donneeListeDoc2
+        , IF(d.fkclient=0,'Publique',IF(d.xType = 'CourrierTypeRef','Publique','Privé')) AS 'Type'
+        , d.Intitule AS 'Intitulé'
+        , CONCAT(LEFT(d.Description,50), IF(Length(d.Description) > 50, ' ...','')) AS 'Description'
+        , CONCAT(IF(d.AfficheEnTete = 0, 'Non', 'Oui'),'|',IF(d.AffichePiedDePage = 0, 'Non', 'Oui')) As 'En-tête|Pied-de-page'
+        , d.Description AS 'Description'
+        , CASE
+            WHEN d.topArchive = 1 THEN 'Archivé'
+            WHEN d.topActif = 1 THEN 'Actif'
+            WHEN d.topActif = 0 THEN 'Inactif'
+            ELSE '-'
+          END AS 'Statut'
+        , CONCAT('{"all" : "'
+                , CASE
+                   WHEN (d.topArchive = 1) THEN 'color:#808080' 
+                   WHEN (d.topActif = 0) THEN 'color:#778899'
+                   ELSE ''
+                 END
+                ,'"}'
+                ) AS 'CSS_STYLE'
+        , CONCAT( '{"all" : "'
+                , 'Signataire responsable : '
+                , IFNULL(d.DataSignataire,'-')
+                , '\n'
+                , 'Signataire hiérarchique : '
+                , IFNULL(d.DataSignataireSup, '-')
+                , '"'
+                , ', "Description" : "'
+                , IFNULL(d.Description,'-')
+                , '"'
+                , '}'
+                ) AS 'INFO_BULLE'
+        , CONCAT('{'
+                , '"icon":['
+                -- DEBUT modif modeles publics 100625
+                , IFNULL(IF((%SESSION_ClientId%=100625 OR %SESSION_UserId% IN (1780, 5307)) AND m.topCollabora=1
+                          , CONCAT('{"type" : "COURUPDATE" , "action" : "NONE:act_DcMoCorEmisVariante_UpdateTexteCollabora?SESSION_id2update=', d.Id, '#et#SESSION_ODTName=%SESSION_ClientId%_cor_ct_variante_', d.Id, '.odt", "class":"iconCourrierUpdate", "legend" : "Editer le modèle de courrier", "mode" : "popup"}')
+                          , '{}'
+                          )
+                        ,'{}'
+                        )
+                , ','
+                -- FIN modif modeles publics 100625
+                , IFNULL(CONCAT('{"type" : "UPDATE" , "action" : "DOWN:act_DcMoCorEmisVarianteCollabora_Update?POST_id2update=', d.Id, '", "legend" : "" , "mode" : "popup"}'),'{}')
+                , ']}'
+                ) AS 'ICON_ACTION'
+        FROM cor_ct_variante d
+        JOIN cor_ct_modele m
+          ON m.fkClient IN (0,d.fkClient)
+          AND m.Name = d.xModele
+          AND m.Id = %SESSION_ModeleId%
+        WHERE d.fkclient=%SESSION_ClientId%
+        AND d.xStatut='Permanent'
+        AND d.xType = 'CourrierTypeRef'
+        ORDER BY d.fkclient DESC,d.Intitule;
+        </sql>
+        <liste>donneeListeDoc2</liste>
+      </defautValue>
+    </champsTexte>
+
+    <!-- _______  Liste de références  _____________ -->
+    <listesReference><!-- Liste des champs devant faire l'objet d'une requête SQL pour alimentation -->
+    </listesReference>
+    
+  </defaultValues>
+  
+  <defautValuesHtml>
+    
+    <defautValue for="Modele">
+      <sql>SELECT CONCAT('"', IFNULL(m.Intitule, ' ? '), '"') AS d_Intitule
+        , IFNULL(m.Description, '') AS d_Description
+      , IFNULL(n.LibelleCourt, '') AS d_Categorie
+      , IFNULL(m.Objet, 'Fournisseur inconnu') AS d_Objet
+        FROM cor_ct_modele m
+        LEFT JOIN nmcorctmodelenature n ON (n.Name=m.xNature)
+        WHERE m.fkclient IN (0,%SESSION_ClientId%) AND m.Id=%SESSION_ModeleId%
+      </sql>
+      <html>
+        <div class="font_default_color">
+    <fieldset title="Modele" style="text-align:left">
+      <legend><strong><var>d_Intitule</var></strong></legend>
+      <strong>Description : </strong><var>d_Description</var><br/>
+      <strong>Catégorie : </strong><var>d_Categorie</var><br/>
+      <strong>Objet du courrier : </strong><var>d_Objet</var><br/>
+    </fieldset>
+        </div>
+        <br/>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+  
+  <!-- ________	SQL des actions  ______________ -->
+  <actions>
+    <submitSauver>
+      <validation>
+        <sql></sql>
+      </validation>
+    </submitSauver>
+  </actions>
+      </formConfigSql>
+      
+      
+      <!-- ______________________________________________________
+     Mise en page du formulaire
+     ______________________________________________________ -->
+      <!-- <formConfigLayout delete="DOWN:act_DcMoCourrierEmis_Delete?SESSION_HierarchiqueRetourN=1#et#POST_id2delete=%SESSION_ModeleId%" update="DOWN:act_DcMoCourrierEmis_Update?POST_id2update=%SESSION_ModeleId%" > -->
+      <formConfigLayout delete="DOWN:act_DcMoCourrierEmis_Delete?SESSION_HierarchiqueRetourN=1#et#POST_id2delete=%SESSION_ModeleId%" >
+  
+  <zone titre="Détails du modèle" id="zone1">
+    <groupement type="static">
+      <!--			<input id="variables_session" type="note" />
+        -->			
+      <!--  <input id="tout_sur_obligation"/>
+      Ancien affichage remplacé par des balises html
+        -->
+      <html id="Modele" />
+    </groupement>
+  </zone>
+  @###PRE_XML_IF condition ="SELECT IF(xType='CourrierType', 1, 0) FROM cor_ct_modele WHERE fkClient = %SESSION_ClientId% AND Id = %SESSION_ModeleId%;" ###@
+  <zone titre="Variantes privées" id="zone2">
+    <groupement>
+      <input id="listeVariante" liste="liste" nom="donneeListeDoc"/>
+      <input id="ajoutVariante" bouton="bas">
+        <lienPopup libelle="Nouvelle variante (copie d'une existante)" url="NOPOPUP" idForm="TRANS:/act_DcMoCourrierEmis_List/act_DcMoCourrierEmis_CompleteRead/act_DcMoCorEmisVariante_CreateCopy">
+        </lienPopup>
+      </input>
+    </groupement>
+  </zone>
+  @###PRE_XML_ELSE_IF condition ="SELECT IF(COUNT(*) > 0, 1, 0) FROM cor_ct_modele m LEFT JOIN cor_ct_variante v ON v.fkClient = m.fkClient AND v.xModele = m.Name WHERE m.fkClient = %SESSION_ClientId% AND m.xType = 'CourrierTypeRef' AND v.xType= 'CourrierType' AND m.Id = %SESSION_ModeleId% AND v.topSuppr = 0 AND v.xStatut = 'Permanent';" ###@
+  <zone titre="Variantes privées" id="zone2">
+    <groupement>
+      <input id="listeVariante" liste="liste" nom="donneeListeDoc"/>
+    </groupement>
+  </zone>
+  @###PRE_XML_ELSE ###@
+  @###PRE_XML_END_IF ###@
+  @###PRE_XML_IF condition ="SELECT IF(xType='CourrierTypeRef', 1, 0) FROM cor_ct_modele WHERE fkClient = %SESSION_ClientId% AND Id = %SESSION_ModeleId%;" ###@
+  <zone titre="Variantes publiques" id="zone3">
+    <groupement>
+      <input id="listeVariantePublic" liste="liste" nom="donneeListeDoc2"/>
+    </groupement>
+  </zone>
+  @###PRE_XML_ELSE ###@
+  @###PRE_XML_END_IF ###@
+</formConfigLayout>
+      
+</user>
+</localhost>
+</form>

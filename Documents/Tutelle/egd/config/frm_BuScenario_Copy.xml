@@ -1,0 +1,214 @@
+<?xml version="1.0" encoding="utf-8"?>
+<form>
+  <localhost>
+    <user>
+      <!-- ****** Preambule : variables de session, etc. ****** -->
+      <!-- Pas de preambule requis pour ce formulaire -->
+      <!-- ****** Configuration Zend du formulaire ******* -->
+      <formConfig>
+        <name>frm_BuScenario_Copy</name>
+        <method>post</method>
+        <elements>
+          <e_fkObligation>
+            <type>text</type>
+            <options>
+              <label>Contrat associé</label>
+            </options>
+          </e_fkObligation>
+          <e_xCleComptable>
+            <type>select</type>
+            <options>
+              <label>Rubrique</label>
+              <required>True</required>
+            </options>
+          </e_xCleComptable>
+          <e_Intitule>
+            <type>text</type>
+            <options>
+              <label>Intitule</label>
+              <required>True</required>
+            </options>
+          </e_Intitule>
+          <e_MontantUnitaire>
+            <type>text</type>
+            <options>
+              <label>Montant</label>
+              <required>True</required>
+              <validators>
+                <nomdufiltre>
+                  <validator>Float</validator>
+                  <options>
+                    <locale>en_US</locale>
+                  </options>
+                </nomdufiltre>
+              </validators>
+            </options>
+          </e_MontantUnitaire>
+          <e_Frequence>
+            <type>select</type>
+            <options>
+              <label>Fréquence</label>
+              <required>True</required>
+            </options>
+          </e_Frequence>
+          <e_Commentaires>
+            <type>text</type>
+            <options>
+              <label>Commentaires</label>
+            </options>
+          </e_Commentaires>
+          <e_xStatut>
+            <type>select</type>
+            <options>
+              <label>Statut</label>
+              <required>True</required>
+             </options>
+          </e_xStatut>
+
+          <submitSauver>
+            <type>submit</type>
+            <options>
+              <label>Valider</label>
+            </options>
+          </submitSauver>
+          <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Annuler</label>
+            </options>
+          </submitAnnuler>
+        </elements>
+      </formConfig>
+
+      <!-- ****** Configuration métier du formulaire ******* -->
+      <formConfigSql>
+        <defaultValues>
+          <!-- SQL de lecture du (ou des) objet(s) existant -->
+          <champsTexte>
+            <defautValue>
+              <sql>SELECT 0 AS e_fkObligation
+                      , '0.00' AS e_MontantUnitaire, 1 AS e_Frequence;
+              </sql>
+            </defautValue>
+          </champsTexte>
+            <defautValue for="e_fkObligation" liste="liste" execution="noExecution">
+              <sql>
+        SELECT ob.Id AS Id
+             , CONCAT( IFNULL(ob.Intitule,'')
+                     , ' - ',IFNULL(ob.Reference,'')
+                     , ' - ', IFNULL(ob.TiersRelation,'')       )                                    AS Libelle
+             , IF((ISNULL(ob.DateFin) OR ob.DateFin #sup# NOW()),'Contrats actifs','Contrats clos')  AS ActifClot
+             , IFNULL(ob.xNature_LibelleLong, ob.Type_LibelleLong)                                   AS Categorie
+             , ob.Id AS JsBase_Compare
+             , ob.DefCodeCompta                                                                      AS e_xCleComptable_input
+             , CONCAT( IFNULL(ob.Intitule,'')
+                     , ' - ',IFNULL(ob.Reference,'')
+                     , ' - ', IFNULL(ob.TiersRelation,'')       )                                    AS e_Intitule_input
+          FROM obgenerique_completeread ob
+          WHERE ob.fkClient=%SESSION_ClientId%
+          AND ob.fkDossier=%SESSION_DossierId%
+          ORDER BY ActifClot,Categorie,Libelle;
+              </sql>
+              <valueCol>Id</valueCol>
+              <labelCol>Libelle</labelCol>
+              <groupList>
+                <group>ActifClot</group>
+                <group>Categorie</group>
+              </groupList>
+              <pHolderLabel></pHolderLabel>
+              <pHolderValue>null</pHolderValue>
+            </defautValue>
+          <!-- SQL d'alimentation des listes deroulantes  -->
+          <listesReference>
+            <e_xCleComptable>
+              <sql>
+  (	SELECT '99999' AS Cle, '-- Choisir une catégorie --' as Libelle
+        , '--' AS cadre, '99999' AS JsBase_Compare)
+UNION
+  (
+  SELECT DISTINCT p.CleComptable AS Cle, CONCAT(p.CleComptable, ' - ', p.LibelleLong) AS Libelle
+        , CONCAT(p.N2_Code, ' - ', p.N2_LibelleLong) AS cadre, p.CleComptable AS JsBase_Compare
+    FROM cpta_ecriturecomptable u
+        JOIN cpta_plancomptable_completeread p ON (p.fkClient=u.fkClient AND p.fkdossier=u.fkdossier AND u.xCleComptable=p.CleComptable AND p.Visible=1)
+    WHERE u.fkClient=%SESSION_ClientId% AND u.fkdossier=%SESSION_DossierId% AND p.N1_Code IN ('6','7')
+    ORDER BY p.N1_Code, p.CleComptable
+  )
+UNION
+  (
+  SELECT p.CleComptable AS Cle, CONCAT(p.CleComptable, ' - ', p.LibelleLong) AS Libelle
+        , CONCAT('_TOUS_',p.N2_Code, ' - ', p.N2_LibelleLong) AS cadre, p.CleComptable AS JsBase_Compare
+    FROM cpta_plancomptable_completeread p
+    WHERE (p.fkClient = %SESSION_ClientId% AND p.fkDossier = %SESSION_DossierId% AND p.Visible=1  AND p.N1_Code IN ('6','7'))
+    ORDER BY p.N1_Code, p.CleComptable
+  )
+ORDER BY cadre, cle;
+              </sql>
+              <group>cadre</group>
+              <valueCol>Cle</valueCol>
+              <labelCol>Libelle</labelCol>
+              <jsBase>e_xCleComptable</jsBase>
+            </e_xCleComptable>
+            <e_Frequence>
+              <sql>SELECT Name
+                        , LibelleLong  
+                    FROM nmfrequenceannuelle
+                    ORDER BY Ordre;
+              </sql>
+              <valueCol>Name</valueCol>
+              <labelCol>LibelleLong</labelCol>
+            </e_Frequence>
+            <e_xStatut>
+              <sql>	SELECT Name, LibelleLong 
+          FROM nmstatutinfo
+          ORDER BY Ordre, Name;
+              </sql>
+              <valueCol>Name</valueCol>
+              <labelCol>LibelleLong</labelCol>
+            </e_xStatut>
+          </listesReference>
+        </defaultValues>
+        <!-- SQL d'execution des actions -->
+        <actions>
+          <submitSauver>
+            <validation>
+              <sql>CALL PS_BuComposante_Create_Val(@xml, %SESSION_UserId%, %SESSION_ClientId%, %SESSION_DossierId%
+                                                  , 'BuComposante', Null, %SESSION_BudgetId%
+                                                  , %FIELD_e_xCleComptable%
+                                                  , %FIELD_e_fkObligation%
+                                                  , %FIELD_e_Intitule%
+                                                  , %FIELD_e_MontantUnitaire%
+                                                  , %FIELD_e_Frequence%
+                                                  , %FIELD_e_Commentaires%
+                                                  , %FIELD_e_xStatut%);
+            SELECT @xml;
+              </sql>
+            </validation>
+          </submitSauver>
+        </actions>
+      </formConfigSql>
+      <!-- *********** Mise en page du formulaire *********** -->
+      <formConfigLayout>
+        <!-- Début de formConfigLayout -->
+        <jsRemplissage>Remplissage</jsRemplissage>
+        <zone titre="Ligne budgétaire" id="zone1">
+         <groupement alignement="vertical">
+            <input id="e_fkObligation" taille="large" class="ListeAutoComplete"/>
+            <input id="e_xCleComptable"  taille="large" jsBase='jsBase'/>
+            <input id="e_Intitule"  taille="large" />
+         </groupement>
+         <groupement libelle="Estimation" alignement="horizontal" position="top">
+            <input id="e_MontantUnitaire"  taille="moyen" />
+            <input id="e_Frequence"  taille="large" />
+         </groupement>
+         <groupement>
+            <input id="e_Commentaires"  taille="xl" />
+         </groupement>
+         <groupement>
+            <input id="e_xStatut"  taille="moyen" />
+          </groupement>
+        </zone>
+        <!-- Fin de formConfigLayout -->
+      </formConfigLayout>
+    </user>
+  </localhost>
+</form>

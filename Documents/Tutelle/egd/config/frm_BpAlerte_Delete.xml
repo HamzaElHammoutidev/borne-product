@@ -1,0 +1,216 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+		
+			<!-- ______________________________________________________
+
+						Configuration Zend du formulaire
+			______________________________________________________ -->
+			
+			<formConfig>
+				<name>frm_BpAlerte_Delete</name><!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method>
+				<elements>
+
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+		  
+					<e_ReportListe>
+						<type>Select</type>
+						<options>
+							<infoBulle>"définitivement" signifie que vous ne serez plus jamais averti(e) pour cette alerte sur l'élément concerné (personne, contrat, compte...)</infoBulle>
+							<label>Réactiver l'alerte dans</label>
+						</options> 
+					</e_ReportListe>
+				
+					
+					<e_ReportDate>
+						<type>customElement</type>
+						<options>
+							<validators>
+								<isDate>
+									<validator>Date</validator>
+								</isDate>
+							</validators>
+							<label>le</label>
+						</options>
+					</e_ReportDate>
+
+					<e_CreateTask>
+						<type>checkbox</type>
+						<options>
+							<label>Créer une tâche</label>
+						</options> 
+					</e_CreateTask>
+					
+					<e_fkUserEnCharge>
+						<type>text</type>
+						<options>
+							<label>et l'affecter à</label>
+							<required>True</required>
+						</options>
+					</e_fkUserEnCharge>
+					
+					<e_Annotation>
+						<type>textarea</type>
+						<options>
+							<label>Description de la tâche</label>
+							<cols>75</cols> <rows>3</rows>
+						</options>
+					</e_Annotation>
+					
+					<xType>
+						<type>hidden</type>
+					</xType>
+
+				<!-- Les boutons de niveau formulaire -->
+					<submitValider>
+						<type>submit</type>
+						<options>
+							<label>Valider</label>
+						</options>
+					</submitValider>
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>
+				</elements>
+			</formConfig>
+			
+			<!-- ________________ Configuration "métier" spécifique du formulaire ______________________ -->
+			<formConfigSql>
+				<defaultValues>
+					<!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+					<champsTexte>
+						<defautValue>
+							<sql> 
+							SELECT 
+							DATE_FORMAT(DATE_ADD(CURDATE(), INTERVAL 1 DAY), '%%d%%m%%Y') AS e_ReportDate,
+							'1D' as e_ReportListe,
+							'0' as e_CreateTask,
+							%SESSION_UserId% AS e_fkUserEnCharge;
+							</sql>
+						</defautValue>
+						<defautValue for="e_fkUserEnCharge" liste="liste" execution="noExecution">
+							<sql>
+							SELECT j.jos_users_id AS id
+								 , j.denomination_NP AS Name
+								 , j.fon_libelle AS cadregroup
+							  FROM peusers_shortread_profil j
+							  WHERE j.fkClient=%SESSION_ClientId% order by j.fon_id,j.name;
+							</sql>
+							<valueCol>id</valueCol>
+							<labelCol>Name</labelCol>
+							<group>cadregroup</group>
+						</defautValue>
+					</champsTexte>
+					<!-- _________________ SQL d'alimentation des listes de références _________________________ -->
+					<listesReference>
+						<e_ReportListe>
+							<sql>SELECT Name, LibelleCourt, Name AS JsBase_Compare, DATE_FORMAT(dateReport, '%%d/%%m/%%Y') AS e_ReportDate_input FROM nmbpalertereport;</sql>
+							<valueCol>Name</valueCol>
+							<labelCol>LibelleCourt</labelCol>
+							<jsBase>e_ReportListe</jsBase>
+						</e_ReportListe>
+						<!--<e_CreateTask>
+							<sql>SELECT Name, LibelleLong FROM nmouinonbooleen;</sql>
+							<valueCol>Name</valueCol>
+							<labelCol>LibelleLong</labelCol>
+						</e_CreateTask>-->
+					</listesReference>
+				</defaultValues>
+				<defautValuesHtml>
+					<defautValue for="note">
+						<html>
+							<div>
+								<p><b>Si vous avez traité l'alerte, il n'est pas nécessaire de la désactiver car elle disparaîtra dès le lendemain de la liste (les alertes sont mises à jour toutes les nuits).</b>
+								<br/>
+								<br/>Par contre si vous souhaitez désactiver l'alerte (temporairement ou définitivement) indiquez la date à laquelle vous souhaitez réactiver l'alerte.
+								<br/>
+								<br/>Exemples :
+								<br/>
+								<br/>- En spécifiant une réactivation dans <b>"un mois"</b>, Proxima ne vérifira plus pendant un mois s'il doit vous alerter. <b>Au bout d'un mois Proxima vérifira à nouveau s'il y a lieu de vous alerter</b>
+								<br/>- En spécifiant ne <b class="font_warning_color">"jamais"</b> réactiver l'alerte, <b class="font_warning_color">Proxima ne vous alertera plus jamais sur le sujet précis (échéance du contrat concerné, solde négatif sur le compte concerné...)</b>. A utiliser donc avec précaution.
+								<br/>
+								<br/>
+								<br/>
+								</p>
+							</div>
+						</html>
+					</defautValue>
+					<defautValue for="note_tache">
+						<html>
+							<div>
+								<p><b>Si vous souhaitez créer une tâche pour suivre de façon détaillée le traitement de l'alerte, cochez la case ci-dessous. Vous pourrez :</b>
+								<br/>- vous attribuer la tâche et la suivre dans vos tâches en cours
+								<br/>- attribuer la tâche à un autre utilisateur et la compléter ou la suivre dans vos tâches déléguées (sur la page d'accueil cliquez sur "tout voir" sous "mes tâches en cours" puis "tâches déléguées" dans le menu de gauche)
+								<br/>
+								<br/><b>Précision : l'affectation à un autre utilisateur <u>ne concerne que la tâche</u> qui sera créée. Vous resterez toujours le destinataire de l'alerte</b>
+								</p>
+							</div>
+						</html>
+					</defautValue>
+				</defautValuesHtml>
+
+				<!-- ______________________	SQL d'alimentation des liens __________________________________ -->
+			<!--	<liens>
+				</liens>		-->
+
+				<!-- ______________________	SQL d'execution des actions ___________________________________ -->
+				<actions>
+					<submitValider>
+						<validation>
+              					<sql>CALL PS_BpAlerte_Delete_Val(@xml,
+																%SESSION_UserId%,
+																%SESSION_ClientId%,
+																%SESSION_DossierId%,
+																%POST_id2delete%,
+																%FIELD_e_ReportDate%,
+																%FIELD_e_CreateTask%,
+																%FIELD_e_fkUserEnCharge%,
+																%FIELD_e_Annotation%); 
+                					SELECT @xml;
+							</sql>
+						</validation>
+					</submitValider>
+				</actions>
+			</formConfigSql>
+			
+			<!-- _________________________________________________________________________
+							Mise en page du formulaire
+			______________________________________________________________________________ -->
+			<formConfigLayout>
+				<jsRemplissage>Remplissage</jsRemplissage>
+				<zone titre="Désactiver une alerte temporairement ou définitivement" id="zone1">
+					<groupement>
+						<html id="note" />
+					</groupement>
+					<groupement>
+						<input id="e_ReportListe" taille="large" jsBase='jsBase' />
+						<input id="e_ReportDate" date="both" />
+                    </groupement>
+				</zone>
+				<zone titre="Créer une tâche pour suivi détaillé ?" id="zone2">
+					<groupement>
+						<html id="note_tache" />
+					</groupement>
+					<groupement>
+						<input id="e_CreateTask"/>
+						<input id="e_fkUserEnCharge" taille="large" class="ListeAutoComplete"/>
+					</groupement>
+					<groupement alignement="vertical">
+						<input id="e_Annotation"  taille="large" />
+					</groupement>
+				</zone>
+			</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

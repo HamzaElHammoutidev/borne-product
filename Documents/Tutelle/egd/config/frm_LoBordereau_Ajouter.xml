@@ -1,0 +1,265 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+			<passageSession>
+				<nom></nom>
+				<valeur></valeur>
+			</passageSession>
+
+			<!-- _______________	Configuration Zend du formulaire 
+			__________________________________________________________________ -->
+
+			<formConfig>
+		 				<name>frm_LoBordereau_Ajouter</name>		<!-- L'id html du 
+			formulaire : <form id="...  --> <method>post</method> <elements> <!--
+			____________________________   ZONE DE TABLEAU CLIQUABLE 
+			___________________________________ -->
+
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>140</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+
+					<!-- listeTableau va contenir par la suite le tableau.
+					 Il faut toujours mettre une balise type, contenant l'information "textarea" -->
+					<listeTableau1>
+						<type>textarea</type>
+					</listeTableau1>
+					<listeTableau2>
+						<type>textarea</type>
+					</listeTableau2>
+					<selection>
+						<type>hidden</type>
+					</selection>
+					
+					<submitValider>
+						<type>submit</type>
+						<options>
+						  <label>Ajouter les ordres sélectionnés</label>
+						</options>
+					</submitValider>
+
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Retour</label>
+						</options>
+					</submitAnnuler>
+				</elements>
+			</formConfig>
+			
+			<!-- ______________________________________________________________________
+
+					Configuration "métier" spécifique du formulaire
+			____________________________________________________________________________ -->
+
+			<formConfigSql>
+				<!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+				<defaultValues>
+					<!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+					<champsTexte>
+						<defautValue>
+							<sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+								, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+								, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+								, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+								, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+								, ' ; SESSION_LoBordereauId=',IFNULL(%SESSION_LoBordereauId%,'null')
+							) AS variables_session;
+							</sql>
+						</defautValue>
+						<!-- Dans le cadre d'une liste, le tag "for" indiquant la zone où écrire est indispensable,
+						 et le tag liste contenant "liste" permet d'indiquer qu'il s'agit d'une liste à afficher  -->
+						<defautValue for="listeTableau1" liste="liste">
+							<sql>
+SELECT DISTINCT m.Id AS donneeListeContenu
+			, m.Ref AS 'No'
+			, m.PeProtegeeDenomination AS 'Majeur protégé'
+			, CONCAT(IFNULL(m.BeneficiaireDenomination,''),'|',IFNULL(m.LibelleEmetteur,'')) AS 'Bénéficiaire|Libellé'
+			, m.Montant AS Montant
+			, m.xStatutLibelleCourt AS Statut
+
+			, CONCAT( '{"No":"PiId=', IFNULL(m.Id,'-'), ' ; fkEc=', IFNULL(m.fkEcriture,'-'), ' ; xType=', IFNULL(m.xType,'-'), '"'
+							, ', "Bénéficiaire|Libellé":"', IFNULL(m.RibBeneficiaireBanque,''),'-'
+							, IFNULL(m.RibBeneficiaireGuichet,''),'-', IFNULL(m.RibBeneficiaireCompte,''),'-'
+							, IFNULL(m.RibBeneficiaireCle,''), '"'
+							, '}') AS INFO_BULLE 
+, CONCAT( '{'
+				, '"icon":['
+									, IF(m.xStatut!='Envoyes'
+											, IFNULL(CONCAT('{"type" : "DELETE", "action" : "DOWN:'
+																			, IF(m.xType='PiMandatAdmin','act_OpMandatAdmin_RetraitBord','act_OpTitreRecette_RetraitBord')
+																			, '?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', IFNULL(m.fkEcriture,0)
+																			, '#et#SESSION_DossierId=', IFNULL(m.fkDossier,0)
+																			, '", "legend" : "Retirer du bordereau", "mode" : "popup"}')
+													, '{}')
+											, '{"action":"", "class":"nodelete", "legend":"Ce bordereau ne peut plus être modifié car il a déjà été validé et envoyé."}'
+											)
+							, ']'
+				, '}'
+				) AS 'ICON_ACTION'
+
+				FROM pimandatadmin_completeread m
+		LEFT JOIN do_dossier do ON (do.fkClient=m.fkClient AND do.Id=m.fkDossier)
+		LEFT JOIN peprotegee_completeread pe ON (pe.fkClient=m.fkClient AND pe.fkDossier=m.fkDossier)
+	WHERE m.fkclient=%SESSION_ClientId% 
+		AND m.fkLotId=%SESSION_LoBordereauId%
+	ORDER BY m.Ref ASC;
+							</sql>
+							<tabEntry>
+								<champ libelle="No" />
+								<champ libelle="Majeur protégé" />
+								<champ libelle="Bénéficiaire|Libellé" />
+								<champ libelle="Montant" />
+								<champ libelle="Statut" />
+							</tabEntry>
+							<liste>donneeListeContenu</liste>
+						</defautValue>
+
+						<defautValue for="listeTableau2" liste="liste">
+							<sql>
+SELECT DISTINCT m.Id AS donneeListeAjout
+      , m.Ref AS 'No'
+      , m.PeProtegeeDenomination AS 'Majeur protégé'
+      , CONCAT(IFNULL(m.BeneficiaireDenomination,''),'|',IFNULL(m.LibelleEmetteur,'')) AS 'Bénéficiaire|Libellé'
+      , m.Montant AS Montant
+      , m.xStatutLibelleCourt AS Statut
+      , CONCAT( '{"No":"PiId=', IFNULL(m.Id,'-'), ' ; fkEc=', IFNULL(m.fkEcriture,'-'), ' ; xType=', IFNULL(m.xType,'-'), '"'
+              , ', "Bénéficiaire|Libellé":"', IFNULL(m.RibBeneficiaireBanque,''),'-'
+              , IFNULL(m.RibBeneficiaireGuichet,''),'-', IFNULL(m.RibBeneficiaireCompte,''),'-'
+              , IFNULL(m.RibBeneficiaireCle,''), '"'
+              , '}') AS INFO_BULLE 
+  FROM lobordereau b
+    JOIN pimandatadmin_completeread m 
+          ON  m.fkClient=b.fkClient
+          AND m.ExerciceCptaPub=b.ExerciceCptaPub
+          AND m.xType= (CASE
+                          WHEN b.xNature='BordMandatAdmin' THEN 'PiMandatAdmin'
+                          ELSE 'PiTitreRecette'
+                        END)
+          AND m.fkLotId IS NULL
+    LEFT JOIN do_dossier do ON (do.fkClient=m.fkClient AND do.Id=m.fkDossier)
+    LEFT JOIN peprotegee_completeread pe ON (pe.fkClient=m.fkClient AND pe.fkDossier=m.fkDossier)
+  WHERE b.fkclient=%SESSION_ClientId%
+/* 28/09/2018 : LCH DEBUT : Ajout d_un critere pour optimiser la requête */
+    AND b.Id=%SESSION_LoBordereauId%
+/* 28/09/2018 : LCH FIN */
+
+  ORDER BY m.Ref ASC;
+							</sql>
+							<liste>donneeListeAjout</liste>
+							<checktable id="unIdObligatoire" post="selection" libelle="Sél." />
+						</defautValue>
+						
+					</champsTexte>
+
+					<!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+					<listesReference>
+					</listesReference>
+				</defaultValues>
+				
+				<defautValuesHtml>
+				  <defautValue for="e_SyntheseBordereau">
+				    <sql>
+SELECT DISTINCT l.ExerciceCptaPub AS b_Exercice
+							, l.Ref AS b_Ref
+							, l.NatLibelleCourt AS b_Nature
+							, l.Commentaires AS b_Objet
+							, COUNT(pi.Id) AS b_Nb
+							, SUM(IFNULL(pi.montant,0)) AS b_MontantTotal
+							, IF(l.xStatut='Envoye'
+									, CONCAT('Envoyé le ', IFNULL(DATE_FORMAT(l.DateEmission,'%%d/%%m/%%Y'),''))
+									,'En préparation') AS b_Statut
+							, u.denomination AS b_Signataire
+			FROM lobordereau l
+				LEFT JOIN cpta_virement pi ON (pi.fkClient = l.fkClient AND pi.fkLotId = l.Id)
+				LEFT JOIN peusers u ON u.fkClient=l.fkClient AND u.jos_users_id=l.fkSignataire
+			WHERE l.fkclient=%SESSION_ClientId%
+				AND l.xType='LoBordereau'
+				AND l.Id=%SESSION_LoBordereauId%
+			GROUP BY l.Id;
+						</sql>
+				    <html>
+				      <div class="font_default_color">
+								<fieldset id="Bordereau">
+									<legend>Bordereau</legend>
+									<table style="width:500px;">
+										<tr>
+											<td>Exercice</td><td><strong><var>b_Exercice</var></strong></td>
+											<td>Nature</td><td><strong><var>b_Nature</var></strong></td>
+										</tr>
+										<tr>
+											<td>Bordereau n°</td><td><strong><var>b_Ref</var></strong></td>
+											<td>Objet</td><td><strong><var>b_Objet</var></strong></td>
+										</tr>
+										<tr>
+											<td>Statut</td><td><strong><var>b_Statut</var></strong></td>
+											<td>Nombre de pièces</td><td><strong><var>b_Nb</var></strong></td>
+										</tr>
+										<tr>
+											<td>Signataire</td><td><strong><var>b_Signataire</var></strong></td>
+											<td>Montant total </td><td><strong><var>b_MontantTotal</var></strong></td>
+										</tr>
+									</table>
+	<!--						<p><em>Réf internes : <var>v_LesIds</var></em></p>		-->
+								</fieldset>
+				      </div>
+				    </html>
+				  </defautValue>
+				</defautValuesHtml>
+				<!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+				<liens>
+				</liens>
+
+				<!-- _________________________________    SQL des actions     _____________________________________________ -->
+				<actions>
+					<submitValider>
+            <validation>
+              <sql>CALL PS_LoBordereau_Ajouter(@xml, %SESSION_UserId%, %SESSION_ClientId%, %SESSION_LoBordereauId%, %FIELD_selection%);
+										SELECT @xml;
+							</sql>            
+	     </validation>
+          </submitValider>
+				</actions>
+			</formConfigSql>
+			
+			<!-- ______________________________________________________________________
+
+							Mise en page du formulaire
+			_________________________________________________________________________ -->
+			<formConfigLayout>
+				<gauche>
+					<nouvellesActions>
+					</nouvellesActions>
+					<dossiers>
+					</dossiers>
+	 			</gauche>
+
+				<zone titre="Bordereau" id="zone1">
+          <groupement>
+		        <html id="e_SyntheseBordereau" />  
+          </groupement>
+<!--					<groupement>
+						<input id="variables_session" type="note"/>
+					</groupement>
+-->				</zone>
+				<zone titre="Mandats ou Titres déjà inclus dans le bordereau" id="zone2">
+					<groupement>
+						<input id="listeTableau1" liste="liste" nom="donneeListeContenu"/>
+					</groupement>
+				</zone>
+				<zone titre="Mandats ou Titres à ajouter au bordereau" id="zone3" >
+					<groupement>
+						<input id="listeTableau2" liste="liste" nom="donneeListeAjout" popup="false"/>
+						<input id="selection" />
+					</groupement>
+				</zone>
+			</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

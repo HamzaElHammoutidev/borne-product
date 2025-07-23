@@ -1,0 +1,293 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+  <!-- Le nom de la balise principale n'a pas d'impact -->
+  <localhost>
+    <!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+    <user>
+      <passageSession>
+      </passageSession>
+      <!-- _____________________	Configuration Zend du formulaire
+  __________________________________________________________________ -->
+      <formConfig>
+        <name>frm_AssTr_BuPrevisionnel_List</name>
+        <!-- L'id html du formulaire : <form id="...  -->
+        <method>post</method>
+        <elements>
+          <variables_session>
+            <type>textarea</type>
+            <options>
+              <readonly/>
+              <value>Var session = ?</value>
+              <cols>100</cols>
+              <rows>1</rows>
+            </options>
+          </variables_session>
+          
+          <e_fkEntite>
+            <type>Text</type>
+            <options>
+              <label>Entité</label>
+            </options>
+          </e_fkEntite>
+          
+          <e_fkUserTuteur>
+            <type>Text</type>
+            <options>
+              <label>Mjpm</label>
+            </options>
+          </e_fkUserTuteur>
+
+          <!-- ______________________________   ZONE DE TABLEAU CLIQUABLE   ______________________________________ -->
+          <!-- ____	liste_tableau contiendra par la suite le tableau. Il faut toujours un type "textarea"	_____-->
+          <liste_tableau>
+            <type>textarea</type>
+          </liste_tableau>
+          
+          <submitSauver>
+            <type>submit</type>
+            <options>
+              <label>Filtrer</label>
+            </options>
+          </submitSauver>
+          <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Effacer le filtre</label>
+            </options>
+          </submitAnnuler>
+        </elements>
+      </formConfig>
+      <!-- ______________________________________________________________________
+
+          Configuration "métier" spécifique du formulaire
+      ____________________________________________________________________________ -->
+      <formConfigSql>
+        <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+        <defaultValues>
+          <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+          <champsTexte>
+            <defautValue>
+              <sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+        , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+        , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+        , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+        , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+                <!--	, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')	-->
+        ) AS variables_session;
+              </sql>
+            </defautValue>
+            
+            <defautValue>
+              <sql>
+                SELECT ExtractString('%SESSION_FiltreName%', '|', 1) AS e_fkEntite
+                  , ExtractString('%SESSION_FiltreName%', '|', 2) AS e_fkUserTuteur;
+              </sql>
+            </defautValue>
+            
+            <defautValue for="e_fkUserTuteur" liste="liste" execution="noExecution">
+              <sql>
+              (SELECT j.jos_users_id AS id
+              , j.denomination_NP AS Name
+              , j.fon_libelle AS cadregroup
+                FROM peusers_shortread_profil j
+                WHERE j.fkClient=%SESSION_ClientId% order by j.fon_id,j.name);</sql>
+              <valueCol>id</valueCol>
+              <labelCol>Name</labelCol>
+              <group>cadregroup</group>
+              <pHolderLabel>TOUS</pHolderLabel>
+              <pHolderValue>null</pHolderValue>
+            </defautValue>
+            
+            <defautValue for="e_fkEntite" liste="liste" execution="noExecution">
+              <sql>
+                SELECT en.Id AS id, en.LibelleCourt AS Libelle
+                FROM do_entite en
+                WHERE en.fkClient= %SESSION_ClientId%;
+              </sql>
+              <valueCol>id</valueCol>
+              <labelCol>Libelle</labelCol>
+              <pHolderLabel>TOUS</pHolderLabel>
+              <pHolderValue>null</pHolderValue>
+            </defautValue>
+            
+            <defautValue for="liste_tableau" liste="liste">
+              <sql>SELECT d.ID AS donneeListe
+        , CONCAT(
+          p.Denomination_Courante_NP
+          , '|'
+          , IFNULL(en.LibelleCourt,'')
+          ) AS 'Personne protégée|Entité'
+        , j.trigramme AS Mjpm
+        , CONCAT(IFNULL(lastmes.xTypeLibLong,''),'\n', IFNULL(lastmes.CouvertureLibLong,'')) AS 'Mesure en cours'
+        , CONCAT(IFNULL(lastmes.Tribunal,''),'|', IFNULL(CONCAT('RG: ',lastmes.RG),''),'|', IFNULL(CONCAT('N° Portalis: ',lastmes.NumPortalis),'')) AS 'Tribunal|Référence RG|N° Portalis'
+        , b.Annee AS 'Année'
+        , IF(ISNULL(b.Id)
+          , ''
+          , CONCAT(
+            FormaterMontantSigne(SUM(IF(LEFT(bc.xCleComptable,1)='6',(bc.MontantUnitaire * bc.Frequence),0))*(-1))
+            , '|'
+            , FormaterMontantSigne(SUM(IF(LEFT(bc.xCleComptable,1)='7',(bc.MontantUnitaire * bc.Frequence),0)))
+            )
+          ) AS `Charges|Revenus`
+        , IF(ISNULL(b.Id)
+          , ''
+          , FormaterMontantSigne(SUM(IF(LEFT(bc.xCleComptable,1)='7',(bc.MontantUnitaire * bc.Frequence),0)) - SUM(IF(LEFT(bc.xCleComptable,1)='6',(bc.MontantUnitaire * bc.Frequence),0)))
+          ) AS 'Equilibre'
+    , CONCAT('TRANS:DossierMP?SESSION_DossierId=', d.Id,'#et#SESSION_PersonneProtegeeId=', d.fkPersProtegee, '#et#SESSION_ProcessName=/act_BuPrevisionnel_AnneeList') AS META_NAVIGATION
+    , CONCAT('{"Equilibre" : "'
+              ,IF(SUM(IF(LEFT(bc.xCleComptable,1)='7',(bc.MontantUnitaire * bc.Frequence),0)) - SUM(IF(LEFT(bc.xCleComptable,1)='6',(bc.MontantUnitaire * bc.Frequence),0)) #inf# 0
+                ,'color:red'
+                ,'color:green')
+              , '"'
+              ,'}') AS 'CSS_STYLE'
+      
+      FROM do_dossier d
+    JOIN hab_user_acces_c hab ON hab.fkClient=d.fkClient AND hab.fkUser=%SESSION_UserId% AND hab.xType='habUsrDosAcces' AND topListeTrans='1' AND hab.fkDossier=d.Id
+    LEFT JOIN peusers_shortread j ON (j.jos_users_id=d.fkUserTuteur)
+    LEFT JOIN do_entite en ON (en.fkClient = d.fkClient AND en.Id = d.fkEntite)
+      LEFT JOIN peprotegee_shortread p ON (d.fkclient = p.fkclient AND d.Id = p.fkdossier)
+    LEFT JOIN cpta_budget_scenario b ON (b.fkclient = d.fkclient AND b.fkdossier = d.Id AND b.Favori=1)
+    LEFT JOIN cpta_budget_composante bc
+          ON (    (bc.fkClient = b.fkClient)
+               AND (bc.fkDossier = b.fkDossier)
+               AND (bc.fkBudget = b.Id))
+    
+    
+    LEFT JOIN obmesureprotection_completeread lastmes ON (lastmes.fkClient=d.fkClient AND lastmes.fkDossier=d.Id AND (ISNULL(lastmes.DateLevee) OR lastmes.DateLevee> NOW()))
+      WHERE d.fkClient=%SESSION_ClientId%
+      <!-- AND (d.fkUserTuteur = %SESSION_UserId% OR d.fkUserAdmin = %SESSION_UserId% OR d.fkUserCompta = %SESSION_UserId%) -->
+      AND d.topArchive=0
+      <!-- ABA : 29-07-2024 -->
+      %SESSION_ctxAssTrBuPrevisionnelList_sqlString%
+      <!-- Fin ABA -->
+    GROUP BY d.Id, b.Id
+      ORDER BY p.Denomination_Courante_NP
+            </sql>
+            <tri>
+              <champ  libelle="Personne protégée">
+                <champsql  ordre="croissant">p.Denomination_Courante_NP ASC</champsql>
+                <champsql  ordre="decroissant">p.Denomination_Courante_NP DESC</champsql>
+              </champ>
+              <champ  libelle="Entité">
+                <champsql  ordre="croissant">en.LibelleCourt ASC</champsql>
+                <champsql  ordre="decroissant">en.LibelleCourt DESC</champsql>
+              </champ>
+              <champ  libelle="Année">
+                <champsql  ordre="croissant">b.Annee ASC</champsql>
+                <champsql  ordre="decroissant">b.Annee DESC</champsql>
+              </champ>
+              <champ  libelle="Charges">
+                <champsql  ordre="croissant">IF(ISNULL(b.Id), '', (SUM(IF(LEFT(bc.xCleComptable,1)='6',(bc.MontantUnitaire * bc.Frequence),0))*(-1))) ASC, p.Denomination_Courante_NP</champsql>
+                <champsql  ordre="decroissant">IF(ISNULL(b.Id), '', (SUM(IF(LEFT(bc.xCleComptable,1)='6',(bc.MontantUnitaire * bc.Frequence),0))*(-1))) DESC, p.Denomination_Courante_NP</champsql>
+              </champ>
+              <champ  libelle="Revenus">
+                <champsql  ordre="croissant">IF(ISNULL(b.Id), '', (SUM(IF(LEFT(bc.xCleComptable,1)='7',(bc.MontantUnitaire * bc.Frequence),0)))) ASC, p.Denomination_Courante_NP</champsql>
+                <champsql  ordre="decroissant">IF(ISNULL(b.Id), '', (SUM(IF(LEFT(bc.xCleComptable,1)='7',(bc.MontantUnitaire * bc.Frequence),0)))) DESC, p.Denomination_Courante_NP</champsql>
+              </champ>
+              <champ  libelle="Equilibre">
+                <champsql  ordre="croissant">IF(ISNULL(b.Id), '', (SUM(IF(LEFT(bc.xCleComptable,1)='7',(bc.MontantUnitaire * bc.Frequence),0)) - SUM(IF(LEFT(bc.xCleComptable,1)='6',(bc.MontantUnitaire * bc.Frequence),0)))) ASC, p.Denomination_Courante_NP</champsql>
+                <champsql  ordre="decroissant">IF(ISNULL(b.Id), '', (SUM(IF(LEFT(bc.xCleComptable,1)='7',(bc.MontantUnitaire * bc.Frequence),0)) - SUM(IF(LEFT(bc.xCleComptable,1)='6',(bc.MontantUnitaire * bc.Frequence),0)))) DESC, p.Denomination_Courante_NP</champsql>
+              </champ>
+              <champ  libelle="Tribunal">
+                <champsql  ordre="croissant">lastmes.Tribunal ASC</champsql>
+                <champsql  ordre="decroissant">lastmes.Tribunal DESC</champsql>
+              </champ>
+              <champ  libelle="Référence RG">
+                <champsql  ordre="croissant">lastmes.RG ASC</champsql>
+                <champsql  ordre="decroissant">lastmes.RG DESC</champsql>
+              </champ>
+              <champ  libelle="N° Portalis">
+                <champsql  ordre="croissant">lastmes.NumPortalis ASC</champsql>
+                <champsql  ordre="decroissant">lastmes.NumPortalis DESC</champsql>
+              </champ>
+            </tri>
+            <liste>donneeListe</liste>
+            <!-- Indiquer la donnée que l'on veut passer en paramètre au formulaire
+             ET QUI NE SERA PAS AFFICHEE dans le tableau ( par exemple l'ID d'une personne) -->
+          </defautValue>
+        </champsTexte>
+        <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+        <listesReference/>
+      </defaultValues>
+      
+      <defautValuesHtml>
+        <defautValue for="Filtre">
+          <sql>SELECT IF('%SESSION_FiltreName%'!='','Filtre activé','') AS Filtre
+          </sql>
+          <html>
+            <div class="font_warning_color" style="text-align:center; font-weight:bold">
+            <span id="Filtre">
+              <var>Filtre</var>
+            </span>
+            </div>
+          </html>
+        </defautValue>
+      </defautValuesHtml>
+      
+      <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+      <liens/>
+      <!-- _________________________________    SQL des actions     _____________________________________________ -->
+      <actions>
+        <submitSauver>
+          <validation>
+            <sql>
+              CALL PS_Charge_5_VariableSession_Val(@xml
+                        , 'FiltreName', CONCAT_WS('|'
+                                                  ,IFNULL(%FIELD_e_fkEntite%,'')
+                                                  ,IFNULL(%FIELD_e_fkUserTuteur%,'')
+                                            )
+                        , NULL, NULL
+                        , NULL, NULL
+                        , NULL, NULL
+                        , 'ctxAssTrBuPrevisionnelList_sqlString', fn_Misc_ExtractStringToSQL (
+                                    'frm_AssTr_BuPrevisionnel_List'
+                                    , CONCAT_WS('|'
+                                              ,IFNULL(%FIELD_e_fkEntite%,'')
+                                              ,IFNULL(%FIELD_e_fkUserTuteur%,'')
+                                        )
+                              )
+                        );
+              SELECT @xml;
+            </sql>
+          </validation>
+        </submitSauver>
+      </actions>
+    </formConfigSql>
+    <!-- 	_____________________________________________________________________
+              Mise en page du formulaire
+      _____________________________________________________________________ -->
+    <formConfigLayout>
+      <gauche>
+        <nouvellesActions>
+          <input libelle="Retour Tableau de Bord" lien="TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_CliTableauBord" />
+        </nouvellesActions>
+        <dossiers>
+            <input libelle="--------   CONTROLE   -----------" lien="TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_CliTableauBord" />
+            <input libelle="Contrôle CRG" lien="TRANS:/../act_AssTr_DcRpCRGA_List?SESSION_FiltreName=#et#SESSION_ctxActAssTrDcRpCRGAList_sqlString=" />
+            <input libelle="Contrôle IP" lien="TRANS:/../act_AssTr_DcRpIP_List?SESSION_FiltreName=#et#SESSION_ctxAssTrDcRpIPList_sqlString=" />
+            <input libelle="Contrôle Budget" lien="TRANS:/../act_AssTr_BuPrevisionnel_List?SESSION_FiltreName=#et#SESSION_ctxAssTrBuPrevisionnelList_sqlString=" />
+            <input libelle="Contrôle DIPM" lien="TRANS:/../act_AssTr_DcRpDIPM_List?SESSION_FiltreName=#et#SESSION_ctxAssTrDcRpDIPMList_sqlString=" />
+        </dossiers>
+        <archives>
+        </archives>	
+      </gauche>
+      <zone titre="Filtrer" id="zone2">
+        <groupement>
+          <input id="e_fkEntite" taille="moyen" class="ListeAutoComplete"/>
+          <input id="e_fkUserTuteur" taille="moyen" class="ListeAutoComplete"/>
+        </groupement>
+        <displayButtons>True</displayButtons>
+      </zone>
+      <zone titre="Budgets annuels (si plusieurs budgets existent, seul celui par défaut est affiché)" id="zone1">
+        <groupement>
+          <!--	<input id="variables_session" type="note" />
+       -->     <!-- Il faut indiquer que l'on traite une liste (par  liste="liste" )
+             et le nom du fichier vers lequel on va se rediriger grace au tag "lien" -->
+          <html id="Filtre" />
+          <input id="liste_tableau" liste="liste" />
+        </groupement>
+      </zone>
+    </formConfigLayout>
+  </user>
+</localhost>
+</form>

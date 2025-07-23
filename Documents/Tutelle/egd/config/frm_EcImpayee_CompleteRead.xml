@@ -1,0 +1,187 @@
+<?xml version="1.0" encoding="utf-8"?>
+<form>
+  <localhost>
+    <user>
+      <!-- *********** XML genere le 2009-04-19 19:15:35 avec la version 1 de tools_ConstruireXml ******** -->
+      <!-- ****** Preambule : variables de session, etc. ****** -->
+      <!-- Pas de preambule requis pour ce formulaire -->
+      <!-- ****** Configuration Zend du formulaire ******* -->
+      <formConfig>
+        <name>frm_EcImpayee_CompleteRead</name>
+        <method>post</method>
+        <elements>
+          <e_DateOperation>
+            <type>customElement</type>
+            <options>
+              <validators>
+                <isDate>
+                  <validator>Date</validator>
+                </isDate>
+              </validators>
+              <label>Date d'opération</label>
+              <required>True</required>
+            </options>
+          </e_DateOperation>
+          <e_xCleCompta>
+            <type>select</type>
+            <options>
+              <label>Catégorie</label>
+              <required>True</required>
+            </options>
+          </e_xCleCompta>
+          <e_Libelle>
+            <type>text</type>
+            <options>
+              <label>Libellé de l'opération</label>
+            </options>
+          </e_Libelle>
+          <e_MontantCredit>
+            <type>text</type>
+            <options>
+              <label>Crédit</label>
+            </options>
+          </e_MontantCredit>
+          <e_MontantDebit>
+            <type>text</type>
+            <options>
+              <label>Débit</label>
+            </options>
+          </e_MontantDebit>
+          <e_xModePaiement>
+            <type>select</type>
+            <options>
+              <label>Mode de paiement</label>
+            </options>
+          </e_xModePaiement>
+          <e_NumPiece>
+            <type>text</type>
+            <options>
+              <label>N° de pièce</label>
+            </options>
+          </e_NumPiece>
+          <e_fkObligation>
+            <type>select</type>
+            <options>
+              <label>Motif</label>
+            </options>
+          </e_fkObligation>
+          <e_fkPeTiersId>
+            <type>select</type>
+            <options>
+              <label>Tiers</label>
+            </options>
+          </e_fkPeTiersId>
+          <e_Commentaires>
+            <type>text</type>
+            <options>
+              <label>Commentaires</label>
+            </options>
+          </e_Commentaires>
+          <e_xStatut>
+            <type>select</type>
+            <options>
+              <label>Statut</label>
+              <required>True</required>
+            </options>
+          </e_xStatut>
+          <submitSauver>
+            <type>submit</type>
+            <options>
+              <label>Valider</label>
+            </options>
+          </submitSauver>
+          <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Annuler</label>
+            </options>
+          </submitAnnuler>
+        </elements>
+      </formConfig>
+      <!-- ****** Configuration metier du formulaire ******* -->
+      <formConfigSql>
+        <defaultValues>
+          <!-- SQL de lecture du (ou des) objet(s) existant -->
+          <champsTexte>
+            <defautValue>
+              <sql>SELECT DateComptable AS e_DateOperation, xCleComptable AS e_xCleCompta
+				, Libelle AS e_Libelle, MontantCredit AS e_MontantCredit, MontantDebit AS e_MontantDebit
+				, xModePaiement AS e_xModePaiement, Numpiece AS e_NumPiece, fkObligation AS e_fkObligation
+				, fkTiers AS e_fkPeTiersId, Commentaires AS e_Commentaires, xStatut AS e_xStatut 
+			FROM cpta_ecriture WHERE Id=%POST_donneeListe%;</sql>
+            </defautValue>
+          </champsTexte>
+          <!-- SQL d'alimentation des listes deroulantes  -->
+          <listesReference>
+            <e_xCleCompta>
+              <sql>	SELECT CleComptable AS Cle, CONCAT(CleComptable, ' - ', LibelleLong) AS Libelle 
+			FROM cpta_plancomptable 
+			WHERE fkClient=0 ORDER BY CleComptable;</sql>
+              <valueCol>Cle</valueCol>
+              <labelCol>Libelle</labelCol>
+            </e_xCleCompta>
+            <e_xModePaiement>
+              <sql>Select Name as Name, LibelleLong as LibelleLong FROM nmmodepaiement;</sql>
+              <valueCol>Name</valueCol>
+              <labelCol>LibelleLong</labelCol>
+            </e_xModePaiement>
+            <e_fkObligation>
+              <sql>SELECT Id AS Id, Reference AS Reference FROM ob_obligation WHERE fkClient=%SESSION_ClientId% AND fkDossier=%SESSION_DossierId%;</sql>
+              <valueCol>Id</valueCol>
+              <labelCol>Reference</labelCol>
+            </e_fkObligation>
+            <e_fkPeTiersId>
+              <sql>SELECT Id AS Id, Denomination AS Denomination FROM pegenerique_shortread WHERE fkClient=%SESSION_ClientId% OR fkClient=0;</sql>
+              <valueCol>Id</valueCol>
+              <labelCol>Denomination</labelCol>
+            </e_fkPeTiersId>
+            <e_xStatut>
+              <sql>Select Name as Name, LibelleLong as LibelleLong FROM nmstatutecriture;</sql>
+              <valueCol>Name</valueCol>
+              <labelCol>LibelleLong</labelCol>
+            </e_xStatut>
+          </listesReference>
+        </defaultValues>
+        <!-- SQL d'execution des actions -->
+        <actions>
+          <submitSauver>
+            <validation>
+              <sql>CALL PS_EcGenerique_Update_Val(@xml, %SESSION_UserId%, %FIELD_e_DateOperation%, %SESSION_ClientId%, %FIELD_e_xCleCompta%, %SESSION_DossierId%, %POST_donneeListe%, %FIELD_e_Libelle%, 'Entite_Racine', %FIELD_e_MontantCredit%, %FIELD_e_MontantDebit%, %FIELD_e_xModePaiement%, %FIELD_e_NumPiece%, %FIELD_e_fkObligation%, %FIELD_e_fkPeTiersId%, %FIELD_e_Commentaires%, %FIELD_e_xStatut%); SELECT @xml;</sql>
+            </validation>
+          </submitSauver>
+        </actions>
+      </formConfigSql>
+      <!-- *********** Mise en page du formulaire *********** -->
+      <formConfigLayout>
+        <!-- Début de formConfigLayout -->
+        <zone titre="Modification d'une opération" id="zone1">
+          <groupement >
+            <input id="e_DateOperation" date="both" />
+          </groupement>
+          <groupement  alignement="vertical">
+            <input id="e_xCleCompta"  taille="large" />
+            <input id="e_Libelle"  taille="xl" />
+          </groupement>
+          <groupement  alignement="vertical">
+            <input id="e_MontantCredit"  taille="moyen" />
+            <input id="e_MontantDebit"  taille="moyen" />
+          </groupement>
+          <groupement alignement="vertical" >
+   <!--         <input id="e_fkCpteBancaire"  taille="moyen" />	-->
+            <input id="e_xModePaiement"  taille="moyen" />
+            <input id="e_NumPiece"  />
+            <input id="e_fkObligation"  taille="xl" />
+            <input id="e_fkPeTiersId"  taille="large" />
+          </groupement>
+          <groupement alignement="vertical" >
+            <input id="e_Commentaires"  taille="xl" />
+          </groupement>
+          <groupement >
+            <input id="e_xStatut"  />
+          </groupement>
+        </zone>
+        <!-- Fin de formConfigLayout -->
+      </formConfigLayout>
+    </user>
+  </localhost>
+</form>

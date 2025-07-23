@@ -1,0 +1,200 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+  <localhost>
+    <user>
+
+      <passageSession>
+        <nom>PersonneId,ObligationId,BienId,CompteBancaireId</nom>
+        <valeur>null,null,null,null</valeur>
+      </passageSession>
+
+      <!-- ______________________________________________________
+            Configuration Zend du formulaire
+      ______________________________________________________ -->
+      <formConfig>
+        <name>frm_AssCpta_List</name>
+        <!-- L'id html du formulaire : <form id="...  -->
+        <method>post</method>
+        <elements>
+          <!-- Eléments de la zone ZONE1  -->
+          <variables_session>
+            <type>textarea</type>
+            <options>
+              <readonly/>
+              <value>Var session = ?</value>
+              <cols>100</cols>
+              <rows>1</rows>
+            </options>
+          </variables_session>
+      
+      <note_01>
+        <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Utilisez le menu de gauche pour naviguer dans les différents écrans
+        </value>
+        <cols>100</cols>
+        <rows>1</rows>
+      </options>
+      </note_01>
+      <note_02>
+        <type>textarea</type>
+      <options>
+        <readonly/>
+        <value></value>
+        <cols>100</cols>
+        <rows>10</rows>
+      </options>
+      </note_02>
+      
+        </elements>
+      </formConfig>
+      <!-- ________________ Configuration "métier" spécifique du formulaire ________________________ -->
+      <formConfigSql>
+        <defaultValues>
+          <!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+          <champsTexte>
+            <defautValue>
+        <sql>
+        <!-- ATTENTION Tous les champs rapportes par le SELECT doivent avoir un element de meme nom -->
+          SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+              , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+              , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+              , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+              , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+              , ' ; ObligationId=', IFNULL(%SESSION_ObligationId%,'null')
+              ) AS variables_session;
+        </sql>
+      </defautValue>
+          </champsTexte>
+          <!-- _________________ SQL d'alimentation des listes de références _________________________ -->
+
+        </defaultValues>
+        <!-- ______________________ SQL d'alimentation des liens __________________________________ -->
+        <!--  <liens>
+        </liens>    -->
+        <!-- ______________________ SQL d'execution des actions ___________________________________ -->
+        <actions>
+          <submitValider>
+            <validation>
+            </validation>
+          </submitValider>
+        </actions>
+      </formConfigSql>
+      <!-- _________________________________________________________________________
+              Mise en page du formulaire
+      ______________________________________________________________________________ -->
+      <formConfigLayout>
+        <gauche>
+          <sql>
+            SELECT
+              "Contrôle des comptes" AS groupement
+              , CONCAT('Soldes des comptes financiers') AS libelle
+              , 'DOWN:/act_AssTr_ObCompteBancaire_List?SESSION_FiltreName=|%SESSION_UserId%|||||||0#et#SESSION_ctxActAssTr_ObCompteBancaire_List_sqlString=%SESSION_ctxActAssTr_ObCompteBancaire_List_sqlStringInitLien%'
+              , '' AS infoBulle
+              , 0 AS popup
+            UNION
+            SELECT
+              "Contrôle des comptes" AS groupement
+              , CONCAT('Ecritures à affecter (99999)') AS libelle
+              , "DOWN://act_AssCpta_AAffecter?SESSION_FiltreName=|%SESSION_UserId%#et#SESSION_ctxActAssCpta_AAffecter_sqlString=%SESSION_ctxActAssCpta_AAffecter_sqlStringInit%" AS lien
+              , '' AS infoBulle
+              , 0 AS popup
+            UNION
+            SELECT
+              "Contrôle des comptes" AS groupement
+              , CONCAT('Ecritures à rapprocher') AS libelle
+              , "DOWN://act_AssCpta_ARapprocher?SESSION_FiltreName=|%SESSION_UserId%#et#SESSION_ctxActAssCpta_ARapprocher_sqlString=%SESSION_ctxActAssCpta_ARapprocher_sqlString%" AS lien
+              , '' AS infoBulle
+              , 0 AS popup
+            UNION
+            SELECT
+              "Contrôle des comptes" AS groupement
+              , CONCAT('Ecritures doublonnées') AS libelle
+              , 'DOWN:/act_AssCpta_DoublonsParDossier' AS lien
+              , '' AS infoBulle
+              , 0 AS popup
+            UNION
+            SELECT
+              "Contrôle des comptes" AS groupement
+              , CONCAT('Ecritures en attente > 7 jours') AS libelle
+              , 'DOWN:/act_AssCpta_EnAttente' AS lien
+              , '' AS infoBulle
+              , 0 AS popup
+            UNION
+            SELECT
+              "Contrôle des comptes" AS groupement
+              , CONCAT('Equilibrage des 58xxx') AS libelle
+              , 'DOWN:/act_AssCpta_Equilibrage58_List?SESSION_FiltreName=||||' AS lien
+              , '' AS infoBulle
+              , 0 AS popup
+            -- ------------------
+            UNION
+            SELECT
+              "Import de fichiers" AS groupement
+              , CONCAT('Fichier OFX multi-protégés') AS libelle
+              , 'DOWN:act_DcImport_MultiCompte_List' AS lien
+              , "Permet d'importer des fichiers OFX multi-protégés récupérés sur les sites internet de certaines banques (Crédit Agricole, CIC...)" AS infoBulle
+              , 0 AS popup
+            UNION
+            SELECT
+              "Import de fichiers" AS groupement
+              , CONCAT('Ventilations CAF') AS libelle
+              , 'DOWN:act_DcImpCaf_List' AS lien
+              , "Permet d'importer des fichiers CAF contenant le détail des prestations versées. Attention ! cette fonctionnalité nécessite un abonnement spécifique et une connexion CAF/TELEPOST" AS infoBulle
+              , 0 AS popup
+            -- ------------------
+            UNION
+            SELECT
+            "Synchro banque en ligne" AS groupement
+            , CONCAT("Etat général des connecteurs") AS libelle
+            , 'DOWN:act_AssTr_EfCxBanque_List' AS lien
+            , "Permet de lister toutes les connexions banque en ligne et constater d'éventuelles anomalies" AS infoBulle
+            , 0 AS popup
+            FROM (SELECT 1) a
+            WHERE IF(FIND_IN_SET('CXBQ','%SESSION_Options%') > 0, 1, 0)
+            UNION
+            SELECT
+            "Synchro banque en ligne" AS groupement
+            , CONCAT("Connecteur MJPM multi-protégés") AS libelle
+            , 'DOWN:act_EfCxBanque_MultiCompte_List?SESSION_FiltreName=' AS lien
+            , "Permet de synchroniser les comptes de plusieurs protégés à partir d'un unique accès banque en ligne au nom du mandataire fourni par la banque (ex. CE, CA, SG...)" AS infoBulle
+            , 0 AS popup
+            FROM (SELECT 1) a
+            WHERE IF(FIND_IN_SET('CXBQ','%SESSION_Options%') > 0, 1, 0)
+            -- ------------------
+            UNION
+            SELECT
+              "Règles automatiques" AS groupement
+              , CONCAT("Règles de niveau global") AS libelle
+              , 'DOWN:/act_AssTr_RcRecoMonoEcriture_List' AS lien
+              , "" AS infoBulle
+              , 0 AS popup
+            UNION
+            SELECT
+              "Règles automatiques" AS groupement
+              , CONCAT("Règles de niveau dossier") AS libelle
+              , 'DOWN:/act_AssTr_RcRecoMonoEcritureDossier_List?SESSION_ctxAssTrRcRecoMonoEcritureDossierListFiltre=-1||-1|-1|-1|-1#et#SESSION_ctxAssTrRcRecoMonoEcritureDossierListFiltre_sqlString=' AS lien
+              , "" AS infoBulle
+              , 0 AS popup
+            -- ------------------
+            UNION
+            SELECT
+              "Validations" AS groupement
+              , CONCAT('RIB à valider') AS libelle
+              , 'DOWN:/act_AssCpta_RiRibAValider_List' AS lien
+              , "" AS infoBulle
+              , 0 AS popup
+          </sql>
+        </gauche>
+        <zone titre="Assistant Comptable" id="zone1">
+          <groupement alignement="vertical">
+         <!--   <input id="variables_session" type="note" /> -->
+            <input id="note_01" type="note"/>
+          <!--   <input id="note_02" type="note"/>  -->
+          </groupement>
+        </zone>
+      </formConfigLayout>
+    </user>
+  </localhost>
+</form>

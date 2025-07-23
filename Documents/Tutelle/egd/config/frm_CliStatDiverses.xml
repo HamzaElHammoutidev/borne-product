@@ -1,0 +1,306 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+  <localhost>
+    <user>
+      <passageSession>
+        <nom>PersonneId,ObligationId,BienId,CompteBancaireId</nom>
+        <valeur>0,0,0,0</valeur>
+      </passageSession>
+      
+      <!-- ____________	Configuration Zend du formulaire   _________________________ -->
+      <formConfig>
+        <name>frm_CliStatDiverses</name>
+        <!-- L'id html du formulaire : <form id="...  -->
+        <method>post</method>
+        <elements>
+          <variables_session>
+            <type>textarea</type>
+            <options>
+              <readonly/>
+              <value>Var session = ?</value>
+              <cols>100</cols>
+              <rows>1</rows>
+            </options>
+          </variables_session>
+
+          <!-- ______________________________   ZONE DE TABLEAU CLIQUABLE   ______________________________________ -->
+          <!-- ____	liste_tableau contiendra par la suite le tableau. Il faut toujours un type "textarea"	_____-->
+          <Tab1_OpeCpta>
+            <type>textarea</type>
+          </Tab1_OpeCpta>
+          
+          <Tab2_EnCours>
+            <type>textarea</type>
+          </Tab2_EnCours>
+
+          <Tab3_Biens>
+            <type>textarea</type>
+          </Tab3_Biens>
+          
+          <!-- <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Annuler</label>
+            </options>
+          </submitAnnuler>	-->
+        </elements>
+      </formConfig>
+
+<!-- _______________________  Configuration "métier" spécifique du formulaire  _____________________________ -->
+<formConfigSql>
+  <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+  <defaultValues>
+    <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+          , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+          , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+          , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+          , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+          <!--	, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')	-->
+          ) AS variables_session;
+        </sql>
+      </defautValue>
+
+      <defautValue for="Tab1_OpeCpta" liste="liste">
+        <sql>
+(
+SELECT CONCAT(YEAR(now())-1, '|',  bq.xNature) AS liste_Tab1_OpeCpta
+    , YEAR(now())-1 AS 'Année'
+    , bq.xNature AS 'Type de compte'
+    , SUM(IF((ec.MontantDebit-ec.MontantCredit) #sup# 0,1,0)) AS NbOpéCrédit
+    , SUM(IF((ec.MontantDebit-ec.MontantCredit) #inf# 0,1,0)) AS NbOpéDébit
+    , SUM(ec.MontantDebit) AS 'Total crédit'
+    , SUM(ec.MontantCredit) AS 'Total débit'
+
+FROM do_dossier do
+  LEFT JOIN obcomptebancaire bq
+    ON    bq.fkClient = do.fkClient
+      AND bq.fkDossier = do.Id
+  LEFT JOIN cpta_ecriturecomptable ec
+    ON    ec.fkClient = bq.fkClient
+      AND ec.fkDossier = bq.fkDossier
+      AND ec.xCleComptable = bq.CleComptable
+
+WHERE do.fkClient=%SESSION_ClientId%
+    AND ec.DateComptable BETWEEN CONCAT(YEAR(now())-1,'-01-01') AND CONCAT(YEAR(now())-1,'-12-31')
+    
+GROUP BY bq.xNature
+ORDER BY bq.xNature
+)
+UNION
+(
+SELECT CONCAT(YEAR(now())-1, '|', '*') AS liste_Tab1_OpeCpta
+    , YEAR(now())-1 AS 'Année'
+    , '--------- TOTAL -------' AS 'Type de compte'
+    , SUM(IF((ec.MontantDebit-ec.MontantCredit) #sup# 0,1,0)) AS NbOpéCrédit
+    , SUM(IF((ec.MontantDebit-ec.MontantCredit) #inf# 0,1,0)) AS NbOpéDébit
+    , SUM(ec.MontantDebit) AS 'Total crédit'
+    , SUM(ec.MontantCredit) AS 'Total débit'
+
+FROM do_dossier do
+  LEFT JOIN obcomptebancaire bq
+    ON    bq.fkClient = do.fkClient
+      AND bq.fkDossier = do.Id
+  LEFT JOIN cpta_ecriturecomptable ec
+    ON    ec.fkClient = bq.fkClient
+      AND ec.fkDossier = bq.fkDossier
+      AND ec.xCleComptable = bq.CleComptable
+
+WHERE do.fkClient=%SESSION_ClientId%
+    AND ec.DateComptable BETWEEN CONCAT(YEAR(now())-1,'-01-01') AND CONCAT(YEAR(now())-1,'-12-31')
+    
+
+)
+;
+        </sql>
+        <liste>liste_Tab1_OpeCpta</liste>
+      </defautValue>
+
+      <defautValue for="Tab2_EnCours" liste="liste">
+        <sql>
+(
+SELECT CONCAT(da.Annee, '|', da.Fin_MotifFin) AS liste_Activite2_MotifsFin
+    , da.Annee AS 'Année'
+    , da.Fin_MotifFin AS 'Motif de fin'
+    , SUM(IF(da.TopFin=1, 0, 1)) AS 'Nombre de\n mesures'
+    
+  FROM ddcsstats_asscptadm2012 da
+        
+  WHERE da.fkClient = %SESSION_ClientId%
+    AND da.Annee = YEAR(now())-1
+    AND da.TopFin=0
+    
+  GROUP BY da.Annee, da.Fin_MotifFin
+  ORDER BY da.Annee, da.Fin_MotifFin
+)
+UNION
+(
+SELECT CONCAT(da.Annee, '|TOTAL') AS liste_Activite2_MotifsFin
+    , da.Annee AS 'Année'
+    , '----  TOTAL  ----' AS 'Motif de fin'
+    , SUM(IF(da.TopFin=1, 0, 1)) AS 'Nombre de\n mesures'
+  FROM ddcsstats_asscptadm2012 da
+  WHERE da.fkClient = %SESSION_ClientId%
+    AND da.Annee = YEAR(now())-1
+    AND da.TopFin=0
+  GROUP BY da.Annee
+);
+        </sql>
+        <liste>liste_Tab2_EnCours</liste>
+      </defautValue>
+      
+      <defautValue for="Tab3_Biens" liste="liste">
+        <sql>
+(
+SELECT CONCAT(da.Annee, '|', da.Fin_NatureMesure, '|', da.xSexe) AS liste_Populations1_AgeSexeMesure
+    , CONCAT('31/12/', da.Annee) AS 'Âge au'
+    , da.Fin_NatureMesure AS 'Nature de la mesure'
+    , da.xSexe AS Sexe
+    , SUM(IF( (Age #inf# 25), 1, 0)) AS 'Inf.25ans'
+    , SUM(IF(((Age #sup# 25 OR Age=25) AND Age #inf# 40), 1, 0)) AS "25-39 ans"
+    , SUM(IF(((Age #sup# 40 OR Age=40) AND Age #inf# 60), 1, 0)) AS "40-59 ans"
+    , SUM(IF(((Age #sup# 60 OR Age=60) AND Age #inf# 75), 1, 0)) AS "60-74 ans"
+    , SUM(IF( (Age #sup# 75 OR Age=75)                  , 1, 0)) AS "75 et +"
+
+FROM ddcsstats_asscptadm2012 da
+  WHERE da.fkClient = %SESSION_ClientId%
+    AND da.Annee = YEAR(now())-1
+    AND da.TopFin=1
+    
+  GROUP BY da.Annee, da.Fin_NatureMesure, da.xSexe
+  ORDER BY da.Annee, da.Fin_OrdreNatureMesure, da.xSexe DESC
+)
+UNION
+(
+SELECT CONCAT(da.Annee, '|TOTAL') AS liste_Populations1_AgeSexeMesure
+    , CONCAT('31/12/', da.Annee) AS 'Âge au'
+    , '----  TOTAL ----' AS 'Nature de la mesure'
+    , da.xSexe AS Sexe
+    , SUM(IF( (Age #inf# 25), 1, 0)) AS 'Inf.25ans'
+    , SUM(IF(((Age #sup# 25 OR Age=25) AND Age #inf# 40), 1, 0)) AS "25-39 ans"
+    , SUM(IF(((Age #sup# 40 OR Age=40) AND Age #inf# 60), 1, 0)) AS "40-59 ans"
+    , SUM(IF(((Age #sup# 60 OR Age=60) AND Age #inf# 75), 1, 0)) AS "60-74 ans"
+    , SUM(IF( (Age #sup# 75 OR Age=75)                  , 1, 0)) AS "75 et +"
+FROM ddcsstats_asscptadm2012 da
+  WHERE da.fkClient = %SESSION_ClientId%
+    AND da.Annee = YEAR(now())-1
+    AND da.TopFin=1
+  GROUP BY da.Annee, da.xSexe
+  ORDER BY da.Annee, da.xSexe DESC
+);
+        </sql>
+        <liste>liste_Tab3_Biens</liste>
+      </defautValue>
+
+    </champsTexte>
+    
+    <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+    <listesReference/>
+  </defaultValues>
+
+  <defautValuesHtml>
+    <defautValue for="e_Introduction">
+      <sql>SELECT 'e' AS void;</sql>
+      <html>
+        <div class="font_default_color">
+          <p>Les tableaux ci-dessous fournissent quelques statistiques sur l'activité.</p>
+        </div>
+      </html>
+    </defautValue>
+    <defautValue for="e_Tab1">
+      <sql>SELECT YEAR(now())-1 AS v_Annee;</sql>
+      <html>
+        <h4>1 - Nombre de mesures au 1er janvier et 31 décembre <var>v_Annee</var> et flux <var>v_Annee</var></h4>
+      </html>
+    </defautValue>
+    <defautValue for="e_Tab2">
+      <sql>SELECT 'e' AS void;</sql>
+      <html>
+        <h4>2 - Motifs des sorties de mesure</h4>
+      </html>
+    </defautValue>
+    <defautValue for="e_Tab3">
+      <sql>SELECT YEAR(now())-1 AS v_Annee;</sql>
+      <html>
+        <h4>1- Répartition des personnes au 31/12/<var>v_Annee</var> selon leur âge, leur sexe et la nature de leur mesure</h4>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+  <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+  <liens/>
+  <!-- _________________________________    SQL des actions     _____________________________________________ -->
+  <actions>
+    <submitSauver>
+      <validation/>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+      <!-- 	_____________________________________________________________________
+              Mise en page du formulaire
+      _____________________________________________________________________ -->
+      <formConfigLayout>
+        <gauche>
+          <nouvellesActions>
+          </nouvellesActions>
+          <dossiers>
+            <input libelle="Tous les dossiers" lien="TRANS://..//act_AssTr_PeProtegee_List?SESSION_FiltreName=|%SESSION_UserId%|0|" />
+            <input libelle="--------------------------------------" lien="TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_CliTableauBord" />
+            <input libelle="Contrôle CRG" lien="TRANS:/../act_AssTr_DcRpCRGA_List?SESSION_FiltreName=#et#SESSION_ctxActAssTrDcRpCRGAList_sqlString=" />
+            <input libelle="Contrôle IP" lien="TRANS:/../act_AssTr_DcRpIP_List?SESSION_FiltreName=#et#SESSION_ctxAssTrDcRpIPList_sqlString=" />
+            <input libelle="--------------------------------------" lien="TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_CliTableauBord" />
+            <input libelle="Suivi analytique comptable" lien="TRANS://..//act_AssTr_CpSyntBalMens_List?SESSION_ProcessName=" />
+            <input libelle="--------------------------------------" lien="TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_CliTableauBord" />
+            <input libelle="Tous les proches"  lien="TRANS://..//act_PeProche_RechercheResult?SESSION_ctxActPeProcheRecherche=#et#SESSION_ctxActPeProcheRecherche_sqlString=" />
+            <input libelle="Tous les contrats" lien="TRANS:/../act_AssTr_ObGenerique_List?SESSION_ctxActAssTrObGenerique=|%SESSION_UserId%||||0|0#et#SESSION_ctxActAssTrObGenerique_sqlString=%SESSION_ctxActAssTrObGenerique_sqlStringInit%" />
+            <input libelle="Contrôle contrats" lien="TRANS:/../act_AssTr_ObGenerique_ListDossier?SESSION_FiltreName=|%SESSION_UserId%||ObSecuriteSociale||0|0#et#SESSION_ctxAssTrObGeneriqueListDossier1_sqlString=%SESSION_ctxAssTrObGeneriqueListDossier1_sqlStringInit%#et#SESSION_ctxAssTrObGeneriqueListDossier2_sqlString=%SESSION_ctxAssTrObGeneriqueListDossier2_sqlStringInit%" />
+            <input libelle="Contrôle ASH" lien="TRANS:/../act_AssTr_ObASH_List?SESSION_FiltreSql=#et#SESSION_TriSql=#et#SESSION_ctxActAssTrObASHFiltre=%SESSION_ctxActAssTrObASHFiltreInit%#et#SESSION_ctxActAssTrObASHFiltre_sqlString=%SESSION_ctxActAssTrObASHFiltre_sqlStringInit%" />
+            <input libelle="--------------------------------------" lien="TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_CliTableauBord" />
+            <input libelle="Toutes les tâches" lien="TRANS://..//act_AssTr_BpTache_List?SESSION_FiltreName=|%SESSION_UserId%||||||" />
+            <input libelle="Toutes les alertes" lien="TRANS:/../act_AssTr_BpAlerte_List?SESSION_FiltreName=|%SESSION_UserId%|#et#SESSION_ctxActAssTr_BpAlerteListeFiltre_sqlString=%SESSION_ctxActAssTr_BpAlerteListeFiltre_sqlStringInitLien%" />
+            <input libelle="Tous les doc. non-traités" lien="TRANS://..//act_AssTr_BpTacheDoc_List?SESSION_ProcessName=" />
+            <input libelle="--------------------------------------" lien="TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_CliTableauBord" />
+            <input libelle="Synthèse des mesures" lien="TRANS://..//act_AssTr_TableauDDCS01_List?SESSION_FiltreName=||||" />
+            <input libelle="Toutes les mesures actives" lien="TRANS:/../act_CliObMesureProtection_List?SESSION_ctxActCliObMesureProtection=|||1#et#SESSION_ctxActCliObMesureProtection_sqlString=%SESSION_ctxActCliObMesureProtection_sqlStringInit%" />
+            <input libelle="Statistiques DDETS" lien="TRANS:/../act_CliStatDDCS_List" />
+            <input libelle="Statistiques DDETS Enquête" lien="frm_CliStatDDCS_AssEnquete" />
+            <input libelle="--------------------------------------" lien="TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_CliTableauBord" />
+            <input libelle="Synthèse émoluments" lien="TRANS:/../act_AssCon_Contribution_List" />
+            <input libelle="Fin. public - Etat nominatif" lien="TRANS:/../act_AssCon_EtatNominatif" />
+          </dossiers>
+        </gauche>
+        
+        <zone titre="Quelques statistiques" id="zone0">
+          <groupement>
+            <html id="e_Introduction" />  
+          </groupement>
+        </zone>
+        <zone titre="Gestion" id="zone1">
+          <groupement>
+            <!--	<input id="variables_session" type="note" />
+       -->     <!-- Il faut indiquer que l'on traite une liste (par  liste="liste" )
+             et le nom du fichier vers lequel on va se rediriger grace au tag "lien" -->
+            <html id="e_Tab1" />
+          </groupement>
+          <groupement>
+            <input id="Tab1_OpeCpta" liste="liste" nom="liste_Tab1_OpeCpta" droite="4,5,6,7" />
+          </groupement>
+          <groupement>
+            <html id="e_Tab2" />
+          </groupement>
+          <groupement>
+            <input id="Tab2_EnCours" liste="liste" nom="liste_Tab2_EnCours" />
+          </groupement>
+          <groupement>
+            <html id="e_Tab3" />
+          </groupement>
+          <groupement>
+            <input id="Tab3_Biens" liste="liste" nom="liste_Tab3_Biens" />
+          </groupement>
+        </zone>
+        
+      </formConfigLayout>
+    </user>
+  </localhost>
+</form>

@@ -1,0 +1,246 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+  <localhost>
+    <user>
+
+<!-- ****************************************************
+*********  Configuration Zend du formulaire  ************
+********************************************************* -->
+<formConfig>
+  <name>frm_FcPeProtegee_Update</name>
+  <method>post</method>
+  <elements>
+    <!-- Elements -->
+    <e_personne>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>100</cols><rows>1</rows>
+      </options>
+    </e_personne>
+
+    <e_xNature>
+      <type>select</type>
+      <options>
+        <label>Nature</label>
+        <required>true</required>
+      </options>
+    </e_xNature>
+
+    <e_intitule>
+      <type>text</type>
+      <options>
+        <label>Intitulé</label>
+        <required>true</required>
+      </options>
+    </e_intitule>
+
+    <e_date_emission>
+      <type>customElement</type>
+      <options>
+        <validators>
+          <isDate>
+            <validator>Date</validator>
+          </isDate>
+        </validators>
+        <label>Date (jj/mm/aaaa)</label>
+      </options>
+    </e_date_emission>
+
+    <e_commentaires>
+      <type>textarea</type>
+      <options>
+        <label>Commentaires</label>
+        <cols>40</cols><rows>3</rows>
+      </options>
+    </e_commentaires>
+
+    <e_xStatut>
+      <type>hidden</type>
+      <options>
+        <readonly/>
+      </options>
+    </e_xStatut>
+
+    <e_fkObligation>
+      <type>text</type>
+      <options>
+        <label>Contrat associé</label>
+      </options>
+    </e_fkObligation>
+
+    <!-- Boutons action -->
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Valider</label>
+      </options>
+    </submitSauver>
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Annuler</label>
+      </options>
+    </submitAnnuler>
+
+  </elements>
+</formConfig>
+
+
+<!-- **************************************************
+*******  Comportement "métier" du formulaire    *******
+******************************************************* -->
+<formConfigSql>
+
+  <defaultValues>
+    <!-- ______  SQL de lecture de l'objet affiche  ___________ -->
+    <champsTexte>
+      <defautValue>
+        <sql> 
+          SELECT	CONCAT(	'Facture n°', f.No
+                  , ' pour ', IFNULL(f.p_Denomination,'')
+                  , ' (non modifiable)') AS e_personne
+              , f.xNature AS e_xNature
+              , f.Intitule AS e_intitule
+              , f.DEmission AS DATECONVERT_e_date_emission
+              , f.xValidationStatut AS e_xStatut
+              , f.fkOb AS e_fkObligation
+          FROM fcpeprotegee f
+          WHERE f.fkClient=%SESSION_ClientId% AND f.Id=%POST_id2update%;
+        </sql>
+      </defautValue>
+
+      <defautValue for="e_fkObligation" liste="liste" execution="noExecution">
+        <sql>
+SELECT ob.Id AS Id
+      , CONCAT(IF(ob.xType='ObGenerique'
+                , IFNULL(ob.Nature_LibelleCourt,'')
+                , CONCAT(IFNULL(ob.Type_LibelleCourt,''), ' - ', IFNULL(ob.Nature_LibelleCourt,''))
+                )
+              , ' - ', IFNULL(ob.Intitule,'')
+              , ' - ', IFNULL(ob.Reference,'')
+              , ' (', IFNULL(ob.Guichet,''), ')'
+              , IF(ob.xType!='ObGenerique', IFNULL(CONCAT(' - ', DATE_FORMAT(ob.DateDebut,'%%d/%%m/%%Y')),''),'')
+              ) AS Libelle
+      , UPPER(IF((ISNULL(ob.DateFin) OR ob.DateFin #sup# NOW()),'Contrats actifs','Contrats clos')) AS IsActif
+      , NmUniv.LibelleLong   AS Univers
+  FROM obgenerique ob
+  LEFT JOIN (
+            SELECT  ob.xType
+                  , ob.xNature
+                  , CONCAT( IFNULL(ob.xType,"")
+                  , ",", IFNULL(ob.xNature,"")
+                  , ",", IFNULL(fn_trreglecompatibilite_get_GroupNature(0,'Rc2ObDcNat','ObligDoc',ob.xType,ob.xNature),'*')) AS grp_Obj2_xNatureComp
+                  , fn_trreglecompatibilite_get_Name(0,'Rc2ObUniv','ObligUniv',ob.xType,ob.xNature)  AS Univers_Obj2_NameComp
+              FROM(
+                  SELECT DISTINCT xType, xNature
+                    FROM ob_obligation
+                    WHERE fkClient=%SESSION_ClientId%
+                      AND fkDossier=%SESSION_DossierId%
+                   ) ob
+              ) tmp
+      ON  ob.xtype = tmp.xType
+      AND IFNULL(ob.xNature,'')=IFNULL(tmp.xNature,'')
+  LEFT JOIN nmdcunivers NmUniv
+      ON  NmUniv.fkClient=0
+      AND NmUniv.Name=tmp.Univers_Obj2_NameComp
+  WHERE ob.fkClient=%SESSION_ClientId%
+    AND ob.fkDossier=%SESSION_DossierId%
+    AND ob.xNature = 'ObEmolument'
+  ORDER BY IsActif, Univers, Libelle;
+        </sql>
+        <valueCol>Id</valueCol>
+        <labelCol>Libelle</labelCol>
+        <pHolderLabel>--- Aucun contrat ---</pHolderLabel>
+        <pHolderValue>0</pHolderValue>
+      </defautValue>
+    </champsTexte>
+
+            <!-- _______  SQL d'alimentation des listes deroulantes  ________ -->
+    <listesReference>
+      <e_xNature>
+        <sql> SELECT Name, LibelleLong, Libelle, Filtre 
+            FROM nmfcnature
+            WHERE (Filtre='*' OR Filtre='FcPeProtegee')
+            ORDER BY Groupe, Ordre;
+        </sql>
+        <valueCol>Name</valueCol>
+        <labelCol>LibelleLong</labelCol>
+      </e_xNature>
+    </listesReference>
+  </defaultValues>
+
+
+  <defautValuesHtml>
+    <defautValue for="e_Rattachement">
+      <html>
+        <div class="zoneInfo font_default_color">
+          <p class="title"><span class="label bold">Rattachement</span></p>
+          <hr/> 
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+  <!-- ________  SQL de definition des listes de liens  _____ -->
+  <liens>
+  </liens>
+
+  <!-- ________   SQL des actions   _________ -->
+  <actions>
+    <submitSauver>
+      <validation>
+        <sql>
+    CALL PS_fcPeProtegee_Update_Val_v2( @xml
+                                      , %SESSION_UserId%, %SESSION_ClientId% 
+                                      , %POST_id2update%, 'FcPeProtegee'
+                                      , %FIELD_e_xNature%
+                                      , %FIELD_e_intitule%
+                                      , %FIELD_e_date_emission%
+                                      , %FIELD_e_commentaires%
+                                      , %FIELD_e_xStatut%
+                                      , %FIELD_e_fkObligation%
+                                      );
+    SELECT @xml;
+        </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+
+<!-- ****************************************************
+*************  Mise en page du formulaire  **************
+********************************************************* -->
+<formConfigLayout>
+   <gauche>
+    <nouvellesActions>
+    </nouvellesActions>
+    <dossiers>
+    </dossiers>
+   </gauche>
+  <zone titre="Modifier la facture" id="zone1">
+    <groupement>
+      <input id="e_personne" type="note" />
+    </groupement>
+    <groupement type="vertical">
+      <input id="e_xNature" taille="xl" />
+    </groupement>
+    <groupement>
+      <input id="e_intitule" taille="xl" />
+    </groupement>
+    <groupement>
+      <input id="e_date_emission" date="both"/>
+    </groupement>
+    <groupement>
+      <input id="e_commentaires"/>
+      <input id="e_xStatut"/>
+    </groupement>
+    <groupement>
+      <html id="e_Rattachement"/>
+      <input id="e_fkObligation" taille="xlarge" class="ListeAutoComplete"/>
+    </groupement>
+  </zone>
+</formConfigLayout>
+</user>
+</localhost>
+</form>

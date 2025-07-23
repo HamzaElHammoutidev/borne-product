@@ -1,0 +1,677 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+  <localhost>
+    <user>
+      <passageSession>
+        <nom/>
+        <valeur/>
+      </passageSession>
+      <formConfig>
+        <name>frm_DcDocRattachement</name>
+        
+        <method>post</method>
+        <elements>
+          <variables_session>
+            <type>textarea</type>
+            <options>
+              <readonly/>
+              <value>Var session = ?</value>
+              <cols>100</cols>
+              <rows>1</rows>
+            </options>
+          </variables_session>
+
+          <e_Tache>
+            <type>textarea</type>
+          </e_Tache>
+
+          <e_NoteEv>
+            <type>textarea</type>
+          </e_NoteEv>
+
+          <e_Courrier>
+            <type>textarea</type>
+          </e_Courrier>
+
+          <e_Rapport>
+            <type>textarea</type>
+          </e_Rapport>
+
+          <e_Gestion>
+            <type>textarea</type>
+          </e_Gestion >
+
+          <e_Contrat>
+            <type>textarea</type>
+          </e_Contrat >
+
+          <e_Operation>
+            <type>textarea</type>
+          </e_Operation>
+
+          <e_Bien>
+            <type>textarea</type>
+          </e_Bien>
+
+          <e_Dette>
+            <type>textarea</type>
+          </e_Dette>
+
+          <e_MonProxima>
+            <type>textarea</type>
+          </e_MonProxima>
+
+          <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Retour</label>
+            </options>
+          </submitAnnuler>
+        </elements>
+      </formConfig>
+
+      <formConfigSql>
+        <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+        <defaultValues>
+          <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+          <champsTexte>
+            <defautValue>
+              <sql>
+                SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+                              , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+                              , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+                              , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+                              , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+                              , ' ; DocumentId=',IFNULL(%SESSION_DocumentId%,'null')
+                            ) AS variables_session;
+              </sql>
+            </defautValue>
+            <defautValue for="e_Tache" liste="liste">
+              <sql>
+                SELECT DISTINCT t.ID AS donneeListe
+                      , p.Denomination_NP AS 'Personne\nprotégée'
+                      , e.LibelleCourt AS 'Entité'
+                      , DATE_FORMAT(t.DCreation,'%%d/%%m/%%Y') AS 'Date Création'
+                      , DATE_FORMAT(t.DMAJ,'%%d/%%m/%%Y') AS 'Date Maj'
+                      , DATE_FORMAT(t.DEcheance,'%%d/%%m/%%Y') AS 'Echéance'
+                      , t.xNature_LibelleCourt AS 'Nature'
+                      , t.xStatut_LibelleCourt AS 'Statut'
+                      , IFNULL(j.trigramme,'') AS 'En Charge'
+                      , CONCAT('{'
+                              ,'"icon":['
+                              , IFNULL(CONCAT('{"type" : "READ" , "action" : "DOWN:act_BpTache_UpdateSuivi?SESSION_BpId=', t.Id, '", "legend" : "Afficher le détail de la tâche" , "mode" : "nopopup"}'),'{}')
+                              , IFNULL(CONCAT(',{"type" : "UPDATE" , "action" : "DOWN:act_BpTache_Update?SESSION_BpId=', t.Id, '", "legend" : "Modifier la tâche" , "mode" : "nopopup"}'),'{}')
+                              ,']}'
+                        ) AS 'ICON_ACTION'
+                FROM bptache_completeread t
+                LEFT JOIN peprotegee_shortread p
+                  ON (p.fkClient = t.fkClient AND p.fkDossier = t.fkDossier)
+                LEFT JOIN tr_relation r 
+                  ON (r.fkClient = t.fkClient AND r.Obj1_Id = t.Id)
+                LEFT JOIN do_dossier do
+                  ON (do.fkClient = t.fkClient AND do.Id = t.fkDossier)
+                LEFT JOIN do_entite e
+                  ON (e.fkClient = t.fkClient AND e.Id = do.fkEntite)
+                LEFT JOIN peusers_shortread j
+                  ON (j.fkClient = t.fkClient AND j.jos_users_id = t.fkuserencharge)
+                WHERE t.fkClient = %SESSION_ClientId%
+                  AND t.fkDossier = %SESSION_DossierId%
+                  AND t.xType = 'BpTache'
+                  AND (r.Obj2_Id = %SESSION_DocumentId% OR t.fkDocument = %SESSION_DocumentId%);
+              </sql>
+              <liste>donneeListe</liste>
+              <tri>
+              </tri>
+            </defautValue>
+            <defautValue for="e_NoteEv" liste="liste">
+              <sql>
+                SELECT DISTINCT t.ID AS donneeListe10
+                      , CASE 
+                          WHEN t.xType IN ('BpNoteProjet', 'BpNoteSante') THEN
+                            nm.LibelleLong
+                          WHEN t.xType = 'BpNote' THEN
+                            'Note'
+                          WHEN t.xType IN ('BpEvenement', 'BpEvenementProjet', 'BpEvenementSante') THEN
+                            'Evénement'
+                          ELSE
+                            '-'
+                        END AS 'Nature'
+                      , CONCAT(UPPER(LEFT(t.Libelle,50)),'\n',IFNULL(CONCAT(LEFT(t.Annotation,80),'...'),'')) AS 'Détail'
+                      , IFNULL(j.trigramme,'') AS 'Redac.'
+                      , CONCAT(DATE_FORMAT(t.DCreation,'%%d/%%m/%%Y'),'\n', IFNULL(j.trigramme,'')) AS 'Création'
+                      , CONCAT(DATE_FORMAT(t.DMAJ,'%%d/%%m/%%Y\n%%H:%%i')) AS 'Dernière\nmodif'
+                      , CONCAT('{'
+                              ,'"icon":['
+                              , IFNULL(CONCAT('{"type" : "UPDATE" , "action" : "DOWN:act_', t.xType, '_Update?POST_id2update=', t.Id, '", "legend" : "Afficher le détail" , "mode" : "nopopup"}'),'{}')
+                              ,']}'
+                        ) AS 'ICON_ACTION'
+                FROM bptache_completeread t
+                LEFT JOIN tr_nomenclatures nm
+                  ON nm.Name = t.xNature
+                  AND nm.xType IN ('NmBpNoteProjetNature','NmBpNoteSanteNature')
+                LEFT JOIN peusers_shortread j ON (j.jos_users_id=t.fkuser)
+                WHERE t.fkClient = %SESSION_ClientId%
+                  AND t.fkDossier = %SESSION_DossierId%
+                  AND t.xType IN ('BpNote', 'BpNoteProjet', 'BpNoteSante','BpEvenement', 'BpEvenementProjet', 'BpEvenementSante')
+                  AND t.fkDocument = %SESSION_DocumentId%;
+              </sql>
+              <liste>donneeListe10</liste>
+              <tri>
+              </tri>
+            </defautValue>
+            <defautValue for="e_Courrier" liste="liste">
+              <sql>
+                SELECT doc.Id AS donneeListe2
+                      , doc.ChronoClientType AS 'Chrono'
+                      , CONCAT(IFNULL(n.LibelleCourt,''),'\n',IFNULL(nb.LibelleCourt,'')) AS 'Option\nenvoi'
+                      , p.Denomination_NP AS 'Personne\nprotégée'
+                      , e.LibelleCourt AS 'Entité'
+                      , DATE_FORMAT(doc.DCreation, '%%d%/%%m%/%%y') AS 'Date Création'
+                      , DATE_FORMAT(doc.DMaj, '%%d%/%%m%/%%y') AS 'Date Maj'
+                      , IF(doc.TypeEnvoi='Mail', CONCAT_WS('|',pe.Denomination_NP,doc.mail_To,doc.mail_Cc,doc.mail_Cci), doc.c_destinataire) AS 'Destinataire'
+                      , IFNULL(LEFT(REPLACE(HtmlToText_v2(doc.cour_Objet),'\n',''),50),'') 'Objet du\ncourrier'
+                      , CONCAT(IFNULL(stat.LibelleCourt,'')
+                              ,IF(doc.xStatut='EchecEnvoi' AND doc.TypeEnvoi!='Mail',IFNULL(CONCAT('\n',IF(CHAR_LENGTH(histo.shortstatus) #sup# 20,CONCAT(LEFT(histo.shortstatus,20),'...'),histo.shortstatus)),''),'')
+                              ,IF(doc.TypeEnvoi='Mail' and histo.shortstatus='EchecEnvoi' and doc.xStatut!='EnvoyeManuellement' and doc.xStatut!='EchecEnvoi', REPLACE(IFNULL(CONCAT('\n',IF(CHAR_LENGTH(histo.shortstatus) #sup# 20,CONCAT(LEFT(histo.shortstatus,20),'...'),histo.shortstatus)),''),'EchecEnvoi','Envoi en echec') ,'')
+                              ,IF(doc.TypeEnvoi!='Mail' and doc.xStatut!='EnvoyeManuellement',IFNULL(CONCAT('\n',HtmlLinkLRAR(Courrier_NumLRAR)),''),'')
+                              ) AS 'Statut'
+                      , r.trigramme AS 'Rédac.'
+                      , CONCAT('{'
+                              ,'"icon":['
+                              ,IFNULL(CONCAT('{"type" : "READ" , "action" : "DOWN:act_DcCourrierEmis_CompleteRead?SESSION_DocumentId=', doc.Id, '&amp;SESSION_DossierId=', doc.fkDOssier, '", "legend" : "Afficher le détail du courrier" , "mode" : "nopopup"}'),'{}')
+                              ,']}'
+                        ) AS 'ICON_ACTION'
+                FROM dccourrieremis_shortread doc
+                LEFT JOIN tr_doc_attache d
+                  ON (d.fkClient = doc.fkClient AND d.fkDocPrincipal = doc.Id)
+                LEFT JOIN nmdccoemisaffr n
+                  ON (n.Name = doc.Courrier_Envoi_Affr)
+                LEFT JOIN nmdccoemisnb_c nb
+                  ON (nb.Name=doc.Courrier_Envoi_NB_Couleur)
+                LEFT JOIN peprotegee_shortread p
+                  ON (p.fkClient = doc.fkClient AND p.fkDossier =doc.fkDossier)
+                LEFT JOIN do_dossier do
+                  ON (do.fkClient = doc.fkClient AND do.Id = doc.fkDossier)
+                LEFT JOIN do_entite e
+                  ON (e.fkClient = doc.fkClient AND e.Id = do.fkEntite)
+                LEFT JOIN pegenerique pe
+                  ON ((pe.fkClient = doc.fkClient OR pe.fkClient = 0) AND pe.ID = doc.fkPersonne)
+                LEFT JOIN nmdccoemisstatut stat
+                  ON (stat.Name=doc.xStatut)
+                LEFT JOIN (
+                          SELECT h.id
+                                , h.id_doc
+                                , h.id_client
+                                , h.id_dossier
+                                , h.shortstatus
+                                , h.state
+                                , h.provider
+                                , h.message 
+                          FROM histo_courrier h
+                          INNER JOIN (
+                                      SELECT id_doc
+                                            , id_client
+                                            , id_dossier
+                                            , max(id) max 
+                                      FROM histo_courrier 
+                                      WHERE id_client=%SESSION_ClientId%  AND id_dossier=%SESSION_DossierId% 
+                                      GROUP BY id_doc, id_client, id_dossier
+                                    ) t 
+                            ON t.id_client=h.id_client AND t.id_dossier=h.id_dossier AND t.max=h.id
+                          WHERE h.id_client=%SESSION_ClientId% AND h.id_dossier=%SESSION_DossierId%
+                          ) histo 
+                  ON (histo.id_doc=doc.Id AND histo.id_client=doc.fkClient AND histo.id_dossier=doc.fkdossier AND  -- (histo.state=200 OR histo.shortstatus='EchecEnvoi')
+                      ((histo.provider='neopost' AND histo.state>=200) OR (doc.TypeEnvoi='Mail' AND histo.shortstatus='EchecEnvoi' AND doc.xStatut!='EnvoyeManuellement'))
+                    )
+                LEFT JOIN peusers_shortread r
+                  ON ( r.fkClient=doc.fkClient AND r.jos_users_id=doc.fkRedacteur)
+                WHERE doc.fkClient = %SESSION_ClientId%
+                  AND doc.fkDossier = %SESSION_DossierId%
+                  AND d.fkDocAttache = %SESSION_DocumentId% AND doc.TopSuppr = 0;
+              </sql> 
+              <liste>donneeListe2</liste>
+              <tri>
+              </tri>
+            </defautValue>
+            <defautValue for="e_Rapport" liste="liste">
+              <sql>
+                SELECT d.Id AS donneeListe3
+                      , p.Denomination_NP AS 'Personne\nprotégée'
+                      , e.LibelleCourt AS 'Entité'
+                      , DATE_FORMAT(d.DCreation,'%%d/%%m/%%Y') AS 'Date Création'
+                      , DATE_FORMAT(d.DMAJ,'%%d/%%m/%%Y') AS 'Date Maj'
+                      , d.Intitule AS 'Intitulé'
+                      , tr.LibelleCourt AS 'Statut'
+                      , CONCAT('{'
+                              ,'"icon":['
+                              ,IFNULL(IF(d.xType = 'DcRpChapitre'
+                                        , CONCAT('{"type" : "READ" , "action" : "DOWN:act_DcRpChapitre_CompleteRead?SESSION_DocumentId=', d.Id, '", "legend" : "Afficher le détail du rapport" , "mode" : "nopopup"}')
+                                        , CONCAT('{"type" : "READ" , "action" : "DOWN:act_DcRpChapitreDate_CompleteRead?SESSION_DocumentId=', d.Id, '", "legend" : "Afficher le détail du rapport" , "mode" : "nopopup"}')
+                                        )
+                                      ,'{}')
+                              ,']}'
+                        ) AS 'ICON_ACTION'
+                FROM dcrapport_shortread d
+                LEFT JOIN tr_doc_attache dc
+                  ON (dc.fkClient = d.fkClient AND dc.fkDocPrincipal = d.Id)
+                LEFT JOIN peprotegee_shortread p
+                  ON (p.fkClient = d.fkClient AND p.fkDossier =d.fkDossier)
+                LEFT JOIN do_dossier do
+                  ON (do.fkClient = d.fkClient AND do.Id = d.fkDossier)
+                LEFT JOIN do_entite e
+                  ON (e.fkClient = d.fkClient AND e.Id = do.fkEntite)
+                LEFT JOIN tr_nomenclatures tr
+                  ON (tr.Name=d.xStatut AND tr.xType='NmDcRpStatut')
+                WHERE d.fkClient = %SESSION_ClientId%
+                  AND d.fkDossier = %SESSION_DossierId%
+                  AND dc.fkDocAttache = %SESSION_DocumentId% AND d.TopSuppr = 0;
+              </sql>
+              <liste>donneeListe3</liste>
+              <tri>
+                <champ  libelle="Intitulé">
+                  <champsql  ordre="croissant">d.Intitule ASC</champsql>
+                  <champsql  ordre="decroissant">d.Intitule DESC</champsql>
+                </champ>
+              </tri>
+            </defautValue>
+            <defautValue for="e_Gestion" liste="liste">
+              <sql>
+                SELECT ob.Id AS donneeListe4
+                      , p.Denomination_NP AS 'Personne\nprotégée'
+                      , e.LibelleCourt AS 'Entité'
+                      , DATE_FORMAT(ob.DCreation, '%%d%/%%m%/%%y') AS 'Date Création'
+                      , DATE_FORMAT(ob.DMaj, '%%d%/%%m%/%%y') AS 'Date Maj'
+                      , ob.xNatureLibelleCourt AS 'Nature'
+                      , ob.Reference AS 'Référence'
+                      , CONCAT(IFNULL(DATE_FORMAT(ob.DateDebut,'%%d/%%m/%%Y'),''),'|',IFNULL(DATE_FORMAT(ob.DateFin,'%%d/%%m/%%Y'),'-')) AS 'Début|Fin'
+                      , ob.StatutLibelleCourt as 'Statut'
+                      , CONCAT('{'
+                              ,'"icon":['
+                              ,IFNULL(CONCAT('{"type" : "READ" , "action" : "DOWN:act_ObActeGestionPat_CompleteRead?POST_donneeListe=', ob.Id, '&amp;SESSION_DossierId=', ob.fkDossier, '&amp;SESSION_ObligationId=', ob.Id, '&amp;SESSION_BienId=', IFNULL(ob.fkBien,0), '&amp;SESSION_PersonneId=', IFNULL(ob.fkPersonne,0), '&amp;SESSION_AdresseId=', IFNULL(ad.Id,0), '", "legend" : "Afficher le détail" , "mode" : "nopopup"}'),'{}')
+                              ,']}'
+                        ) AS 'ICON_ACTION'
+                FROM dcgenerique g
+                LEFT JOIN obactegestionpat_completeread ob
+                  ON (ob.fkClient = g.fkClient AND ob.Id = g.fkOblig)
+                LEFT JOIN peprotegee_shortread p
+                  ON (p.fkClient = ob.fkClient AND p.fkDossier =ob.fkDossier)
+                LEFT JOIN do_dossier do
+                  ON (do.fkClient = ob.fkClient AND do.Id = ob.fkDossier)
+                LEFT JOIN do_entite e
+                  ON (e.fkClient = ob.fkClient AND e.Id = do.fkEntite)
+                LEFT JOIN pegenerique_shortread_adresse pe
+                  ON (pe.Id=ob.fkPersonne)
+                LEFT JOIN tr_adresse ad
+                  ON (ad.fkPers=pe.ID)
+                WHERE g.fkClient = %SESSION_ClientId%
+                  AND g.fkDossier = %SESSION_DossierId%
+                  AND g.Id = %SESSION_DocumentId% AND ISNULL(ob.Id) = 0;
+              </sql>
+              <liste>donneeListe4</liste>
+              <tri>
+                <champ  libelle="Début">
+                  <champsql  ordre="croissant">ob.DateDebut ASC</champsql>
+                  <champsql  ordre="decroissant">ob.DateDebut DESC</champsql>
+                </champ>
+                <champ libelle="Fin" >
+                  <champsql  ordre="croissant">ob.DateFin ASC</champsql>
+                  <champsql ordre="decroissant">ob.DateFin DESC</champsql>
+                </champ>
+                <champ libelle="Référence" >
+                  <champsql  ordre="croissant">ob.Reference ASC</champsql>
+                  <champsql ordre="decroissant">ob.Reference DESC</champsql>
+                </champ>
+              </tri>
+            </defautValue>
+            <defautValue for="e_Contrat" liste="liste">
+              <sql>
+                SELECT ob.ID AS donneeListe5
+                      , p.Denomination_NP AS 'Personne\nprotégée'
+                      , e.LibelleCourt AS 'Entité'
+                      , DATE_FORMAT(ob.DCreation, '%%d%/%%m%/%%y') AS 'Date Création'
+                      , DATE_FORMAT(ob.DMaj, '%%d%/%%m%/%%y') AS 'Date Maj'
+                      , IFNULL(ob.Nature_LibelleCourt,'') AS 'Type de contrat'
+                      , CONCAT(IFNULL(UPPER(ob.resume),''),'|',IFNULL(ob.Reference,'')) AS 'Intitulé|Référence'
+                      , CONCAT(IFNULL(DATE_FORMAT(ob.DateDebut,'%%d/%%m/%%Y'),''),'|',IFNULL(DATE_FORMAT(ob.DateFin,'%%d/%%m/%%Y'),'- actif -')) AS 'Début|Fin'
+                      , CONCAT('{'
+                              ,'"icon":['
+                              ,IFNULL(CONCAT('{"type" : "READ" , "action" : "DOWN:act_',ob.xType,'_CompleteRead?SESSION_DossierId=', ob.fkDossier, '&amp;POST_donneeListe=', ob.Id, '&amp;SESSION_ObligationId=', ob.Id, '&amp;SESSION_BienId=', IFNULL(ob.fkBien,0), '&amp;SESSION_PersonneId=', IFNULL(pe.Id,0), '&amp;SESSION_AdresseId=', IFNULL(ad.Id,0), '", "legend" : "Afficher le détail" , "mode" : "nopopup"}'),'{}')
+                              ,']}'
+                        ) AS 'ICON_ACTION'
+                FROM obgenerique ob
+                LEFT JOIN dcgenerique d
+                  ON (d.fkClient = ob.fkClient AND d.fkOblig = ob.ID)
+                LEFT JOIN peprotegee_shortread p
+                  ON (p.fkClient = ob.fkClient AND p.fkDossier =ob.fkDossier)
+                LEFT JOIN do_dossier do
+                  ON (do.fkClient = ob.fkClient AND do.Id = ob.fkDossier)
+                LEFT JOIN do_entite e
+                  ON (e.fkClient = ob.fkClient AND e.Id = do.fkEntite)
+                LEFT JOIN pegenerique_shortread_adresse pe
+                  ON (pe.Id=ob.fkTiersRelation) 	
+                LEFT JOIN adadresse ad
+                  ON (ad.fkPers=pe.ID)
+                WHERE d.fkClient =%SESSION_ClientId%
+                  AND d.fkDossier = %SESSION_DossierId%
+                  AND d.Id = %SESSION_DocumentId% AND ISNULL(ob.Id) = 0
+                  AND ob.xType NOT IN ('ObDetteCreance','ObUnionCivile','ObSuccession','ObActeGestionPat') 
+                  AND ob.xType NOT IN ( SELECT fille_name
+                                      FROM mm_entite_estfillede
+                                      WHERE Mere_Name = 'ObMesureProtection' 
+                                      AND EstFilleDe = 1
+                                    )	;
+              </sql>
+              <liste>donneeListe5</liste>
+              <tri>
+                <champ libelle="Référence" >
+                  <champsql  ordre="croissant">ob.Reference ASC</champsql>
+                  <champsql ordre="decroissant">ob.Reference DESC</champsql>
+                </champ>
+                <champ libelle="Intitulé" >
+                  <champsql  ordre="croissant">ob.resume ASC</champsql>
+                  <champsql ordre="decroissant">ob.resume DESC</champsql>
+                </champ>
+                <champ  libelle="Début">
+                  <champsql  ordre="croissant">ob.DateDebut ASC</champsql>
+                  <champsql  ordre="decroissant">ob.DateDebut DESC</champsql>
+                </champ>
+                <champ libelle="Fin" >
+                  <champsql  ordre="croissant">ob.DateFin ASC</champsql>
+                  <champsql ordre="decroissant">ob.DateFin DESC</champsql>
+                </champ>
+              </tri>
+            </defautValue>
+            <defautValue for="e_Operation" liste="liste">
+              <sql>
+                SELECT cp.Id AS donneeListe6
+                      , p.Denomination_NP AS 'Personne\nprotégée'
+                      , e.LibelleCourt AS 'Entité'
+                      , DATE_FORMAT(cp.DCreation, '%%d%/%%m%/%%y') AS 'Date Création'
+                      , DATE_FORMAT(cp.DMaj, '%%d%/%%m%/%%y') AS 'Date Maj'
+                      , IFNULL(cp.Libelle,'') AS 'Opération \nlibellé'
+                      , IFNULL(cp.xStatut,'') AS 'Statut'
+                      , CONCAT('{'
+                              ,'"icon":['
+                              ,IFNULL(CONCAT('{"type" : "READ" , "action" : "DOWN:act_OpGenerique_CompleteRead?SESSION_OpId=', cp.Id, '&amp;SESSION_DossierId=', cp.fkDossier, '", "legend" : "Afficher le détail" , "mode" : "nopopup"}'),'{}')
+                              ,']}'
+                        ) AS 'ICON_ACTION'
+                FROM cpta_ecriture cp
+                LEFT JOIN peprotegee_shortread p
+                  ON (p.fkClient = cp.fkClient AND p.fkDossier =cp.fkDossier)
+                LEFT JOIN do_dossier do
+                  ON (do.fkClient = cp.fkClient AND do.Id = cp.fkDossier)
+                LEFT JOIN do_entite e
+                  ON (e.fkClient = cp.fkClient AND e.Id = do.fkEntite)
+                WHERE cp.fkClient = %SESSION_ClientId%
+                  AND cp.fkDossier = %SESSION_DossierId%
+                  AND cp.fkDocument = %SESSION_DocumentId%;
+              </sql>
+              <liste>donneeListe6</liste>
+              <tri>
+              </tri>
+            </defautValue>
+            <defautValue for="e_Bien" liste="liste">
+              <sql>
+                SELECT b.Id AS donneeListe7
+                      , p.Denomination_NP AS 'Personne\nprotégée'
+                      , e.LibelleCourt AS 'Entité'
+                      , DATE_FORMAT(b.DCreation, '%%d%/%%m%/%%y') AS 'Date Création'
+                      , DATE_FORMAT(b.DMaj, '%%d%/%%m%/%%y') AS 'Date Maj'
+                      , IFNULL(b.Nature_LibelleCourt,'') AS 'Nature'
+                      , IFNULL(b.Intitule,'') AS 'Intitulé'
+                      , CONCAT('{'
+                              ,'"icon":['
+                              ,IFNULL(CONCAT('{"type" : "READ" , "action" : "DOWN:act_',b.xType,'_CompleteRead?SESSION_DossierId=', b.fkDossier, '&amp;SESSION_BienId=', b.Id, '", "legend" : "Afficher le détail du bien" , "mode" : "nopopup"}'),'{}')
+                              ,']}'
+                        ) AS 'ICON_ACTION'
+                FROM bigenerique b
+                LEFT JOIN dcgenerique d
+                  ON (d.fkClient = b.fkClient AND d.fkBien = b.Id AND d.TopSuppr = 0)
+                LEFT JOIN peprotegee_shortread p
+                  ON (p.fkClient = b.fkClient AND p.fkDossier =b.fkDossier)
+                LEFT JOIN do_dossier do
+                  ON (do.fkClient = b.fkClient AND do.Id = b.fkDossier)
+                LEFT JOIN do_entite e
+                  ON (e.fkClient = b.fkClient AND e.Id = do.fkEntite)
+                WHERE b.fkClient=%SESSION_ClientId%
+                  AND b.fkDossier = %SESSION_DossierId%
+                  AND d.Id = %SESSION_DocumentId%;
+              </sql>
+              <liste>donneeListe7</liste>
+              <tri>
+              </tri>
+            </defautValue>
+            <defautValue for="e_Dette" liste="liste">
+              <sql>
+                SELECT ob.Id AS donneeListe8
+                      , p.Denomination_NP AS 'Personne\nprotégée'
+                      , e.LibelleCourt AS 'Entité'
+                      , DATE_FORMAT(ob.DCreation, '%%d%/%%m%/%%y') AS 'Date Création'
+                      , DATE_FORMAT(ob.DMaj, '%%d%/%%m%/%%y') AS 'Date Maj'
+                      , ob.xNatureLibelleCourt AS 'Type'
+                      , ob.Reference AS 'Référence'
+                      , CONCAT(IFNULL(DATE_FORMAT(ob.DateDebut,'%%d/%%m/%%Y'),''),'|',IFNULL(DATE_FORMAT(ob.DateFin,'%%d/%%m/%%Y'),'- actif -')) AS 'Début|Fin'
+                      , CONCAT('{'
+                              ,'"icon":['
+                              ,IFNULL(CONCAT('{"type" : "READ" , "action" : "DOWN:act_ObDetteCreance_CompleteRead?POST_donneeListe=', ob.Id, '&amp;SESSION_DossierId=', ob.fkDossier, '&amp;SESSION_ObligationId=', ob.Id, '", "legend" : "Afficher le détail de la dette" , "mode" : "nopopup"}'),'{}')
+                              ,']}'
+                        ) AS 'ICON_ACTION'
+                FROM obdettecreance_completeread ob
+                LEFT JOIN dcgenerique dc
+                  ON (dc.fkClient = ob.fkClient AND dc.fkOblig = ob.Id)
+                LEFT JOIN peprotegee_shortread p
+                  ON (p.fkClient = ob.fkClient AND p.fkDossier = ob.fkDossier)
+                LEFT JOIN do_dossier do
+                  ON (do.fkClient = ob.fkClient AND do.Id = ob.fkDossier)
+                LEFT JOIN do_entite e
+                  ON (e.fkClient = ob.fkClient AND e.Id = do.fkEntite)
+                WHERE ob.fkClient=%SESSION_ClientId%
+                  AND ob.fkDossier = %SESSION_DossierId%
+                  AND dc.Id = %SESSION_DocumentId% ;
+              </sql>
+              <liste>donneeListe8</liste>
+              <tri>
+                <champ libelle="Référence">
+                  <champsql  ordre="croissant">d.Reference ASC</champsql>
+                  <champsql ordre="decroissant">d.Reference DESC</champsql>
+                </champ>
+                <champ  libelle="Début">
+                  <champsql  ordre="croissant">d.DateDebut ASC</champsql>
+                  <champsql  ordre="decroissant">d.DateDebut DESC</champsql>
+                </champ>
+                <champ libelle="Fin" >
+                  <champsql  ordre="croissant">d.DateFin ASC</champsql>
+                  <champsql ordre="decroissant">d.DateFin DESC</champsql>
+                </champ>
+              </tri>
+            </defautValue>
+            <defautValue for="e_MonProxima" liste="liste">
+              <sql>
+                SELECT doc.Id AS donneeListe9
+                      , p.Denomination_NP AS 'Personne\nprotégée'
+                      , e.LibelleCourt AS 'Entité'
+                      , DATE_FORMAT(doc.DCreation, '%%d%/%%m%/%%y') AS 'Date Création'
+                FROM hab_user_acces_config cfg
+                LEFT JOIN tr_document doc
+                  ON  doc.fkClient = cfg.fkClient AND doc.Id = cfg.fkDocument
+                LEFT JOIN peprotegee_shortread p
+                  ON (p.fkClient = doc.fkClient AND p.fkDossier = doc.fkDossier)
+                LEFT JOIN do_dossier do
+                  ON (do.fkClient = doc.fkClient AND do.Id = doc.fkDossier)
+                LEFT JOIN do_entite e
+                  ON (e.fkClient = doc.fkClient AND e.Id = do.fkEntite)
+                WHERE cfg.fkClient = %SESSION_ClientId%
+                  AND cfg.fkDossier = %SESSION_DossierId%
+                  AND doc.Id = %SESSION_DocumentId%
+                  AND cfg.xType = 'cfgUsrDoc_Directe'
+                  AND cfg.TopAccueil = 1;
+              </sql>
+              <liste>donneeListe9</liste>
+              <tri>
+              </tri>
+            </defautValue>
+          </champsTexte>
+          <listesReference>
+          </listesReference>
+        </defaultValues>
+
+        <defautValuesHtml>
+          <defautValue for="DocRecus">
+            <sql>
+      SELECT  BpMsgTchatDoc_SetTousLus(doc.fkClient, %SESSION_UserId%, doc.Id)                  AS d_void
+            , CONCAT(IFNULL(doc.Intitule,''), IFNULL(CONCAT(' (',doc.ChronoClientType,')'),'')) AS d_Intitule
+            , DATE_FORMAT(IFNULL(doc.GED_DCreation,doc.DCreation),'%%d/%%m/%%Y à %%kh%%i')      AS d_DCreation
+            , IFNULL(doc.xProcessType_LibelleCourt,'-')                                         AS d_Processus
+            , IFNULL(doc.xUnivers_LibelleLong,' - ')                                            AS d_Univers
+            , IFNULL(doc.xNature_LibelleLong,' - ')                                             AS d_Nature
+            , IFNULL(DATE_FORMAT(doc.DateReelle, '%%d%/%%m%/%%Y'),' - ')                        AS d_DateReelle
+            , REPLACE(doc.Commentaires,'\n','&lt;br/&gt;')                                      AS d_Commentaires
+            , IF(doc.Favori=0
+                ,''
+                ,'&lt;img class="FavoriDocIcon" src="/img/favoridel.png" alt="Document favori" title="Document favori" /&gt;'
+                )                                                               As d_Favori
+            , IFNULL(ob.Intitule,' - ')                                         AS ob_Intitule
+            , IFNULL(ob.Reference,' - ')                                        AS ob_Ref
+            , IF(pe.Denomination='inconnu',' - ',pe.Denomination)               AS pe_Denomination
+            , IFNULL(bi.Intitule,' - ')                                         AS bi_Denomination
+            , IF(doc.fkDossier=0,'',mp.Denomination_Courante_NP)                AS mp_Nom
+
+            , IF(doc.mail_From IS NULL,''
+                ,'&lt;strong&gt;Mail associé (cliquez sur l''enveloppe pour accéder au détail):&lt;/strong&gt;&lt;a onclick="displayMask(''docMailContent'')" class="docMailContent"&gt;&lt;img src="/img/courrier_16.png" alt="Visualiser le mail associé" title="Visualiser le mail associé"/&gt;&lt;/a&gt;'
+                )                                                               AS d_HtmlMailContent
+            , IFNULL(doc.mail_From,' - ')                                       AS d_mail_From
+            , IFNULL(doc.mail_To,' - ')                                         AS d_mail_To
+            , IFNULL(doc.mail_Cc,' - ')                                         AS d_mail_Cc
+            , IFNULL(DATE_FORMAT(doc.mail_Date, '%%d%/%%m%/%%Y'),' - ')         AS d_mail_Date
+            , IFNULL(doc.mail_Objet,' - ')                                      AS d_mail_Objet
+            , IFNULL(doc.mail_Corps,' - ')                                      AS d_mail_Corps
+
+        FROM dcdocrecus doc
+          LEFT JOIN ob_obligation ob
+              ON  ob.fkClient = doc.fkClient
+              AND ob.fkDossier = doc.fkDossier
+              AND ob.Id = doc.fkOblig
+          LEFT JOIN pegenerique_shortread pe
+              ON  pe.fkClient IN (0, doc.fkClient)
+              AND pe.Id = doc.fkPersonne
+          LEFT JOIN bi_bien bi
+              ON bi.fkClient = doc.fkClient
+              AND bi.fkDossier = doc.fkDossier
+              AND bi.Id = doc.fkBien
+          LEFT JOIN peprotegee_shortread mp
+              ON mp.fkClient = doc.fkClient
+              AND mp.fkDossier = doc.fkDossier
+
+        WHERE doc.fkclient = %SESSION_ClientId%
+          AND doc.fkDossier = %SESSION_DossierId%
+          AND doc.Id = %SESSION_DocumentId%;
+            </sql>
+            <html>
+              <div class="font_default_color">
+                <fieldset style="width:60% ; height:100% ; float:left ;">
+                  <legend><strong><var>d_Intitule</var> - <var>mp_Nom</var></strong></legend>
+                  <var>d_Favori</var>
+                  <table style="width:100%;">
+                    <tr>
+                      <td style="padding-right:5px"><strong>Contrat :</strong> <var>ob_Intitule</var> - <var>ob_Ref</var></td>
+                      <td style="padding-right:1px"><strong>Correspondant :</strong> <var>pe_Denomination</var></td>
+                    </tr>
+                    <tr>
+                      <td style="padding-right:5px"><strong>Nature :</strong> <var>d_Nature</var></td>
+                      <td style="padding-right:1px"><strong>Date réelle :</strong> <var>d_DateReelle</var></td>
+                    </tr>
+                    <tr>
+                      <td style="padding-right:5px"><strong>Bien :</strong> <var>bi_Denomination</var></td>
+                      <td style="padding-right:1px"><strong>Univers :</strong> <var>d_Univers</var></td>
+                    </tr>
+                    <tr>
+                      <td colspan="2" style="padding-right:1px"><strong>Commentaires :</strong> <var>d_Commentaires</var></td>
+                    </tr>
+                  </table>
+                  <br/><br/>
+                  <strong>Chargé le </strong><var>d_DCreation</var> <strong>via le processus :</strong> <var>d_Processus</var>
+                  <div class="DocMailContent"><var>d_HtmlMailContent</var></div>
+                  <div style="display:none;" id="docMailContent">
+                    <table>
+                      <tbody>
+                        <tr><th class="font_default_color" style="font-weight:normal;text-align:right;">De :</th><td><var>d_mail_From</var></td></tr>
+                        <tr><th class="font_default_color" style="font-weight:normal;text-align:right;">À :   </th><td><var>d_mail_To</var></td></tr>
+                        <tr><th class="font_default_color" style="font-weight:normal;text-align:right;">Cc :  </th><td><var>d_mail_Cc</var></td></tr>
+                        <tr><th class="font_default_color" style="font-weight:normal;text-align:right;">Date :</th><td><var>d_mail_Date</var></td></tr>
+                        <tr><th class="font_default_color" style="font-weight:normal;text-align:right;">Objet :</th><td style="max-width:400px;word-wrap: break-word;"><var>d_mail_Objet</var></td></tr>
+                        <tr><th class="font_default_color" style="width:60px;font-weight:normal;text-align:right;vertical-align:top;">Corps :</th><td><var>d_mail_Corps</var></td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </fieldset>
+              </div>
+            </html>
+          </defautValue>
+        </defautValuesHtml>
+        <actions>
+        </actions>
+      </formConfigSql>
+
+      <formConfigLayout>
+        <zone titre="Caractéristiques du document" id="zone0">
+          <groupement type="static">
+            <html id="DocRecus" />
+          </groupement>
+          <displayButtons>true</displayButtons>
+        </zone>
+        <zone titre="Tâches" id="zone1">
+          <groupement>
+            <input id="e_Tache" liste="liste" autoPagination="toutes" nom="donneeListe"/>
+          </groupement>
+        </zone>
+        <zone titre="Notes / Evènements" id="zone10">
+          <groupement>
+            <input id="e_NoteEv" liste="liste" autoPagination="toutes" nom="donneeListe10"/>
+          </groupement>
+        </zone>
+        <zone titre="Courriers" id="zone2">
+          <groupement>
+            <input id="e_Courrier" liste="liste" autoPagination="toutes" nom="donneeListe2"/>
+          </groupement>
+        </zone>
+        <zone titre="Rapports" id="zone3">
+          <groupement>
+            <input id="e_Rapport" liste="liste" autoPagination="toutes" nom="donneeListe3"/>
+          </groupement>
+        </zone>
+        <zone titre="Actes de gestion" id="zone4">
+          <groupement>
+            <input id="e_Gestion" liste="liste" autoPagination="toutes" nom="donneeListe4"/>
+          </groupement>
+        </zone>
+        <zone titre="Contrats" id="zone5">
+          <groupement>
+            <input id="e_Contrat" liste="liste" autoPagination="toutes" nom="donneeListe5"/>
+          </groupement>
+        </zone>
+        <zone titre="Opérations" id="zone6">
+          <groupement>
+            <input id="e_Operation" liste="liste" autoPagination="toutes" nom="donneeListe6"/>
+          </groupement>
+        </zone>
+        <zone titre="Biens" id="zone7">
+          <groupement>
+            <input id="e_Bien" liste="liste" autoPagination="toutes" nom="donneeListe7"/>
+          </groupement>
+        </zone>
+        <zone titre="Dettes" id="zone8">
+          <groupement>
+            <input id="e_Dette" liste="liste" autoPagination="toutes" nom="donneeListe8"/>
+          </groupement>
+        </zone>
+        @###PRE_XML_IF condition ="SELECT IF(FIND_IN_SET('MAIL_MP','%SESSION_Options%') > 0, 1,0);" ###@
+        <zone titre="MonProxima" id="zone9">
+          <groupement>
+            <input id="e_MonProxima" liste="liste" autoPagination="toutes" nom="donneeListe9"/>
+          </groupement>
+        </zone>
+        @###PRE_XML_END_IF ###@
+      </formConfigLayout>
+    </user>
+  </localhost>
+</form>

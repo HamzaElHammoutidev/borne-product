@@ -1,0 +1,279 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><localhost><user>
+
+<!-- ___________________________________________________________
+    Configuration Zend du formulaire 
+__________________________________________________________________ -->
+
+<formConfig>
+  <name>frm_PrPrefProcGED_RegNommage_Update</name>
+  <method>post</method>
+  <elements>
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols>
+        <rows>1</rows>
+      </options>
+    </variables_session>
+    <e_Regle>
+        <type>text</type>
+        <options>
+          <label>Règle de nommage</label>
+          <required>True</required>
+        </options>
+    </e_Regle>
+    <e_Cible>
+        <type>text</type>
+        <options>
+          <label>Cible de diffusion</label>
+          <required>True</required>
+        </options>
+    </e_Cible>
+
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Valider</label>
+      </options>
+    </submitSauver>
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Retour</label>
+      </options>
+    </submitAnnuler>
+  </elements>
+</formConfig>
+<!-- ______________________________________________________________________
+    Configuration "métier" spécifique du formulaire
+____________________________________________________________________________ -->
+<formConfigSql>
+  <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+  <defaultValues>
+    <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+            SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+              , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+              , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+                  ) AS variables_session;
+        </sql>
+      </defautValue>
+      <defautValue>
+        <sql>
+            SELECT IFNULL(rn.Deduction, 0) AS e_Regle
+                 , cd.Deduction  AS e_Cible
+            FROM facturier_regle rp
+            LEFT JOIN facturier_regle rn 
+              ON rn.fkClient = rp.fkClient
+              AND rn.rCondition = rp.Deduction
+              AND rn.xType = 'EfRcDcProcessNommage'
+            LEFT JOIN facturier_regle cd 
+              ON cd.fkClient = rp.fkClient
+              AND cd.rCondition = rp.Deduction
+              AND cd.xType = 'EfRcDcProcessUser'
+            WHERE rp.fkclient = %SESSION_ClientId% 
+            AND rp.Deduction = '%POST_id2update%'
+            AND rp.xType = 'EfRcDcProcessType';
+        </sql>
+      </defautValue>
+      <defautValue  for="e_Regle" liste="liste" execution="noExecution">
+        <sql>
+          (SELECT '0' AS Name, 'Aucune - saisie manuelle' AS Libelle)
+          UNION
+          (SELECT nm.ParamNum AS Name, nm.LibelleLong AS Libelle
+          FROM nmdocintitulemodele nm
+          WHERE nm.fkClient = 0);
+        </sql>
+        <valueCol>Name</valueCol>
+        <labelCol>Libelle</labelCol>
+      </defautValue>
+      <defautValue for="e_Cible" liste="liste">
+        <sql>
+            SELECT us.Id
+                , us.Groupe
+                , us.Ordre
+                , IF ((us.NbUsers = 0 OR us.NbUsers > 1)
+                      , CONCAT('&lt;font color="grey"&gt;', us.Intitule,'&lt;/font&gt;')
+                      , us.Intitule
+                      ) AS Intitule
+                , us.Id AS JsBase_Compare
+                , CASE
+                    WHEN us.NbUsers = 0 THEN 
+                      'Aucun utilisateur n''est actuellement rattaché au profil sélectionné. Pour que cette tâche avancée puisse être utilisée, le profil doit comporter un seul utilisateur'
+                    WHEN us.NbUsers > 1 THEN
+                    'Plusieurs utilisateurs sont actuellement rattachés au profil sélectionné. Pour que cette tâche avancée puisse être utilisée, le profil doit comporter un seul utilisateur'
+                    ELSE
+                    ''
+                  END AS note_01_input
+              FROM (
+                SELECT 'UserTuteur' AS Id
+                      , 'Gestionnaires du dossier' AS Groupe
+                      , 1 AS Ordre
+                      , 'Mandataire' AS Intitule
+                      , 1 AS NbUsers
+                UNION
+                SELECT 'UserAdmin' AS Id
+                      , 'Gestionnaires du dossier' AS Groupe
+                      , 1 AS Ordre
+                      , 'Administratif' AS Intitule
+                      , 1 AS NbUsers
+                UNION
+                SELECT 'UserCompta' AS Id
+                      , 'Gestionnaires du dossier' AS Groupe
+                      , 1 AS Ordre
+                      , 'Comptabilité' AS Intitule
+                      , 1 AS NbUsers
+                UNION
+                SELECT 'UserPatrim' AS Id
+                      , 'Gestionnaires du dossier' AS Groupe
+                      , 1 AS Ordre
+                      , 'Patrimoine' AS Intitule
+                      , 1 AS NbUsers
+                UNION
+                SELECT 'UserJuridi' AS Id
+                      , 'Gestionnaires du dossier' AS Groupe
+                      , 1 AS Ordre
+                      , 'Juridique' AS Intitule
+                      , 1 AS NbUsers
+                UNION
+                SELECT u.jos_users_id AS Id
+                    , 'Utilisateurs' AS Groupe
+                    , 2 AS Ordre
+                    , CONCAT(u.denomination_NP, ' (',u.trigramme,')') AS Intitule
+                    , 1 AS NbUsers
+                  FROM peusers u
+                  WHERE u.fkClient = %SESSION_ClientId%
+                  AND u.uti_si_actif = 1) us
+            ORDER BY us.Ordre, IF(us.NbUsers=0,1.1,us.NbUsers), us.Intitule
+            ;
+        </sql>
+          <valueCol>Id</valueCol>
+        <labelCol>Intitule</labelCol>
+        <group>Groupe</group>
+        <pHolderLabel>-- Sélectionner une liste de diffusion --</pHolderLabel>
+        <pHolderValue></pHolderValue>
+      </defautValue>
+    </champsTexte>
+    <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+  <defautValuesHtml>
+    <defautValue for="info_Constante">
+      <sql>
+          SELECT 
+              nm.LibelleLong AS v_libelle
+              , IF(COUNT(*) > 0
+                , CASE
+                    WHEN rn.Deduction = '0' THEN 'Aucune - saisie manuelle'
+                    WHEN rn.Deduction = '1' THEN 'Nature+Contrat+DateFR'
+                    WHEN rn.Deduction = '2' THEN 'Nature+Contrat'
+                    WHEN rn.Deduction = '3' THEN 'DateUS+Nature+Contrat'
+                    ELSE '-'
+                  END
+                , 'Aucune - saisie manuelle'
+                )AS v_regle
+              , user.Intitule AS v_cible
+          FROM facturier_regle rn
+          LEFT JOIN facturier_regle cd 
+              ON cd.fkClient = rn.fkClient
+              AND cd.rCondition = rn.rCondition
+              AND cd.xType = 'EfRcDcProcessUser'
+          LEFT JOIN (
+                SELECT %SESSION_ClientId% AS fkClient
+                      , 'UserTuteur' AS Id
+                      , 'Mandataire' AS Intitule
+                UNION
+                SELECT %SESSION_ClientId% AS fkClient
+                      , 'UserAdmin' AS Id
+                      , 'Administratif' AS Intitule
+                UNION
+                SELECT %SESSION_ClientId% AS fkClient
+                      , 'UserCompta' AS Id
+                      , 'Comptabilité' AS Intitule
+                UNION
+                SELECT %SESSION_ClientId% AS fkClient
+                      , 'UserPatrim' AS Id
+                      , 'Patrimoine' AS Intitule
+                UNION
+                SELECT %SESSION_ClientId% AS fkClient
+                      , 'UserJuridi' AS Id
+                      , 'Juridique' AS Intitule
+                UNION
+                SELECT fkClient
+                    , CONCAT('jos_',u.jos_users_id) AS Id
+                    , CONCAT(u.denomination_NP, ' (',u.trigramme,')') AS Intitule
+                  FROM peusers u
+                  WHERE u.fkClient = %SESSION_ClientId%
+                  AND u.uti_si_actif = 1) user
+                ON user.fkClient = cd.fkClient
+                AND user.Id = cd.Deduction
+          LEFT JOIN tr_nomenclatures nm ON nm.fkClient = rn.fkClient AND nm.name = rn.rCondition
+          WHERE rn.fkClient=%SESSION_ClientId% 
+          AND rn.rCondition = '%POST_id2update%'
+          AND rn.xType='EfRcDcProcessNommage';
+      </sql>
+        <html>
+          <div style="width:100%;clear:both;" class="font_default_color">
+            <br/>
+            <fieldset>
+              <legend><strong>Valeur actuelle</strong></legend>
+              <table style="margin-bottom:0px;">
+                <tr><td valign="top" style="text-align:left;font-weight:bold;width:120px;">Processus GED : </td><td><var>v_libelle</var></td></tr>
+                <tr><td valign="top" style="text-align:left;font-weight:bold;width:120px;">Règle de nommage : </td><td><var>v_regle</var></td></tr>
+                <tr><td valign="top" style="text-align:left;font-weight:bold;">Cible de diffusion : </td><td><var>v_cible</var></td></tr>
+              </table>
+            </fieldset>
+          </div>
+        </html>
+    </defautValue>
+  </defautValuesHtml>
+  <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+  <liens>
+  </liens>
+
+  <!-- _________________________________    SQL des actions     _____________________________________________ -->
+  <actions>
+    <submitSauver>
+      <validation>
+        <sql>
+            CALL PS_PrPrefProcessusGED_Update_Val(@xml
+                                              , %SESSION_UserId%
+                                              , %SESSION_ClientId% 
+                                              , %FIELD_e_Regle%
+                                              , %FIELD_e_Cible%
+                                              , '%POST_id2update%'
+                                            );
+
+            SELECT @xml;
+        </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+<!-- ______________________________________________________________________
+
+        Mise en page du formulaire 
+_________________________________________________________________________ -->
+<formConfigLayout>
+  <gauche>
+  </gauche>
+  <zone titre="Modification de la cible de diffusion et la règle de nommage appliquée" id="zone1">
+    <groupement>
+      <html id="info_Constante" />
+    </groupement> 
+    <groupement>
+      <input id="e_Regle"  taille="large" class="ListeAutoComplete"/>
+    </groupement>
+    <groupement>
+      <input id="e_Cible"  taille="large" class="ListeAutoComplete"/>
+    </groupement>
+  </zone>
+</formConfigLayout>
+
+</user></localhost></form>

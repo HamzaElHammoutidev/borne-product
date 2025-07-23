@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<form>
+  <localhost>
+    <user>
+      <!-- *********** XML genere le 2009-04-19 19:15:35 avec la version 1 de tools_ConstruireXml ******** -->
+      <!-- ****** Preambule : variables de session, etc. ****** -->
+      <!-- Pas de preambule requis pour ce formulaire -->
+      <!-- ****** Configuration Zend du formulaire ******* -->
+      <formConfig>
+        <name>frm_CpPassageLettrerAnnuler</name>
+        <method>post</method>
+        <elements>
+          <listeEcritures>
+            <type>textarea</type>
+          </listeEcritures>
+          <submitSauver>
+            <type>submit</type>
+            <options>
+              <label>Valider</label>
+            </options>
+          </submitSauver>
+          <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Annuler</label>
+            </options>
+          </submitAnnuler>
+        </elements>
+      </formConfig>
+      <!-- ****** Configuration metier du formulaire ******* -->
+      <formConfigSql>
+        <defaultValues>
+          <!-- SQL de lecture du (ou des) objet(s) existant -->
+          <champsTexte>
+            <defautValue for="listeEcritures" liste="liste">
+              <sql>
+SELECT ec.Id AS donneeListe
+  , IFNULL(DATE_FORMAT(ec.DateComptable,'%%d%/%%m%/%%Y'),'')  AS 'Date'
+  , IFNULL(ec.xCleComptable,'') AS 'Clé comptable'
+  , CONCAT(IFNULL(op.xModePaiement,''),'|', IFNULL(op.NumPiece,'')) AS 'Paiement|N° pièce'
+  , CONCAT(IFNULL(ec.Libelle,''),'|', IFNULL(op.Commentaires,'')) AS 'Libellé|Détail'
+  , IF(ec.MontantDebit=0,'-',ec.MontantDebit) AS 'Débit'
+  , IF(ec.MontantCredit=0,'-',ec.MontantCredit) AS 'Crédit'
+  , CONCAT( '{"Date":"Opé n°', IFNULL(ec.fkEcriturePrincipale,''), '- Ec cpta n°', IFNULL(ec.Id,''), '"'
+					, '}') AS INFO_BULLE 
+  FROM (cpta_ecriturecomptable ec
+    LEFT JOIN cpta_ecriture op ON ((op.fkClient=ec.fkClient) AND (op.fkDossier=ec.fkDossier) AND (op.Id=ec.fkEcriturePrincipale)))
+  WHERE ec.fkClient=%SESSION_ClientId% AND ec.fkDossier=%SESSION_DossierId% 
+    AND ec.fkLettrage=%SESSION_id2delete%;
+              </sql>
+              <liste>donneeListe</liste>
+            </defautValue>
+          </champsTexte>
+          
+          <!-- SQL d'alimentation des listes deroulantes  -->
+          <listesReference>
+          </listesReference>
+        </defaultValues>
+
+        <defautValuesHtml>
+          <defautValue for="e_Confirmation">
+            <html>
+              <div class="font_default_color">
+                <p>Ces écritures ont été lettrées.<br/></p>
+                <p><strong>Voulez-vous confirmer la suppression de ce lettrage ?</strong></p>
+              </div>
+            </html>
+          </defautValue>
+        </defautValuesHtml>
+
+        <!-- SQL d'execution des actions -->
+        <actions>
+          <submitSauver>
+            <validation>
+              <sql>
+CALL PS_CpLettrerAnnuler_Val(@xml, %SESSION_UserId%, %SESSION_ClientId%, %SESSION_DossierId%
+                            , %SESSION_id2delete%);
+SELECT @xml;
+              </sql>
+            </validation>
+          </submitSauver>
+        </actions>
+      </formConfigSql>
+      <!-- *********** Mise en page du formulaire *********** -->
+      <formConfigLayout>
+        <!-- Début de formConfigLayout -->
+        <zone titre="Annuler un lettrage" id="zone1">
+          <groupement>
+            <input id="listeEcritures" liste="liste" popup="false" />
+          </groupement>
+          <groupement>
+            <html id="e_Confirmation" />
+          </groupement>
+        </zone>
+        <!-- Fin de formConfigLayout -->
+      </formConfigLayout>
+    </user>
+  </localhost>
+</form>

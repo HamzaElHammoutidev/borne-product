@@ -1,0 +1,329 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+<localhost>
+<user>
+
+<!-- ****************************************************
+*********  Configuration Zend du formulaire  ************
+********************************************************* -->
+<formConfig>
+  <name>frm_AssTr_DcDocRecus_Classer_Filtre</name>
+  <method>post</method>
+  <elements>
+    <!-- Elements -->
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols>
+        <rows>1</rows>
+      </options>
+    </variables_session>
+
+    <e_fkEmetteur>
+      <type>Text</type>
+      <options>
+        <label>Emetteur (e-mail)</label>
+      </options>
+    </e_fkEmetteur>
+
+    <e_DateCreationMin>
+      <type>customElement</type>
+      <options>
+        <required>True</required>
+        <validators>
+          <isDate>
+            <validator>Date</validator>
+          </isDate>
+        </validators>
+        <label>entre</label>
+      </options>
+    </e_DateCreationMin>
+
+    <e_DateCreationMax>
+      <type>customElement</type>
+      <options>
+        <required>True</required>
+        <validators>
+          <isDate>
+            <validator>Date</validator>
+          </isDate>
+        </validators>
+        <label>et</label>
+      </options>
+    </e_DateCreationMax>
+
+    <e_numChrono>
+      <type>text</type>
+      <options>
+        <label>N° chrono</label>
+      </options>
+    </e_numChrono>
+
+    <e_fkDossier>
+      <type>Text</type>
+      <options>
+        <label>Dossier</label>
+      </options>
+    </e_fkDossier>
+
+    <e_fkUser>
+      <type>Text</type>
+      <options>
+        <label>En charge</label>
+      </options>
+    </e_fkUser>
+
+    <e_xProcessType>
+      <type>text</type>
+      <options>
+        <label>Processus</label>
+      </options>
+    </e_xProcessType>
+
+    <e_Intitule>
+      <type>text</type>
+      <options>
+        <label>Intitulé / Réf. lot :</label>
+      </options>
+    </e_Intitule>
+
+    <e_xOrigin>
+      <type>text</type>
+      <options>
+        <label>Source</label>
+      </options>
+    </e_xOrigin>
+  
+    <e_fkEntite>
+      <type>Text</type>
+      <options>
+        <label>Entité</label>
+      </options>
+    </e_fkEntite>
+  
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Filtrer</label>
+      </options>
+    </submitSauver>
+
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Retour</label>
+      </options>
+    </submitAnnuler>
+
+  </elements>
+</formConfig>
+
+
+<!-- **************************************************
+*******  Comportement "metier" du formulaire    *******
+******************************************************* -->
+
+<formConfigSql>
+  <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+  <defaultValues>
+    <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+        SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+          , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+          , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+          , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+          , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+          , ' ; DocumentId=',IFNULL(%SESSION_DocumentId%,'null')
+        ) AS variables_session ;
+        </sql>
+      </defautValue>
+      <defautValue>
+        <sql>
+          SELECT DATE_FORMAT(IF(ExtractString('%SESSION_ctxActAssTrDcDocRecusClasserFiltre%', '|', 1)='-1',DATE_ADD(CURDATE(), INTERVAL -3 MONTH),ExtractString('%SESSION_ctxActAssTrDcDocRecusClasserFiltre%', '|', 1)), '%%d%/%%m%/%%Y') AS e_DateCreationMin
+          , DATE_FORMAT(IF(ExtractString('%SESSION_ctxActAssTrDcDocRecusClasserFiltre%', '|', 2)='-1',CURDATE(),ExtractString('%SESSION_ctxActAssTrDcDocRecusClasserFiltre%', '|', 2)), '%%d%/%%m%/%%Y') AS e_DateCreationMax
+          , IF (ExtractString('%SESSION_ctxActAssTrDcDocRecusClasserFiltre%', '|', 6) = '' AND ExtractString('%SESSION_ctxActAssTrDcDocRecusClasserFiltre%', '|', 3)!= '', ExtractString('%SESSION_ctxActAssTrDcDocRecusClasserFiltre%', '|', 3),'') AS e_fkEmetteur
+          , IF (ExtractString('%SESSION_ctxActAssTrDcDocRecusClasserFiltre%', '|', 6) = '' AND ExtractString('%SESSION_ctxActAssTrDcDocRecusClasserFiltre%', '|', 4)!= '', ExtractString('%SESSION_ctxActAssTrDcDocRecusClasserFiltre%', '|', 4),'') AS e_fkDossier
+          , IF (ExtractString('%SESSION_ctxActAssTrDcDocRecusClasserFiltre%', '|', 6) = '' AND ExtractString('%SESSION_ctxActAssTrDcDocRecusClasserFiltre%', '|', 4)!= '', ExtractString('%SESSION_ctxActAssTrDcDocRecusClasserFiltre%', '|', 4),'') AS e_fkDossier
+          , IF (ExtractString('%SESSION_ctxActAssTrDcDocRecusClasserFiltre%', '|', 6) = '' AND (IF (ExtractString('%SESSION_ctxActAssTrDcDocRecusClasserFiltre%', '|', 5)!='-1',ExtractString('%SESSION_ctxActAssTrDcDocRecusClasserFiltre%', '|', 5),''))!='',ExtractString('%SESSION_ctxActAssTrDcDocRecusClasserFiltre%', '|', 5),'') AS e_Intitule
+          , IF (ExtractString('%SESSION_ctxActAssTrDcDocRecusClasserFiltre%', '|', 6)!='-1',ExtractString('%SESSION_ctxActAssTrDcDocRecusClasserFiltre%', '|', 6),'') AS e_numChrono
+          , IF (ExtractString('%SESSION_ctxActAssTrDcDocRecusClasserFiltre%', '|', 6) = '' AND ExtractString('%SESSION_ctxActAssTrDcDocRecusClasserFiltre%', '|', 7)!= '-1', ExtractString('%SESSION_ctxActAssTrDcDocRecusClasserFiltre%', '|', 7),'') AS e_xProcessType
+          , IF (ExtractString('%SESSION_ctxActAssTrDcDocRecusClasserFiltre%', '|', 6) = '' AND ExtractString('%SESSION_ctxActAssTrDcDocRecusClasserFiltre%', '|', 8)!= '-1', ExtractString('%SESSION_ctxActAssTrDcDocRecusClasserFiltre%', '|', 8),'') AS e_fkUser
+          , IF (ExtractString('%SESSION_ctxActAssTrDcDocRecusClasserFiltre%', '|', 6) = '' AND ExtractString('%SESSION_ctxActAssTrDcDocRecusClasserFiltre%', '|', 9)!= '-1', ExtractString('%SESSION_ctxActAssTrDcDocRecusClasserFiltre%', '|', 9),'') AS e_xOrigin
+      , IF (ExtractString('%SESSION_ctxActAssTrDcDocRecusClasserFiltre%', '|', 6) = '' AND ExtractString('%SESSION_ctxActAssTrDcDocRecusClasserFiltre%', '|', 10)!= '-1', ExtractString('%SESSION_ctxActAssTrDcDocRecusClasserFiltre%', '|', 10),'') AS e_fkEntite
+
+          ;
+        </sql>
+      </defautValue>
+
+      <defautValue for="e_xProcessType" liste="liste">
+        <sql>SELECT Name, LibelleLong FROM nmdcprocesstype WHERE fkClient=%SESSION_ClientId%;</sql>
+        <valueCol>Name</valueCol>
+        <labelCol>LibelleLong</labelCol>
+        <pHolderLabel>TOUS</pHolderLabel>
+        <pHolderValue>-1</pHolderValue>
+      </defautValue>
+
+      <defautValue for="e_fkDossier" liste="liste">
+        <sql>
+          SELECT A.Id, A.Intitule, A.cadregroup, A.JsBase_Compare
+          FROM
+          (
+            SELECT 0 AS Id
+            , 'Non affecté' AS Intitule
+            , '' AS cadregroup
+            , 0 AS JsBase_Compare
+            UNION
+            SELECT do.Id AS Id
+            , CONCAT(pe.Denomination_NP, IFNULL(CONCAT(' (',do.ref,')'),'')) AS Intitule
+            , IF(do.TopArchive=0,'Actif','Archivé') AS cadregroup
+            , do.Id AS JsBase_Compare
+            FROM peprotegee_shortread pe
+            JOIN do_dossier do ON (do.fkClient=pe.fkClient AND do.Id=pe.fkDossier)
+            JOIN hab_user_acces_c hab ON hab.fkClient=do.fkClient AND hab.fkUser=%SESSION_UserId% AND hab.xType='habUsrDosAcces' AND topListeTrans='1' AND hab.fkDossier=do.Id
+            WHERE pe.fkClient=%SESSION_ClientId%
+          ) A
+          ORDER BY A.cadregroup,A.Intitule;
+        </sql>
+          <valueCol>Id</valueCol>
+        <labelCol>Intitule</labelCol>
+        <group>cadregroup</group>
+        <pHolderLabel>TOUS</pHolderLabel>
+        <pHolderValue>-1</pHolderValue>
+      </defautValue>
+
+
+      <defautValue for="e_fkEntite" liste="liste" execution="noExecution">
+        <sql>
+      SELECT en.Id            AS id
+           , en.LibelleCourt  AS Libelle
+        FROM do_entite en
+        WHERE en.fkClient= %SESSION_ClientId%;
+        </sql>
+        <valueCol>id</valueCol>
+        <labelCol>Libelle</labelCol>
+        <pHolderLabel>TOUTES</pHolderLabel>
+        <pHolderValue>-1</pHolderValue>
+      </defautValue>
+
+      <defautValue for="e_fkUser" liste="liste" execution="noExecution">
+        <sql>
+    SELECT j.jos_users_id AS id
+         , IF( j.uti_si_actif=0
+             , CONCAT('&lt;FONT color="grey"&gt;', j.Denomination_NP_initiale , '&lt;/FONT&gt;')
+             , j.Denomination_NP_initiale
+             ) AS Name
+         , IF(uti_si_actif=0, 'Utilisateur archivé', j.fon_libelle) AS cadregroup
+      FROM peusers_shortread_profil j
+      LEFT JOIN tr_preference pr ON pr.fkClient = %SESSION_ClientId% AND pr.xType = 'PrPreference' AND pr.Name = 'ShowUsrArchList'
+      WHERE j.fkClient=%SESSION_ClientId%
+      AND IF( IFNULL(pr.Valeur, 1) = 0, j.uti_si_actif = 1, True)
+      ORDER BY uti_si_actif DESC,cadregroup, j.fon_id, j.name;
+        </sql>
+        <valueCol>id</valueCol>
+        <labelCol>Name</labelCol>
+        <group>cadregroup</group>
+        <pHolderLabel>TOUS</pHolderLabel>
+        <pHolderValue>-1</pHolderValue>
+      </defautValue>
+
+      <defautValue for="e_xOrigin" liste="liste">
+      <sql>
+  SELECT nm.Name AS Name
+       , nm.LibelleLong AS LibelleLong
+    FROM nmoriginedoc nm
+UNION
+  SELECT  'None'                              AS Name
+      , 'Autres'                            AS LibelleLong;
+      </sql>
+      <valueCol>Name</valueCol>
+      <labelCol>LibelleLong</labelCol>
+      <pHolderLabel>TOUTES</pHolderLabel>
+      <pHolderValue>-1</pHolderValue>
+      </defautValue>
+    </champsTexte>
+
+    <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+
+  <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+  <liens>
+  </liens>
+
+  <!-- _________________________________    SQL des actions     _____________________________________________ -->
+  <actions>
+    <submitSauver>
+      <validation>
+        <sql>
+          CALL PS_Charge_5_VariableSession_Val(@xml
+                    , 'ctxActAssTrDcDocRecusClasserFiltre', CONCAT_WS('|'
+                      ,IFNULL(%FIELD_e_DateCreationMin%,'')
+                      ,IFNULL(%FIELD_e_DateCreationMax%,'')
+                      ,IFNULL(%FIELD_e_fkEmetteur%,'')
+                      ,IFNULL(%FIELD_e_fkDossier%,'')
+                      ,IFNULL(%FIELD_e_Intitule%,'')
+                      ,IFNULL(%FIELD_e_numChrono%,'')
+                      ,IFNULL(%FIELD_e_xProcessType%,'')
+                      ,IFNULL(%FIELD_e_fkUser%,'')
+                      ,IFNULL(%FIELD_e_xOrigin%,'')
+                      ,IFNULL(%FIELD_e_fkEntite%,'')
+                      )
+              , NULL, NULL
+              , NULL, NULL
+              , NULL, NULL
+              , 'ctxActAssTrDcDocRecusClasser_sqlString', fn_DcDocRecus_ExtractStringToSQL('frm_AssTr_DcDocRecus_ClasserGED', CONCAT_WS('|' 
+                  ,IFNULL(%FIELD_e_DateCreationMin%,'-1')
+                  ,IFNULL(%FIELD_e_DateCreationMax%,'-1')
+                  ,IFNULL(%FIELD_e_fkEmetteur%,'')
+                  ,IFNULL(%FIELD_e_fkDossier%,'-1')
+                  ,IFNULL(%FIELD_e_Intitule%,'')
+                  ,IFNULL(%FIELD_e_numChrono%,'')
+                  ,IFNULL(%FIELD_e_xProcessType%,'-1')
+                  ,IFNULL(%FIELD_e_fkUser%,'')
+                  ,IFNULL(%FIELD_e_xOrigin%,'')
+                  ,IFNULL(%FIELD_e_fkEntite%,'')
+                  )
+                 )
+              );
+    SELECT @xml;
+        </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+<!-- ****************************************************
+*************  Mise en page du formulaire  **************
+********************************************************* -->
+<formConfigLayout>
+  <zone titre="Modification des critères de filtre [DOCUMENTS À CLASSER]" id="zone1">
+    <groupement libelle="Date de création" alignement="horizontal" position="top">
+      <input id="e_DateCreationMin" date="both"/>
+      <input id="e_DateCreationMax" date="both"/>
+    </groupement>
+    <groupement>
+      <input id="e_fkDossier" taille="large" class="ListeAutoComplete" />
+      <input id="e_fkEntite" taille="large" class="ListeAutoComplete"/>
+    </groupement>
+    <groupement>
+      <input id="e_fkUser" taille="large" class="ListeAutoComplete" />
+      <input id="e_xProcessType" taille="large" class="ListeAutoComplete"/>
+    </groupement>
+    <groupement>
+      <input id="e_fkEmetteur" taille="xl"/>
+      <input id="e_numChrono" taille="xl"/>
+    </groupement>
+    <groupement>
+      <input id="e_Intitule" taille="xl" />
+      <input id="e_xOrigin"  taille="large" class="ListeAutoComplete"/>
+    </groupement>
+  </zone>
+</formConfigLayout>
+</user>
+</localhost>
+</form>

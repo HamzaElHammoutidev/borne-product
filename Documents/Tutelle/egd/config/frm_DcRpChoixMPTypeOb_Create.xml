@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="utf-8"?>
+<form>
+  <localhost>
+    <user>
+      <passageSession>
+        <nom></nom>
+        <valeur></valeur>
+      </passageSession>
+      <!--*****************************************************************************
+          *********  Partie 1 (formConfig): Configuration Zend du formulaire  *********-->
+      <formConfig>
+        <name>frm_DcRpChoixMPTypeOb_Create</name>
+        <method>post</method>
+        <elements>
+          <variables_session>
+            <type>textarea</type>
+            <options>
+              <readonly />
+              <value>Var session = ?</value>
+              <cols>100</cols>
+              <rows>1</rows>
+            </options>
+          </variables_session>  
+          <e_NomRapport>
+            <type>textarea</type>
+            <options>
+              <readonly />
+              <cols>100</cols>
+              <rows>1</rows>
+            </options>
+          </e_NomRapport>
+          <note_generer>
+            <type>textarea</type>
+            <options>
+              <readonly/>
+              <value>
+                Veuillez remplir les champs ci-dessous :
+              </value>
+              <cols>100</cols>
+              <rows>1</rows>
+            </options>
+          </note_generer>
+
+          <e_ObType>
+            <type>Select</type>
+            <options>
+              <label>Type</label>
+            </options>
+          </e_ObType>
+          <e_Commentaire>
+            <type>checkbox</type>
+            <options>
+              <label>Afficher les commentaires</label>
+            </options>
+          </e_Commentaire>
+          <e_ContratActif>
+            <type>checkbox</type>
+            <options>
+              <label>Contrats actifs</label>
+            </options>
+          </e_ContratActif>
+          <!-- Les boutons de niveau formulaire -->
+          <submitSauver>
+            <type>submit</type>
+            <options>
+              <label>Valider</label>
+            </options>
+          </submitSauver>
+          <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Annuler</label>
+            </options>
+          </submitAnnuler>
+        </elements>
+      </formConfig>
+      <formConfigSql>
+        <defaultValues>
+          <champsTexte>
+            <defautValue>
+              <sql>
+                SELECT NomVisuel AS e_NomRapport
+                      ,0 AS e_Commentaire
+                FROM report_modele 
+                WHERE Name='%POST_donneeListe%';
+              </sql>
+            </defautValue>
+          </champsTexte>
+          <listesReference>
+            <e_ObType>
+              <sql>
+                ( SELECT -1 AS Name, '****** TOUS ******' AS Intitule) 
+                UNION
+                ( SELECT Name AS Name
+                        ,LibelleLong AS Intitule
+                  FROM mm_entite
+                  WHERE
+                  Name IN ( SELECT fille_name
+                            FROM mm_entite_estfillede
+                            WHERE Mere_Name = 'ObGenerique' 
+                            AND EstFilleDe = 1
+                          )
+                  AND Name NOT IN ( SELECT fille_name
+                                    FROM mm_entite_estfillede
+                                    WHERE Mere_Name IN('ObDetteCreance', 'ObUnionCivile','ObActeGestionPat')
+                                    AND EstFilleDe = 1
+                                  )
+                  ORDER BY LibelleLong
+                ) ORDER BY Intitule;
+              </sql>
+              <valueCol>Name</valueCol>
+              <labelCol>Intitule</labelCol>
+            </e_ObType>
+          </listesReference>
+        </defaultValues>
+        <!--********** SQL des actions **********-->
+        <actions>
+          <submitSauver>
+            <prevalidation></prevalidation>
+            <validation>
+              <sql>
+                CALL PS_DcRp4P2T_Create_Val_v2( @xml,%SESSION_UserId%, 'frm_DcRpChoixMPTypeOb_Create', 'act_%POST_donneeListe%_Create_v2', %SESSION_ClientId%, %SESSION_DossierId%
+                                                  , '%POST_donneeListe%'
+                                                  , %SESSION_ClientId%, %SESSION_DossierId%
+                                                  , %FIELD_e_ObType%
+                                                  , NULL
+                                                  , %FIELD_e_Commentaire%, %FIELD_e_ContratActif%, NULL, NULL, NULL
+                                                  , NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL);
+                SELECT @xml;
+              </sql>
+            </validation>
+          </submitSauver>
+        </actions>
+      </formConfigSql>
+      <!--*****************************************************************************
+          *********  Partie 3 (formConfigLayout): Mise en page du formulaire  *********-->
+      <formConfigLayout>
+        <zone titre="Détail du rapport">
+          <groupement>
+            <input id="e_NomRapport" type="note" />
+          </groupement>
+          <groupement>
+            <input id="note_generer" type="note" />
+          </groupement>
+          <groupement alignement="vertical">
+            <input id="e_ObType" />
+          </groupement>
+          <groupement>
+            <input id="e_Commentaire"/>
+          </groupement>
+          <groupement>
+            <input id="e_ContratActif"/>
+          </groupement>
+        </zone>
+      </formConfigLayout>
+    </user>
+  </localhost>
+</form>

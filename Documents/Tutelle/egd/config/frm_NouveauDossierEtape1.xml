@@ -1,0 +1,425 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+	<!-- Le nom de la balise principale n'a pas d'impact -->
+	<localhost>
+		<!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+		<user>
+			<!-- On pourra réduire d'un niveau ici -->
+			<!-- ______________________________________________________
+
+						Configuration Zend du formulaire
+			______________________________________________________ -->
+			<formConfig>
+				<name>frm_NouveauDossierEtape1</name>
+				<!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method>
+				<elements>
+					<xcivilite>
+						<!-- L'id html du champ -->
+						<type>select</type>
+						<options>
+							<label>Civilité</label>
+							<description>Description</description>
+							<required>true</required>
+						</options>
+					</xcivilite>
+					<prenom>
+						<type>text</type>
+						<options>
+							<label>Prénom</label>
+							<required>true</required>
+						</options>
+					</prenom>
+					<nom_naissance>
+						<type>text</type>
+						<options>
+							<label>NOM de naissance</label>
+							<required>true</required>
+							<filters>
+								<donnerUnNomACeFiltre>
+									<filter>StripTags</filter>
+									<!-- supprime les balises <...> -->
+								</donnerUnNomACeFiltre>
+								<donnerUnAutreNomACeFiltre>
+									<filter>StringTrim</filter>
+									<!-- supprime les espaces de début et de fin -->
+								</donnerUnAutreNomACeFiltre>
+								<FiltreUpper>
+									<filter>StringToUpper</filter>
+								</FiltreUpper>
+							</filters>
+						</options>
+					</nom_naissance>
+					<nom_usage>
+						<type>text</type>
+						<options>
+							<label>NOM d'usage</label>
+							<filters>
+								<donnerUnNomACeFiltre>
+									<filter>StripTags</filter>
+									<!-- supprime les balises <...> -->
+								</donnerUnNomACeFiltre>
+								<donnerUnAutreNomACeFiltre>
+									<filter>StringTrim</filter>
+									<!-- supprime les espaces de début et de fin -->
+								</donnerUnAutreNomACeFiltre>
+								<FiltreUpper>
+									<filter>StringToUpper</filter>
+								</FiltreUpper>
+							</filters>
+						</options>
+					</nom_usage>
+					<date_naissance>
+						<type>text</type>
+						<options>
+							<label>Né(e) le</label>
+							<required>true</required>
+							<validators>
+								<dateValidatorName>
+									<validator>Date</validator>
+								</dateValidatorName>
+							</validators>
+						</options>
+					</date_naissance>
+					<lieu_naissance>
+						<type>text</type>
+						<options>
+							<label>à</label>
+							<required>true</required>
+							<infoBulle>Lieu de naissance</infoBulle>
+						</options>
+					</lieu_naissance>
+					<xnationalite>
+						<type>select</type>
+						<options>
+							<label>Nationalité</label>
+						</options>
+					</xnationalite>
+
+					<Entite>
+						<type>Text</type>
+						<options>
+						  <label>Entité</label>
+						  <required>True</required>
+						</options>
+					</Entite>
+					<delegue><!-- L'id html du champ -->
+						<type>Text</type>
+						<options>
+							<label>Mandataire</label>
+							<required>True</required>
+						</options>
+					</delegue>
+					<gestion>
+						<type>Text</type>
+						<options>
+							<label>Administratif</label>
+						</options>
+					</gestion>
+					<comptabilite>
+						<type>Text</type>
+						<options>
+							<label>Comptabilité</label>
+						</options>
+					</comptabilite>
+					<patrimoine>
+						<type>Text</type>
+						<options>
+							<label>Patrimoine</label>
+						</options>
+					</patrimoine>
+					<juridique>
+						<type>Text</type>
+						<options>
+							<label>Juridique</label>
+						</options>
+					</juridique>
+					<reference>
+						<type>text</type>
+						<options>
+							<label>Réf. interne</label>
+						</options>
+					</reference>
+					<reference2>
+						<type>text</type>
+						<options>
+							<label>Réf. externe</label>
+						</options>
+					</reference2>
+
+
+					<numAllocataireCAF>
+						<type>text</type>
+						<options>
+							<label>Numéro d'allocataire</label>
+						</options>
+					</numAllocataireCAF>
+					<note_01>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Le numéro d'allocataire est composé de 7 chiffres et suivi d'une lettre (clé). Renseignez le numéro avec la clé si possible.
+Format demandé: "1234567A" ou "1234567"</value>
+							<cols>130</cols>
+							<rows>2</rows>
+						</options>
+					</note_01>
+
+					<TestDoublon>
+						<type>select</type>
+						<options>
+							<label>Contrôle doublon</label>
+							<required>true</required>
+							<infoBulle>Si vous activez ce contrôle, une vérification sera effectuée pour déterminer s'il existe un dossier portant le même nom, prénom, nom d'usage, et date de naissance.</infoBulle>
+						</options>
+					</TestDoublon>
+
+					<submitSauver>
+						<type>submit</type>
+						<options>
+							<label>Suivant</label>
+						</options>
+					</submitSauver>
+				</elements>
+			</formConfig>
+			<!-- ______________________________________________________
+
+					Configuration "métier" spécifique du formulaire
+			______________________________________________________ -->
+			<formConfigSql>
+				<defaultValues>
+					<!-- SQL de lecture du (ou des) objet(s) existant -->
+					<champsTexte>
+						<defautValue>
+							<sql>
+								SELECT 'FR' AS xnationalite
+									,'M.' AS xcivilite
+									, MIN(en.Id) AS Entite
+									, (SELECT IF(COUNT(pe1.jos_users_id)=1,pe1.jos_users_id,NULL) FROM lst_peusers pe1 WHERE pe1.fkClient=en.fkclient AND pe1.fon_id=1) AS delegue
+									, (SELECT IF(COUNT(pe2.jos_users_id)=1
+													,pe2.jos_users_id
+													,(SELECT IF(COUNT(pe1.jos_users_id)=1,pe1.jos_users_id,NULL) FROM lst_peusers pe1 WHERE pe1.fkClient=en.fkclient AND pe1.fon_id=1))
+										FROM peusers pe2 WHERE pe2.fkClient=en.fkclient AND pe2.fon_id=0) AS gestion
+									, (SELECT IF(COUNT(pe3.jos_users_id)=1
+													,pe3.jos_users_id
+													,(SELECT IF(COUNT(pe1.jos_users_id)=1,pe1.jos_users_id,NULL) FROM lst_peusers pe1 WHERE pe1.fkClient=en.fkclient AND pe1.fon_id=1))
+										FROM peusers pe3 WHERE pe3.fkClient=en.fkclient AND pe3.fon_id=2) AS comptabilite
+									, IF((SELECT Valeur from tr_constante c WHERE c.fkclient=en.fkClient AND Name='DoRefIntAuto')=1,'Ne rien saisir ici / généré auto.', NULL) AS reference
+                  , 1 AS TestDoublon
+								FROM do_entite en
+								WHERE en.fkClient=%SESSION_ClientId%
+								GROUP BY en.fkClient;
+
+							</sql>
+						</defautValue>
+
+						<defautValue for="Entite" liste="liste" execution="noExecution">
+							<sql>
+								SELECT en.Id AS id, en.LibelleLong AS Libelle
+								FROM do_entite en
+								WHERE en.fkClient= %SESSION_ClientId%;
+							</sql>
+							<valueCol>id</valueCol>
+							<labelCol>Libelle</labelCol>
+						</defautValue>
+
+						<defautValue for="delegue" liste="liste" execution="noExecution">
+							<sql>
+							SELECT j.jos_users_id AS id
+								 , j.denomination_NP AS Name
+								 , j.fon_libelle AS cadregroup
+							  FROM lst_peusers j
+							  WHERE j.fkClient=%SESSION_ClientId% order by j.fon_id;
+							</sql>
+							<valueCol>id</valueCol>
+							<labelCol>Name</labelCol>
+							<group>cadregroup</group>
+						</defautValue>
+
+						<defautValue for="gestion" liste="liste" execution="noExecution">
+							<sql>
+							SELECT j.jos_users_id AS id
+								 , j.denomination_NP AS Name
+								 , j.fon_libelle AS cadregroup
+							  FROM lst_peusers j
+							  WHERE j.fkClient=%SESSION_ClientId% order by j.fon_id;
+							</sql>
+							<valueCol>id</valueCol>
+							<labelCol>Name</labelCol>
+							<group>cadregroup</group>
+						</defautValue>
+
+						<defautValue for="comptabilite" liste="liste" execution="noExecution">
+							<sql>
+							SELECT j.jos_users_id AS id
+								 , j.denomination_NP AS Name
+								 , j.fon_libelle AS cadregroup
+							  FROM lst_peusers j
+							  WHERE j.fkClient=%SESSION_ClientId% order by j.fon_id;
+							</sql>
+							<valueCol>id</valueCol>
+							<labelCol>Name</labelCol>
+							<group>cadregroup</group>
+						</defautValue>
+
+						<defautValue for="patrimoine" liste="liste" execution="noExecution">
+							<sql>
+							SELECT j.jos_users_id AS id
+								 , j.denomination_NP AS Name
+								 , j.fon_libelle AS cadregroup
+							  FROM lst_peusers j
+							  WHERE j.fkClient=%SESSION_ClientId% order by j.fon_id;
+							</sql>
+							<valueCol>id</valueCol>
+							<labelCol>Name</labelCol>
+							<group>cadregroup</group>
+						</defautValue>
+
+						<defautValue for="juridique" liste="liste" execution="noExecution">
+							<sql>
+							SELECT j.jos_users_id AS id
+								 , j.denomination_NP AS Name
+								 , j.fon_libelle AS cadregroup
+							  FROM lst_peusers j
+							  WHERE j.fkClient=%SESSION_ClientId% order by j.fon_id;
+							</sql>
+							<valueCol>id</valueCol>
+							<labelCol>Name</labelCol>
+							<group>cadregroup</group>
+						</defautValue>
+					</champsTexte>
+					<!-- SQL d'alimentation des listes deroulantes  -->
+					<listesReference>
+						<xcivilite>
+							<sql>SELECT Name, LibelleLong FROM nmcivilite WHERE Groupe='Simple' ORDER BY LibelleLong ASC;</sql>
+							<valueCol>Name</valueCol>
+							<labelCol>LibelleLong</labelCol>
+							<jsBase>xcivilite</jsBase>
+						</xcivilite>
+						<xnationalite>
+							<sql>SELECT Name, LibelleLong FROM nmnationaliteiso ORDER BY LibelleLong ASC;</sql>
+							<valueCol>Name</valueCol>
+							<labelCol>LibelleLong</labelCol>
+						</xnationalite>
+						<TestDoublon>
+							<sql>
+								SELECT null AS Name, '' AS LibelleLong
+								UNION
+								SELECT 0 AS Name, 'Désactiver le contrôle' AS LibelleLong
+								UNION
+								SELECT 1 AS Name, 'Activer le contrôle' AS LibelleLong;
+							</sql>
+							<valueCol>Name</valueCol>
+							<labelCol>LibelleLong</labelCol>
+						</TestDoublon>
+					</listesReference>
+				</defaultValues>
+				<!-- _____________________________________________
+								SQL des actions
+				_____________________________________________ -->
+				<actions>
+					<submitSauver>
+						<!--DKH 26/08/2024: Si besoin de faire le contrôle doublon en prévalidation -->
+						<!-- <prevalidation>
+              <sql>
+                CALL PS_void_ProtegeDoublonKo_Val( @xml
+                                              , %SESSION_ClientId%
+                                              , %FIELD_TestDoublon%
+                                              , %FIELD_prenom%
+                                              , %FIELD_nom_naissance%
+                                              , %FIELD_nom_usage%
+																							, %FIELD_date_naissance%
+                                            );
+                SELECT @xml;
+              </sql>
+            </prevalidation> -->
+						<validation>
+							<sql>call PS_Dossier_Personne_Create_Val_v08(%SESSION_UserId%, %SESSION_ClientId%, @xml,
+                %FIELD_xcivilite%, IF(%FIELD_xcivilite% IN('Mlle','Mme'),'F','M'), %FIELD_prenom%, UPPER(%FIELD_nom_naissance%), UPPER(%FIELD_nom_usage%),
+                %FIELD_date_naissance%, %FIELD_lieu_naissance%, %FIELD_xnationalite%, %FIELD_numAllocataireCAF%,
+								%FIELD_Entite%, %FIELD_delegue%, %FIELD_gestion%, %FIELD_comptabilite%, %FIELD_patrimoine%, %FIELD_juridique%, %FIELD_reference%, %FIELD_reference2%, 1 ,1, %FIELD_TestDoublon%);
+                select @xml;</sql>
+						</validation>
+					</submitSauver>
+				</actions>
+			</formConfigSql>
+			<!-- ______________________________________________________
+
+					Mise en page du formulaire
+
+			______________________________________________________ -->
+			<formConfigLayout>
+				<zone titre="Etape 1 : La Personne protégée">
+					<groupement>
+						<input id="xcivilite" taille="large"/>
+					</groupement>
+					<groupement>
+						<input id="nom_naissance" taille="large" />
+						<input id="nom_usage" taille="large" />
+					</groupement>
+					<groupement>
+						<input id="prenom" taille="large" />
+					</groupement>
+					<groupement>
+						<input id="date_naissance" date="both"/>
+						<input id="lieu_naissance" taille="large" />
+					</groupement>
+					<groupement>
+						<input id="xnationalite" />
+					</groupement>
+					<groupement>
+						<input id="TestDoublon" taille="large"/>
+					</groupement>
+				</zone>
+				<zone titre="CAF" id="zone2">
+					<groupement alignement="vertical">
+						<input id="note_01" type="note"/>
+						<input id="numAllocataireCAF" taille="large"/>
+					</groupement>
+				</zone>
+				<zone titre="Gestion du dossier" id="zone1">
+					<groupement>
+						<input id="Entite" taille="large" class="ListeAutoComplete"/>
+						<input id="reference" taille="large"/>
+					</groupement>
+					<groupement>
+						<input id="delegue" taille="large" class="ListeAutoComplete"/>
+						<input id="reference2" taille="large"/>
+					</groupement>
+					<groupement>
+						<input id="gestion" taille="large" class="ListeAutoComplete"/>
+						<input id="patrimoine" taille="large" class="ListeAutoComplete"/>
+					</groupement>
+					<groupement>
+						<input id="comptabilite" taille="large" class="ListeAutoComplete"/>
+						<input id="juridique" taille="large" class="ListeAutoComplete"/>
+					</groupement>
+				</zone>
+				<!-- Saisie des adresses mise en standby afin de ne pas complexifier la version0
+				<zone>
+					<groupement alignement="vertical">
+						<input id="Domicile_1" />
+						<input id="Domicile_2" />
+						<input id="Domicile_3" />
+					</groupement>
+					<groupement alignement="horizontal">
+						<input id="Domicile_cp" />
+						<input id="Domicile_ville" />
+					</groupement>
+				</zone>
+				<zone>
+					<groupement alignement="vertical">
+						<input id="Residence_1" />
+						<input id="Residence_2" />
+						<input id="Residence_3" />
+					</groupement>
+					<groupement alignement="horizontal">
+						<input id="Residence_cp" />
+						<input id="Residence_ville" />
+					</groupement>
+				</zone>
+				-->
+			</formConfigLayout>
+		</user>
+	</localhost>
+</form>

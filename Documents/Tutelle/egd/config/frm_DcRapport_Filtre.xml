@@ -1,0 +1,175 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+<localhost>
+<user>
+
+<!-- ****************************************************
+*********  Configuration Zend du formulaire  ************
+********************************************************* -->
+<formConfig>
+  <name>frm_DcRapport_Filtre</name>
+  <method>post</method>
+  <elements>
+    <!-- Elements -->
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols>
+        <rows>1</rows>
+      </options>
+    </variables_session>
+
+    <e_modele>
+      <type>Text</type>
+      <options>
+        <label>Modèle</label>
+      </options>
+    </e_modele>
+
+    <e_DateSuppMin>
+      <type>customElement</type>
+      <options>
+        <required>True</required>
+        <validators>
+          <isDate>
+            <validator>Date</validator>
+          </isDate>
+        </validators>
+        <label>entre</label>
+      </options>
+    </e_DateSuppMin>
+
+    <e_DateSuppMax>
+      <type>customElement</type>
+      <options>
+        <required>True</required>
+        <validators>
+          <isDate>
+            <validator>Date</validator>
+          </isDate>
+        </validators>
+        <label>et</label>
+      </options>
+    </e_DateSuppMax>
+
+    <e_Intitule>
+      <type>text</type>
+      <options>
+        <label>Intitulé</label>
+      </options>
+    </e_Intitule>
+
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Filtrer</label>
+      </options>
+    </submitSauver>
+
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Effacer le filtre</label>
+      </options>
+    </submitAnnuler>
+
+  </elements>
+</formConfig>
+
+
+<!-- **************************************************
+*******  Comportement "metier" du formulaire    *******
+******************************************************* -->
+
+<formConfigSql>
+  <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+  <defaultValues>
+    <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+    SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+              , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+              , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+    ) AS variables_session;
+        </sql>
+      </defautValue>
+      <defautValue>
+        <sql>
+    SELECT 	DATE_FORMAT(IF(ExtractString('%SESSION_ctxActDcRapportFiltre%', '|', 1)='',DATE_ADD(CURDATE(), INTERVAL -1 WEEK),ExtractString('%SESSION_ctxActDcRapportFiltre%', '|', 1)), '%%d%/%%m%/%%Y') AS e_DateSuppMin
+          , DATE_FORMAT(IF(ExtractString('%SESSION_ctxActDcRapportFiltre%', '|', 2)='',CURDATE(),ExtractString('%SESSION_ctxActDcRapportFiltre%', '|', 2)), '%%d%/%%m%/%%Y') AS e_DateSuppMax
+          , ExtractString('%SESSION_ctxActDcRapportFiltre%', '|', 3) AS e_modele
+          , ExtractString('%SESSION_ctxActDcRapportFiltre%', '|', 4) AS e_Intitule
+          ;
+        </sql>
+      </defautValue>
+
+      <defautValue for="e_modele" liste="liste">
+        <sql> SELECT '-1' AS id, 'Tous' AS Intitule
+        UNION
+        SELECT m.Id AS id, m.NomVisuel AS Intitule
+        FROM egd.report_modele m
+        WHERE m.fkClient in('0', %SESSION_ClientId%);</sql>
+        <valueCol>id</valueCol>
+        <labelCol>Intitule</labelCol>
+        <!-- <pHolderLabel>Tous</pHolderLabel> -->
+        <!-- <pHolderValue>NULL</pHolderValue> -->
+      </defautValue>
+
+    </champsTexte>
+
+    <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+
+  <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+  <liens>
+  </liens>
+
+  <!-- _________________________________    SQL des actions     _____________________________________________ -->
+  <actions>
+    <submitSauver>
+      <validation>
+        <sql>
+    CALL PS_Charge_4_VariableSession_Val(@xml
+          , 'ctxActDcRapportFiltre'
+          , CONCAT_WS( '|'
+                     , IFNULL(%FIELD_e_DateSuppMin%,'')
+                     , IFNULL(%FIELD_e_DateSuppMax%,'')
+                     , IFNULL(%FIELD_e_modele%,'')
+                     , IFNULL(%FIELD_e_Intitule%,'')
+                     )
+          , NULL, NULL
+          , NULL, NULL
+          , NULL, NULL
+        );
+    SELECT @xml;
+        </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+<!-- ****************************************************
+*************  Mise en page du formulaire  **************
+********************************************************* -->
+<formConfigLayout>
+  <zone titre="Modification des critères de filtre" id="zone1">
+    <groupement libelle="Date de modification" alignement="horizontal" position="top">
+      <input id="e_DateSuppMin" date="both"/>
+      <input id="e_DateSuppMax" date="both"/>
+    </groupement>
+    <groupement>
+      <input id="e_modele" taille="large" class="ListeAutoComplete"/>
+    </groupement>
+    <groupement>
+      <input id="e_Intitule" taille="xl" />
+    </groupement>
+  </zone>
+</formConfigLayout>
+</user>
+</localhost>
+</form>

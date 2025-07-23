@@ -1,0 +1,309 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><!-- Le nom de la balise principale n'a pas d'impact -->
+	<localhost><!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+		<user><!-- On pourra réduire d'un niveau ici -->
+			<!-- ______________________________________________________
+
+						Configuration Zend du formulaire
+			______________________________________________________ -->
+
+			<formConfig>
+				<name>frm_PeTribunalInstance_CompleteRead</name><!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method>
+				<elements>
+					<!-- ______________________________________________________
+								FICHE PERSONNE
+					______________________________________________________ -->
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+					<nomComplet>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<cols>100</cols><!-- KLEE: A ne pas changer -->
+							<rows>2</rows>
+						</options>
+					</nomComplet>
+
+					<note>
+						<type>textarea</type>
+						<options>
+							<value>Lien : ?</value>
+							<readonly/>
+							<cols>100</cols><!-- KLEE: A ne pas changer -->
+							<rows>1</rows>
+						</options>
+					</note>
+
+					<commentaire>
+						<type>textarea</type>
+						<options>
+							<value>Commentaires :</value>
+							<readonly/>
+							<cols>100</cols><!-- KLEE: A ne pas changer -->
+							<rows>1</rows>
+						</options>
+					</commentaire>
+
+					<adresses>
+						<type>textarea</type>
+					</adresses>
+
+					<ajoutAdresse>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<cols>100</cols><!-- KLEE: A ne pas changer -->
+							<rows>3</rows>
+						</options>
+					</ajoutAdresse>
+
+					<coordonnees>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+						</options>
+					</coordonnees>
+
+					<ajoutCoordonnee>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<cols>100</cols><!-- KLEE: A ne pas changer -->
+							<rows>3</rows>
+						</options>
+					</ajoutCoordonnee>
+
+					<listeTableau>
+						<type>textarea</type>
+					</listeTableau>
+
+					<ajoutPeJugeInstance>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<cols>100</cols><!-- KLEE: A ne pas changer -->
+							<rows>3</rows>
+						</options>
+					</ajoutPeJugeInstance>
+
+					<listeDocuments>
+						<type>textarea</type>
+					</listeDocuments>
+					<ajoutDocument>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<cols>100</cols><!-- KLEE: A ne pas changer -->
+							<rows>3</rows>
+						</options>
+					</ajoutDocument>
+				</elements>
+			</formConfig>
+
+			<!-- ______________________________________________________
+
+					Configuration "métier" spécifique du formulaire
+			______________________________________________________ -->
+
+			<formConfigSql>
+				<!-- _____________ Alimentation du formulaire _____________________________ -->
+				<defaultValues>
+					<!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+					<champsTexte>
+						<defautValue>
+							<sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+								, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+								, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+								, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+								, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+							<!--	, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')		-->
+                                                       , ' ; POST_donneeListe=',IFNULL(%POST_donneeListe%,'null')
+								) AS variables_session;
+							</sql>
+						</defautValue>
+						<defautValue>
+							<sql>SELECT Denomination as nomComplet
+							 	FROM petribunalinstance_shortread
+								WHERE Id=%POST_donneeListe%;
+							</sql>
+							<!-- PAV : Basculer sur la vue completeread et ajouter l'affichage des commentaires -->
+						</defautValue>
+						<defautValue for="adresses" liste="liste">
+							<sql>
+							SELECT Id as id2update1
+								, Intitule as Intitulé
+								, CONCAT(IFNULL(Adresse,''),'\n','Tél. : ',IFNULL(tel_fixe,''),'\n','Commentaires : ',IFNULL(commentaires,'')) AS Adresse
+							 --	,concat(ad.id,'-',ad.fkPers) 	as 'test'
+							-- , CONCAT('DOWN:act_',xType,'PeTiers_Update?POST_id2update=', Id) AS 'test_cick'
+								, IF(ad.checkAdresse is null ,'',CONCAT( '&lt;FONT color="#fc7e1e"&gt;',' X','&lt;/FONT&gt;'))	AS 'NC'
+								, IF(ad.checkAdresse is null, '',
+	 	  							CONCAT('{"all":"", "NC" : "','  ADRESSE NON CONFORME POUR ENVOI POSTAL : \n',replace(check_adresse_explain(ad.fkClient,ad.id),'"','_'),'"}')
+	 	  						) AS 'INFO_BULLE'
+								, if(ad.fkClient=%SESSION_ClientId%,CONCAT('DOWN:act_',xType,'PeTiers_Update?POST_id2update=', Id),'') AS 'META_NAVIGATION'
+								, if(ad.fkClient=%SESSION_ClientId%,CONCAT('DOWN:act_',xType,'PeTiers_Update?POST_id2update=', Id),'') AS 'META_NAVIGATION_UPDATE'
+								, if(ad.fkClient=%SESSION_ClientId%,CONCAT('DOWN:act_',xType,'PeTiers_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', Id),'') AS 'META_NAVIGATION_DELETE'
+							  FROM v_adadresse ad
+								WHERE (ad.fkClient=%SESSION_ClientId% OR ad.fkClient=0)
+								AND ad.fkPers=%SESSION_PersonneId%;
+  							</sql>
+							<liste>id2update1</liste>
+						</defautValue>
+						<defautValue for="coordonnees" liste="liste">
+							<sql>
+							SELECT c.Id as id2update2
+								, n.LibelleLong as Intitulé
+								, CONCAT(IFNULL(IF(c.xNature IN ('EmailPro','EmailPerso'),HtmlMailTo(c.valeur),c.valeur),''),'\n','Commentaires : ',IFNULL(c.commentaires,'')) AS Coordonnée
+								, if(c.fkClient=%SESSION_ClientId%, CONCAT('DOWN:act_',xType,'PeTiers_Update?POST_id2update=', Id),'') AS 'META_NAVIGATION'
+								, if(c.fkClient=%SESSION_ClientId%, CONCAT('DOWN:act_',xType,'PeTiers_Update?POST_id2update=', Id),'') AS 'META_NAVIGATION_UPDATE'
+								, if(c.fkClient=%SESSION_ClientId%, CONCAT('DOWN:act_',xType,'PeTiers_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', Id),'') AS 'META_NAVIGATION_DELETE'
+							  FROM pe_coordonnee c LEFT JOIN nmcoordtype n ON (c.xNature = n.Name)
+								WHERE (c.fkClient=%SESSION_ClientId% OR c.fkClient=0)
+								AND c.fkPers=%SESSION_PersonneId%;
+  							</sql>
+							<liste>id2update2</liste>
+						</defautValue>
+						<defautValue for="listeTableau" liste="liste">
+
+							<sql>	SELECT p.Id AS donneeListe, p.Denomination AS 'Dénomination', p.xCategorie AS 'Fonction'
+								  , p.Varchar01 AS 'Cabinet'
+							      , p.rs_commentaires AS 'Commentaires'
+								  , CONCAT('DOWN:act_',p.xType,'_CompleteRead') AS 'META_NAVIGATION'
+								  , CONCAT('DOWN:act_',p.xType,'_Update?POST_id2update=', p.Id) AS 'META_NAVIGATION_UPDATE'
+								  , CONCAT('DOWN:act_PeGenerique_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', p.Id) AS 'META_NAVIGATION_DELETE'
+								FROM pegenerique_completeread p INNER JOIN pe_relationsociale r ON p.Id=r.fkPE1
+								WHERE p.xType='PeJugeInstance' AND r.fkPE2=%SESSION_PersonneId%
+								AND (p.fkClient=%SESSION_ClientId% OR p.fkClient=0);</sql>
+							<liste>donneeListe</liste>
+						</defautValue>
+
+
+						<defautValue for="listeDocuments" liste="liste">
+							<sql>      
+                SELECT  1 as 'donneeListeDoc','Nombre de documents' as '' ,count(d.Id) as 'Nbr',  'DOWN:act_TiersPriveDocuments_List' AS 'META_NAVIGATION'    
+                FROM pe_personne p
+                LEFT JOIN dcgenerique d ON  d.fkClient=%SESSION_ClientId%
+                                        AND (CASE %SESSION_DossierId% WHEN 0 THEN True ELSE d.fkDossier IN(0,%SESSION_DossierId%) END)
+                                        AND d.fkPersonne=p.Id
+                JOIN hab_user_acces_c hab ON hab.fkClient=d.fkClient AND hab.fkUser=%SESSION_UserId% AND hab.xType='habUsrDosAcces' AND topListeTrans='1' AND hab.fkDossier=IFNULL(d.fkDossier,0)
+                WHERE (p.fkClient=%SESSION_ClientId% OR p.fkClient=0) AND p.Id=%SESSION_PersonneId%
+                ;
+							</sql>
+							<liste>donneeListeDoc</liste>
+
+						</defautValue>
+
+					</champsTexte>
+					<!-- _______________	SQL d'alimentation des listes de références ______________________ -->
+					<listesReference>
+						<!-- Liste des champs devant faire l'objet d'une requête SQL pour alimentation -->
+					</listesReference>
+				</defaultValues>
+				<defautValuesHtml>
+				  <defautValue for="nomComplet">
+				    <sql>SELECT Denomination as nomComplet
+				      FROM petribunalinstance_shortread
+				      WHERE Id=%SESSION_PersonneId%;
+				    </sql>
+				    <html>
+				      <div class="font_default_color">
+					<fieldset>
+					  <legend><strong><var>nomComplet</var></strong></legend>
+					  <br/>
+					</fieldset>
+				      </div>
+				    </html>
+				  </defautValue>
+				</defautValuesHtml>
+
+				<!-- ______________________	SQL d'alimentation des liens __________________________________ -->
+			<!--	<liens>
+				</liens>		-->
+
+				<!-- ______________________	SQL d'execution des actions ___________________________________ -->
+				<actions>
+				</actions>
+			</formConfigSql>
+
+			<!-- _________________________________________________________________________
+
+							Mise en page du formulaire
+			______________________________________________________________________________ -->
+			<formConfigLayout>
+				<!-- Dans ce genre de formulaire avec des boutons popup, il est important d'indiquer
+							quel est le numéro de la zone où on se trouve : cela servira à positionner le bouton -->
+				<zone titre="Tribunal" id="zone1">
+					<groupement type="static">
+						<!-- L'intitulé "bouton" permet d'indiquer où va se positionner le bouton:
+								soit dans la zone de titre général ( bouton="zone" )
+								soit à droite de la partie qui nous intéresse ( bouton="droite" )-->
+			<!--			<input id="variables_session" type="note" />
+			-->			<!-- <input id="nomComplet" bouton="zone"> -->
+			<!--				<lienPopup libelle=">Modifier" url="#" idForm="frm_PeTribunalInstance_Update">
+								<params>
+									<param>
+										<paramName>id2update</paramName>
+										<paramValue>%SESSION_PersonneId%</paramValue>
+									</param>
+								</params>
+							</lienPopup> -->
+						<!--</input>-->
+						<html id="nomComplet" />
+					</groupement>
+				</zone>
+				<zone titre="Adresse(s)" id="zone2">
+					<groupement>
+						<input id="adresses" liste="liste" popup="true" nom="id2update1"/>
+						<input id="ajoutAdresse" bouton="bas">
+							<lienPopup libelle="+ Créer une nouvelle adresse" url="#" idForm="act_AdAdressePeTiers_Create">
+							</lienPopup>
+						</input>
+					</groupement>
+				</zone>
+				<zone titre="Coordonnée(s)" id="zone3">
+					<groupement>
+						<input id="coordonnees" liste="liste" popup="true" nom="id2update2"/>
+						<input id="ajoutCoordonnee" bouton="bas">
+							<lienPopup libelle="+ Créer une nouvelle coordonnée" url="#" idForm="act_CoCoordonneePeTiers_Create">
+							</lienPopup>
+						</input>
+					</groupement>
+				</zone>
+				<zone titre="Juges - Greffiers" id="zone6">
+					<groupement>
+						<input id="listeTableau" liste="liste" nom="donneeListe"/>
+						<input id="ajoutPeJugeInstance" bouton="bas">
+							<!-- KLEE : Bouton qui permet l'ouverture du fichier destinataire dans une même page, sans popup : indiquer url="NOPOPUP"
+									Fonctionne avec et sans passage de paramètres. -->
+							<lienPopup libelle="+ Créer un nouveau juge ou greffier" url="NOPOPUP" idForm="DOWN:act_PeJugeInstance_Create">
+								<params>
+									<param>
+										<paramName>tribunal_id</paramName>
+										<paramValue>%SESSION_PersonneId%</paramValue>
+									</param>
+								</params>
+							</lienPopup>
+						</input>
+					</groupement>
+				</zone>
+				<zone titre="Documents" id="zone7">
+					<groupement>
+						<input id="listeDocuments" liste="liste" />
+						<input id="ajoutDocument" bouton="bas">
+							<!-- KLEE : Bouton qui permet l'ouverture du fichier destinataire dans une même page, sans popup : indiquer url="NOPOPUP"
+									Fonctionne avec et sans passage de paramètres. -->
+							<lienPopup libelle="+ Charger un document" url="#" idForm="DOWN:act_DcDocRecus_Chargement?SESSION_UploadDcDocType=null#et#SESSION_UploadDcDocNature=null">
+							</lienPopup>
+						</input>
+					</groupement>
+				</zone>
+			</formConfigLayout>
+		</user>
+	</localhost>
+</form>

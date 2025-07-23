@@ -1,0 +1,91 @@
+<?php 
+include_once 'entete.phtml';
+include_once 'menu.phtml';
+?>
+<script type="text/javascript">
+function changeOrdre(element)
+{
+	document.getElementById('changeOrdre').value = element;
+	document.forms[0].submit();
+	return true;
+}
+</script>	
+<?php 
+$icone = $this->icone;
+$decroissant = $this->decroissant;
+$croissant = $this->croissant;
+$actif = $this->actif;
+?>
+	<div id="corps">
+		<div id="colgauche">
+			<?php echo $this->render("gauche.phtml") ?>
+		</div>
+		<div id="colcentre">
+			<h3 class="vert">confirmation de l'envoi des courriers</h3><form method="POST" action = "">
+			<div class="zone">
+				<a href="#">
+					<img class="bouton" alt="Réduire" src="<?php echo $this->baseUrl() ?>/img/bt_moins.gif"/>
+				</a>
+				<h3>Réapprovisionner votre compte</h3>
+				<div class="intzone">
+					<p><?php 
+$get_retour = ContextsManager::getInstance()->getRequest()->getParam('retour');				
+if(isset($get_retour))
+{
+	switch($get_retour)
+	{
+		case "succes" :
+			echo "Votre compte a bien été crédité.";
+			break;
+		case "annule" :
+			echo "Votre paiement a été annulé, votre compte n'a pas été crédité.";
+			break;
+		case "refus" :
+			echo "Votre paiement a été refusé, votre compte n'a pas été crédité.";
+			break;
+		default :
+			echo "Une erreur est survenue, merci de réitérer votre demande.";
+			break;
+	}
+}
+else
+	echo($this->message);
+
+?></p>
+<?php
+if(isset($this->confirm) && isset($this->montant))
+{
+?>
+
+	<input type="hidden" name="montant" value = "<?php echo $this->montant?>" />
+	<input type="hidden" name="confirmation" value = "1" /><br>
+	<div class="boutons">
+		<div class="bouton">
+			<input type="submit" class="submit" name="submit" value="Accès au paiement sécurisé">
+		</div>	
+	</div><!-- fin de <div class="boutons"> -->
+</form>
+<?php
+}
+?>
+	<div class="boutons">
+		<div class="bouton">
+			<?php if(isset($this->confirm))
+			{
+			?>
+			<input type="button" class="submit" name="annuler" value="Annuler" onClick="javascript:window.location.href='<?php echo $this->baseUrl()?>/envoicourrier/index';">
+			<?php 
+			}
+			else
+			{
+			?>
+			<input type="button" class="submit" name="annuler" value="Continuer" onClick="javascript:window.location.href='<?php echo $this->baseUrl()?>/envoicourrier/envoi';">
+			<?php 
+			}?>
+		</div>
+	</div><!-- fin de <div class="boutons"> -->		
+	<div class="clear h10"></div></div></div></div>
+	<?php include_once('lienEtPiedPage.phtml');?>
+</div>
+</body>
+</html>

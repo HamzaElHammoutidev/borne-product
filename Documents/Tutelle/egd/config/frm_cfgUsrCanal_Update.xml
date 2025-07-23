@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><!-- Le nom de la balise principale n'a pas d'impact -->
+<localhost><!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+<user><!-- On pourra réduire d'un niveau ici -->
+<!--*****************************************************************************
+  *********  Partie 1 (formConfig): Configuration Zend du formulaire  *********-->
+<formConfig>
+  <name>frm_cfgUsrCanal_Update</name><!-- L'id html du formulaire : <form id="...  -->
+  <method>post</method>
+  <elements>
+  <!-- Les éléments de la zone "NOUVELLE COORDONNEE" -->
+
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+
+    <e_mdp>
+      <type>Text</type>
+      <options>
+        <label>Mot de passe </label>
+        <required>Oui</required>
+      </options>
+    </e_mdp>
+    
+    <e_uti_si_actif>
+      <type>Text</type>
+      <options>
+        <label>Statut</label>
+        <required>Oui</required>
+      </options>
+    </e_uti_si_actif>
+
+  <!-- Les boutons de niveau formulaire -->
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Valider</label>
+      </options>
+    </submitSauver>
+
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Annuler</label>
+      </options>
+    </submitAnnuler>
+
+  </elements>
+</formConfig>
+
+<!--*******************************************************************************************
+*******  Partie 2 (formConfigSql): Configuration "métier" spécifique du formulaire  *******-->
+<formConfigSql><!-- Exemple d'architecture pour les requêtes SQL -->
+<!--******** Si aiguillage statique **********-->
+<!--****** SQL d'alimentation des champs *****-->
+  <defaultValues>
+    <!-- Lecture de l'objet présenté par le formulaire  -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+            , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+            , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+            , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+            , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+            , ' ; POST_UserProtegeId=',IFNULL(%POST_UserProtegeId%,'null')
+              ) AS variables_session ;
+        </sql>
+      </defautValue>
+      <defautValue>
+        <sql>
+SELECT  AES_DECRYPT(j.rev_password,'Z6UzGwcqXRWwe8aYJJw8s6Sx')      AS e_mdp
+      , j.uti_si_actif                                              AS e_uti_si_actif
+  FROM peuserprotege j
+  WHERE j.fkClient = %SESSION_ClientId%
+    AND j.jos_users_id = %POST_UserProtegeId%;
+        </sql>
+      </defautValue>
+
+      <defautValue for="e_uti_si_actif" liste="liste">
+        <sql>
+SELECT Name as Id
+     , LibelleLong as Libelle
+  FROM nmactifinactif;
+        </sql>
+        <valueCol>Id</valueCol>
+        <labelCol>Libelle</labelCol>
+      </defautValue>
+  </champsTexte>
+      <!-- Liste des champs devant faire l'objet d'une requête SQL pour alimentation -->
+  </defaultValues>
+
+  <defautValuesHtml>
+    <defautValue for="Identifiant">
+      <sql>
+SELECT j.username                             AS v_login
+  FROM peuserprotege j
+  WHERE j.fkClient = %SESSION_ClientId% 
+    AND j.jos_users_id = %POST_UserProtegeId%;
+      </sql>
+      <html>
+        <div class="font_default_color">
+          <p STYLE="padding:0 0 0 70px;"> Identifiant <span STYLE="padding:0 0 0 18px;"><b><var>v_login</var></b></span></p>
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+<!--********** SQL des actions **********-->
+  <actions>
+    <submitSauver>
+      <prevalidation>
+        <!-- KLEE : NE PAS METTRE LES TAGS SQL QUAND IL N'Y A PAS DE REQUETE !!!!   -->
+        <!--<sql>-->
+                  <!-- PAV : Inclure ici l'appel à la PS -->
+        <!--</sql>-->
+      </prevalidation>
+      <validation>
+        <sql>
+CALL PS_PeUserProtege_Update_Val( @xml
+                                , %SESSION_UserId%
+                                , %SESSION_ClientId%
+                                , %SESSION_DossierId%
+                                , %POST_UserProtegeId%
+                                , %FIELD_e_mdp%
+                                , %FIELD_e_uti_si_actif%
+                                );
+SELECT @xml;
+        </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+<!--*****************************************************************************
+*********  Partie 3 (formConfigLayout): Mise en page du formulaire  *********-->
+<formConfigLayout>
+  <zone titre="Modification de l'accès à mon Proxima">
+    <groupement>
+      <html id="Identifiant"/>
+    </groupement>
+    <groupement alignement="vertical">
+      <input id="e_mdp" taille="xl"/>
+      <input id="e_uti_si_actif" taille ="small" class="ListeAutoComplete"/>
+    </groupement>
+  </zone>
+</formConfigLayout>
+</user>
+</localhost>
+</form>

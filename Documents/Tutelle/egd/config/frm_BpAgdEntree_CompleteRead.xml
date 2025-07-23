@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+<!--*****************************************************************************
+*********  Partie 1 (formConfig): Configuration Zend du formulaire  *********-->
+<formConfig>
+  <name>frm_BpAgdEntree_CompleteRead</name><!-- L'id html du formulaire : <form id="...  -->
+  <method>post</method>
+  <elements>
+
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>50</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+
+  <!-- Les boutons de niveau formulaire -->
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Enregistrer</label>
+      </options>
+    </submitSauver>
+    
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Annuler</label>
+      </options>
+    </submitAnnuler>
+
+  </elements>
+</formConfig>
+			
+<!--*******************************************************************************************
+*******  Partie 2 (formConfigSql): Configuration "métier" spécifique du formulaire  *******-->
+<formConfigSql><!-- Exemple d'architecture pour les requêtes SQL -->
+<!--******** Si aiguillage statique **********-->
+<!--****** SQL d'alimentation des champs *****-->
+  <defaultValues>
+    <!-- Lecture de l'objet présenté par le formulaire  -->
+    <champsTexte>
+<!--						<defautValue>
+        <sql>
+        SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+          , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+          , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+          , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+        ) AS variables_session ;
+        </sql>
+      </defautValue>	-->
+    </champsTexte>
+      
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+  
+  <defautValuesHtml>
+    <defautValue for="e_SyntheseAgdEntree">
+      <sql>
+SELECT ent.fkAgenda AS b_fkAgenda
+      , DATE_FORMAT(ent.DTDebut,'%%d%/%%m%/%%Y') AS b_DateDeb
+      , DATE_FORMAT(ent.DTDebut,'%%H%:%%i%') AS b_HeureDeb
+      , DATE_FORMAT(ent.DTFin,'%%d%/%%m%/%%Y') AS b_DateFin
+      , DATE_FORMAT(ent.DTFin,'%%H%:%%i%') AS b_HeureFin
+      , ent.Objet AS b_Objet
+      , ent.Description AS b_Description
+  FROM bp_agdentree ent
+  WHERE ent.fkClient=%SESSION_ClientId%
+    AND ent.fkUserOwner=%SESSION_UserId%
+    AND ent.Id=%SESSION_AgdEntreeId%;
+      </sql>
+      <html>
+        <div class="font_default_color">
+          <fieldset id="AgdEntree">
+            <legend>Entrée d'agenda</legend>
+            <table style="width:500px;">
+              <tr>
+                <td>Agenda</td><td><strong><var>b_fkAgenda</var></strong></td>
+                <td></td><td><strong><var></var></strong></td>
+              </tr>
+              <tr>
+                <td>Début le</td><td><strong><var>b_DateDeb</var></strong></td>
+                <td>à</td><td><strong><var>b_HeureDeb</var></strong></td>
+              </tr>
+              <tr>
+                <td>Fin le</td><td><strong><var>b_DateFin</var></strong></td>
+                <td>à</td><td><strong><var>b_HeureFin</var></strong></td>
+              </tr>
+              <tr>
+                <td>Objet</td><td><strong><var>b_Objet</var></strong></td>
+                <td></td><td><strong><var></var></strong></td>
+              </tr>
+              <tr>
+                <td>Description</td><td><strong><var>b_Description</var></strong></td>
+                <td></td><td><strong><var></var></strong></td>
+              </tr>
+            </table>
+          </fieldset>
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+			<!--********** SQL des actions **********-->
+				<actions>
+					<submitSauver>
+						<prevalidation>
+						</prevalidation>
+						<validation>
+							<sql>
+							</sql>
+						</validation>
+					</submitSauver>
+				</actions>
+			</formConfigSql>
+
+<!--*****************************************************************************
+*********  Partie 3 (formConfigLayout): Mise en page du formulaire  *********-->
+<formConfigLayout>
+  <zone titre="Nouvelle entrée d'agenda">
+<!--    <groupement >
+      <input id="variables_session" type="note" />
+    </groupement>
+-->
+    <groupement >
+      <html id="e_SyntheseAgdEntree" />
+    </groupement>
+  </zone>
+</formConfigLayout>
+			
+		</user>
+	</localhost>
+</form>

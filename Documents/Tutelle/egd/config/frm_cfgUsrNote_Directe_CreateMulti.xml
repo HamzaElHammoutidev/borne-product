@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+			<!-- ___________________________________________________________
+
+					Configuration Zend du formulaire
+			__________________________________________________________________ -->
+
+			<formConfig>
+		 		<name>frm_cfgUsrNote_Directe_CreateMulti</name>
+				<method>post</method>
+				<elements>
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+
+				<!--_________________   ZONE DE TABLEAU CLIQUABLE _____________________ -->
+					<!-- listeTableau va contenir par la suite le tableau.
+					 Il faut toujours mettre une balise <type>, contenant l'information "textarea" -->
+					<listeTableau>
+						<type>textarea</type>
+					</listeTableau>
+
+					<selection>
+						<type>hidden</type>
+					</selection>
+					<submitValider>
+						<type>submit</type>
+						<options>
+							<label>Valider</label>
+						</options>
+					</submitValider>
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>
+				</elements>
+			</formConfig>
+
+			<!-- ______________________________________________________________________
+
+					Configuration "métier" spécifique du formulaire
+			____________________________________________________________________________ -->
+
+			<formConfigSql>
+				<!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+				<defaultValues>
+					<!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+					<champsTexte>
+						<defautValue>
+							<sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+								, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+								, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+								, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+								, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+							) AS variables_session;
+							</sql>
+						</defautValue>
+
+						<defautValue for="listeTableau" liste="liste">
+						<sql>
+							SELECT DISTINCT t.ID AS id2update1
+							    , CONCAT('&lt;b&gt;',t.Libelle, '&lt;/b&gt;', IFNULL(CONCAT('\n',LEFT(t.Annotation,80),IF(CHAR_LENGTH(t.Annotation)>80,'...','')),''),'') AS 'Détail'
+							FROM bptache_completeread t
+							LEFT JOIN hab_user_acces_config h
+                ON t.fkClient = h.fkClient AND t.fkDossier = h.fkDossier AND t.Id = h.fkTache
+							LEFT JOIN obgenerique ob ON t.fkObligation = ob.ID AND ob.fkClient = t.fkClient AND ob.fkDossier = t.fkDossier
+							LEFT JOIN peusers_shortread j ON (j.jos_users_id=t.fkuser)
+							WHERE t.xType='BpNote' AND t.fkclient=%SESSION_ClientId% AND t.fkdossier=%SESSION_DossierId%
+              AND ISNULL(h.topAccueil)
+							ORDER BY t.Favori DESC, t.FavoriPoids, t.Libelle;
+						</sql>
+						<tri>
+							<champ libelle="CRG">
+								<champsql  ordre="croissant">t.AfficheCRG_LibelleCourt ASC</champsql>
+								<champsql  ordre="decroissant">t.AfficheCRG_LibelleCourt DESC</champsql>
+							</champ>
+							<champ libelle="IP">
+								<champsql  ordre="croissant">t.AfficheIP_LibelleCourt ASC</champsql>
+								<champsql  ordre="decroissant">t.AfficheIP_LibelleCourt DESC</champsql>
+							</champ>
+						</tri>
+						<liste>id2update1</liste>
+						<checktable id="unIdObligatoire" post="selection" libelle="Sél." position="gauche"/>
+						</defautValue>
+					</champsTexte>
+
+					<!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+					<!--<listesReference>
+					</listesReference>-->
+				</defaultValues>
+				<!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+				<liens>
+			  </liens>
+
+				<!-- _________________________________    SQL des actions     _____________________________________________ -->
+				<actions>
+					<submitValider>
+						<validation>
+							<sql>
+								CALL PS_cfgUsrNote_Directe_CreateMulti_Val(@xml
+																													, %SESSION_UserId%
+																													, 'frm_cfgUsrNote_Directe_CreateMulti'
+																													, 'act_cfgUsrNote_Directe_CreateMulti'
+																													, %SESSION_ClientId%
+																													, %SESSION_DossierId%
+																													, %FIELD_selection%);
+								SELECT @xml;
+							</sql>
+						</validation>
+					</submitValider>
+				</actions>
+			</formConfigSql>
+
+			<!-- ______________________________________________________________________
+
+							Mise en page du formulaire
+			_________________________________________________________________________ -->
+			<formConfigLayout>
+	 			<zone titre="Sélectionner une ou plusieurs notes" id="zone2">
+					<displayButtons position="top">true</displayButtons>
+					<groupement>
+						<input id="selection" />
+						<input id="listeTableau" liste="liste" />
+					</groupement>
+				</zone>
+			</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

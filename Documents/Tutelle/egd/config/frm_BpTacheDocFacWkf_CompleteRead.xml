@@ -1,0 +1,1022 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+<!-- ****** Preambule : variables de session, etc. ****** -->
+
+<passageSession>
+  <nom></nom>
+  <valeur></valeur>
+</passageSession>
+
+<!-- **********    Configuration Zend du formulaire    *********** -->
+
+<formConfig>
+  <name>frm_BpTacheDocFacWkf_CompleteRead</name>  <!-- L'id html du formulaire : <form id="...  -->
+  <method>post</method>
+  <elements>
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+
+    <e_DetailTchat>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>100</cols>
+        <rows>3</rows>
+      </options>
+    </e_DetailTchat>
+
+    <listeDocuments>
+      <type>textarea</type>
+    </listeDocuments>
+
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Suivant</label>
+      </options>
+    </submitSauver>
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Fermer</label>
+      </options>
+    </submitAnnuler>
+  </elements>
+</formConfig>
+
+<!-- ***************    Configuration "métier" spécifique du formulaire    ********** -->
+
+<formConfigSql>
+  <defaultValues>
+    <!-- Lecture de l'objet présenté par le formulaire  -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+        <!-- ATTENTION Tous les champs rapportes par le SELECT doivent avoir un element de meme nom -->
+SELECT CONCAT( 'ClientId='    ,IFNULL(%SESSION_ClientId%,'null')
+          , ' ; UserId='      ,IFNULL(%SESSION_UserId%,'null')
+          , ' ; DossierId='   ,IFNULL(%SESSION_DossierId%,'null')
+          , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+          , ' ; PersonneId='  ,IFNULL(%SESSION_PersonneId%,'null')
+          , ' ; ObligationId=', IFNULL(%SESSION_ObligationId%,'null')
+          , ' ; BpId='        , IFNULL(%SESSION_BpId%,'null')
+          , ' ; DocumentId=', IFNULL(%SESSION_DocumentId%,'null')
+          , ' ; WkfPrcId='    , IFNULL(%SESSION_WkfPrcId%,'null')
+          , ' ; WkfActId='    , IFNULL(%SESSION_WkfActId%,'null')
+              ) AS variables_session;
+        </sql>
+      </defautValue>
+
+<!-- ATTENTION : Les fkDossier du document et de la tâche devrait être alignés et inclus dans la jointure
+    Mais il y a un problème dans l'existant et de nombres tâches sont avec un fkDossier à 0 alors que le document a un fkDossier correct
+    Par conséquent il faut exclure le fkDossier de la jointure et utiliser doc.fkDossier plutôt que bp.fkDossier -->
+
+      <defautValue for="listeTableau" liste="liste">
+        <sql>
+SELECT a.Name AS donneeListeDoc
+      , CASE
+          WHEN a.Name = 'ZB' THEN
+            IF( bp.xStatut='NonTraite'
+              , 'Valider ou refuser cette instruction de paiement'
+              , CONCAT('Cette tâche est terminée. La décision a été : ', IFNULL(nmdec.LibelleLong,'') )
+              )
+          ELSE
+            a.Libelle
+        END                                                                                               AS Action
+      , CASE a.Name
+        WHEN 'C1' THEN CONCAT('DOWN:act_OpVirtEbicsVent_Create_wkf?SESSION_DossierId=', IFNULL(do.Id,0)
+                            , '#et#SESSION_PersonneProtegeeId=', IFNULL(do.fkPersProtegee,0)
+                            , '#et#SESSION_WkfPrcId=', IFNULL(act.fkProcess,0)
+                            , '#et#SESSION_WkfActId=', IFNULL(act.Id,0)
+                            , '#et#SESSION_CompteBancaireCle=', '0'
+                            , '#et#SESSION_CompteBancaireId=', '0'
+                            , '#et#SESSION_ObligationId=', IFNULL(ob.Id,'0'))
+        WHEN 'M1' THEN CONCAT('DOWN:act_OpReglementVirtEbicsVent_Update?SESSION_DossierId=', IFNULL(do.Id,0)
+                            , '#et#SESSION_PersonneProtegeeId=', IFNULL(do.fkPersProtegee,0)
+                            , '#et#SESSION_WkfPrcId=', IFNULL(act.fkProcess,0)
+                            , '#et#SESSION_WkfActId=', IFNULL(act.Id,0)
+                            , '#et#POST_id2update=', IFNULL(vir.fkEcriture,'0'))
+        WHEN 'S1' THEN CONCAT('DOWN:act_OpReglementVirtEbics_Delete?SESSION_DossierId=', IFNULL(do.Id,0)
+                            , '#et#SESSION_HierarchiqueRetourN=0'
+                            , '#et#POST_id2delete=', IFNULL(vir.fkEcriture,'0'))
+                            
+        WHEN 'C2' THEN CONCAT('DOWN:act_CpPattern_Create_wkf?SESSION_DossierId=', IFNULL(do.Id,0)
+                            , '#et#SESSION_PersonneProtegeeId=', IFNULL(do.fkPersProtegee,0)
+                            , '#et#SESSION_WkfPrcId=', IFNULL(act.fkProcess,0)
+                            , '#et#SESSION_WkfActId=', IFNULL(act.Id,0)
+                            , '#et#SESSION_CompteBancaireCle=', '0'
+                            , '#et#SESSION_CompteBancaireId=', '0'
+                            , '#et#SESSION_ObligationId=', IFNULL(ob.Id,'0'))
+        WHEN 'M2' THEN CONCAT('DOWN:act_CpPattern_Update?SESSION_DossierId=', IFNULL(do.Id,0)
+                            , '#et#SESSION_PersonneProtegeeId=', IFNULL(do.fkPersProtegee,0)
+                            , '#et#SESSION_WkfPrcId=', IFNULL(act.fkProcess,0)
+                            , '#et#SESSION_WkfActId=', IFNULL(act.Id,0)
+                            , '#et#POST_id2update=', IFNULL(pat.Id,'0'))
+        WHEN 'S2' THEN CONCAT('DOWN:act_CpPattern_Delete?SESSION_DossierId=', IFNULL(do.Id,0)
+                            , '#et#SESSION_HierarchiqueRetourN=0'
+                            , '#et#POST_id2delete=', IFNULL(pat.Id,'0'))
+                            
+        WHEN 'C3' THEN CONCAT('DOWN:act_CpPattern_Create_Prev?SESSION_DossierId=', IFNULL(do.Id,0)
+                            , '#et#SESSION_PersonneProtegeeId=', IFNULL(do.fkPersProtegee,0)
+                            , '#et#SESSION_WkfPrcId=', IFNULL(act.fkProcess,0)
+                            , '#et#SESSION_WkfActId=', IFNULL(act.Id,0)
+                            , '#et#SESSION_CompteBancaireCle=', '0'
+                            , '#et#SESSION_CompteBancaireId=', '0'
+                            , '#et#SESSION_ObligationId=', IFNULL(ob.Id,'0'))
+        WHEN 'M3' THEN CONCAT('DOWN:act_CpPattern_Update?SESSION_DossierId=', IFNULL(do.Id,0)
+                            , '#et#SESSION_PersonneProtegeeId=', IFNULL(do.fkPersProtegee,0)
+                            , '#et#SESSION_WkfPrcId=', IFNULL(act.fkProcess,0)
+                            , '#et#SESSION_WkfActId=', IFNULL(act.Id,0)
+                            , '#et#POST_id2update=', IFNULL(prel.Id,'0'))
+        WHEN 'S3' THEN CONCAT('DOWN:act_CpPattern_Delete?SESSION_DossierId=', IFNULL(do.Id,0)
+                            , '#et#SESSION_HierarchiqueRetourN=0'
+                            , '#et#POST_id2delete=', IFNULL(prel.Id,'0'))
+        /*
+        WHEN 'C4' THEN CONCAT( 'DOWN:act_OpTipEmis_Create_wkf?SESSION_DossierId=', IFNULL(do.Id,0)
+                            , '#et#SESSION_PersonneProtegeeId=', IFNULL(do.fkPersProtegee,0)
+                            , '#et#SESSION_WkfPrcId=', IFNULL(act.fkProcess,0)
+                            , '#et#SESSION_WkfActId=', IFNULL(act.Id,0)
+                            , '#et#SESSION_CompteBancaireCle=', '0'
+                            , '#et#SESSION_CompteBancaireId=', '0'
+                            , '#et#SESSION_ObligationId=', IFNULL(ob.Id,'0'))
+        WHEN 'M4' THEN CONCAT( 'DOWN:act_OpTipEmis_Update?SESSION_DossierId=', IFNULL(do.Id,0)
+                            , '#et#SESSION_PersonneProtegeeId=', IFNULL(do.fkPersProtegee,0)
+                            , '#et#SESSION_WkfPrcId=', IFNULL(act.fkProcess,0)
+                            , '#et#SESSION_WkfActId=', IFNULL(act.Id,0)
+                            , '#et#POST_id2update=', IFNULL(chq.fkEcriture,'0'))
+        WHEN 'S4' THEN CONCAT( 'DOWN:act_OpTipEmis_Delete?SESSION_DossierId=', IFNULL(do.Id,0)
+                            , '#et#SESSION_PersonneProtegeeId=', IFNULL(do.fkPersProtegee,0)
+                            , '#et#SESSION_WkfPrcId=', IFNULL(act.fkProcess,0)
+                            , '#et#SESSION_WkfActId=', IFNULL(act.Id,0)
+                            , '#et#POST_id2delete=', IFNULL(chq.fkEcriture,'0'))
+        */
+        WHEN 'C5' THEN CONCAT( 'DOWN:act_OpChqEmis_Create_wkf?SESSION_DossierId=', IFNULL(do.Id,0)
+--        WHEN 'C5' THEN CONCAT( 'DOWN:act_CpPattern_Create_Prev?SESSION_DossierId=', IFNULL(do.Id,0)
+                            , '#et#SESSION_PersonneProtegeeId=', IFNULL(do.fkPersProtegee,0)
+                            , '#et#SESSION_WkfPrcId=', IFNULL(act.fkProcess,0)
+                            , '#et#SESSION_WkfActId=', IFNULL(act.Id,0)
+                            , '#et#SESSION_CompteBancaireCle=', '0'
+                            , '#et#SESSION_CompteBancaireId=', '0'
+                            , '#et#SESSION_ObligationId=', IFNULL(ob.Id,'0'))
+        WHEN 'M5' THEN CONCAT( 'DOWN:act_OpChqEmis_Update?SESSION_DossierId=', IFNULL(do.Id,0)
+                            , '#et#SESSION_PersonneProtegeeId=', IFNULL(do.fkPersProtegee,0)
+                            , '#et#SESSION_WkfPrcId=', IFNULL(act.fkProcess,0)
+                            , '#et#SESSION_WkfActId=', IFNULL(act.Id,0)
+                            , '#et#POST_id2update=', IFNULL(chq.fkEcriture,'0'))
+        WHEN 'S5' THEN CONCAT( 'DOWN:act_OpChqEmis_Delete?SESSION_DossierId=', IFNULL(do.Id,0)
+                            , '#et#SESSION_PersonneProtegeeId=', IFNULL(do.fkPersProtegee,0)
+                            , '#et#SESSION_WkfPrcId=', IFNULL(act.fkProcess,0)
+                            , '#et#SESSION_WkfActId=', IFNULL(act.Id,0)
+                            , '#et#POST_id2delete=', IFNULL(chq.fkEcriture,'0'))
+                            
+        WHEN 'ZA' THEN ''
+        WHEN 'ZB' THEN IF( bp.xStatut='NonTraite', 'DOWN:act_BpTacheDocFacWkf_Traite', '')
+        END                                                                                       AS META_NAVIGATION
+  FROM bp_tache bp
+    LEFT JOIN tr_document doc ON (doc.fkClient=bp.fkClient AND doc.Id=bp.fkDocument AND doc.TopSuppr=0)
+    LEFT JOIN nmbptachedocstatut nm ON (nm.Name=bp.xStatut)
+    LEFT JOIN nmbptachewkfdecision nmdec ON nmdec.Name = bp.xResultat
+<!--  ATTENTION : bp.fkDossier souvent pas à jour (anomalie) donc pour l'instant jointure impérativement sur doc.fkDossier !!!     -->
+    LEFT JOIN do_dossier do ON (do.fkclient = doc.fkclient AND do.Id = doc.fkdossier)
+    LEFT JOIN ob_obligation ob ON (ob.fkClient=doc.fkClient AND ob.fkDossier=doc.fkdossier AND ob.Id=doc.fkOblig)
+    
+    LEFT JOIN bp_wkf_run_contexte ctxact
+        ON  ctxact.fkClient = bp.fkClient
+        AND ctxact.xType = 'WkfLienActTache'
+        AND ctxact.fkBpTache = bp.Id
+    LEFT JOIN bp_wkf_run_activite act
+        ON  act.fkClient = ctxact.fkClient
+        AND act.Id = ctxact.fkActivite
+        
+    LEFT JOIN cpta_virement vir
+        ON  vir.fkClient = act.fkClient
+        AND vir.xType = 'Virement'
+        AND vir.fkWkfPrc = act.fkProcess
+    LEFT JOIN cpta_pattern pat
+        ON  pat.fkClient = act.fkClient
+        AND pat.xType = 'CpPattern'
+        AND pat.Rec_xActionEcheance IN ('PaiementASuivre','Paiement+BQ')
+        AND pat.fkWkfPrc = act.fkProcess
+    LEFT JOIN cpta_pattern prel
+        ON  prel.fkClient = act.fkClient
+        AND prel.xType = 'CpPattern'
+        AND IFNULL(prel.Rec_xActionEcheance,'') NOT IN ('PaiementASuivre','Paiement+BQ')
+        AND prel.fkWkfPrc = act.fkProcess
+    /*
+    LEFT JOIN cpta_virement tip
+        ON  tip.fkClient = act.fkClient
+        AND tip.xType = 'PiTIP'
+        AND tip.fkWkfPrc = act.fkProcess
+    */
+    LEFT JOIN cpta_virement chq
+        ON  chq.fkClient = act.fkClient
+        AND chq.xType = 'PiCheque'
+        AND chq.fkWkfPrc = act.fkProcess
+        
+    JOIN (  (SELECT 'C1'                                                      AS Name
+                  , 'Préparer un règlement par virement unique'               AS Libelle)
+          UNION
+            (SELECT 'M1'                                                      AS Name
+                  , 'Modifier le règlement par virement'                     AS Libelle)
+          UNION
+            (SELECT 'S1'                                                      AS Name
+                  , 'Supprimer le règlement par virement'                    AS Libelle)
+                  
+          UNION
+            (SELECT 'C2'                                                            AS Name
+                  , 'Préparer un règlement par virements périodiques'               AS Libelle)
+          UNION
+            (SELECT 'M2'                                                            AS Name
+                  , 'Modifier le règlement par virements périodiques'               AS Libelle)
+          UNION
+            (SELECT 'S2'                                                            AS Name
+                  , 'Supprimer le règlement par virements périodiques'               AS Libelle)
+                  
+          UNION
+            (SELECT 'C3'                                                            AS Name
+                  , 'Préparer un prélèvement automatique prévisionnel'              AS Libelle)
+          UNION
+            (SELECT 'M3'                                                            AS Name
+                  , 'Modifier le prélèvement automatique prévisionnel'              AS Libelle)
+          UNION
+            (SELECT 'S3'                                                            AS Name
+                  , 'Supprimer le prélèvement automatique prévisionnel'              AS Libelle)
+        /*
+         UNION
+            (SELECT 'C4'                                                            AS Name
+                  , 'Préparer un règlement par TIP'                                 AS Libelle)
+         UNION
+            (SELECT 'M4'                                                            AS Name
+                  , 'Modifier le règlement par TIP'                                 AS Libelle)
+         UNION
+            (SELECT 'S4'                                                            AS Name
+                  , 'Supprimer le règlement par TIP'                                 AS Libelle)
+        */
+          UNION
+            (SELECT 'C5'                                                            AS Name
+                  , 'Préparer un règlement par chèque'                              AS Libelle)
+          UNION
+            (SELECT 'M5'                                                            AS Name
+                  , 'Modifier le règlement par chèque'                              AS Libelle)
+          UNION
+            (SELECT 'S5'                                                            AS Name
+                  , 'Supprimer le règlement par chèque'                             AS Libelle)
+
+          UNION
+            (SELECT 'ZA'                                                            AS Name
+                  , '-------------------------------'                               AS Libelle)
+          UNION
+            (SELECT 'ZB'                                                            AS Name
+                  , 'Inverser le statut Traité / Non traité'                        AS Libelle)
+          ) a
+  WHERE bp.fkClient=%SESSION_ClientId%
+    AND bp.Id=%SESSION_BpId%
+    AND FIND_IN_SET(a.Name
+                  , CONCAT_WS(',', IF(  ISNULL(vir.Id) AND ISNULL(chq.Id) AND ISNULL(pat.Id) AND ISNULL(prel.Id)
+                                      , 'C1,C2,C3,C5', Null) /* 'C1,C2,C3,C4,C5' */
+                            , IF( vir.Id IS NOT NULL, 'M1,S1,ZA,ZB', Null)
+                            , IF( pat.Id IS NOT NULL, 'M2,S2,ZA,ZB', Null)
+                            , IF(prel.Id IS NOT NULL, 'M3,S3,ZA,ZB', Null)
+                            /*, IF( tip.Id IS NOT NULL, 'M4,S4,ZA,ZB', Null)*/
+                            , IF( chq.Id IS NOT NULL, 'M5,S5,ZA,ZB', Null)
+                            )
+                    )
+  ORDER BY donneeListeDoc;
+        </sql>
+        <liste>donneeListeDoc</liste>
+      </defautValue>
+
+    </champsTexte>
+
+    <!-- _______  Liste de références  _____________ -->
+    <listesReference><!-- Liste des champs devant faire l'objet d'une requête SQL pour alimentation -->
+    </listesReference>
+    
+  </defaultValues>
+  
+  <defautValuesHtml>
+    <defautValue for="e_InfosUserEnCharge">
+      <sql>
+        SELECT IF( IFNULL(t.fkuserEnCharge,'') != %SESSION_UserId%
+                 , CONCAT( '&lt;FONT color="red"&gt;Attention, vous n''êtes pas en charge de cette tâche.'
+                         , '&lt;/br&gt;Selon vos habilitations vous pouvez peut-être la traiter mais veillez à vous coordonner avec ', IFNULL(j.trigramme,'l''utilisateur'), ' qui en a la responsabilité.'
+                         , '&lt;br/&gt;&lt;br/&gt;&lt;/FONT&gt;'
+                         )
+                 , ''
+                 ) AS v_infoUserEnCharge
+          FROM bp_tache t
+          LEFT JOIN peusers_shortread j
+            ON j.jos_users_id=t.fkuserEnCharge
+          WHERE t.fkClient= %SESSION_ClientId% AND t.Id=%SESSION_BpId%;
+      </sql>
+      <html>
+        <div color="red">
+          <var>v_infoUserEnCharge</var>
+        </div>
+      </html>
+    </defautValue>
+    <defautValue for="DocRecus">
+      <sql>
+SELECT  BpMsgTchatDoc_SetTousLus(doc.fkClient, %SESSION_UserId%, doc.Id)                  AS d_void
+      , defprcact.Intitule                                                                AS act_Intitule
+      , j3.denomination_NP                                                                AS act_UserOwner
+      , IF (bp.fkUserOwner != bp.fkUserEnCharge
+           , CONCAT(', déléguée à &lt;b&gt;', j2.denomination_NP, '&lt;/b&gt;')
+           , ''
+           )                                                                              AS act_UserEnCharge
+      , doc.ChronoClientType                                                              AS d_Chrono
+      , doc.Intitule                                                                      AS d_Intitule
+      , DATE_FORMAT(IFNULL(doc.GED_DCreation,doc.DCreation),'%%d/%%m/%%Y à %%kh%%i')      AS d_DCreation
+      , IFNULL(doc.xProcessType_LibelleCourt,'-')                                         AS d_Processus
+      , IFNULL(doc.xUnivers_LibelleLong,' - ')                                            AS d_Univers
+      , IFNULL(doc.xNature_LibelleLong,' - ')                                             AS d_Nature
+      , IFNULL(DATE_FORMAT(doc.DateReelle, '%%d%/%%m%/%%Y'),' - ')                        AS d_DateReelle
+      , REPLACE(doc.Commentaires,'\n','&lt;br/&gt;')                                      AS d_Commentaires
+      , IF(doc.Favori=0
+          ,''
+          ,'&lt;img class="FavoriDocIcon" src="/img/favoridel.png" alt="Document favori" title="Document favori" /&gt;'
+          )                                                                               AS d_Favori
+      , IFNULL(ob.Intitule,' - ')                                                         AS ob_Intitule
+      , IFNULL(ob.Reference,' - ')                                                        AS ob_Ref
+      , IF(pe.Denomination='inconnu',' - ',pe.Denomination)                               AS pe_Denomination
+      , IFNULL(bi.Intitule,' - ')                                                         AS bi_Denomination
+      , IF(doc.fkDossier=0,'',mp.Denomination_Courante_NP)                                AS mp_Nom
+
+      , IF(doc.mail_From IS NULL,''
+          ,'&lt;strong&gt;Mail associé (cliquez sur l''enveloppe pour accéder au détail):&lt;/strong&gt;&lt;a onclick="displayMask(''docMailContent'')" class="docMailContent"&gt;&lt;img src="/img/courrier_16.png" alt="Visualiser le mail associé" title="Visualiser le mail associé"/&gt;&lt;/a&gt;'
+          )                                                                       AS d_HtmlMailContent
+      , IFNULL(doc.mail_From,' - ')                                               AS d_mail_From
+      , IFNULL(doc.mail_To,' - ')                                                 AS d_mail_To
+      , IFNULL(doc.mail_Cc,' - ')                                                 AS d_mail_Cc
+      , IFNULL(DATE_FORMAT(doc.mail_Date, '%%d%/%%m%/%%Y'),' - ')                 AS d_mail_Date
+      , IFNULL(doc.mail_Objet,' - ')                                              AS d_mail_Objet
+      , IFNULL(doc.mail_Corps,' - ')                                              AS d_mail_Corps
+
+      , CONCAT('Trace : ', 'bp.fkclient=', IFNULL(bp.fkclient,'Null')
+              , ' ; bp.fkdossier=', IFNULL(bp.fkdossier,'Null')
+              , ' ; bp.fkDocument=', IFNULL(bp.fkDocument,'Null')
+              , ' ; doc.Id=', IFNULL(doc.Id,'Null')
+              , ' ; doc.fkdossier=', IFNULL(doc.fkdossier,'Null')
+              )                                                                   AS trace
+
+      , ( SELECT GROUP_CONCAT( '&lt;strong&gt;', DATE_FORMAT(msg.DTCreat,'%%d%/%%m%/%%y %%H:%%i')
+                             , ' - ', IFNULL(usr.trigramme,''), ' : '
+                             , '&lt;/strong&gt;'
+                             , ' : ', IFNULL(msg.Message,'')
+                               ORDER BY msg.Id DESC
+                               SEPARATOR '&lt;br/&gt;'
+                             )
+            FROM bp_message msg
+                LEFT JOIN peusers usr 
+                  ON  usr.fkClient = msg.fkClient
+                  AND usr.jos_users_id = msg.fkUserAuteur
+            WHERE msg.fkclient = doc.fkClient
+              AND msg.xType = 'BpMsgTchatDoc'
+              AND msg.fkDoc = doc.Id
+            GROUP BY msg.fkDoc
+        )                                                                         AS v_tchat
+
+      , CASE
+        WHEN vir.Id IS NOT NULL   THEN 'Virement unique'
+        WHEN pat.Id IS NOT NULL   THEN 'Virement périodique'
+        WHEN prel.Id IS NOT NULL  THEN 'Prélèvement automatique'
+        WHEN chq.Id IS NOT NULL   THEN 'Chèque'
+        ELSE "En attente d'instruction"
+        END                                                                       AS v_pmt_nature
+      
+      , ( SELECT CONCAT('&lt;strong&gt;Cpte émetteur : &lt;/strong&gt;'
+                      , IFNULL(CONCAT(s1_vir.xCleComptableSource, ' : ', s1_pc.LibelleLong), '')      , '&lt;br/&gt;'
+                      , '&lt;strong&gt;Solde bancaire : &lt;/strong&gt;'
+                      , IFNULL(sold.SoldeBancaire, '')
+                      , ' le ', IFNULL(DATE_FORMAT(sold.DateBancaire, '%%d%/%%m%/%%Y'),' - ')         , '&lt;br/&gt;'
+                      , '&lt;strong&gt;Solde comptable (toutes opés incluses) : &lt;/strong&gt;'
+                      , IFNULL(sold.SoldeComptable, '')                                               , '&lt;br/&gt;'
+                      , '&lt;strong&gt;Bénéficiaire : &lt;/strong&gt;'
+                      , IFNULL(s1_pe.Denomination_NP, ''), ' '
+                      , IFNULL(CONCAT(     s1_vir.RibBeneficiaireBanque
+                                    , '-', s1_vir.RibBeneficiaireGuichet
+                                    , '-', s1_vir.RibBeneficiaireCompte
+                                    , '-', s1_vir.RibBeneficiaireCle
+                                    , ' ', IFNULL(s1_vir.RibBeneficiaireNomBanque, '')), '')          , '&lt;br/&gt;'
+                      , '&lt;strong&gt;Libelle : &lt;/strong&gt;', IFNULL(s1_vir.LibelleEmetteur, '') , '&lt;br/&gt;'
+                      , '&lt;strong&gt;Montant : &lt;/strong&gt;', IFNULL(s1_vir.Montant, '')         , '&lt;br/&gt;'
+                      , '&lt;strong&gt;Date comptable : &lt;/strong&gt;', IFNULL(DATE_FORMAT(s1_vir.DateEmission, '%%d%/%%m%/%%Y'),' - ')  , '&lt;br/&gt;'
+                      )
+          FROM virement_completeread s1_vir
+            LEFT JOIN cpta_solde sold
+                ON  sold.fkClient = s1_vir.fkClient
+                AND sold.fkDossier = s1_vir.fkDossier
+                AND sold.CleComptable = s1_vir.xCleComptableSource
+            LEFT JOIN cpta_plancomptable_c s1_pc
+                ON  s1_pc.fkClient = s1_vir.fkClient
+                AND s1_pc.fkDossier = s1_vir.fkDossier
+                AND s1_pc.CleComptable = s1_vir.xCleComptableSource
+            LEFT JOIN pegenerique_shortread s1_pe
+                ON  (s1_pe.fkClient = s1_vir.fkClient OR s1_pe.fkClient=0)
+                AND (s1_pe.fkDossier = s1_vir.fkDossier OR s1_pe.fkDossier=0)
+                AND s1_pe.ID = s1_vir.fkTiersPeId
+          WHERE s1_vir.fkClient = vir.fkClient
+            AND s1_vir.Id = vir.Id
+        )                                                                                             AS v_vir_detail
+      
+      , ( SELECT CONCAT('&lt;strong&gt;Récurrence : &lt;/strong&gt;'
+                      , IF(  s2_pat.TopRecurrence = 1
+                          , CONCAT('Ts les ', IFNULL(s2_pat.Rec_PerNb,0), ' ', IFNULL( s2_pat.Rec_PerUnite,''))
+                          , 'NON RECURRENT')                                                                , '&lt;br/&gt;'
+                      , '&lt;strong&gt;Dates : &lt;/strong&gt;'
+                      , IF( IFNULL(s2_pat.Rec_DateFin,1)=1
+                          , CONCAT('A partir du ', IFNULL(DATE_FORMAT(s2_pat.Rec_DateDeb,'%%d/%%m/%%Y'), ''))
+                          , CONCAT('Du ', IFNULL(DATE_FORMAT(s2_pat.Rec_DateDeb,'%%d/%%m/%%Y'),'')
+                                , ' au ', IFNULL(DATE_FORMAT(s2_pat.Rec_DateFin,'%%d/%%m/%%Y'),'-indéterminé-'))
+                          )                                                                                 , '&lt;br/&gt;'
+                      , '&lt;strong&gt;Action : &lt;/strong&gt;', IFNULL(s2_pat.Rec_xActionEcheance,'')     , '&lt;br/&gt;'
+                      , '&lt;strong&gt;Cpte émetteur : &lt;/strong&gt;', IFNULL(s2_patc.Restit_De, '')      , '&lt;br/&gt;'
+                      , '&lt;strong&gt;Bénéficiaire : &lt;/strong&gt;', IFNULL(s2_patc.Restit_Vers, '')     , '&lt;br/&gt;'
+                      , '&lt;strong&gt;Montant : &lt;/strong&gt;'     , IFNULL(s2_patc.PatOpeMontant, '')   , '&lt;br/&gt;'
+                      , '&lt;strong&gt;Catégorie : &lt;/strong&gt;'   , IFNULL(s2_patc.Restit_Categorie, ''), '&lt;br/&gt;'
+                      , '&lt;strong&gt;Tiers : &lt;/strong&gt;'       , IFNULL(s2_patc.Restit_Tiers, '')    , '&lt;br/&gt;'
+                      , '&lt;strong&gt;Contrat : &lt;/strong&gt;'     , IFNULL(s2_patc.Restit_Contrat, '')  , '&lt;br/&gt;'
+                      , '&lt;strong&gt;Bien : &lt;/strong&gt;'        , IFNULL(s2_patc.Restit_Bien, '')     , '&lt;br/&gt;'
+                      )
+          FROM cpta_pattern s2_pat
+            LEFT JOIN cpta_pattern_c s2_patc
+              ON  s2_patc.fkClient = s2_pat.fkClient
+              AND s2_patc.fkDossier = s2_pat.fkDossier
+              AND s2_patc.Id = s2_pat.Id
+          WHERE s2_pat.fkClient = pat.fkClient
+            AND s2_pat.Id = pat.Id
+        )                                                                                     AS v_pat_detail
+      
+      , ( SELECT CONCAT('&lt;strong&gt;Intitulé : &lt;/strong&gt;', IFNULL(s3_pat.Intitule,'')     , '&lt;br/&gt;'
+                      , '&lt;strong&gt;Action : &lt;/strong&gt;', IFNULL(s3_pat.Rec_xActionEcheance,'')     , '&lt;br/&gt;'
+                      , '&lt;strong&gt;Récurrence : &lt;/strong&gt;'
+                      , IF(  s3_pat.TopRecurrence = 1
+                          , CONCAT('Ts les ', IFNULL(s3_pat.Rec_PerNb,0), ' ', IFNULL( s3_pat.Rec_PerUnite,''))
+                          , 'NON RECURRENT')                                                                , '&lt;br/&gt;'
+                      , IF(  s3_pat.TopRecurrence = 1
+                          , CONCAT( '&lt;strong&gt;Dates : &lt;/strong&gt;'
+                                  , IF( IFNULL(s3_pat.Rec_DateFin,1)=1
+                                      , CONCAT('A partir du ', IFNULL(DATE_FORMAT(s3_pat.Rec_DateDeb,'%%d/%%m/%%Y'), ''))
+                                      , CONCAT('Du ', IFNULL(DATE_FORMAT(s3_pat.Rec_DateDeb,'%%d/%%m/%%Y'),'')
+                                            , ' au ', IFNULL(DATE_FORMAT(s3_pat.Rec_DateFin,'%%d/%%m/%%Y'),'-indéterminé-'))
+                                      )
+                                  , '&lt;br/&gt;')
+                          , '')
+                      , '&lt;strong&gt;Cpte émetteur : &lt;/strong&gt;', IFNULL(s3_patc.Restit_De, '')      , '&lt;br/&gt;'
+                      , '&lt;strong&gt;Bénéficiaire : &lt;/strong&gt;', IFNULL(s3_patc.Restit_Vers, '')     , '&lt;br/&gt;'
+                      , '&lt;strong&gt;Montant : &lt;/strong&gt;'     , IFNULL(s3_patc.PatOpeMontant, '')   , '&lt;br/&gt;'
+                      , '&lt;strong&gt;Catégorie : &lt;/strong&gt;'   , IFNULL(s3_patc.Restit_Categorie, ''), '&lt;br/&gt;'
+                      , '&lt;strong&gt;Mode de paiement : &lt;/strong&gt;'
+                      , IFNULL(s3_patop.op_xModePaiement_Valeur,'')                                         , '&lt;br/&gt;'
+                      , '&lt;strong&gt;Tiers : &lt;/strong&gt;'       , IFNULL(s3_patc.Restit_Tiers, '')    , '&lt;br/&gt;'
+                      , '&lt;strong&gt;Contrat : &lt;/strong&gt;'     , IFNULL(s3_patc.Restit_Contrat, '')  , '&lt;br/&gt;'
+                      , '&lt;strong&gt;Bien : &lt;/strong&gt;'        , IFNULL(s3_patc.Restit_Bien, '')     , '&lt;br/&gt;'
+                      )
+          FROM cpta_pattern s3_pat
+            LEFT JOIN cpta_pattern_c s3_patc
+              ON  s3_patc.fkClient  = s3_pat.fkClient
+              AND s3_patc.fkDossier = s3_pat.fkDossier
+              AND s3_patc.Id        = s3_pat.Id
+            LEFT JOIN cpta_pattern_op s3_patop
+              ON  s3_patop.fkClient  = s3_pat.fkClient
+              AND s3_patop.fkDossier = s3_pat.fkDossier
+              AND s3_patop.fkPattern = s3_pat.Id
+          WHERE s3_pat.fkClient = prel.fkClient
+            AND s3_pat.Id = prel.Id
+        )                                                                                     AS v_prel_detail
+
+      , ''                                                                                    AS v_tip_detail
+      
+      , ( SELECT CONCAT('&lt;strong&gt;Cpte émetteur : &lt;/strong&gt;'
+                      , IFNULL(CONCAT(s5_pc.CleComptable, ' : ', s5_pc.LibelleLong), '')          , '&lt;br/&gt;'
+                      , '&lt;strong&gt;Bénéficiaire : &lt;/strong&gt;'
+                      , IFNULL(s5_chq.BeneficiaireDenomination, IFNULL(s5_chq.Beneficiaire, ''))  , '&lt;br/&gt;'
+                      , '&lt;strong&gt;Montant : &lt;/strong&gt;', IFNULL(s5_chq.Montant, '')     , '&lt;br/&gt;'
+                      , '&lt;strong&gt;Date émission : &lt;/strong&gt;', IFNULL(DATE_FORMAT(s5_chq.DateEmission, '%%d%/%%m%/%%Y'),' - ')  , '&lt;br/&gt;'
+                      )
+          FROM picheque s5_chq
+            LEFT JOIN cpta_plancomptable_c s5_pc
+                ON  s5_pc.fkClient = s5_chq.fkClient
+                AND s5_pc.fkDossier = s5_chq.fkDossier
+                AND s5_pc.fkCompteBancaire = s5_chq.fkCompteBancaire
+          WHERE s5_chq.fkClient = chq.fkClient
+            AND s5_chq.Id = chq.Id
+        )                                                                                     AS v_chq_detail
+      , IFNULL(nmdec.LibelleLong, 'en cours')                                                 AS v_xResultat
+
+  FROM bp_tache bp
+    LEFT JOIN nmbptachewkfdecision nmdec
+        ON nmdec.Name = bp.xResultat
+    LEFT JOIN peusers_shortread j2
+        ON  j2.fkClient = bp.fkClient
+        AND j2.jos_users_id = bp.fkUserEnCharge
+    LEFT JOIN peusers_shortread j3
+        ON  j3.fkClient = bp.fkClient
+        AND j3.jos_users_id = bp.fkUserOwner
+    LEFT JOIN dcdocrecus doc
+        ON doc.fkClient = bp.fkClient AND doc.Id = bp.fkDocument AND doc.TopSuppr = 0
+--  ATTENTION : bp.fkDossier souvent pas à jour (anomalie) donc pour l'instant jointure impérativement sur doc.fkDossier !!!
+    LEFT JOIN do_dossier do
+        ON do.fkclient = doc.fkclient AND do.Id = doc.fkdossier
+-- MAN_202005005_Optimisation_Pegenerique_lot3 peprotegee_shortread au lieu de peprotegee_completeread
+    LEFT JOIN peprotegee_shortread mp
+        ON mp.fkClient = do.fkClient AND mp.fkDossier = do.Id
+    LEFT JOIN ob_obligation ob
+        ON ob.fkClient = doc.fkClient AND ob.fkDossier = doc.fkDossier AND ob.Id  = doc.fkOblig
+-- MAN_202005005_Optimisation_Pegenerique_lot3 pegenerique_shortread au lieu de pegenerique
+    LEFT JOIN pegenerique_shortread pe
+        ON pe.fkClient IN (0, doc.fkClient) AND pe.Id = doc.fkPersonne
+    LEFT JOIN bi_bien bi
+        ON bi.fkClient = doc.fkClient AND bi.fkDossier = doc.fkDossier AND bi.Id = doc.fkBien
+    
+    LEFT JOIN bp_wkf_run_contexte ctxact
+        ON  ctxact.fkClient = bp.fkClient
+        AND ctxact.xType = 'WkfLienActTache'
+        AND ctxact.fkBpTache = bp.Id
+    LEFT JOIN bp_wkf_run_activite act
+        ON  act.fkClient = ctxact.fkClient
+        AND act.Id = ctxact.fkActivite
+    LEFT JOIN bp_wkf_def_prc_activite defprcact
+        ON defprcact.Id = act.fkDefPrcActivite
+        
+    LEFT JOIN cpta_virement vir
+        ON  vir.fkClient = act.fkClient
+        AND vir.xType = 'Virement'
+        AND vir.fkWkfPrc = act.fkProcess
+    LEFT JOIN cpta_pattern pat
+        ON  pat.fkClient = act.fkClient
+        AND pat.xType = 'CpPattern'
+        AND pat.Rec_xActionEcheance IN ('PaiementASuivre','Paiement+BQ')
+        AND pat.fkWkfPrc = act.fkProcess
+    LEFT JOIN cpta_pattern prel
+        ON  prel.fkClient = act.fkClient
+        AND prel.xType = 'CpPattern'
+      -- Si xActionEcheance est null on considère que c'est un prelèvement afin que le pattern soit affiché
+        AND IFNULL(prel.Rec_xActionEcheance,'MonoOpe') IN ('MonoOpe','Previsionnel')
+        AND prel.fkWkfPrc = act.fkProcess
+    LEFT JOIN cpta_virement tip
+        ON  tip.fkClient = act.fkClient
+        AND tip.xType = 'PiTIP'
+        AND tip.fkWkfPrc = act.fkProcess
+    LEFT JOIN cpta_virement chq
+        ON  chq.fkClient = act.fkClient
+        AND chq.xType = 'PiCheque'
+        AND chq.fkWkfPrc = act.fkProcess
+
+  WHERE bp.fkclient = %SESSION_ClientId%
+    AND bp.Id = %SESSION_BpId%
+    ;
+      </sql>
+      <html>
+        <div style="width:60%; height:100%; float:left;" class="font_default_color">
+          <table style="width:100%;">
+            <tr>
+              <td style="padding-right:10px"><strong style="text-decoration: underline;">Dossier :</strong></td>
+              <td><strong><var>mp_Nom</var></strong></td>
+            </tr>
+            <tr>
+              <td colspan="2" style="text-align:center"> 
+                <p>Etape du workflow : <strong><var>act_Intitule</var></strong></p>
+                <p>Affectée à : <strong><var>act_UserOwner</var></strong><var>act_UserEnCharge</var></p>
+                <p>Résultat : <strong><var>v_xResultat</var></strong></p>
+              </td>
+            </tr>
+          </table>
+          <fieldset>
+            <legend><strong>Facture</strong> (document n° <var>d_Chrono</var>)</legend>
+            <table style="width:100%;">
+              <tr>
+                <td colspan="2" style="padding-right:10px"><strong>Intitulé :</strong> <var>d_Intitule</var></td>
+              </tr>
+              <tr>
+                <td style="padding-right:5px"><strong>Contrat :</strong> <var>ob_Intitule</var> - <var>ob_Ref</var></td>
+                <td style="padding-right:1px"><strong>Correspondant :</strong> <var>pe_Denomination</var></td>
+              </tr>
+              <tr>
+                <td style="padding-right:5px"><strong>Nature :</strong> <var>d_Nature</var></td>
+                <td style="padding-right:1px"><strong>Date réelle :</strong> <var>d_DateReelle</var></td>
+              </tr>
+              <tr>
+                <td style="padding-right:5px"><strong>Bien :</strong> <var>bi_Denomination</var></td>
+                <td style="padding-right:1px"><strong>Univers :</strong> <var>d_Univers</var></td>
+              </tr>
+              <tr>
+                <td colspan="2" style="padding-right:1px"><strong>Commentaires :</strong> <var>d_Commentaires</var></td>
+              </tr>
+              <tr>
+                <td style="padding-right:10px" colspan="2">
+                  <strong>Chargé le </strong><var>d_DCreation</var> <strong>via le processus :</strong> <var>d_Processus</var>
+                  <div class="DocMailContent"><var>d_HtmlMailContent</var></div>
+                  <div style="display:none;" id="docMailContent">
+                    <table>
+                      <tbody>
+                        <tr><th class="font_default_color" style="font-weight:normal;text-align:right;">De :</th><td><var>d_mail_From</var></td></tr>
+                        <tr><th class="font_default_color" style="font-weight:normal;text-align:right;">À :</th><td><var>d_mail_To</var></td></tr>
+                        <tr><th class="font_default_color" style="font-weight:normal;text-align:right;">Cc :</th><td><var>d_mail_Cc</var></td></tr>
+                        <tr><th class="font_default_color" style="font-weight:normal;text-align:right;">Date :</th><td><var>d_mail_Date</var></td></tr>
+                        <tr><th class="font_default_color" style="font-weight:normal;text-align:right;">Objet :</th><td style="max-width:400px;word-wrap: break-word;"><var>d_mail_Objet</var></td></tr>
+                        <tr><th class="font_default_color" style="width:40px;font-weight:normal;text-align:right;vertical-align:top;">Corps :</th><td style="max-width:400px;word-wrap: break-word;"><var>d_mail_Corps</var></td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </td>
+              </tr>
+            </table>
+          </fieldset>
+          <fieldset>
+            <legend><strong>Instruction saisie</strong></legend>
+            <table style="width:100%;">
+              <tr>
+                <td style="text-align:center"><strong><var>v_pmt_nature</var></strong></td>
+              </tr>
+              <tr>
+                <td style="padding-right:10px">
+                  <var>v_vir_detail</var>
+                  <var>v_pat_detail</var>
+                  <var>v_prel_detail</var>
+                  <var>v_tip_detail</var>
+                  <var>v_chq_detail</var>
+                </td>
+              </tr>
+            </table>
+          </fieldset>
+        </div>
+        <div style="width:40%; height:100%; float:right;" class="font_default_color">
+          <fieldset>
+            <legend><strong>Tchat sur le document</strong></legend>
+            <div class="tchatZone">
+              <var>v_tchat</var>
+            </div>
+          </fieldset>
+        </div>
+       
+<!--        <div><var>trace</var></div>   -->
+      </html>
+    </defautValue>
+
+    <defautValue for="Worflow">
+      <sql>
+SELECT  CONCAT( defprc.Intitule
+        --      , ' ', IFNULL(act.fkProcess,'-'), ' '
+              , IF( defprc.Name = 'WkfPrcDiffusionDoc2Tps'
+                  , IFNULL(CONCAT('(Profil ', ctxact.Commentaires ,')'), '')
+                  , '')
+              )                             AS v_Workflow
+
+      , IF( defprc.Name = 'WkfPrcFacture'
+          , 'Modalités de règlement :'
+          , '')                             AS v_pmt_intitule
+      , IF( defprc.Name = 'WkfPrcFacture'
+          , CASE
+            WHEN vir.Id IS NOT NULL   THEN 'Virement unique'
+            WHEN pat.Id IS NOT NULL   THEN 'Virement périodique'
+            WHEN prel.Id IS NOT NULL  THEN 'Prélèvement automatique'
+            WHEN chq.Id IS NOT NULL   THEN 'Chèque'
+            ELSE "En attente d'instruction"
+            END
+          , '')                             AS v_pmt_nature
+
+      , ( SELECT CONCAT('&lt;strong&gt;Cpte émetteur : &lt;/strong&gt;'
+                      , IFNULL(CONCAT(s1_vir.xCleComptableSource, ' : ', s1_pc.LibelleLong), '')      , '&lt;br/&gt;'
+                      , '&lt;strong&gt;Solde bancaire : &lt;/strong&gt;'
+                      , IFNULL(sold.SoldeBancaire, '')
+                      , ' le ', IFNULL(DATE_FORMAT(sold.DateBancaire, '%%d%/%%m%/%%Y'),' - ')         , '&lt;br/&gt;'
+                      , '&lt;strong&gt;Solde comptable (toutes opés incluses) : &lt;/strong&gt;'
+                      , IFNULL(sold.SoldeComptable, '')                                               , '&lt;br/&gt;'
+                      , '&lt;strong&gt;Bénéficiaire : &lt;/strong&gt;'
+                      , IFNULL(s1_pe.Denomination_NP, ''), ' '
+                      , IFNULL(CONCAT(     s1_vir.RibBeneficiaireBanque
+                                    , '-', s1_vir.RibBeneficiaireGuichet
+                                    , '-', s1_vir.RibBeneficiaireCompte
+                                    , '-', s1_vir.RibBeneficiaireCle
+                                    , ' ', IFNULL(s1_vir.RibBeneficiaireNomBanque, '')), '')          , '&lt;br/&gt;'
+                      , '&lt;strong&gt;Libelle : &lt;/strong&gt;', IFNULL(s1_vir.LibelleEmetteur, '') , '&lt;br/&gt;'
+                      , '&lt;strong&gt;Montant : &lt;/strong&gt;', IFNULL(s1_vir.Montant, '')         , '&lt;br/&gt;'
+                      , '&lt;strong&gt;Date comptable : &lt;/strong&gt;', IFNULL(DATE_FORMAT(s1_vir.DateEmission, '%%d%/%%m%/%%Y'),' - ')  , '&lt;br/&gt;'
+                      )
+          FROM virement_completeread s1_vir
+            LEFT JOIN cpta_solde sold
+                ON  sold.fkClient = s1_vir.fkClient
+                AND sold.fkDossier = s1_vir.fkDossier
+                AND sold.CleComptable = s1_vir.xCleComptableSource
+            LEFT JOIN cpta_plancomptable_c s1_pc
+                ON  s1_pc.fkClient = s1_vir.fkClient
+                AND s1_pc.fkDossier = s1_vir.fkDossier
+                AND s1_pc.CleComptable = s1_vir.xCleComptableSource
+            LEFT JOIN pegenerique_shortread s1_pe
+                ON  (s1_pe.fkClient = s1_vir.fkClient OR s1_pe.fkClient=0)
+                AND (s1_pe.fkDossier = s1_vir.fkDossier OR s1_pe.fkDossier=0)
+                AND s1_pe.ID = s1_vir.fkTiersPeId
+          WHERE s1_vir.fkClient = vir.fkClient
+            AND s1_vir.Id = vir.Id
+        )                                                                                             AS v_vir_detail
+      
+      , ( SELECT CONCAT(
+                        '&lt;strong&gt;Intitulé : &lt;/strong&gt;', IFNULL(s2_pat.Intitule,'')     , '&lt;br/&gt;'
+                        '&lt;strong&gt;Action : &lt;/strong&gt;', IFNULL(s2_pat.Rec_xActionEcheance,'')     , '&lt;br/&gt;'
+                      , '&lt;strong&gt;Récurrence : &lt;/strong&gt;'
+                      , IF(  s2_pat.TopRecurrence = 1
+                          , CONCAT('Ts les ', IFNULL(s2_pat.Rec_PerNb,0), ' ', IFNULL( s2_pat.Rec_PerUnite,''))
+                          , 'NON RECURRENT')                                                                , '&lt;br/&gt;'
+                      , IF(  s2_pat.TopRecurrence = 1
+                          , CONCAT( '&lt;strong&gt;Dates : &lt;/strong&gt;'
+                                  , IF( IFNULL(s2_pat.Rec_DateFin,1)=1
+                                      , CONCAT('A partir du ', IFNULL(DATE_FORMAT(s2_pat.Rec_DateDeb,'%%d/%%m/%%Y'), ''))
+                                      , CONCAT('Du ', IFNULL(DATE_FORMAT(s2_pat.Rec_DateDeb,'%%d/%%m/%%Y'),'')
+                                            , ' au ', IFNULL(DATE_FORMAT(s2_pat.Rec_DateFin,'%%d/%%m/%%Y'),'-indéterminé-'))
+                                      )
+                                  , '&lt;br/&gt;')
+                          , '')
+                      , '&lt;strong&gt;Cpte émetteur : &lt;/strong&gt;', IFNULL(s2_patc.Restit_De, '')      , '&lt;br/&gt;'
+                      , '&lt;strong&gt;Bénéficiaire : &lt;/strong&gt;', IFNULL(s2_patc.Restit_Vers, '')     , '&lt;br/&gt;'
+                      , '&lt;strong&gt;Montant : &lt;/strong&gt;'     , IFNULL(s2_patc.PatOpeMontant, '')   , '&lt;br/&gt;'
+                      , '&lt;strong&gt;Catégorie : &lt;/strong&gt;'   , IFNULL(s2_patc.Restit_Categorie, ''), '&lt;br/&gt;'
+                      , '&lt;strong&gt;Tiers : &lt;/strong&gt;'       , IFNULL(s2_patc.Restit_Tiers, '')    , '&lt;br/&gt;'
+                      , '&lt;strong&gt;Contrat : &lt;/strong&gt;'     , IFNULL(s2_patc.Restit_Contrat, '')  , '&lt;br/&gt;'
+                      , '&lt;strong&gt;Bien : &lt;/strong&gt;'        , IFNULL(s2_patc.Restit_Bien, '')     , '&lt;br/&gt;'
+                      )
+          FROM cpta_pattern s2_pat
+            LEFT JOIN cpta_pattern_c s2_patc
+              ON  s2_patc.fkClient = s2_pat.fkClient
+              AND s2_patc.fkDossier = s2_pat.fkDossier
+              AND s2_patc.Id = s2_pat.Id
+          WHERE s2_pat.fkClient = pat.fkClient
+            AND s2_pat.Id = pat.Id
+        )                                                                                     AS v_pat_detail
+      
+      , ( SELECT CONCAT(
+                        '&lt;strong&gt;Intitulé : &lt;/strong&gt;', IFNULL(s3_pat.Intitule,'')     , '&lt;br/&gt;'
+                      , '&lt;strong&gt;Action : &lt;/strong&gt;', IFNULL(s3_pat.Rec_xActionEcheance,'')     , '&lt;br/&gt;'
+                      , '&lt;strong&gt;Récurrence : &lt;/strong&gt;'
+                      , IF(  s3_pat.TopRecurrence = 1
+                          , CONCAT('Ts les ', IFNULL(s3_pat.Rec_PerNb,0), ' ', IFNULL( s3_pat.Rec_PerUnite,''))
+                          , 'NON RECURRENT')                                                                , '&lt;br/&gt;'
+                      , IF(  s3_pat.TopRecurrence = 1
+                          , CONCAT( '&lt;strong&gt;Dates : &lt;/strong&gt;'
+                                  , IF( IFNULL(s3_pat.Rec_DateFin,1)=1
+                                      , CONCAT('A partir du ', IFNULL(DATE_FORMAT(s3_pat.Rec_DateDeb,'%%d/%%m/%%Y'), ''))
+                                      , CONCAT('Du ', IFNULL(DATE_FORMAT(s3_pat.Rec_DateDeb,'%%d/%%m/%%Y'),'')
+                                            , ' au ', IFNULL(DATE_FORMAT(s3_pat.Rec_DateFin,'%%d/%%m/%%Y'),'-indéterminé-'))
+                                      )
+                                  , '&lt;br/&gt;')
+                          , '')
+                      , '&lt;strong&gt;Cpte émetteur : &lt;/strong&gt;', IFNULL(s3_patc.Restit_De, '')      , '&lt;br/&gt;'
+                      , '&lt;strong&gt;Bénéficiaire : &lt;/strong&gt;', IFNULL(s3_patc.Restit_Vers, '')     , '&lt;br/&gt;'
+                      , '&lt;strong&gt;Montant : &lt;/strong&gt;'     , IFNULL(s3_patc.PatOpeMontant, '')   , '&lt;br/&gt;'
+                      , '&lt;strong&gt;Catégorie : &lt;/strong&gt;'   , IFNULL(s3_patc.Restit_Categorie, ''), '&lt;br/&gt;'
+                      , '&lt;strong&gt;Mode de paiement : &lt;/strong&gt;'
+                      , IFNULL(s3_patop.op_xModePaiement_Valeur,'')                                         , '&lt;br/&gt;'
+                      , '&lt;strong&gt;Tiers : &lt;/strong&gt;'       , IFNULL(s3_patc.Restit_Tiers, '')    , '&lt;br/&gt;'
+                      , '&lt;strong&gt;Contrat : &lt;/strong&gt;'     , IFNULL(s3_patc.Restit_Contrat, '')  , '&lt;br/&gt;'
+                      , '&lt;strong&gt;Bien : &lt;/strong&gt;'        , IFNULL(s3_patc.Restit_Bien, '')     , '&lt;br/&gt;'
+                      )
+          FROM cpta_pattern s3_pat
+            LEFT JOIN cpta_pattern_c s3_patc
+              ON  s3_patc.fkClient  = s3_pat.fkClient
+              AND s3_patc.fkDossier = s3_pat.fkDossier
+              AND s3_patc.Id        = s3_pat.Id
+            LEFT JOIN cpta_pattern_op s3_patop
+              ON  s3_patop.fkClient  = s3_pat.fkClient
+              AND s3_patop.fkDossier = s3_pat.fkDossier
+              AND s3_patop.fkPattern = s3_pat.Id
+          WHERE s3_pat.fkClient = prel.fkClient
+            AND s3_pat.Id = prel.Id
+        )                                                                                     AS v_prel_detail
+
+      , ''                                                                                    AS v_tip_detail
+      
+      , ( SELECT CONCAT('&lt;strong&gt;Cpte émetteur : &lt;/strong&gt;'
+                      , IFNULL(CONCAT(s5_pc.CleComptable, ' : ', s5_pc.LibelleLong), '')          , '&lt;br/&gt;'
+                      , '&lt;strong&gt;Bénéficiaire : &lt;/strong&gt;'
+                      , IFNULL(s5_chq.BeneficiaireDenomination, IFNULL(s5_chq.Beneficiaire, ''))  , '&lt;br/&gt;'
+                      , '&lt;strong&gt;Montant : &lt;/strong&gt;', IFNULL(s5_chq.Montant, '')     , '&lt;br/&gt;'
+                      , '&lt;strong&gt;Date émission : &lt;/strong&gt;', IFNULL(DATE_FORMAT(s5_chq.DateEmission, '%%d%/%%m%/%%Y'),' - ')  , '&lt;br/&gt;'
+                      )
+          FROM picheque s5_chq
+            LEFT JOIN cpta_plancomptable_c s5_pc
+                ON  s5_pc.fkClient = s5_chq.fkClient
+                AND s5_pc.fkDossier = s5_chq.fkDossier
+                AND s5_pc.fkCompteBancaire = s5_chq.fkCompteBancaire
+          WHERE s5_chq.fkClient = chq.fkClient
+            AND s5_chq.Id = chq.Id
+        )                                                                                     AS v_chq_detail
+
+
+      , REPLACE(GROUP_CONCAT(
+                    -- 'Prc ', IFNULL(act.fkProcess,'0'), ', ',
+                            IFNULL(defprcact.Intitule,'')
+                          , ' : ', IFNULL(nmroleorga.LibelleLong,'')
+                          , ' = ', IFNULL(usr_owner.denomination_NP_initiale, '')
+                          , IF(tch.fkUserEnCharge != tch.fkUserOwner, CONCAT(' (déléguée à ', IFNULL(usr_EnCharge.trigramme,''),')'), '')
+                          , ' - ', IFNULL(tch.xStatut,'')
+                          , IF(tch.xStatut = 'Traite', CONCAT(' le ', IFNULL(DATE_FORMAT(tch.DTraitement, '%%d%/%%m%/%%y'),'')), '')
+                          , IFNULL(CONCAT(' => ', nmdec.LibelleLong),'')
+                          , IF( act.xStatut = 'Annulee'
+                              , CONCAT(' (puis annulée car ', ExtractValue(IFNULL(act.xml_DataFields,''), '/CauseAnnulation'), ')')
+                              , '')
+                          SEPARATOR '\n'
+                          )
+              ,'\n','&lt;br/&gt;')          AS v_Destinataires
+  FROM bp_tache tch0
+    LEFT JOIN tr_document doc
+        ON doc.fkClient = tch0.fkClient
+        AND doc.Id = tch0.fkDocument
+    LEFT JOIN nmdcprocesstype pr
+        ON pr.fkClient IN (0, doc.fkClient)
+        AND pr.Name = doc.xProcessType
+
+    LEFT JOIN bp_wkf_run_contexte ctxprc
+        ON  ctxprc.fkClient = doc.fkClient
+        AND ctxprc.xType = 'WkfLienPrcDoc'
+        AND ctxprc.fkDoc = doc.Id
+    LEFT JOIN bp_wkf_run_process prc
+        ON  prc.fkClient = ctxprc.fkClient
+        AND prc.Id = ctxprc.fkProcess
+    LEFT JOIN bp_wkf_def_process defprc
+        ON defprc.Name = prc.xDefProcess
+
+    LEFT JOIN cpta_virement vir
+        ON  vir.fkClient = ctxprc.fkClient
+        AND vir.xType = 'Virement'
+        AND vir.fkWkfPrc = ctxprc.fkProcess
+    LEFT JOIN cpta_pattern pat
+        ON  pat.fkClient = ctxprc.fkClient
+        AND pat.xType = 'CpPattern'
+        AND pat.Rec_xActionEcheance IN ('PaiementASuivre','Paiement+BQ')
+        AND pat.fkWkfPrc = ctxprc.fkProcess
+    LEFT JOIN cpta_pattern prel
+        ON  prel.fkClient = ctxprc.fkClient
+        AND prel.xType = 'CpPattern'
+      -- Si xActionEcheance est null on considère que c'est un prelèvement afin que le pattern soit affiché
+        AND IFNULL(prel.Rec_xActionEcheance,'MonoOpe') IN ('MonoOpe','Previsionnel')
+        AND prel.fkWkfPrc = ctxprc.fkProcess
+    LEFT JOIN cpta_virement tip
+        ON  tip.fkClient = ctxprc.fkClient
+        AND tip.xType = 'PiTIP'
+        AND tip.fkWkfPrc = ctxprc.fkProcess
+    LEFT JOIN cpta_virement chq
+        ON  chq.fkClient = ctxprc.fkClient
+        AND chq.xType = 'PiCheque'
+        AND chq.fkWkfPrc = ctxprc.fkProcess
+
+    LEFT JOIN bp_tache tch
+        ON  tch.fkClient = doc.fkClient
+        AND tch.fkDossier = doc.fkDossier
+        AND tch.fkDocument = doc.Id
+    LEFT JOIN nmbptachewkfdecision nmdec
+        ON nmdec.Name = tch.xResultat
+    LEFT JOIN bp_wkf_run_contexte ctxact
+        ON  ctxact.fkClient  = tch.fkClient
+--        AND ctxact.fkDossier = tch.fkDossier
+        AND ctxact.fkBpTache = tch.Id
+        AND ctxact.xType     = 'WkfLienActTache'
+    LEFT JOIN tr_nomenclatures nmroleorga
+        ON  nmroleorga.fkClient IN (0, ctxact.fkClient)
+        AND nmroleorga.fkDossier = 0
+        AND nmroleorga.xType = 'NmWkfRoleOrga'
+        AND nmroleorga.Name = ctxact.xNature
+    LEFT JOIN bp_wkf_run_activite act
+        ON act.fkClient = ctxact.fkClient
+--        AND act.fkDossier = ctxact.fkDossier
+        AND act.Id = ctxact.fkActivite
+    LEFT JOIN bp_wkf_def_prc_activite defprcact
+        ON defprcact.Id = act.fkDefPrcActivite
+    LEFT JOIN bp_wkf_def_activite defact
+        ON defact.Name = defprcact.xDefActivite
+    LEFT JOIN peusers usr_owner
+        ON  usr_owner.fkClient = tch.fkClient
+        AND usr_owner.jos_users_id = tch.fkUserOwner
+    LEFT JOIN peusers usr_EnCharge
+        ON  usr_EnCharge.fkClient = tch.fkClient
+        AND usr_EnCharge.jos_users_id = tch.fkUserEnCharge
+  WHERE tch0.fkClient = %SESSION_ClientId%
+    AND tch0.Id = %SESSION_BpId%
+  ;
+      </sql>
+      <html>
+        <div class="font_default_color">
+          <fieldset>
+            <legend><strong>Suivi de la prise en charge</strong></legend>
+            <table style="width:100%">
+              <tr>
+                <td style="padding-right:10px">
+                  <strong style="text-decoration: underline;">Workflow appliqué :</strong> <var>v_Workflow</var><br/>
+                </td>
+                <td></td>
+              </tr>
+              <tr>
+                <td colspan="2" style="padding-right:10px"><var>v_Destinataires</var></td>
+              </tr>
+            </table>
+            <br/>
+          </fieldset>
+        </div>
+      </html>
+    </defautValue>
+    
+      
+    <defautValue for="e_apercu">
+        <sql>
+            SELECT d.Id AS DocumentId
+                , DATE_FORMAT(IFNULL(d.GED_DCreation,d.DCreation),'%%d/%%m/%%Y à %%kh%%i') AS DCreation
+                , IFNULL(d.ChronoClientType,'') AS NumChrono
+                , IF(d.NbPages=0,'',CONCAT(d.NbPages,' page(s) - ')) AS NbPages
+                , SUBSTRING_INDEX(d.emetteur, '@', 1) AS emetteur
+                , IF(IFNULL(d.GED_DocNom,'')='','', CONCAT(' - ',d.GED_DocNom)) AS NomOrigine
+                , CONCAT('&lt;br/&gt;Archivage : ', d.GED_BoiteArchive) AS BoiteArchive
+            FROM tr_document d WHERE d.fkClient=%SESSION_ClientId% AND d.Id=%SESSION_DocumentId%;
+        </sql>
+        <html>
+            <div class="font_default_color center">
+                <b><var>NbPages</var></b>n°<var>NumChrono</var><var>NomOrigine</var>
+                 - chargé le <var>DCreation</var> par <var>emetteur</var>
+                <var>BoiteArchive</var><br/><br/>
+                <div id="thumbnail" data-document-id="#var#DocumentId#/var#"></div>
+            </div>
+        </html>
+    </defautValue>
+  </defautValuesHtml>
+
+   <liens>
+      <lien id="Download">
+          <sql>SELECT SafeFileName(doc.Intitule,doc.xFormatFichier) as nom, doc.URL_acces_doc as adresse, doc.xStockage, doc.TailleFichier, doc.Id
+               FROM tr_document doc
+               WHERE doc.fkclient=%SESSION_ClientId% AND doc.Id=%SESSION_DocumentId%;
+          </sql>
+      </lien>
+  </liens>
+
+
+  <!-- ________	SQL des actions  ______________ -->
+  <actions>
+    <submitSauver>
+      <validation>
+        <sql>
+CALL BPM_BpTacheDoc_CR(@Xml, %SESSION_UserId%, %SESSION_ClientId%, %SESSION_DossierId%
+                     , %SESSION_BpId%                             --  in_BpId
+                     , '%SESSION_ProcessName%'                    --  in_IHMProcessName
+                     , '%SESSION_ctxActBpTacheDocCRFiltre%'       --  in_Filtre
+                     , Null                                       --  in_Tri
+                     );
+SELECT @xml;
+        </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+<!-- ______________________________________________________
+    Mise en page du formulaire
+______________________________________________________ -->
+<!--  PAV : IL FAUDRA METTRE A JOUR le formConfigLayout pour utiliser les actions de BpTacheDoc ci-dessous -->
+  <!--  <formConfigLayout delete="DOWN:act_BpTacheDoc_Delete?SESSION_HierarchiqueRetourN=1#et#POST_id2delete=%SESSION_BpId%"
+                          update="DOWN:act_BpTacheDoc_Update?POST_id2update=%SESSION_BpId%">
+  -->
+<formConfigLayout update="DOWN:act_DcDocRecus_Update?POST_id2update=%SESSION_DocumentId%">
+
+  <zone titre="Tâche : Facture à traiter" id="zone1">
+    <groupement>
+        <html id="e_InfosUserEnCharge" />
+    </groupement>
+    <groupement type="static">
+<!--        <input id="variables_session" type="note" />
+-->     <html id="DocRecus" />
+    </groupement>
+    <groupement type="static">
+        <html id="Worflow" />
+    </groupement>
+    <groupement type="static">
+      <input id="e_DetailTchat" bouton="bas">
+        <lienPopup libelle="Tchat" url="#" idForm="frm_BpMsgTchatDoc_List" />
+      </input>
+    </groupement>
+    <displayButtons>bottom</displayButtons>
+  </zone>
+  <zone titre="Actions associées" id="zone3">
+    <groupement>
+      <input id="listeTableau" liste="liste" disableExport="true"/>
+    </groupement>
+  </zone>
+  <zone titre="Apercu et Téléchargement" id="zone2">
+    <groupement>
+      <liens libelle="Télécharger >>> " id="Download" />
+    </groupement>
+    <groupement>
+      <html id="e_apercu" />  
+    </groupement>
+    <groupement>
+      <liens libelle="Télécharger >>> " id="Download" />
+    </groupement>
+  </zone>
+</formConfigLayout>
+
+</user>
+</localhost>
+</form>

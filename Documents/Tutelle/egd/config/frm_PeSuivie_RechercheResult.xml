@@ -1,0 +1,304 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+<!-- _______________	Configuration Zend du formulaire
+__________________________________________________________________ -->
+
+<formConfig>
+  <name>frm_PeSuivie_RechercheResult</name>		<!-- L'id html du formulaire : <form id="...  -->
+  <method>post</method>
+  <elements>
+  <!-- ____________________________   ZONE DE TABLEAU CLIQUABLE   ___________________________________ -->
+
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+
+    <!-- listeTableau va contenir par la suite le tableau.
+     Il faut toujours mettre une balise type, contenant l'information "textarea" -->
+    <listeTableau>
+      <type>textarea</type>
+    </listeTableau>
+
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Retour</label>
+      </options>
+    </submitAnnuler>
+  </elements>
+</formConfig>
+
+<!-- ______________________________________________________________________
+
+    Configuration "métier" spécifique du formulaire
+____________________________________________________________________________ -->
+
+<formConfigSql>
+  <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+  <defaultValues>
+    <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+          , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+          , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+          , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+          , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+      <!--		, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')	-->
+        ) AS variables_session;
+        </sql>
+      </defautValue>
+      <defautValue for="listeTableau" liste="liste" execution="noExecution">
+        <sql>
+SELECT do.Id AS donneeListe
+     , DATE_FORMAT(do.DCreation ,'%%d/%%m/%%Y') AS 'Créé le'
+     , do.NumChrono AS 'Réf. chrono'
+     , p.Denomination_NP AS 'Nom'
+     , CONCAT(IFNULL(en.LibelleCourt,''), '|', IFNULL(gp.LibelleCourt,'')) AS 'Entité|Equipe'
+     , CONCAT( IF(do.fkUserTuteur=0 OR IFNULL(do.fkUserTuteur,'')='', CONCAT('&lt;FONT color="grey"&gt;', c.nom_MJPM, '&lt;/FONT&gt;'), c.nom_MJPM), '|'
+             , IF(do.fkUserAdmin=0 OR IFNULL(do.fkUserAdmin,'')='', CONCAT('&lt;FONT color="grey"&gt;', c.nom_Admin, '&lt;/FONT&gt;'), c.nom_Admin), '|'
+             , IF(do.fkUserCompta=0 OR IFNULL(do.fkUserCompta,'')='', CONCAT('&lt;FONT color="grey"&gt;', c.nom_Compta, '&lt;/FONT&gt;'), c.nom_Compta)
+             ) AS 'Mandataire|Administratif|Comptable'
+     , CONCAT( IF(do.fkUserPatrim=0 OR IFNULL(do.fkUserPatrim,'')='', CONCAT('&lt;FONT color="grey"&gt;', c.nom_Patrim, '&lt;/FONT&gt;'), c.nom_Patrim), '|'
+             , IF(do.fkUserJuridi=0 OR IFNULL(do.fkUserJuridi,'')='', CONCAT('&lt;FONT color="grey"&gt;', c.nom_Juridi, '&lt;/FONT&gt;'), c.nom_Juridi)
+             ) AS 'Patrimoine|Juridique'
+     , IFNULL(do.Ref, '-') AS 'Réf. dossier'
+     , CONCAT( IF(!ISNULL(coord.Tel_Fixe), CONCAT('Tél fixe : ',IFNULL(coord.Tel_Fixe,'')),'')
+             , IF(!ISNULL(coord.Tel_Mobile), CONCAT('\nTél mobile : ',IFNULL(coord.Tel_Mobile,'')),'')
+             , IF(!ISNULL(coord.fax), CONCAT('\nFax : ',IFNULL(coord.fax,'')),'')
+             )  AS 'Téléphone'
+     , CONCAT( IF(!ISNULL(mgestion.Valeur), CONCAT('Email gestion: ',IFNULL(mgestion.Valeur,'')),'')
+             , IF(!ISNULL(coord.EmailPro), CONCAT('\nEmail pro: ',IFNULL(coord.EmailPro,'')),'')
+             , IF(!ISNULL(coord.EmailPerso), CONCAT('\nEmail perso : ',IFNULL(coord.EmailPerso,'')),'')
+             )  AS 'Email'
+     , CONCAT ('---  ', ad.Intitule, '  ---', '|', ad.Adresse) AS 'Adresse par défaut'
+     , GROUP_CONCAT( DISTINCT '---  ', ad2.Intitule, '  ---'
+                   , '\n'
+                   , ad2.Adresse SEPARATOR '\n'
+                   ) AS 'Adresse(s) autre(s)'
+     , do.numAllocataireCAF AS 'n° CAF'
+     , do.cSynt_NumSS AS 'NIR'
+     , ob.RG AS 'n° RG'
+     , DATE_FORMAT(p.DateNaissance ,'%%d/%%m/%%Y') AS 'Date naiss.'
+     , DATE_FORMAT(p.DateDeces ,'%%d/%%m/%%Y') AS 'Date décès'
+     , IF(do.topArchive=1,'Archivé','Actif') AS 'Etat'
+     , CONCAT( '{'
+             , IFNULL(CONCAT('"globalAction":"TRANS:DossierMP?SESSION_DossierId=', do.Id, '#et#SESSION_PersonneProtegeeId=', do.fkPersProtegee,'/act_Peprotegee_Synthese?SESSION_FiltreName=",'), '')
+             , '"icon":['
+             , IFNULL(CONCAT('{"type" : "READ" , "action" : "TRANS:DossierMP?SESSION_DossierId=', do.Id, '#et#SESSION_PersonneProtegeeId=', do.fkPersProtegee, '/act_Peprotegee_Synthese?SESSION_FiltreName=", "legend" : "Afficher le détail du proche" , "mode" : "nopopup"}'),'{}')
+             , ']}'
+             ) AS 'ICON_ACTION'
+  FROM do_dossier do
+  LEFT JOIN do_dossier_c c
+    ON c.ID = do.Id
+  JOIN hab_user_acces_c hab
+    ON hab.fkClient=do.fkClient AND hab.fkUser=%SESSION_UserId% AND hab.xType='habUsrDosAcces' AND topListeTrans='1' AND hab.fkDossier=do.Id
+  LEFT JOIN peprotegee_completeread p
+    ON (p.fkclient = do.fkclient AND p.fkdossier = do.Id AND p.ID = do.fkPersProtegee)
+  LEFT JOIN pe_coordonnee_c coord
+    ON (coord.fkClient=do.fkClient AND coord.fkPers = do.fkPersProtegee)
+  LEFT JOIN pe_coordonnee mgestion
+     ON (mgestion.fkClient = do.fkClient AND mgestion.fkDossier = do.Id AND mgestion.xType = 'CoCoordonnee' AND mgestion.xNature = 'EmailGestion')
+  LEFT JOIN do_entite en
+    ON (en.fkClient = do.fkClient AND en.Id = do.fkEntite)
+  LEFT JOIN bp_groupe gp
+    ON (gp.fkClient = do.fkClient AND gp.Id = do.fkGrpEquipe) 
+  LEFT JOIN tr_adresse ad
+    ON (do.fkclient = ad.fkclient AND do.Id = ad.fkdossier AND ad.fkPers=p.ID AND p.fkAdrParDefaut = ad.id)
+	LEFT JOIN tr_adresse ad2
+    ON (do.fkclient = ad2.fkclient AND do.Id = ad2.fkdossier AND ad2.fkPers=p.ID AND p.fkAdrParDefaut != ad2.id)
+  LEFT JOIN obmesureprotection_shortread ob 
+    ON (ob.fkClient = do.fkClient AND ob.fkDossier = do.Id AND ob.fkTitulaire = do.fkPersProtegee)
+  WHERE do.fkClient = %SESSION_ClientId%
+  %SESSION_ctxActPeSuivieRecherche_sqlString%
+  GROUP BY do.Id
+  ORDER BY p.Denomination_NP;
+        </sql>
+        <tri>
+          <champ  libelle="Mandataire">
+            <champsql  ordre="croissant">c.nom_MJPM ASC</champsql>
+            <champsql  ordre="decroissant">c.nom_MJPM DESC</champsql>
+          </champ>
+          <champ  libelle="Administratif">
+            <champsql  ordre="croissant">c.nom_Admin ASC</champsql>
+            <champsql  ordre="decroissant">c.nom_Admin DESC</champsql>
+          </champ>
+          <champ  libelle="Comptable">
+            <champsql  ordre="croissant">c.nom_Compta ASC</champsql>
+            <champsql  ordre="decroissant">c.nom_Compta DESC</champsql>
+          </champ>
+          <champ  libelle="Patrimoine">
+            <champsql  ordre="croissant">c.nom_Patrim ASC</champsql>
+            <champsql  ordre="decroissant">c.nom_Patrim DESC</champsql>
+          </champ>
+          <champ  libelle="Juridique">
+            <champsql  ordre="croissant">c.nom_Juridi ASC</champsql>
+            <champsql  ordre="decroissant">c.nom_Juridi DESC</champsql>
+          </champ>
+          <champ  libelle="Créé le">
+            <champsql  ordre="croissant">do.DCreation ASC</champsql>
+            <champsql  ordre="decroissant">do.DCreation DESC</champsql>
+          </champ>
+          <champ  libelle="Entité">
+            <champsql  ordre="croissant">en.LibelleCourt ASC</champsql>
+            <champsql  ordre="decroissant">en.LibelleCourt DESC</champsql>
+          </champ>
+          <champ  libelle="Equipe">
+            <champsql  ordre="croissant">gp.LibelleCourt ASC</champsql>
+            <champsql  ordre="decroissant">gp.LibelleCourt DESC</champsql>
+          </champ>
+          <champ  libelle="Réf. chrono">
+            <champsql  ordre="croissant">do.NumChrono ASC</champsql>
+            <champsql  ordre="decroissant">do.NumChrono DESC</champsql>
+          </champ>
+          <champ  libelle="Adresse par défaut">
+            <champsql  ordre="croissant">ad.Adresse ASC</champsql>
+            <champsql  ordre="decroissant">ad.Adresse DESC</champsql>
+          </champ>
+          <champ  libelle="Adresse(s) autre">
+            <champsql  ordre="croissant">ad2.Adresse ASC</champsql>
+            <champsql  ordre="decroissant">ad2.Adresse DESC</champsql>
+          </champ>
+          <champ  libelle="NIR">
+            <champsql  ordre="croissant">do.cSynt_NumSS ASC</champsql>
+            <champsql  ordre="decroissant">do.cSynt_NumSS DESC</champsql>
+          </champ>
+          <champ  libelle="n° RG">
+            <champsql  ordre="croissant">ob.RG ASC</champsql>
+            <champsql  ordre="decroissant">ob.RG DESC</champsql>
+          </champ>
+          <champ  libelle="Date naiss.">
+            <champsql  ordre="croissant">p.DateNaissance ASC</champsql>
+            <champsql  ordre="decroissant">p.DateNaissance DESC</champsql>
+          </champ>
+          <champ  libelle="Date décès">
+            <champsql  ordre="croissant">p.DateDeces ASC</champsql>
+            <champsql  ordre="decroissant">p.DateDeces DESC</champsql>
+          </champ>
+        </tri>
+        <sqlcount> SELECT COUNT(DISTINCT do.Id) as `nb_ligne`
+                FROM do_dossier do
+                LEFT JOIN pe_coordonnee_c coord ON (coord.fkClient=do.fkClient AND coord.fkPers = do.fkPersProtegee)
+                  LEFT JOIN pe_coordonnee mgestion ON (mgestion.fkClient = do.fkClient AND mgestion.fkDossier = do.Id AND mgestion.xType = 'CoCoordonnee' AND mgestion.xNature = 'EmailGestion')
+                LEFT JOIN peprotegee_completeread p ON (do.fkclient = p.fkclient AND do.Id = p.fkdossier)
+                LEFT JOIN obmesureprotection_shortread ob 
+                  ON (ob.fkClient = do.fkClient AND ob.fkDossier = do.Id AND ob.fkTitulaire = do.fkPersProtegee)
+                LEFT JOIN tr_adresse ad2 
+                  ON (do.fkclient = ad2.fkclient AND do.Id = ad2.fkdossier AND ad2.fkPers=p.ID AND p.fkAdrParDefaut != ad2.id)
+                LEFT JOIN tr_adresse ad 
+                  ON (do.fkclient = ad.fkclient AND do.Id = ad.fkdossier AND ad.fkPers=p.ID AND p.fkAdrParDefaut = ad.id)
+                WHERE do.fkClient = %SESSION_ClientId%
+                %SESSION_ctxActPeSuivieRecherche_sqlString%
+                ;
+        </sqlcount>
+        <tabEntry>
+          <champ libelle="Créé le" />
+          <champ libelle="Réf. chrono" />
+          <champ libelle="Nom" />
+          <champ libelle="Entité|Equipe" />
+          <champ libelle="Mandataire|Administratif|Comptable"/>
+          <champ libelle="Patrimoine|Juridique" />
+          <champ libelle="Réf. dossier" />
+          <champ libelle="Téléphone" />
+          <champ libelle="Email" />
+          <champ libelle="Adresse par défaut" />
+          <champ libelle="Adresse(s) autre(s)" />
+          <champ libelle="n° CAF" />
+          <!-- <champ libelle="Fixe|Mobile|Télécopie" /> -->
+          <champ libelle="NIR" />
+          <champ libelle="n° RG" />
+          <champ libelle="Date naiss." />
+          <champ libelle="Date décès" />
+          <champ libelle="Etat" />
+        </tabEntry>
+      <liste>donneeListe</liste>
+      </defautValue>
+    </champsTexte>
+
+    <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+  <defautValuesHtml>
+    <defautValue for="Filtre">
+      <sql> 
+         SELECT IFNULL(ExtractString('%SESSION_ctxActPeSuivieRecherche%', '|', 1),'') AS v_ref
+              , IFNULL(ExtractString('%SESSION_ctxActPeSuivieRecherche%', '|', 5),"") AS v_nom
+              , IFNULL(ExtractString('%SESSION_ctxActPeSuivieRecherche%', '|', 2),"") AS v_tel
+              , IFNULL(ExtractString('%SESSION_ctxActPeSuivieRecherche%', '|', 3),"") AS v_email
+              , IFNULL(ExtractString('%SESSION_ctxActPeSuivieRecherche%', '|', 4),"") AS v_caf
+              , IFNULL(ExtractString('%SESSION_ctxActPeSuivieRecherche%', '|', 6),"") AS v_chrono
+              , IFNULL(ExtractString('%SESSION_ctxActPeSuivieRecherche%', '|', 7),"") AS v_adresse
+              , IFNULL(ExtractString('%SESSION_ctxActPeSuivieRecherche%', '|', 8),"") AS v_nir
+              , IFNULL(ExtractString('%SESSION_ctxActPeSuivieRecherche%', '|', 9),"") AS v_RG
+              , IFNULL(DATE_FORMAT(ExtractString('%SESSION_ctxActPeSuivieRecherche%', '|', 10),'%%d/%%m/%%Y'),"") AS v_datenaissance
+              , IFNULL(DATE_FORMAT(ExtractString('%SESSION_ctxActPeSuivieRecherche%', '|', 11),'%%d/%%m/%%Y'),"") AS v_datedeces
+      </sql>
+      <html>
+        <div class="font_default_color">
+          <table style="width:80%;border-collapse:collapse; border: 0px solid; margin:auto;">
+            <tr>
+              <td style="width:40%;padding:5px;">Réf. dossier : <b><var>v_ref</var></b></td>
+              <td style="width:40%;padding:5px;">Réf. chrono : <b><var>v_chrono</var></b></td>
+            </tr>
+            <tr>
+              <td style="width:40%;padding:5px;">N° RG : <b><var>v_RG</var></b></td>
+              <td style="width:40%;padding:5px;">NIR : <b><var>v_nir</var></b></td>
+            </tr>
+            <tr>
+              <td style="width:40%;padding:5px">Nom : <b><var>v_nom</var></b></td>
+              <td style="width:40%;padding:5px;">N° CAF : <b><var>v_caf</var></b></td>
+            </tr>
+            <tr>
+              <td style="width:40%;padding:5px;">Email : <b><var>v_email</var></b></td>
+              <td style="width:40%;padding:5px;">Téléphone : <b><var>v_tel</var></b></td>
+            </tr>
+            <tr>
+              <td style="width:40%;padding:5px;">Adresse : <b><var>v_adresse</var></b></td>
+            </tr>
+            <tr>
+              <td style="width:40%;padding:5px;">Date de naissance : <b><var>v_datenaissance</var></b></td>
+              <td style="width:40%;padding:5px;">Date de décès : <b><var>v_datedeces</var></b></td>
+            </tr>
+          </table>
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+
+  <!-- _________________________________    SQL des actions     _____________________________________________ -->
+  <actions>
+    <submitSauver>
+      <validation>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+<!-- ______________________________________________________________________
+
+        Mise en page du formulaire
+_________________________________________________________________________ -->
+<formConfigLayout>
+  <gauche>
+  </gauche>
+  <zone titre="Critères de filtres appliqués" id="zone1">
+    <groupement>
+      <html id="Filtre" />
+    </groupement>
+  </zone>
+  <zone titre="Résultat de la recherche d'une personne suivie" id="zone2">
+    <groupement>
+      <input id="listeTableau" liste="liste" />
+    </groupement>
+  </zone>
+</formConfigLayout>
+</user>
+</localhost>
+</form>

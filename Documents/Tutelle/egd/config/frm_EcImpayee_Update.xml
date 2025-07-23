@@ -1,0 +1,220 @@
+<?xml version="1.0" encoding="utf-8"?>
+<form>
+  <localhost>
+    <user>
+      <!-- *********** XML genere le 2009-04-19 02:12:26 avec la version 1 de tools_ConstruireXml ******** -->
+      <!-- ****** Preambule : variables de session, etc. ****** -->
+      <!-- Pas de preambule requis pour ce formulaire -->
+
+      <!-- ****** Configuration Zend du formulaire ******* -->
+      <formConfig>
+        <name>frm_EcImpayee_Update</name>
+        <method>post</method>
+        <elements>
+          <e_DateOperation>
+            <type>customElement</type>
+            <options>
+              <validators>
+                <isDate>
+                  <validator>Date</validator>
+                </isDate>
+              </validators>
+              <label>Date d'opération (jj/mm/aaaa)</label>
+              <required>True</required>
+            </options>
+          </e_DateOperation>
+          <e_Libelle>
+            <type>text</type>
+            <options>
+              <label>Intitulé</label>
+            </options>
+          </e_Libelle>
+          <e_MontantDebit>
+            <type>text</type>
+            <options>
+              <label>Montant</label>
+              <validators>
+                <nomdufiltre>
+                  <validator>Float</validator>
+                  <options>
+                    <locale>en_US</locale>
+                  </options>
+                </nomdufiltre>
+              </validators>
+            </options>
+          </e_MontantDebit>
+          <e_NumPiece>
+            <type>text</type>
+            <options>
+              <label>N° de pièce</label>
+            </options>
+          </e_NumPiece>
+          <e_fkObligation>
+            <type>text</type>
+            <options>
+              <label>Contrat associé</label>
+            </options>
+          </e_fkObligation>
+          <e_fkPeTiersId>
+            <type>select</type>
+            <options>
+              <label>Tiers</label>
+            </options>
+          </e_fkPeTiersId>
+          <e_fkBien>
+            <type>select</type>
+            <options>
+              <label>Bien concerné</label>
+            </options>
+          </e_fkBien>
+          <e_Commentaires>
+            <type>textarea</type>
+            <options>
+              <label>Commentaires</label>
+              <cols>30</cols>
+              <rows>1</rows>
+              <maxlength>255</maxlength>
+              <warnigLimit>25</warnigLimit>
+            </options>
+          </e_Commentaires>
+          <submitSauver>
+            <type>submit</type>
+            <options>
+              <label>Valider</label>
+            </options>
+          </submitSauver>
+          <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Annuler</label>
+            </options>
+          </submitAnnuler>
+        </elements>
+      </formConfig>
+      <!-- ****** Configuration metier du formulaire ******* -->
+      <formConfigSql>
+        <defaultValues>
+          <!-- SQL de lecture du (ou des) objet(s) existant -->
+          <champsTexte>
+            <defautValue>
+              <sql>SELECT DateComptable AS DATECONVERT_e_DateOperation, Libelle AS e_Libelle, MontantDebit AS e_MontantDebit
+        , Numpiece AS e_NumPiece, fkObligation AS e_fkObligation, fkTiers AS e_fkPeTiersId, fkBien AS e_fkBien, Commentaires AS e_Commentaires 
+      FROM cpta_ecriture WHERE fkClient=%SESSION_ClientId% AND fkDossier=%SESSION_DossierId% AND Id=%POST_id2update%;</sql>
+            </defautValue>
+            <defautValue for="e_fkObligation" liste="liste" execution="noExecution">
+              <sql>
+        SELECT ob.Id AS Id
+             , CONCAT( IFNULL(ob.Intitule,'')
+                     , ' - ',IFNULL(ob.Reference,'')
+                     , ' - ', IFNULL(ob.TiersRelation,'')       )                                    AS Libelle
+             , IF((ISNULL(ob.DateFin) OR ob.DateFin #sup# NOW()),'Contrats actifs','Contrats clos')  AS ActifClot
+             , IFNULL(ob.xNature_LibelleLong, ob.Type_LibelleLong)                                   AS Categorie
+             , ob.Id AS JsBase_Compare
+             , ob.fkTiersRelation AS e_fkPeTiersId_input
+          FROM obgenerique_completeread ob
+          WHERE ob.fkClient=%SESSION_ClientId%
+          AND ob.fkDossier=%SESSION_DossierId%
+          ORDER BY ActifClot,Categorie,Libelle;
+              </sql>
+              <valueCol>Id</valueCol>
+              <labelCol>Libelle</labelCol>
+              <groupList>
+                <group>ActifClot</group>
+                <group>Categorie</group>
+              </groupList>
+              <pHolderLabel></pHolderLabel>
+              <pHolderValue>null</pHolderValue>
+            </defautValue>
+          </champsTexte>
+          <!-- SQL d'alimentation des listes deroulantes  -->
+          <listesReference>
+            <e_fkPeTiersId>
+              <sql>(SELECT IF(p.xType = 'PeFournisseur', n.LibelleLong, m.Libelle) AS Categorie
+                   , p.ID AS Id
+                   , p.Denomination AS Denomination
+              FROM (pe_relationsociale rs
+                LEFT JOIN pegenerique_shortread p	ON (p.ID = rs.fkPE1	AND (p.fkClient = rs.fkClient OR p.fkClient = 0) AND (p.fkDossier = rs.fkDossier OR p.fkDossier = 0))
+                LEFT JOIN nmcatfournastel n	ON (p.xCategorie = n.Name)
+                LEFT JOIN mm_entite m	ON ( p.xType = m.Name ))
+              WHERE (rs.fkClient = %SESSION_ClientId% OR rs.fkClient = 0) AND rs.fkPE2 = %SESSION_PersonneProtegeeId%)
+<!-- GBA 12.01.2010 Retrait de l'union sur tous les tiers (pb de perf)
+UNION
+(SELECT CONCAT( '_TOUS_', IF( p.xType = 'PeFournisseur', n.LibelleLong, m.Libelle)) AS Categorie, p.Id AS Id, p.Denomination AS Denomination
+              FROM pegenerique_shortread p
+              LEFT JOIN pe_relationsociale rs ON (p.ID = rs.fkPE1)
+              LEFT JOIN nmcatfournastel n ON ( p.xCategorie = n.Name )
+              LEFT JOIN mm_entite m ON ( p.xType = m.Name ) 
+              WHERE (p.fkClient =%SESSION_ClientId% AND p.xType NOT IN ('PeProche','PeProtegee'))
+              OR (rs.fkClient = %SESSION_ClientId% AND rs.xType != 'RsLienProche')) -->
+UNION
+(SELECT '--' AS Categorie,0 AS Id, '-- Choisir un correspondant --' AS Libelle)				
+ORDER BY Categorie,Denomination;</sql>
+              <group>Categorie</group>
+              <valueCol>Id</valueCol>
+              <labelCol>Denomination</labelCol>
+            </e_fkPeTiersId>
+            <e_fkBien>
+              <sql>(SELECT 0 AS Id, '-- Choisir un bien --' AS Libelle)
+              UNION
+              (SELECT b.Id AS Id, CONCAT(IFNULL(n.LibelleLong,''),' - ',IFNULL(b.Intitule,'')) AS Libelle FROM bi_bien b LEFT JOIN nmbiennature n ON (b.xNature=n.Name)
+      WHERE b.fkClient=%SESSION_ClientId% AND b.fkDossier=%SESSION_DossierId%);</sql>
+              <valueCol>Id</valueCol>
+              <labelCol>Libelle</labelCol>
+            </e_fkBien>
+          </listesReference>
+        </defaultValues>
+        <!-- SQL d'execution des actions -->
+        <actions>
+          <submitSauver>
+            <validation>
+              <sql>CALL PS_EcGenerique_Update_Val(@xml, %SESSION_UserId%
+      , %FIELD_e_DateOperation%, %SESSION_ClientId%, '16300', '11100'
+      , %SESSION_DossierId%, %POST_id2update%, %FIELD_e_Libelle%, 'EcImpayee'
+      , 0, %FIELD_e_MontantDebit%, 'ANouveau'
+      , %FIELD_e_NumPiece%, NULL, %FIELD_e_fkObligation%, %FIELD_e_fkPeTiersId%, %FIELD_e_fkBien%
+      , null, %FIELD_e_Commentaires%, 'Rappro');
+      SELECT @xml;
+    </sql>            
+       </validation>
+          </submitSauver>
+        </actions>
+      </formConfigSql>
+      <!-- *********** Mise en page du formulaire *********** -->
+      <formConfigLayout>
+        <!-- Début de formConfigLayout -->
+        <zone titre="Saisie d'un impayé / Dette court terme" id="zone1">
+          <groupement type="vertical">
+            <input id="e_DateOperation" bouton="zone" date="both">
+              <lienPopup libelle=">Supprimer" url="#" idForm="frm_EcGenerique_Delete">
+                <params>
+                  <param>
+                    <paramName>id2delete</paramName>
+                    <paramValue>%POST_id2update%</paramValue>
+                  </param>
+                </params>
+              </lienPopup>
+            </input>
+          </groupement>
+          <groupement alignement="vertical">
+            <input id="e_Libelle"  taille="xl" />
+          </groupement>
+          <groupement alignement="vertical">
+            <input id="e_MontantDebit"  taille="moyen" />
+          </groupement>
+          <groupement alignement="vertical">
+          <input id="e_NumPiece" taille="xl" />
+          <input id="e_Commentaires"  taille="xl" />
+          </groupement>
+        </zone>
+        <zone titre="Attachement de l'impayé" id="zone2">
+          <groupement alignement="vertical" >
+            <input id="e_fkObligation" taille="xl" class="ListeAutoComplete"/>
+            <input id="e_fkPeTiersId"  taille="large" />
+            <input id="e_fkBien"  taille="xl" />
+          </groupement>
+        </zone>
+        <!-- Fin de formConfigLayout -->
+      </formConfigLayout>
+    </user>
+  </localhost>
+</form>

@@ -1,0 +1,224 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><localhost><user>
+
+<!-- ****** Preambule : variables de session, etc. ****** -->
+
+<!-- ______________________________________________________
+      Configuration Zend du formulaire
+___________________________________________________________ -->
+<formConfig>
+  <name>frm_CpEchPatForcee_Update</name>    <!-- L'id html du formulaire : <form id="...  -->
+  <method>post</method>
+  <elements>
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+    <e_DatePrevue>
+      <type>customElement</type>
+      <options>
+        <validators>
+          <isDate>
+            <validator>Date</validator>
+          </isDate>
+        </validators>
+        <label>Date</label>
+        <required>True</required>
+      </options>
+    </e_DatePrevue>
+    
+    <e_MontantDebit>
+      <type>text</type>
+      <options>
+        <label>Débit</label>
+        <required>True</required>
+        <validators>
+          <isFloat>
+            <validator>Float</validator>
+            <options>
+              <locale>en_US</locale>
+            </options>
+          </isFloat>
+        </validators>
+      </options>
+    </e_MontantDebit>
+    <e_MontantCredit>
+      <type>text</type>
+      <options>
+        <label>Crédit</label>
+        <required>True</required>
+        <validators>
+          <isFloat>
+            <validator>Float</validator>
+            <options>
+              <locale>en_US</locale>
+            </options>
+          </isFloat>
+        </validators>
+      </options>
+    </e_MontantCredit>
+    
+    <e_Commentaires>
+      <type>text</type>
+      <options>
+        <label>Commentaires</label>
+      </options>
+    </e_Commentaires>
+
+    
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Validere</label>
+      </options>
+    </submitSauver>
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Annuler</label>
+      </options>
+    </submitAnnuler>
+  </elements>
+</formConfig>
+
+<!-- **************************************************************************
+____________   Configuration "métier" spécifique du formulaire    ___________
+_______________________________________________________________________________ -->
+
+<formConfigSql>
+  <defaultValues>
+    <!-- Lecture de l'objet présenté par le formulaire  -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+<!-- ATTENTION Tous les champs rapportes par le SELECT doivent avoir un element de meme nom -->
+SELECT  CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+          , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+          , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+          , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+              ) AS variables_session;
+        </sql>
+      </defautValue>
+
+      <defautValue>
+        <sql>
+SELECT  DATE_FORMAT(echf.DateFixee,'%%d/%%m/%%Y') AS e_DatePrevue
+      , echf.MontantCredit                        AS e_MontantDebit
+      , echf.MontantDebit                         AS e_MontantCredit
+  FROM cpta_echeance_forcee echf
+    LEFT JOIN cpta_echeance_c echc
+        ON  echc.fkClient  = echf.fkClient
+        AND echc.fkDossier = echf.fkDossier
+        AND echc.fkPatEc   = echf.fkPatEc
+        AND echc.NumSeqPat = echf.NumSeqPat
+    LEFT JOIN cpta_pattern_ec pec
+        ON  pec.fkClient  = echc.fkClient
+        AND pec.fkDossier = echc.fkDossier
+        AND pec.Id = echc.fkPatEc
+  WHERE echf.fkClient = %SESSION_ClientId%
+    AND echf.fkDossier = %SESSION_DossierId% 
+    AND echf.fkPatEc = ExtractString('%SESSION_id%','|',1)
+    AND echf.NumSeqPat = ExtractString('%SESSION_id%','|',2)
+  ;
+        </sql>
+      </defautValue>
+    </champsTexte>
+
+    <!-- _______  Liste de références  _____________ -->
+    <listesReference><!-- Liste des champs devant faire l'objet d'une requête SQL pour alimentation -->
+    </listesReference>
+    
+  </defaultValues>
+  <defautValuesHtml>
+    <defautValue for="EcheanceActuelle">
+      <sql>
+        SELECT  DATE_FORMAT(echc.DatePrev,'%%d/%%m/%%Y')                 AS ea_DateEcheance
+--              , echc.fkPatEc
+--              , echc.NumSeqPat
+              , echc.xType                    AS ea_xType
+              , echc.xCleCompta               AS ea_xCleCompta
+              , echc.xStatut                  AS ea_xStatut
+              , pec.ec_Libelle_Valeur         AS ea_Libelle
+              , echc.MontantDebit             AS ea_MontantDebit
+              , echc.MontantCredit            AS ea_MontantCredit
+          FROM cpta_echeance_c echc
+            LEFT JOIN cpta_pattern_ec pec
+                ON  pec.fkClient  = echc.fkClient
+                AND pec.fkDossier = echc.fkDossier
+                AND pec.Id = echc.fkPatEc
+          WHERE echc.fkClient = %SESSION_ClientId%
+            AND echc.fkDossier = %SESSION_DossierId% 
+            AND echc.fkPatEc = ExtractString('%SESSION_id%','|',1)
+            AND echc.NumSeqPat = ExtractString('%SESSION_id%','|',2)
+        ;
+      </sql>
+      <html>
+        <div class="font_default_color">
+          <fieldset id="EcheanceActuelle">
+            <legend><strong>"<var>ea_xCleCompta</var>"</strong> - <var>ea_Libelle</var></legend>
+            <br/>
+            Date : <strong><var>ea_DateEcheance</var></strong><br/>
+            xType : <strong><var>ea_xType</var></strong><br/>
+            Statut : <strong><var>ea_xStatut</var></strong><br/>
+            Debit : <strong><var>ea_MontantCredit</var></strong><br/>
+            Credit : <strong><var>ea_MontantDebit</var></strong><br/>
+          </fieldset>
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+
+  <!-- ________	SQL des actions  ______________ -->
+  <actions>
+    <submitSauver>
+      <validation>
+        <sql>
+CALL PS_CpEchPatForcee_Create_Val(@xml, %SESSION_UserId%, %SESSION_ClientId%, %SESSION_DossierId%
+                                , ExtractString('%SESSION_id%','|',1)   -- in_fkPatEc             INT
+                                , ExtractString('%SESSION_id%','|',2)   -- in_NumSeqPat           INT
+                                , %FIELD_e_DatePrevue%                  -- in_DateFixee           DATE
+                                , %FIELD_e_MontantDebit%                -- in_MontantDebit        DECIMAL(10,2)
+                                , %FIELD_e_MontantCredit%               -- in_MontantCredit       DECIMAL(10,2)
+                                , %FIELD_e_Commentaires%                -- in_Commentaires        DECIMAL(10,2)
+                                );
+SELECT @xml;
+         </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+<!-- ______________________________________________________
+    Mise en page du formulaire
+______________________________________________________ -->
+<formConfigLayout>
+  <gauche>
+    <nouvellesActions>
+    </nouvellesActions>
+    <dossiers>
+    </dossiers>
+  </gauche>
+  <zone titre="Echéance" id="zone1">
+    <groupement type="static">
+<!--            <input id="variables_session" type="note" />
+-->
+      <html id="EcheanceActuelle" />
+    </groupement>
+  </zone>
+  <zone titre="Modifications à apporter" id="zone2">
+    <groupement libelle="Virement" alignement="horizontal" position="top">
+      <input id="e_DatePrevue" date="both" />
+      <input id="e_MontantDebit" taille="moyen" />
+      <input id="e_MontantCredit" taille="moyen" />
+    </groupement>
+    <groupement alignement="vertical">
+      <input id="e_Commentaires" taille="xl" />
+    </groupement>
+  </zone>
+</formConfigLayout>
+
+</user></localhost></form>

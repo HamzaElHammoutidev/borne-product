@@ -1,0 +1,314 @@
+<?xml version="1.0" encoding="utf-8"?>
+<form>
+  <localhost>
+    <user>
+<!-- ****** Preambule : variables de session, etc. ****** -->
+<!-- Pas de preambule requis pour ce formulaire -->
+
+<!-- ****** Configuration Zend du formulaire ******* -->
+<formConfig>
+	<name>frm_ReDetaillee_Create</name>
+	<method>post</method>
+	<elements>
+		<e_Annee>
+		<type>hidden</type>
+			<options>
+			  <readonly/>
+			</options>
+		</e_Annee>
+		<e_NoteExplicative>
+			<type>textarea</type>
+			<options>
+				<readonly/>
+				<cols>100</cols> <rows>2</rows>
+			</options>
+		</e_NoteExplicative>
+		<e_fkObligation>
+			<type>text</type>
+			<options>
+			  <label>Contrat</label>
+				<infoBulle>Il est conseillé de baser une ressource sur un contrat pour permettre l'utilisation des données comptables.
+Toutefois ceci n'est pas obligatoire : vous pouvez créer une ressource isolée.</infoBulle>
+			</options>
+		</e_fkObligation>
+		<e_NotefkObligation>
+			<type>textarea</type>
+			<options>
+				<readonly/>
+				<cols>100</cols> <rows>1</rows>
+			</options>
+		</e_NotefkObligation>
+		
+	  <e_Intitule>
+      <type>text</type>
+      <options>
+        <label>Intitulé</label>
+        <infoBulle>Par défaut l'intitulé reprend celui du contrat, mais vous pouvez le modifier librement.</infoBulle>
+      </options>
+	  </e_Intitule>
+	  <e_NoteIntitule>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+	  </e_NoteIntitule>
+
+	  <e_xTypeNature>
+			<type>text</type>
+			<options>
+				<label>Nature de ressource</label>
+				<required>True</required>
+			</options>
+	  </e_xTypeNature>
+
+	  <e_xType>
+			<type>hidden</type>
+	  </e_xType>
+	  <e_NoteType>
+			<type>textarea</type>
+			<options>
+				<readonly/>
+				<cols>100</cols> <rows>1</rows>
+			</options>
+	  </e_NoteType>
+	  
+	  <e_xNature>
+			<type>hidden</type>
+	  </e_xNature>
+	  <e_NoteNature>
+			<type>textarea</type>
+			<options>
+				<readonly/>
+				<cols>150</cols> <rows>4</rows>
+			</options>
+	  </e_NoteNature>
+
+	  <e_xCodeTauxAssiette>
+		<type>select</type>
+		<options>
+		  <label>Modalité de calcul dans l'assiette : </label>
+			<MultiOptions>
+				<_000>-- Choisissez la modalité de prise en compte dans l'assiette --</_000>
+			</MultiOptions>
+		</options>
+	  </e_xCodeTauxAssiette>
+	  <e_NoteCodeTauxAssiette>
+		<type>textarea</type>
+		<options>
+			<readonly/>
+			<cols>1</cols> <rows>1</rows>
+		</options>
+	  </e_NoteCodeTauxAssiette>
+
+	  <e_Montant>
+		<type>text</type>
+		<options>
+		  <label>Montant</label>
+		  <validators>
+			<nomdufiltre>
+				<validator>Float</validator>
+				<options>
+					<locale>en_US</locale>
+				</options>
+			</nomdufiltre>
+		</validators>
+		</options>
+	  </e_Montant>
+	  <e_NoteMontant>
+		<type>textarea</type>
+		<options>
+			<readonly/>
+			<cols>150</cols> <rows>1</rows>
+		</options>
+	  </e_NoteMontant>
+
+	  <e_Commentaires>
+		<type>text</type>
+		<options>
+		  <label>Commentaires</label>
+		</options>
+	  </e_Commentaires>
+	  <e_xStatut>
+		<type>text</type>
+		<options>
+		  <label>Statut</label>
+		</options>
+	  </e_xStatut>
+
+	  <submitSauver>
+		<type>submit</type>
+		<options>
+		  <label>Valider</label>
+		</options>
+	  </submitSauver>
+	  <submitAnnuler>
+		<type>submit</type>
+		<options>
+		  <label>Annuler</label>
+		</options>
+	  </submitAnnuler>
+	</elements>
+</formConfig>
+
+<!-- ****** Configuration métier du formulaire ******* -->
+<formConfigSql>
+	<defaultValues>
+		<!-- SQL de lecture du (ou des) objet(s) existant -->
+		<champsTexte>
+			<defautValue>
+				<sql>
+				SELECT YEAR(DDebIncluse) AS e_Annee
+					, 'Valide' AS e_xStatut
+					, "Il est conseillé de baser une ressource sur un contrat pour permettre l'utilisation des données comptables.
+Toutefois ceci n'est pas obligatoire : vous pouvez créer une ressource isolée." AS e_NoteExplicative
+					, "CONSEIL DE SAISIE : Choisissez un contrat." AS e_NotefkObligation
+				FROM asscon_situation 
+				WHERE fkClient=%SESSION_ClientId% AND Id=%SESSION_SitAssietteId%;
+				</sql>
+			</defautValue>
+			
+			<defautValue for="e_fkObligation" liste="liste" >
+				<sql>
+		SELECT Id AS ID
+				, CONCAT(IFNULL(Intitule,'.'),' - ',IFNULL(Reference,'')) AS LIBELLE
+				, Id AS JsBase_Compare
+				, Intitule AS e_Intitule_input
+				, "CONSEIL DE SAISIE : Par défaut l'intitulé reprend celui du contrat, mais vous pouvez le modifier librement." AS e_NoteIntitule
+			FROM ob_obligation 
+			WHERE fkClient=%SESSION_ClientId% AND fkDossier=%SESSION_DossierId%
+			ORDER BY Libelle;
+				</sql>
+				<valueCol>ID</valueCol>
+				<labelCol>LIBELLE</labelCol>
+				<pHolderLabel>Choisir un contrat (facultatif)</pHolderLabel>
+				<pHolderValue>0</pHolderValue>
+			</defautValue>
+
+			<defautValue for="e_xTypeNature" liste="liste" >
+				<sql>
+SELECT CONCAT(e.Name,rn.Name) AS ID
+		, CONCAT(e.Name,rn.Name) AS JsBase_Compare
+		, e.LibelleLong AS groupe1
+		, rn.xGroupe AS groupe2
+		, rn.LibelleLong AS LIBELLE
+		
+		, e.Name AS e_xType_input
+		, rn.Name AS e_xNature_input
+		, (CASE e.Name WHEN 'ReImmoNP' THEN 'Saisir la valeur locative annuelle.'
+									WHEN 'ReBienMobNP' THEN 'Saisir le solde ou la valeur au 31/12.'
+									WHEN 'ReRevenu' THEN 'Saisir le total brut annuel.'
+									WHEN 'ReAllocation' THEN 'Saisir le total brut annuel.'
+				END) AS e_NoteMontant_input
+		, CONCAT("DEFINITION : ", IFNULL(ExplicationsRessource," - "), "\nPRISE EN COMPTE : ", IFNULL(Explications," ")) AS e_NoteNature_input
+		FROM mm_entite e 
+			JOIN asscon_ressourcenature rn ON rn.xType=e.Name
+		WHERE e.Name IN ('ReAllocation', 'ReBienMobNP', 'ReImmoNP', 'ReRevenu')
+		ORDER BY e.NG, e.LibelleLong, rn.xGroupe, rn.Ordre, rn.LibelleLong;
+				</sql>
+				<valueCol>ID</valueCol>
+				<labelCol>LIBELLE</labelCol>
+				<groupList>
+					<group>groupe1</group>
+					<group>groupe2</group>
+				</groupList>
+				<pHolderLabel>Indiquer la nature de la ressource (obligatoire)</pHolderLabel>
+				<pHolderValue>Null</pHolderValue>
+			</defautValue>
+			
+			<defautValue for="e_xStatut" liste="liste" >
+				<sql>	SELECT Name, LibelleLong 
+						FROM nmstatutinfo
+						ORDER BY Ordre, Name;
+				</sql>
+				<valueCol>Name</valueCol>
+				<labelCol>LibelleLong</labelCol>
+			</defautValue>
+
+		</champsTexte>
+		
+		<!-- SQL d'alimentation des listes deroulantes  -->
+		<listesReference>
+			<e_xCodeTauxAssiette>
+				<sql> SELECT b.xNature AS xNature
+							, CONCAT(	IFNULL(n.LibelleCourt,"?")
+									, " ("
+									, IFNULL(b.ValeurBareme
+											, IF(b.xUnite="pct","%%",b.xUnite="pct")
+											)
+									, ")") AS Libelle
+					FROM tr_bareme b 
+					JOIN tr_nomenclatures n ON n.Name=b.xNature 
+					WHERE b.xType="BarRessourceTauxAss";
+				</sql>
+				<valueCol>xNature</valueCol>
+				<labelCol>Libelle</labelCol>
+			</e_xCodeTauxAssiette>
+		</listesReference>
+	</defaultValues>
+	
+	<defautValuesHtml>
+		<defautValue for="e_Introduction">
+			<html>
+				<div class="font_default_color">
+					<p>Conseil : pensez à lire les infobulles qui apparaissent lorsque vous placez votre curseur sur le nom d'une zone de saisie.<br/><br/></p>
+				</div>
+			</html>
+		</defautValue>
+	</defautValuesHtml>
+
+	<!-- SQL d'execution des actions -->
+	<actions>
+		<submitSauver>
+			<validation>
+				<sql>
+				CALL PS_ReDetaillee_Create_Val(@xml, %SESSION_UserId%, %SESSION_ClientId%, %SESSION_DossierId%
+										, %FIELD_e_xType%, %FIELD_e_xNature%, %FIELD_e_Annee%, %FIELD_e_Intitule%
+										, %FIELD_e_Montant%, %FIELD_e_fkObligation%, Null, %FIELD_e_Commentaires%, %FIELD_e_xStatut%
+										, Null, Null, Null
+										, CONCAT( 'e_NoteMontant=',IFNULL(%FIELD_e_NoteMontant%,'Null')
+												, ' | e_NoteType=',IFNULL(%FIELD_e_NoteType%,'Null')
+												, ' | e_NoteNature=', IFNULL(%FIELD_e_NoteNature%,'Null')));
+				SELECT @xml;
+				</sql>
+			</validation>
+		</submitSauver>
+	</actions>
+</formConfigSql>
+
+<!-- *********** Mise en page du formulaire *********** -->
+<formConfigLayout>
+	<zone titre="Nouvelle ressource de l'assiette" id="zone1">
+		<groupement>
+			<html id="e_Introduction" />
+			<input id="e_Annee" />
+			<input id="e_fkObligation" taille="large" class="ListeAutoComplete" />
+		</groupement>
+		<groupement alignement="vertical">
+			<input id="e_xTypeNature" taille="large" class="ListeAutoComplete"/>
+			<input id="e_NoteNature"  type="note" />	
+			<!-- masqué car en attente de modif des PS pour prise en compte du taux
+			<input id="e_xCodeTauxAssiette" taille="large" />
+			<input id="e_NoteCodeTauxAssiette"  type="note" />
+			-->
+		</groupement>
+		<groupement alignement="vertical">
+			<input id="e_Intitule" taille="xl" />
+			<input id="e_NoteIntitule"  type="note" />
+		</groupement>
+		<groupement alignement="vertical">
+			<input id="e_Montant"  taille="moyen" />
+			<input id="e_NoteMontant"  type="note" />
+		</groupement>
+		<groupement alignement="vertical">
+			<input id="e_Commentaires"  taille="xl" />
+			<input id="e_xStatut" taille="large" class="ListeAutoComplete" />
+			<input id="e_xType" />
+			<input id="e_xNature" />
+		</groupement>
+	</zone>
+	<!-- Fin de formConfigLayout -->
+</formConfigLayout>
+    </user>
+  </localhost>
+</form>

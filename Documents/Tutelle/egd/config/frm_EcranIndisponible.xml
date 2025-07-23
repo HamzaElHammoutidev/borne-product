@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+	<passageSession>
+	</passageSession>
+
+		<!-- ****** Preambule : variables de session, etc. ****** -->
+			
+			<!-- ______________________________________________________
+						Configuration Zend du formulaire
+			___________________________________________________________ -->
+			<formConfig>
+				<name>frm_EcranIndisponible</name><!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method>
+				<elements>
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+					<!-- ______________________________________________________
+								DESCRIPTION DE L'OBLIGATION
+					___________________________________________________________ -->
+					<texte_de_refus>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Fonctionnalité momentanément indisponible.</value>
+							<cols>100</cols> <rows>8</rows>
+						</options>
+					</texte_de_refus>
+					
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Retour</label>
+						</options>
+					</submitAnnuler>
+				</elements>
+			</formConfig>
+			
+			<!-- **************************************************************************
+			____________   Configuration "mtier" spcifique du formulaire    ___________
+			_______________________________________________________________________________ -->
+
+			<formConfigSql>
+				<defaultValues>
+					<!-- Lecture de l'objet prsent par le formulaire  -->
+					<champsTexte>
+						<defautValue>
+							<sql>
+							<!-- ATTENTION Tous les champs rapportes par le SELECT doivent avoir un element de meme nom -->
+							SELECT
+							CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+								, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+								, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+								, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+								, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+								, ' ; ObligationId=', IFNULL(%SESSION_ObligationId%,'null')
+							) AS variables_session;
+							</sql>
+				 		</defautValue>
+					</champsTexte>
+
+					<!-- _______  Liste de references  _____________ -->
+					<listesReference><!-- Liste des champs devant faire l'objet d'une requete SQL pour alimentation -->
+					</listesReference>
+					
+				</defaultValues>
+
+				<!-- ________	SQL des actions  ______________ -->
+				<actions>
+					<submitSauver>
+					</submitSauver>
+				</actions>
+			</formConfigSql>
+			
+			<!-- ______________________________________________________
+					Mise en page du formulaire
+			______________________________________________________ -->
+			<formConfigLayout>
+			
+				<zone titre="Accès non autorisé" id="zone1">
+					<groupement alignement="vertical">
+			<!--			<input id="variables_session" type="note" />
+			-->
+						<input id="texte_de_refus" type="note" />
+					</groupement>
+				</zone>
+			</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

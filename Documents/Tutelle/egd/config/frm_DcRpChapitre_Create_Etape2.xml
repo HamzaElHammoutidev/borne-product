@@ -1,0 +1,209 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><!-- Le nom de la balise principale n'a pas d'impact -->
+	<localhost><!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+		<user><!-- On pourra réduire d'un niveau ici -->
+		
+		<passageSession>
+			<nom>DocumentId</nom>
+            		<valeur>%SESSION_ctxDcRapportId%</valeur>
+		</passageSession>
+			<!-- ______________________________________________________
+
+						Configuration Zend du formulaire
+			______________________________________________________ -->
+			
+			<formConfig>
+				<name>frm_DcRpChapitre_Create_Etape2</name><!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method>
+				<elements>
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+					<e_Parametres>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<cols>100</cols> <rows>5</rows>
+						</options>
+					</e_Parametres>
+
+					<chapitres>
+						<type>textarea</type>
+					</chapitres>
+					
+					<submitValider>
+						<type>submit</type>
+						<options>
+							<label>Valider</label>
+						</options>
+					</submitValider>
+				</elements>
+			</formConfig>
+			
+			<!-- ______________________________________________________
+
+					Configuration "métier" spécifique du formulaire
+			______________________________________________________ -->
+
+			<formConfigSql>
+				<!-- _____________ Alimentation du formulaire _____________________________ -->
+				<defaultValues>
+					<!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+					<champsTexte>
+						<defautValue>
+							<sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+								, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+								, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+								, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+								, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+							<!--	, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')		-->
+                                                       , ' ; DocumentId=',IFNULL(%SESSION_DocumentId%,'null')
+								) AS variables_session;
+							</sql>
+						</defautValue>
+						<defautValue>
+							<sql>
+<!--		SELECT CONCAT(  ' - xType = '	, IFNULL(xType,'null'), '\n'
+				, ' - xNature = '	, IFNULL(xNature,'null'), '\n'
+				, ' - Doc_nom = ', IFNULL(Doc_nom,'null'), '\n'
+				, ' - URL_acces_doc = ', IFNULL(URL_acces_doc,'null'), '\n'
+				, ' - Url_Zoho = '	, IFNULL(Url_Zoho,'null'), '\n'
+				, ' - xStatut = '	, IFNULL(xStatut,'null'), '\n'
+				, ' - TopSuppr = '	, IFNULL(TopSuppr ,'null'), '\n'
+				, ' - Rapport_param01 = ', IFNULL(Rapport_param01,'null'), '\n'
+				, ' - Rapport_param02 = ', IFNULL(Rapport_param02,'null'), '\n'
+				, ' - Rapport_param03 = ', IFNULL(Rapport_param03,'null'), '\n'
+				, ' - Rapport_param04 = ', IFNULL(Rapport_param04,'null'), '\n'
+				, ' - Rapport_param05 = ', IFNULL(Rapport_param05,'null'), '\n'
+				, ' - Rapport_param06 = ', IFNULL(Rapport_param06,'null'), '\n'
+				, ' - Rapport_param07 = ', IFNULL(Rapport_param07,'null'), '\n'
+				, ' - Rapport_param08 = ', IFNULL(Rapport_param08,'null'), '\n'
+				, ' - Rapport_param09 = ', IFNULL(Rapport_param09,'null'), '\n'
+				) AS e_Parametres
+		FROM tr_document
+		WHERE fkClient=%SESSION_ClientId% AND Id=%SESSION_DocumentId%;
+-->
+						SELECT CONCAT('Intitulé : ', IFNULL(r.Intitule,' ? ')
+									, '\n\n'
+									, 'Maj le ', IFNULL(DATE_FORMAT(r.DMaj, '%%d%/%%m%/%%Y'), '?')
+									, '\n\n'
+									, 'Basé sur : Modele "', IFNULL(r.rm_NomVisuel, ' ? '), '"'
+									)
+				       			   	AS e_Parametres
+								FROM    dcrapport r
+								WHERE r.fkClient=%SESSION_ClientId% AND r.Id=%SESSION_DocumentId%;
+							</sql>
+							<!-- PAV : Au lieu de ce frm particulier, il faudra utiliser la vue completeread -->
+						</defautValue>
+						<defautValue for="chapitres" liste="liste">
+							<sql>
+				SELECT ch.Id AS id2update
+					, IF(ch.TopActif, 'Oui','Non') AS Inclus
+					, CONCAT(IF((ISNULL(ch.NumNiv3) OR ch.NumNiv3=0),IF((ISNULL(ch.NumNiv2) OR ch.NumNiv2=0),'','------ '),'--------- ')
+					        , IFNULL(ch.Ordre,"-"),".",IFNULL(ch.NumNiv2,"-"), IFNULL(CONCAT(".",ch.NumNiv3),"")
+							, " - ", ch.Intitule) AS Chapitre
+					, IF( CHAR_LENGTH(ch.Texte_principal) > 50
+						, CONCAT(LEFT(ch.Texte_principal,50), ' ...')
+						, ch.Texte_principal
+						) AS 'Texte affiché dans le chapitre'
+					, CASE ch.xType
+						WHEN 'SrcChDIPM-1-Ident' THEN
+							CONCAT('{'
+								,IFNULL(CONCAT('"globalAction":"DOWN:act_SrcChapitreDIPM-1-Ident_Update?POST_id2update=', ch.Id,'",'), '')
+								,'"icon":['
+								,IFNULL(CONCAT('{"type" : "READ" , "action" : "DOWN:act_SrcChapitreDIPM-1-Ident_Update?POST_id2update=', ch.Id, '", "legend" : "Modifier" , "mode" : "popup"}'),'{}')
+							,']}')
+						WHEN 'SrcChDIPM-4-Act' THEN
+							CONCAT('{'
+								,IFNULL(CONCAT('"globalAction":"",'), '')
+								,'"icon":['
+								,IFNULL(CONCAT('{"type" : "READ" , "action" : "DOWN:act_SrcChapitreDIPM-4-Act_Update?POST_id2update=', ch.Id, '&amp;SESSION_DocumentId=', ch.fkDocument, '", "legend" : "Modifier" , "mode" : "nopopup"}'),'{}')
+							,']}')
+						WHEN 'SrcChDIPM-6-Part' THEN
+							CONCAT('{'
+								,IFNULL(CONCAT('"globalAction":"DOWN:act_SrcChapitreDIPM-6-Part_Update?POST_id2update=', ch.Id,'",'), '')
+								,'"icon":['
+								,IFNULL(CONCAT('{"type" : "READ" , "action" : "DOWN:act_SrcChapitreDIPM-6-Part_Update?POST_id2update=', ch.Id, '", "legend" : "Modifier" , "mode" : "popup"}'),'{}')
+							,']}')
+						ELSE
+							IF (do.xNature='DcRpDIPM'
+								, CONCAT('{'
+									,IFNULL(CONCAT('"globalAction":"DOWN:act_SrcChapitre_Update?POST_id2update=', ch.Id,'",'), '')
+									,'"icon":['
+									,IFNULL(CONCAT('{"type" : "READ" , "action" : "DOWN:act_SrcChapitre_Update?POST_id2update=', ch.Id, '", "legend" : "Modifier" , "mode" : "popup"}'),'{}')
+								,']}')
+								, CONCAT('{'
+									,IFNULL(CONCAT('"globalAction":"DOWN:act_SrcChapitre_Update?POST_id2update=', ch.Id,'",'), '')
+									,'"icon":['
+									,IFNULL(CONCAT('{"type" : "READ" , "action" : "DOWN:act_SrcChapitre_Update?POST_id2update=', ch.Id, '", "legend" : "Détailler" , "mode" : "popup"}'),'{}')
+									,IFNULL(CONCAT(',{"type" : "UPDATE" , "action" : "DOWN:act_SrcChapitre_Update?POST_id2update=', ch.Id, '", "legend" : "Modifier" , "mode" : "popup"}'),'{}')
+								,']}'))
+					END AS 'ICON_ACTION'
+					, IF( CHAR_LENGTH(ch.Texte_principal) > 50
+						, CONCAT('{"Texte affiché dans le chapitre" : "',ch.Texte_principal,'"}')
+						, null
+						) AS 'INFO_BULLE'
+					, CONCAT('{"all" : "',IF(ch.TopActif,'font-weight:bold',''),'"}') AS 'CSS_STYLE'
+				FROM tr_doc_source ch
+				LEFT JOIN tr_document do ON do.fkClient=ch.fkClient AND do.fkDossier=ch.fkDossier AND do.Id=ch.fkDocument
+				WHERE 	    ch.fkClient = %SESSION_ClientId%
+					AND ch.fkDossier = %SESSION_DossierId%
+					AND ch.fkDocument = %SESSION_DocumentId%
+				ORDER BY ch.Ordre, ch.NumNiv2, ch.NumNiv3;
+							</sql>
+							<liste>id2update</liste>
+						</defautValue>
+					</champsTexte>
+					<!-- _______________	SQL d'alimentation des listes de références ______________________ -->
+					<listesReference>
+						<!-- Liste des champs devant faire l'objet d'une requête SQL pour alimentation -->
+					</listesReference>
+				</defaultValues>
+
+				<!-- ______________________	SQL d'alimentation des liens __________________________________ -->
+			<!--	<liens>
+				</liens>		-->
+
+				<!-- ______________________	SQL d'execution des actions ___________________________________ -->
+				<actions>
+					<submitValider>
+						<validation>
+							<sql>	CALL PS_void_RetourOk_Val(@xml);
+									SELECT @xml;
+							 </sql>
+						</validation>
+					</submitValider>
+				</actions>
+			</formConfigSql>
+			
+			<!-- _________________________________________________________________________
+
+							Mise en page du formulaire
+			______________________________________________________________________________ -->
+			<formConfigLayout>
+				<!-- Dans ce genre de formulaire avec des boutons popup, il est important d'indiquer 
+							quel est le numéro de la zone où on se trouve : cela servira à positionner le bouton -->
+				<zone titre="Parametres du Rapport" id="zone1">
+					<groupement type="static">
+						<!-- L'intitulé "bouton" permet d'indiquer où va se positionner le bouton:
+								soit dans la zone de titre général ( bouton="zone" ) 
+								soit à droite de la partie qui nous intéresse ( bouton="droite" )-->
+			<!--			<input id="variables_session" type="note" />
+			-->			<input id="e_Parametres" />
+					</groupement>
+				</zone>
+				<zone titre="Chapitre(s)" id="zone3">
+					<groupement>
+						<input id="chapitres" liste="liste" popup="true" autoPagination="toutes"/>
+					</groupement>
+				</zone>
+			</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

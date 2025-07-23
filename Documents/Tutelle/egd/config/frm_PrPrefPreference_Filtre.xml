@@ -1,0 +1,207 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><localhost><user>
+
+<!-- ___________________________________________________________
+    Configuration Zend du formulaire 
+__________________________________________________________________ -->
+
+<formConfig>
+  <name>frm_PrPrefPreference_Filtre</name>  <!-- Modifié -->
+  <method>post</method>
+  <elements>
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols>
+        <rows>1</rows>
+      </options>
+    </variables_session>
+    <e_fkCategorie>
+      <type>Text</type>
+      <options>
+        <label>Type</label>
+      </options>
+    </e_fkCategorie>
+    <e_fkniveau>
+      <type>Text</type>
+      <options>
+        <label>Niveau</label>
+      </options>
+    </e_fkniveau>
+    <e_fkEntite>
+      <type>Text</type>
+      <options>
+        <label>Entité</label>
+      </options>
+    </e_fkEntite>
+    <e_ClientId>
+      <type>text</type>
+      <options>
+        <label>Client</label>
+        <required>True</required>
+      </options>
+    </e_ClientId>
+    <e_User>
+      <type>Text</type>
+      <options>
+        <label>User</label>
+      </options>
+    </e_User>
+        <e_Profil>
+      <type>Text</type>
+      <options>
+        <label>Profil</label>
+      </options>
+    </e_Profil>
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Filtrer</label>
+      </options>
+    </submitSauver>
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Retour</label>
+      </options>
+    </submitAnnuler>
+  </elements>
+</formConfig>
+<!-- ______________________________________________________________________
+    Configuration "métier" spécifique du formulaire
+____________________________________________________________________________ -->
+
+<formConfigSql>
+  <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+  <defaultValues>
+    <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+      SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+            , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+            , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+            , ' ; ctxActPrPrefPreferenceFiltre=',IFNULL('%SESSION_ctxActPrPrefPreferenceFiltre%','null')
+            ) AS variables_session;
+        </sql>
+      </defautValue>
+      <!-- Dans le cadre d'une liste, le tag "for" indiquant la zone où écrire est indispensable,
+       et le tag liste contenant "liste" permet d'indiquer qu'il s'agit d'une liste à afficher  -->
+      
+      <defautValue>
+        <sql>
+      SELECT  ExtractString('%SESSION_ctxActPrPrefPreferenceFiltre%', '|', 2) AS e_fkEntite
+            , ExtractString('%SESSION_ctxActPrPrefPreferenceFiltre%', '|', 1) AS e_ClientId
+            , ExtractString('%SESSION_ctxActPrPrefPreferenceFiltre%', '|', 4) AS e_User
+            , ExtractString('%SESSION_ctxActPrPrefPreferenceFiltre%', '|', 3) AS e_Profil
+      ;
+        </sql>
+      </defautValue>
+      <defautValue for="e_ClientId" liste="liste" execution="noExecution">
+        <sql>
+          SELECT c.ccl_Id AS Id
+               , IF( %SESSION_ClientId% IN (54,10000054)
+                   , CONCAT( c.ccl_raison_sociale,' (',c.ccl_Id, ')')
+                   ,  c.ccl_raison_sociale
+                   ) AS LibelleLong
+          FROM peclient c
+          WHERE IF( %SESSION_ClientId% NOT IN (54, 10000054)
+                  , c.ccl_Id = %SESSION_ClientId%
+                  , 1 = 1
+                  )
+				AND c.ccl_si_actif = 1;
+        </sql>
+        <valueCol>Id</valueCol>
+        <labelCol>LibelleLong</labelCol>
+      </defautValue>
+      <defautValue for="e_fkEntite" liste="liste">
+        <sql>
+        SELECT do.id as 'Id'
+             , do.LibelleCourt as 'libelle' 
+          FROM egd.do_entite do
+          WHERE do.fkclient =  '@reflist' 
+          ;
+        </sql>
+        <valueCol>Id</valueCol>
+        <labelCol>libelle</labelCol>
+        <pHolderLabel>TOUTES</pHolderLabel>
+        <pHolderValue>-1</pHolderValue>
+      </defautValue>
+      <defautValue for="e_User" liste="liste" execution="noExecution">
+        <sql>
+          SELECT j.jos_users_id AS id
+               , j.denomination_NP AS Name
+               , j.fon_libelle AS cadregroup
+            FROM lst_peusers j
+            WHERE j.fkClient= '@reflist'  
+            ORDER BY j.fon_id,j.name;
+        </sql>
+        <valueCol>id</valueCol>
+        <labelCol>Name</labelCol>
+        <group>cadregroup</group>
+        <pHolderLabel>TOUS</pHolderLabel>
+        <pHolderValue>-1</pHolderValue>
+      </defautValue>
+      <defautValue for="e_Profil" liste="liste">
+        <sql>
+          SELECT h.Id as 'Id'
+               , h.Name as 'libelle' 
+            FROM egd.hab_profil h
+            WHERE h.fkclient =  '@reflist' 
+            ;
+        </sql>
+        <valueCol>Id</valueCol>
+        <labelCol>libelle</labelCol>
+        <pHolderLabel>TOUS</pHolderLabel>
+        <pHolderValue>-1</pHolderValue>
+      </defautValue>
+    </champsTexte>
+    <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+  <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+  <liens>
+  </liens>
+  <!-- _________________________________    SQL des actions     _____________________________________________ -->
+  <actions>
+    <submitSauver>
+      <validation>
+        <sql>
+   CALL PS_Charge_4_VariableSession_Val(   @xml
+                                        , 'ctxActPrPrefPreferenceFiltre'
+                                        , CONCAT_WS('|'
+                                                ,IFNULL(%FIELD_e_ClientId%,'0')
+                                                ,IFNULL(%FIELD_e_fkEntite%,'0')
+                                                ,IFNULL(%FIELD_e_Profil%,'0')
+                                                ,IFNULL(%FIELD_e_User%,'0')
+                                                )
+                                        , NULL, NULL
+                                        , NULL, NULL
+                                        , NULL, NULL);
+  SELECT @xml;
+        </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+<!-- ______________________________________________________________________
+
+        Mise en page du formulaire
+_________________________________________________________________________ -->
+<formConfigLayout>
+  <zone titre="Critères de filtre" id="zone1">
+<!--      <groupement>
+      <input id="variables_session" type="note" />
+    </groupement>  -->
+    <groupement alignement="vertical">
+      <input id="e_ClientId" taille="large" class="ListeAutoComplete"/>
+      <input id="e_fkEntite" reference="e_ClientId" taille="large" class="ListeAutoComplete"/>
+      <input id="e_Profil" reference="e_ClientId" taille="large" class="ListeAutoComplete"/>
+      <input id="e_User" reference="e_ClientId" taille="large" class="ListeAutoComplete"/>
+    </groupement>
+  </zone>
+</formConfigLayout>
+</user></localhost></form>

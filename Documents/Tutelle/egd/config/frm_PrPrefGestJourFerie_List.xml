@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+<passageSession>
+  <nom></nom>
+  <valeur></valeur>
+</passageSession>
+
+<!-- ___________________________________________________________
+
+    Configuration Zend du formulaire
+__________________________________________________________________ -->
+
+<formConfig>
+  <name>frm_PrPrefGestJourFerie_List</name>
+  <method>post</method>
+  <elements>
+
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+
+  <!--_________________   ZONE DE TABLEAU CLIQUABLE _____________________ -->
+    <!-- listeTableau va contenir par la suite le tableau.
+     Il faut toujours mettre une balise <type>, contenant l'information "textarea" -->
+    <listeTableau>
+      <type>textarea</type>
+    </listeTableau>
+
+    <e_ajoutjour>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>100</cols><!-- KLEE: A ne pas changer -->
+        <rows>3</rows>
+      </options>
+    </e_ajoutjour>
+
+      <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Retour</label>
+      </options>
+    </submitAnnuler>
+  </elements>
+</formConfig>
+
+<!-- ______________________________________________________________________
+
+    Configuration "métier" spécifique du formulaire
+____________________________________________________________________________ -->
+
+<formConfigSql>
+  <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+  <defaultValues>
+    <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+          , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+          , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+          , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+          , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+        ) AS variables_session;
+        </sql>
+      </defautValue>
+      <defautValue for="listeTableau" liste="liste">
+        <sql>
+  SELECT  c.jour_ferie AS donneeListeDoc
+        , Date_LongueFR_v2(c.jour_ferie) AS 'Jours fériés' 
+        , IFNULL(c.Commentaires,'-') AS Nom
+        , IF(c.xNature = 'JrFrClient', 'Jour de fermeture','-') AS 'Type'
+        , CONCAT( '{'
+                , ''
+                , '"icon":['
+                , IFNULL(CONCAT('{"type" : "DELETE" , "action" : "DOWN:act_PrPrefGestJourFerie_Delete?SESSION_Id2Delete=', CONCAT(c.Commentaires,'|',c.jour_ferie),'", "legend" : "Supprimer le jour" , "mode" : "nopopup"}'),'{}')
+                , ']}'
+                ) AS 'ICON_ACTION'
+    FROM tr_calendrier_ferie c
+    WHERE c.fkClient = %SESSION_ClientId%
+    AND c.jour_ferie &gt;= DATE_FORMAT(DATE_ADD(NOW(), INTERVAL -1 YEAR) ,'%%Y-01-01')
+    ORDER BY c.jour_ferie
+        </sql>
+        <liste>donneeListeDoc</liste>
+        <tri>
+          <champ  libelle="Jours fériés">
+            <champsql  ordre="croissant">c.jour_ferie ASC</champsql>
+            <champsql  ordre="decroissant">c.jour_ferie DESC</champsql>
+          </champ>
+        </tri>
+      </defautValue>
+
+      <defautValue for="listeTableau2" liste="liste">
+        <sql>	                              
+  SELECT c2.jour_ferie AS donneeListeDoc2
+        ,Date_LongueFR_v2(c2.jour_ferie) AS 'Jours fériés '  
+        ,IFNULL(c2.Commentaires,'-') AS Nom
+        ,IF(c2.xNature = 'JrFrNational', 'Jour férié national','Jour férié bancaire') AS 'Type'
+    FROM tr_calendrier_ferie c2
+    WHERE c2.fkClient = 0
+    AND c2.jour_ferie &gt;= DATE_FORMAT(DATE_ADD(NOW(), INTERVAL -1 YEAR) ,'%%Y-01-01')
+    ORDER BY c2.jour_ferie
+  ;
+        </sql>
+        <liste>donneeListeDoc2</liste>
+        <tri>
+          <champ  libelle="Jours fériés ">
+            <champsql  ordre="croissant">c2.jour_ferie ASC</champsql>
+            <champsql  ordre="decroissant">c2.jour_ferie DESC</champsql>
+          </champ>
+        </tri>
+      </defautValue>
+    </champsTexte>
+
+    <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+
+  <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+  <liens>
+  </liens>
+
+  <!-- _________________________________    SQL des actions     _____________________________________________ -->
+  <actions>
+    <submitSauver>
+      <validation>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+<!-- ______________________________________________________________________
+
+        Mise en page du formulaire
+_________________________________________________________________________ -->
+<formConfigLayout>
+  <gauche>
+  </gauche>
+  <zone titre="Liste des jours de fermeture du service" id="zone1">
+    <groupement>
+      <input id="listeTableau" liste="liste" espace="0" popup="false" espaceColonne="0" iconeSelection="true" nom="donneeListeDoc"/>
+      <input id="e_ajoutjour" bouton="bas">
+        <lienPopup libelle="Ajouter un jour de fermeture" url="NOPOPUP" idForm="DOWN:/act_PrPrefGestJourFerie_Create" />
+      </input>
+
+    </groupement>
+  </zone>
+  <zone titre="Liste des jours fériés" id="zone2">
+    <groupement>
+      <input id="listeTableau2" liste="liste" espace="0" popup="false" espaceColonne="0" iconeSelection="true" nom="donneeListeDoc2"/>
+    </groupement>
+  </zone>
+</formConfigLayout>
+
+</user>
+</localhost>
+</form>

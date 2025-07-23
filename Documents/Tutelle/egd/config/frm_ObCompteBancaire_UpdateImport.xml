@@ -1,0 +1,304 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+	<!-- Le nom de la balise principale n'a pas d'impact -->
+	<localhost>
+		<!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+		<user>
+			<!-- On pourra réduire d'un niveau ici -->
+
+			<!-- ______________________________________________________
+
+						Configuration Zend du formulaire
+			
+			______________________________________________________ -->
+
+			<formConfig>
+				<name>frm_ObCompteBancaire_UpdateImport</name>
+				<!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method>
+				<elements>
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols>
+							<rows>1</rows>
+						</options>
+					</variables_session>
+					<!-- ______________________________________________________
+								ZONE CONTRAT
+					______________________________________________________ -->
+					<note_01>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Si vous avez la possibilité de télécharger les écritures depuis le site internet de la banque, vous pourrez les importer dans le logiciel.
+Pour cela veuillez indiquer le format de fichier utilisé.</value>
+							<cols>145</cols>
+							<rows>2</rows>
+						</options>
+					</note_01>
+
+					<!-- ______________________________________________________
+								ZONE RELEVES DE COMPTE
+					______________________________________________________ -->
+					<paramImport>
+						<type>select</type>
+						<options>
+							<label>Type de fichier</label>
+						</options>
+					</paramImport>
+
+					<submitSauver>
+						<type>submit</type>
+						<options>
+							<label>Valider</label>
+						</options>
+					</submitSauver>
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>
+				</elements>
+			</formConfig>
+
+			<!-- ______________________________________________________
+					Configuration "métier" spécifique du formulaire
+			______________________________________________________ -->
+
+			<formConfigSql>
+				<!-- _____________________________________________
+							Alimentation des champs
+				_____________________________________________ -->
+				<defaultValues>
+					<champsTexte>
+						<defautValue>
+							<sql>
+							SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+								, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+								, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+								, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+								, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+								, ' ; POST_id2update=',IFNULL(%POST_id2update%,'null')
+							) AS variables_session ;
+							</sql>
+						</defautValue>
+						<defautValue>
+							<sql>
+								SELECT fkIdImpParam AS paramImport
+  									FROM ob_obligation WHERE Id=%POST_id2update%;
+							</sql>
+						</defautValue>
+					</champsTexte>
+					<!-- _____________________________________________
+								Liste de références
+					_____________________________________________ -->
+					<listesReference>
+						<paramImport>
+							<sql>(SELECT Null AS Id, '-- Choisir un type --' AS Intitule) UNION (SELECT Id, Intitule FROM imp_format WHERE fkClient IN (0,%SESSION_ClientId%)) ORDER BY Intitule;</sql>
+							<valueCol>Id</valueCol>
+							<labelCol>Intitule</labelCol>
+						</paramImport>	
+					</listesReference>
+
+				</defaultValues>
+
+				<defautValuesHtml>
+					<defautValue for="Explication01">
+						<sql>SELECT 1</sql>
+						<html>
+							<p>
+								<b>
+									<i>Si vous avez la possibilité de télécharger les écritures depuis le site internet de la banque, vous pourrez les importer dans le logiciel.
+<br/>Pour cela veuillez indiquer en bas de l'écran le format de fichier que vous allez charger dans Proxima.
+<br/>Pour bien choisir, reportez-vous au tableau ci-dessous :</i>
+								</b>
+							</p>
+							<table border='1' cellpadding='5' style="margin: 10px 10px;">
+								<tr>
+									<th>Ma banque</th>
+									<th>Quel type de fichier choisir (ci-dessus) ?</th>
+									<th>Quel format télécharger sur le site de ma banque ?</th>
+								</tr>
+								<tr>
+									<th>
+   Barclays
+									</th>
+									<td>
+   <b>Préférez le format OFX</b> - Ne pas utiliser cet écran mais<br/>"Importer des écritures (OFX)" dans Gestion > Banque<br/>
+								</td>
+								<td>
+   Format de fichier "OFX pour QUICKEN / MONEY" - Money 2003 - Mémo
+								</td>
+							</tr>
+								<tr>
+									<th>
+   BNP Paribas
+									</th>
+									<td>
+   Fichier OFX - Décimal VIRGULE - Date JJ/MM/AAAA
+									</td>
+									<td>
+   Format du fichier : OFX<br/>
+   Format date : JJ/MM/AAAA<br/>
+   Séparateur décimal : (,)<br/>
+									</td>
+								</tr>
+								<tr>
+									<th>
+   Boursorama
+									</th>
+									<td>
+   Fichier QIF - Décimal POINT - Date JJ/MM/AAAA
+									</td>
+									<td>
+   Format du fichier : Quicken 2000<br/>
+   Format date : JJ/MM/AAAA<br/>
+   Séparateur décimal : .<br/>
+									</td>
+								</tr>
+								<tr>
+									<th rowspan="3">
+   Caisse d’Epargne
+									</th>
+									<td>
+   <b>Préférez le format OFX</b> - Ne pas utiliser cet écran mais<br/>"Importer des écritures (OFX)" dans Gestion > Banque<br/>
+									</td>
+									<td>
+   Money (fichier .OFX)
+									</td>
+								</tr>
+								<tr>
+									<td>
+   Fichier QIF - Décimal POINT - Date JJ/MM/AA
+									</td>
+									<td>
+   Format de fichier : Quicken Dates françaises (*.qif)
+									</td>
+								</tr>
+								<tr>
+									<td>
+   Fichier CSV Caisse d’Epargne (en dernier recours)
+									</td>
+									<td>
+   Format de fichier : Excel (*.csv, séparateur point-virgule)
+									</td>
+								</tr>
+								<tr>
+									<th>
+   CIC
+									</th>
+									<td>
+   Fichier QIF - Décimal VIRGULE - Date JJ/MM/AA
+									</td>
+									<td>
+   Type de fichier : QIF<br/> 
+   Format : Money 2003 et suivants<br/>
+   Dates : Français court<br/>
+   Montants : Français<br/>
+   En-tête : !Type:Bank<br/> 
+   Cocher la case « Je souhaite que le libellé […] « Tiers » de mon logiciel »<br/>
+									</td>
+								</tr>
+								<tr>
+									<th>
+   Crédit Agricole
+									</th>
+									<td>
+   <b>Préférez le format OFX</b> - Ne pas utiliser cet écran mais<br/>"Importer des écritures (OFX)" dans Gestion > Banque<br/>
+								</td>
+								<td>
+   Format de fichier OFX
+								</td>
+							</tr>
+								<tr>
+									<th rowspan="2">
+   La Banque Postale
+									</th>
+									<td>
+   <b>Préférez le format OFX</b> - Ne pas utiliser cet écran mais<br/>"Importer des écritures (OFX)" dans Gestion > Banque<br/>
+									</td>
+									<td>
+   Format de fichier OFX
+									</td>
+								</tr>
+								<tr>
+									<td>
+   Fichier CSV La Banque Postale (en dernier recours)
+									</td>
+									<td>
+   Format souhaité : Tableur CSV - séparateur point-virgule
+									</td>
+								</tr>
+								<tr>
+									<th rowspan="2">
+   LCL
+									</th>
+									<td>
+   <b>Préférez le format OFX</b> - Ne pas utiliser cet écran mais<br/>"Importer des écritures (OFX)" dans Gestion > Banque<br/>
+									</td>
+									<td>
+   Format de fichier OFX
+									</td>
+								</tr>
+								<tr>
+									<td>
+   Fichier QIF - Décimal POINT - Date JJ/MM/AA
+									</td>
+									<td>
+   Money - Format QIF (Format de date francais JJ/MM)
+									</td>
+								</tr>
+							<tr>
+								<th>
+   Société Générale
+								</th>
+								<td>
+   Fichier QIF - Décimal POINT - Date JJ/MM/AA
+								</td>
+								<td>
+   Format du fichier : Quicken (Intuit) format QIF<br/>
+								</td>
+							</tr>
+						</table>
+					</html>
+				</defautValue>
+			</defautValuesHtml>
+
+			<!-- _____________________________________________
+								SQL des actions
+				_____________________________________________ -->
+			<actions>
+				<submitSauver>
+					<validation>
+						<sql>	CALL PS_ObCompteBancaire_UpdateImport_Val(@xml 
+                		                              , %SESSION_UserId%, %SESSION_ClientId%, %SESSION_DossierId% 
+		                                            , %POST_id2update%, %FIELD_paramImport%);
+								SELECT @xml;
+						</sql>
+					</validation>				
+				</submitSauver>
+			</actions>
+		</formConfigSql>
+
+		<!-- ______________________________________________________
+					Mise en page du formulaire
+			______________________________________________________ -->
+		<formConfigLayout>
+
+			<zone titre="Paramètres d'import de fichiers bancaires pour ce compte" id="zone1">
+				<groupement>
+					<html id="Explication01" />
+				</groupement>
+				<groupement>
+					<input id="paramImport"/>
+				</groupement>
+			</zone>
+		</formConfigLayout>
+
+	</user>
+</localhost>
+</form>

@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+		
+			<!-- ______________________________________________________
+
+						Configuration Zend du formulaire
+			______________________________________________________ -->
+			
+			<formConfig>
+				<name>frm_PrPrefProfilDiffCourWkf_Delete</name><!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method>
+				<elements>
+
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+
+					<e_Denomination>
+            <type>textarea</type>
+            <options>
+              <readonly/>
+              <cols>145</cols><!-- KLEE: A ne pas changer -->
+							<rows>6</rows>
+            </options>
+          </e_Denomination>
+
+				<!-- Les boutons de niveau formulaire -->
+					<submitValider>
+						<type>submit</type>
+						<options>
+							<label>Supprimer</label>
+						</options>
+					</submitValider>
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>
+				</elements>
+			</formConfig>
+			
+			<!-- ________________ Configuration "métier" spécifique du formulaire ______________________ -->
+			<formConfigSql>
+				<defaultValues>
+					<!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+					<champsTexte>
+						
+					</champsTexte>
+					<!-- _________________ SQL d'alimentation des listes de références _________________________ -->
+					<listesReference>
+					</listesReference>
+				</defaultValues>
+				<defautValuesHtml>
+					<defautValue for="e_preference">
+						<sql> 	SELECT  IF (ExtractString('%SESSION_id2delete%', '|', 1) = '*',
+                                            'Toutes',
+                                            ExtractString('%SESSION_id2delete%', '|', 1))  AS 'v_Categorie'
+									  , IFNULL((SELECT cm.Intitule
+                                        FROM cor_ct_modele cm
+                                        WHERE cm.Id = ExtractString('%SESSION_id2delete%', '|', 2) ), 'Tous') AS 'v_Modele'
+                                      , IFNULL((SELECT d.Intitule 
+                                         FROM cor_ct_variante d
+                                         WHERE d.Id = ExtractString('%SESSION_id2delete%', '|', 3)), 'Toutes') AS 'v_Variante'
+                                      , ExtractString('%SESSION_id2delete%', '|', 4) AS 'v_Profil'
+								
+								;
+						</sql>
+						<html>
+							<div class="font_default_color">
+								<Strong> Voulez-vous supprimer la règle de diffusion suivant ? </Strong>
+								<br/><br/>	
+								<fieldset>
+                                    <strong>Catégorie : </strong><var>v_Categorie</var><br/>
+									<strong>Modèle : </strong><var>v_Modele</var><br/>
+									<strong>Variante : </strong><var>v_Variante</var><br/>
+                                    <strong>Profil de diffusion : </strong><var>v_Profil</var><br/>
+								</fieldset>
+							</div>
+						</html>
+					</defautValue>				
+				</defautValuesHtml>
+
+				<!-- ______________________	SQL d'alimentation des liens __________________________________ -->
+			<!--	<liens>
+				</liens>		-->
+
+				<!-- ______________________	SQL d'execution des actions ___________________________________ -->
+				<actions>
+					<submitValider>
+						<validation>
+              					<sql>CALL PS_Wfk_PrPrefCourrierWkf_Delete_Val( @xml
+                                                                            ,%SESSION_UserId%
+                                                                            , %SESSION_ClientId%
+                                                                            , %SESSION_DossierId%
+                                                                            , ExtractString('%SESSION_id2delete%', '|', 1)
+                                                                            , ExtractString('%SESSION_id2delete%', '|', 2)
+                                                                            , ExtractString('%SESSION_id2delete%', '|', 3)
+                                                                            , ExtractString('%SESSION_id2delete%', '|', 4)
+                                                                            ); 
+                					SELECT @xml;
+							</sql>
+						</validation>
+					</submitValider>
+				</actions>
+			</formConfigSql>
+			
+			<!-- _________________________________________________________________________
+							Mise en page du formulaire
+			______________________________________________________________________________ -->
+			<formConfigLayout>
+				<zone titre="Suppression" id="zone1">
+					<groupement>
+						<html id="e_preference" />
+					</groupement>	
+				</zone>
+			</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

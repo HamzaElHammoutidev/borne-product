@@ -1,0 +1,597 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+<!-- ___________________________________________________________
+
+    Configuration Zend du formulaire
+__________________________________________________________________ -->
+
+<formConfig>
+  <name>frm_DcDocRecus_List</name>
+  <method>post</method>
+  <elements>
+
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+
+  <!--_________________   ZONE DE TABLEAU CLIQUABLE _____________________ -->
+    <!-- listeTableau va contenir par la suite le tableau.
+     Il faut toujours mettre une balise <type>, contenant l'information "textarea" -->
+    <listeTableau>
+      <type>textarea</type>
+    </listeTableau>
+
+    <ajoutDoc>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>100</cols>
+        <rows>3</rows>
+        <infoBulle>Charger un document présent dans votre ordinateur</infoBulle>
+      </options>
+    </ajoutDoc>
+
+    <e_DateMin>
+      <type>customElement</type>
+      <options>
+        <validators>
+          <isDate>
+            <validator>Date</validator>
+          </isDate>
+        </validators>
+        <label>Date début</label>
+      </options>
+    </e_DateMin>
+    <e_DateMax>
+      <type>customElement</type>
+      <options>
+        <validators>
+          <isDate>
+            <validator>Date</validator>
+          </isDate>
+        </validators>
+        <label>Date fin</label>
+      </options>
+    </e_DateMax>
+    <e_Intitule>
+      <type>text</type>
+      <options>
+        <label>Intitulé</label>
+      </options>
+    </e_Intitule>
+    <e_xNature>
+      <type>text</type>
+      <options>
+        <label>Nature</label>
+      </options>
+    </e_xNature>
+    <e_xUnivers>
+      <type>text</type>
+      <options>
+        <label>Univers</label>
+      </options>
+    </e_xUnivers>
+    <e_xProcessType>
+      <type>text</type>
+      <options>
+        <label>Processus</label>
+      </options>
+    </e_xProcessType>
+    <e_fkObligation>
+      <type>text</type>
+      <options>
+        <label>Contrat</label>
+      </options>
+    </e_fkObligation>
+    <e_fkPersonne>
+      <type>text</type>
+      <options>
+        <label>Correspondant</label>
+      </options>
+    </e_fkPersonne>
+    <e_fkBien>
+      <type>text</type>
+      <options>
+        <label>Bien</label>
+      </options>
+    </e_fkBien>
+    <e_xOrigin>
+      <type>text</type>
+      <options>
+        <label>Source</label>
+      </options>
+    </e_xOrigin>
+    <e_fkMotCle>
+      <type>text</type>
+      <options>
+        <label>Mot-clé</label>
+      </options>
+    </e_fkMotCle>
+
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Filtrer</label>
+      </options>
+    </submitSauver>
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Effacer le filtre</label>
+      </options>
+    </submitAnnuler>
+  </elements>
+</formConfig>
+
+<!-- ______________________________________________________________________
+
+    Configuration "métier" spécifique du formulaire
+____________________________________________________________________________ -->
+
+<formConfigSql>
+  <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+  <defaultValues>
+    <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+          , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+          , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+          , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+          , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+      <!--		, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')	-->
+        ) AS variables_session;
+        </sql>
+      </defautValue>
+
+      <defautValue>
+        <sql>SELECT ExtractString('%SESSION_FiltreName%', '|', 1) AS e_xUnivers
+          , ExtractString('%SESSION_FiltreName%', '|', 2) AS e_xNature
+          , ExtractString('%SESSION_FiltreName%', '|', 3) AS e_xProcessType
+          , ExtractString('%SESSION_FiltreName%', '|', 4) AS e_fkObligation
+          , ExtractString('%SESSION_FiltreName%', '|', 5) AS e_fkPersonne
+          , ExtractString('%SESSION_FiltreName%', '|', 6) AS e_fkBien
+          , DATE_FORMAT(ExtractString('%SESSION_FiltreName%', '|', 7), '%%d%/%%m%/%%Y') AS e_DateMin
+          , DATE_FORMAT(ExtractString('%SESSION_FiltreName%', '|', 8), '%%d%/%%m%/%%Y') AS e_DateMax
+          , ExtractString('%SESSION_FiltreName%', '|', 9) AS e_Intitule
+          , ExtractString('%SESSION_FiltreName%', '|', 10) AS e_xOrigin
+          , ExtractString('%SESSION_FiltreName%', '|', 11) AS e_fkMotCle;
+        </sql>
+      </defautValue>
+
+      <defautValue for="listeTableau" liste="liste">
+      <sql>	SELECT DISTINCT d.Id AS donneeListeDoc
+      , DATE_FORMAT(IFNULL(d.DateReelle, d.DCreation), '%%d%/%%m%/%%y') AS 'Date'
+      , CONCAT(IFNULL(uni.LibelleCourt,''),'|',IFNULL(nat.LibelleCourt,'')) AS 'Univers|Nature'
+      , CONCAT(IFNULL(ob.Intitule,'-'),' ',IFNULL(ob.Reference,''),'|',IFNULL(pe.Denomination_NP,'-'),'|',IFNULL(bi.Intitule,'-')) AS 'Contrat|Correspondant|Bien'
+      , CONCAT(IFNULL(d.Intitule,''),'|', IFNULL(CONCAT('(',d.ChronoClientType,')'),'')) AS 'Intitulé'
+      , IFNULL(GROUP_CONCAT(mc.Libelle SEPARATOR '\n'),'-') AS 'Mot(s)-clé(s)'
+      , CONCAT(IFNULL(CONCAT(d.NbPages,' pg'),''),'|',IFNULL(CONCAT(d.TailleFichier,' ko'),'')) AS 'Nb pages|Taille'
+      , CONCAT(IFNULL(no.LibelleCourt,'-'), '|', IFNULL(pr.LibelleCourt,'-'), '|', IFNULL(nm.LibelleCourt,'-')) AS 'Source|Processus|Statut'
+      , IFNULL(IF(ta.fkuserencharge=0,'-',j.trigramme),'-') AS 'En charge'
+      , CONCAT(crg.LibelleCourt,'|',ip.LibelleCourt) AS 'CRG|IP'
+      <!--, CONCAT('DOWN:act_',xType,'_CompleteRead') AS 'META_NAVIGATION'
+      , CONCAT('DOWN:act_',xType,'_Update?POST_id2update=', d.Id) AS 'META_NAVIGATION_UPDATE'
+      , CONCAT('DOWN:act_DcGenerique_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', d.Id) AS 'META_NAVIGATION_DELETE'
+      , CONCAT('NONE:act_DownloadFile?SESSION_id2download=',d.Id) AS 'META_NAVIGATION_DOWNLOAD'-->
+      , CONCAT('{'
+          ,IFNULL(CONCAT('"globalAction":"DOWN:act_',d.xType,'_CompleteRead?POST_donneeListeDoc=', d.Id, '&amp;SESSION_DocumentId=', d.Id, '&amp;SESSION_BpId=', IFNULL(ta.Id,'NULL'), '",'), '')
+          ,'"icon":['
+          ,IFNULL(CONCAT('{"type" : "READ" , "action" : "DOWN:act_',d.xType,'_CompleteRead?POST_donneeListeDoc=', d.Id, '&amp;SESSION_DocumentId=', d.Id, '&amp;SESSION_BpId=', IFNULL(ta.Id,'NULL'), '", "legend" : "Afficher le détail du document" , "mode" : "nopopup"}'),'{}')
+          ,IFNULL(CONCAT(',{"type" : "UPDATE" , "action" : "DOWN:act_',d.xType,'_Update?POST_id2update=', d.Id, '&amp;SESSION_DocumentId=', d.Id, '&amp;SESSION_BpId=', IFNULL(ta.Id,'NULL'), '", "legend" : "Modifier les caractéristiques du document" , "mode" : "nopopup"}'),',{}')
+          ,IFNULL(CONCAT(',{"type" : "DELETE" , "action" : "DOWN:act_',d.xType,'_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', d.Id, '", "legend" : "Supprimer le document" , "mode" : "popup"}'),',{}')
+          ,IFNULL(CONCAT(',{"type" : "DOWNLOAD" , "action" : "NONE:act_DownloadFile?SESSION_id2download=', d.Id, '", "legend" : "Télécharger le document" , "mode" : "nopopup"}'),',{}')
+          ,IF	(d.Favori=0
+          , IFNULL(CONCAT(',{"type" : "FAVORIADD" , "action" : "DOWN:act_DcGenerique_Favori?POST_id2update=', d.Id, '&amp;SESSION_FavoriMode=ADD", "class":"iconFavoriAdd", "legend" : "Mettre ce document en favori" , "mode" : "popup"}'),',{}')
+          , IFNULL(CONCAT(',{"type" : "FAVORIDEL" , "action" : "DOWN:act_DcGenerique_Favori?POST_id2update=', d.Id, '&amp;SESSION_FavoriMode=DEL", "class":"iconFavoriDel", "legend" : "Retirer ce document des favoris" , "mode" : "popup"}'),',{}')
+          )
+          ,IF	(d.Favori=1
+          , IFNULL(CONCAT(',{"type" : "FAVORIDOWN" , "action" : "DOWN:act_DcGenerique_FavoriPoids?POST_id2update=', d.Id, '&amp;SESSION_FavoriMode=DOWN", "class":"iconDown", "legend" : "Descendre le favori" , "mode" : "popup"}'),',{}')
+          , ''
+          )
+          ,IF	(d.Favori=1
+          , IFNULL(CONCAT(',{"type" : "FAVORIUP" , "action" : "DOWN:act_DcGenerique_FavoriPoids?POST_id2update=', d.Id, '&amp;SESSION_FavoriMode=UP", "class":"iconUp", "legend" : "Monter le favori" , "mode" : "popup"}'),',{}')
+          , ''
+          )
+          ,']}'		) AS 'ICON_ACTION'
+          , CONCAT('{"all" : "',IF(d.Favori=1,'font-weight:bold',''),'"}') AS 'CSS_STYLE'
+          , CONCAT('{"all" : "',REPLACE(d.Commentaires,'"',"''"),'"}') AS 'INFO_BULLE'
+      FROM dcdocrecus_shortread d
+        LEFT JOIN nmoriginedoc no ON no.Name = d.xOrigineGED
+        LEFT JOIN nmdocnature nat ON (nat.Name=d.xNature)
+        LEFT JOIN nmdcprocesstype pr ON (pr.fkClient=%SESSION_ClientId% AND pr.Name=d.xProcessType)
+        LEFT JOIN bp_tache ta ON (ta.fkClient=d.fkClient AND ta.xType='BpTacheDoc' AND ta.fkDocument=d.Id)
+        LEFT JOIN nmbptachedocstatut nm ON (nm.Name=ta.xStatut)
+        LEFT JOIN ob_obligation ob ON (ob.fkClient=d.fkClient AND ob.fkDossier=d.fkDossier AND ob.Id=d.fkOblig)
+          LEFT JOIN tr_reglecompatibilite UnPub
+          ON    UnPub.fkClient=0 AND UnPub.xType='Rc2ObUniv' AND UnPub.xNature='ObligUniv'
+          AND (UnPub.Obj1_xTypeComp=ob.xType OR UnPub.Obj1_xTypeComp='*')
+          AND (UnPub.Obj1_xNatureComp=ob.xNature OR UnPub.Obj1_xNatureComp='*')
+          LEFT JOIN nmdcunivers uni ON (uni.Name= IFNULL(d.xUnivers, UnPub.Obj2_NameComp))
+        <!-- MAN_202005001_Optimisation_XML_pegenerique UTILISATION de pegenerique_shortread à la place de pegenerique  -->
+        LEFT JOIN pegenerique_shortread pe ON (pe.Id=d.fkPersonne)
+        LEFT JOIN bi_bien bi ON (bi.fkClient=d.fkClient AND bi.fkDossier=d.fkDossier AND bi.Id=d.fkBien)
+        <!-- MAN_202005001_Optimisation_XML_pegenerique UTILISATION de peusers_shortread à la place de peusers  -->
+        LEFT JOIN peusers_shortread j ON (j.jos_users_id=ta.fkuserencharge)
+        LEFT JOIN nmouinondisplayrp ip
+             ON (ip.Name = d.AfficheIP)
+        LEFT JOIN nmouinondisplayrp crg
+             ON (crg.Name = d.AfficheCRG)
+        LEFT JOIN tr_relation re ON d.fkClient = re.fkClient AND d.fkDossier = re.fkDossier AND d.id = re.Obj1_Id AND re.xType = 'RlDocMotCle'
+        LEFT JOIN tr_motcle mc ON re.fkClient = mc.fkClient AND mc.id = re.Obj2_Id AND mc.xType = 'McMotCle'
+      WHERE d.fkClient=%SESSION_ClientId%
+      AND d.fkDossier=%SESSION_DossierId%
+      <!-- ABA 28-05-2024 : Début -->
+      %SESSION_ctxActDcDocRecus_sqlString%
+      <!-- ABA 28-05-2024 : Fin -->
+      GROUP BY d.ID
+      ORDER BY d.Favori DESC, d.FavoriPoids, IFNULL(d.DateReelle, d.DCreation) DESC, nat.LibelleCourt 
+      ;
+      </sql>
+      <!-- Il faut mettre encore deux balises "liste" la donnée que l'on veut passer en paramètre pour plus tard
+       ET QUI NE SERA PAS AFFICHEE dans le tableau ( par exemple l'ID d'une personne)
+      Cette donnée servira dans le fichier XML indiqué dans la mise en page du formulaire sous le tag 'lien' (cf plus bas),
+       et sera récupérée sous la forme %POST_donneeListe% -->
+      <liste>donneeListeDoc</liste>
+      <tri>
+          <champ  libelle="Date">
+            <champsql  ordre="croissant">IFNULL(d.DateReelle, d.DCreation) ASC</champsql>
+            <champsql  ordre="decroissant">IFNULL(d.DateReelle, d.DCreation) DESC</champsql>
+          </champ>
+          <champ  libelle="Contrat">
+            <champsql  ordre="croissant">ob.Intitule ASC</champsql>
+            <champsql  ordre="decroissant">ob.Intitule DESC</champsql>
+          </champ>
+          <champ  libelle="Correspondant">
+            <champsql  ordre="croissant">pe.Denomination_NP ASC</champsql>
+            <champsql  ordre="decroissant">pe.Denomination_NP DESC</champsql>
+          </champ>
+          <champ  libelle="Bien">
+            <champsql  ordre="croissant">bi.Intitule ASC</champsql>
+            <champsql  ordre="decroissant">bi.Intitule DESC</champsql>
+          </champ>
+          <champ  libelle="Nb pages">
+            <champsql  ordre="croissant">d.NbPages ASC</champsql>
+            <champsql  ordre="decroissant">d.NbPages DESC</champsql>
+          </champ>
+          <champ  libelle="Taille">
+            <champsql  ordre="croissant">d.TailleFichier ASC</champsql>
+            <champsql  ordre="decroissant">d.TailleFichier DESC</champsql>
+          </champ>
+          <champ  libelle="Source">
+            <champsql  ordre="croissant">d.xOrigineGED ASC</champsql>
+            <champsql  ordre="decroissant">d.xOrigineGED DESC</champsql>
+          </champ>
+          <champ  libelle="Processus">
+            <champsql  ordre="croissant">pr.LibelleCourt ASC</champsql>
+            <champsql  ordre="decroissant">pr.LibelleCourt DESC</champsql>
+          </champ>
+          <champ  libelle="Statut">
+            <champsql  ordre="croissant">nm.LibelleCourt ASC</champsql>
+            <champsql  ordre="decroissant">nm.LibelleCourt DESC</champsql>
+          </champ>
+          <champ  libelle="En charge">
+            <champsql  ordre="croissant">ta.fkuserencharge ASC</champsql>
+            <champsql  ordre="decroissant">ta.fkuserencharge DESC</champsql>
+          </champ>
+          <champ  libelle="Univers">
+            <champsql  ordre="croissant">uni.LibelleCourt ASC</champsql>
+            <champsql  ordre="decroissant">uni.LibelleCourt DESC</champsql>
+          </champ>
+          <champ  libelle="Nature">
+            <champsql  ordre="croissant">nat.LibelleCourt ASC</champsql>
+            <champsql  ordre="decroissant">nat.LibelleCourt DESC</champsql>
+          </champ>
+          <champ  libelle="CRG">
+            <champsql  ordre="croissant">crg.LibelleCourt ASC</champsql>
+            <champsql  ordre="decroissant">crg.LibelleCourt DESC</champsql>
+          </champ>
+          <champ  libelle="IP">
+            <champsql  ordre="croissant">ip.LibelleCourt ASC</champsql>
+            <champsql  ordre="decroissant">ip.LibelleCourt DESC</champsql>
+          </champ>
+        </tri>
+      </defautValue>
+
+      <defautValue for="e_xNature" liste="liste">
+        <sql>SELECT DISTINCT nm.Groupe AS Groupe, nm.Ordre AS Ordre , nm.LibelleLong AS LibelleLong, nm.Name AS Name
+        FROM tr_document dc
+        JOIN nmdocnature nm ON (nm.Name=dc.xNature)
+        WHERE dc.fkClient=%SESSION_ClientId% AND dc.fkDossier=%SESSION_DossierId% AND dc.xType='DcDocRecus'
+        ORDER BY nm.Groupe,nm.Ordre,nm.LibelleLong;</sql>
+        <valueCol>Name</valueCol>
+        <labelCol>LibelleLong</labelCol>
+        <group>Groupe</group>
+        <pHolderLabel>Toutes</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+
+      <defautValue for="e_xUnivers" liste="liste">
+        <sql>
+SELECT DISTINCT nm.Name AS Name, nm.LibelleLong AS LibelleLong
+FROM tr_document dc
+LEFT JOIN ob_obligation ob ON (ob.fkClient=dc.fkClient AND ob.fkDossier=dc.fkDossier AND ob.Id=dc.fkOblig)
+LEFT JOIN tr_reglecompatibilite UnPub
+  ON    UnPub.fkClient=0 AND UnPub.xType='Rc2ObUniv' AND UnPub.xNature='ObligUniv'
+    AND (UnPub.Obj1_xTypeComp=ob.xType OR UnPub.Obj1_xTypeComp='*')
+    AND (UnPub.Obj1_xNatureComp=ob.xNature OR UnPub.Obj1_xNatureComp='*')
+LEFT JOIN nmdcunivers nm ON (nm.Name= IFNULL(dc.xUnivers, UnPub.Obj2_NameComp))
+WHERE dc.fkClient=%SESSION_ClientId% AND dc.fkDossier=%SESSION_DossierId% AND dc.xType='DcDocRecus';</sql>
+        <valueCol>Name</valueCol>
+        <labelCol>LibelleLong</labelCol>
+        <pHolderLabel>Tous</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+
+      <defautValue for="e_xProcessType" liste="liste">
+        <sql>SELECT DISTINCT nm.Name AS Name, nm.LibelleLong AS LibelleLong
+        FROM tr_document dc
+        JOIN nmdcprocesstype nm ON (nm.fkClient=dc.fkClient AND nm.Name=dc.xProcessType)
+        WHERE dc.fkClient=%SESSION_ClientId% AND dc.fkDossier=%SESSION_DossierId% AND dc.xType='DcDocRecus';</sql>
+        <valueCol>Name</valueCol>
+        <labelCol>LibelleLong</labelCol>
+        <pHolderLabel>Tous</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+
+      <defautValue for="e_fkObligation" liste="liste">
+        <sql>
+          SELECT DISTINCT ob.Id AS Id, CONCAT(IFNULL(ob.Intitule,''),' - ',IFNULL(ob.Reference,'')) AS Libelle
+              , IF((ISNULL(ob.DateFin) OR ob.DateFin #sup# NOW()),'Contrats actifs','Contrats clos') AS Categorie
+          FROM tr_document dc
+          JOIN obgenerique ob ON (ob.fkClient=dc.fkClient AND ob.fkDossier=dc.fkDossier AND ob.Id=dc.fkOblig)
+          WHERE dc.fkClient=%SESSION_ClientId% AND dc.fkDossier=%SESSION_DossierId% AND dc.xType='DcDocRecus'
+          ORDER BY Categorie,Libelle;
+        </sql>
+        <group>Categorie</group>
+        <valueCol>Id</valueCol>
+        <labelCol>Libelle</labelCol>
+        <pHolderLabel>Tous</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+
+      <defautValue for="e_fkPersonne" liste="liste">
+        <sql>
+          SELECT DISTINCT p.ID AS Id, p.Denomination AS Denomination
+                 , IF(p.xType = 'PeFournisseur', n.LibelleLong, m.Libelle) AS Categorie
+          FROM tr_document dc
+          <!-- MAN_202005001_Optimisation_XML_pegenerique UTILISATION de pegenerique_shortread à la place de pegenerique  -->
+          JOIN pegenerique_shortread p ON (p.fkClient IN (0,dc.fkClient) and p.Id=dc.fkPersonne)
+          LEFT JOIN nmcatfournastel n	ON (p.xCategorie = n.Name)
+          LEFT JOIN mm_entite m ON ( p.xType = m.Name )
+          WHERE dc.fkClient=%SESSION_ClientId% AND dc.fkDossier=%SESSION_DossierId% AND dc.xType='DcDocRecus'
+          ORDER BY Categorie,Denomination;
+        </sql>
+        <group>Categorie</group>
+        <valueCol>Id</valueCol>
+        <labelCol>Denomination</labelCol>
+        <pHolderLabel>Tous</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+
+      <defautValue for="e_fkBien" liste="liste">
+        <sql>
+              SELECT DISTINCT b.Id AS Id, IFNULL(CONCAT(n.LibelleLong,' - ',b.Intitule),'') AS Libelle
+    FROM tr_document dc
+    LEFT JOIN bi_bien b ON (b.fkClient=dc.fkClient AND b.fkDossier=dc.fkDossier AND b.Id=dc.fkBien)
+    LEFT JOIN nmbiennature n ON (b.xNature=n.Name)
+    WHERE dc.fkClient=%SESSION_ClientId% AND dc.fkDossier=%SESSION_DossierId% AND dc.xType='DcDocRecus'
+    ORDER BY Libelle;
+        </sql>
+        <valueCol>Id</valueCol>
+        <labelCol>Libelle</labelCol>
+        <pHolderLabel>Tous</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+
+      <defautValue for="e_xOrigin" liste="liste">
+        <sql>
+            SELECT nm.Name        AS Name
+                , nm.LibelleLong AS LibelleLong
+              FROM nmoriginedoc nm
+          UNION
+            SELECT 'None'         AS Name
+                , 'Autres'       AS LibelleLong;
+        </sql>
+        <valueCol>Name</valueCol>
+        <labelCol>LibelleLong</labelCol>
+        <pHolderLabel>Toutes</pHolderLabel>
+        <pHolderValue></pHolderValue>
+      </defautValue>
+
+      <defautValue for="e_fkMotCle" liste="liste">
+        <sql>
+          SELECT m.Id AS Id
+              , CONCAT(m.Libelle, IFNULL(CONCAT(' (', m.Explication, ')'), '')) AS Libelle
+          FROM tr_motcle m 
+          WHERE m.fkClient=%SESSION_ClientId% AND m.xType = 'McMotCle';
+        </sql>
+        <valueCol>Id</valueCol>
+        <labelCol>Libelle</labelCol>
+        <pHolderLabel>Tous</pHolderLabel>
+        <pHolderValue>-1</pHolderValue>
+      </defautValue>
+
+    </champsTexte>
+
+    <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+
+  <defautValuesHtml>
+    <defautValue for="Filtre">
+      <sql>SELECT IF('%SESSION_FiltreName%'!='','Filtre activé','') AS Filtre
+      </sql>
+      <html>
+        <div class="font_warning_color" style="text-align:center; font-weight:bold">
+        <span id="Filtre">
+          <var>Filtre</var>
+        </span>
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+  <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+  <liens>
+</liens>
+
+  <!-- _________________________________    SQL des actions     _____________________________________________ -->
+  <actions>
+    <submitSauver>
+      <validation>
+        <sql>
+        CALL PS_Charge_5_VariableSession_Val(@xml
+                , 'FiltreName', CONCAT_WS( '|'
+                          , IFNULL(%FIELD_e_xUnivers%,'')
+                          , IFNULL(%FIELD_e_xNature%,'')
+                          , IFNULL(%FIELD_e_xProcessType%,'')
+                          , IFNULL(%FIELD_e_fkObligation%,'')
+                          , IFNULL(%FIELD_e_fkPersonne%,'')
+                          , IFNULL(%FIELD_e_fkBien%,'')
+                          , IFNULL(%FIELD_e_DateMin%,'')
+                          , IFNULL(%FIELD_e_DateMax%,'')
+                          , IFNULL(%FIELD_e_Intitule%,'')
+                          , IFNULL(%FIELD_e_xOrigin%,'')
+                          , IFNULL(%FIELD_e_fkMotCle%,'')
+                          )
+                , NULL, NULL
+                , NULL, NULL
+                , NULL, NULL
+                , 'ctxActDcDocRecus_sqlString', fn_DcDocRecus_ExtractStringToSQL( 'frm_DcDocRecus_List'
+                                  , CONCAT_WS( '|'
+                                              , IFNULL(%FIELD_e_xUnivers%,'')
+                                              , IFNULL(%FIELD_e_xNature%,'')
+                                              , IFNULL(%FIELD_e_xProcessType%,'')
+                                              , IFNULL(%FIELD_e_fkObligation%,'')
+                                              , IFNULL(%FIELD_e_fkPersonne%,'')
+                                              , IFNULL(%FIELD_e_fkBien%,'')
+                                              , IFNULL(%FIELD_e_DateMin%,'')
+                                              , IFNULL(%FIELD_e_DateMax%,'')
+                                              , IFNULL(%FIELD_e_Intitule%,'')
+                                              , IFNULL(%FIELD_e_xOrigin%,'')
+                                              , IFNULL(%FIELD_e_fkMotCle%,'')
+                                             )
+                                  )
+                );
+        SELECT @xml;
+        </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+<!-- ______________________________________________________________________
+
+        Mise en page du formulaire
+_________________________________________________________________________ -->
+<formConfigLayout>
+  <gauche>
+    <sql>
+    SELECT
+      "Action" AS groupement
+      , CONCAT('Charger un document') AS libelle
+      , 'DOWN:act_DcDocRecus_Chargement?SESSION_UploadDcDocType=DcDocRecus#et#SESSION_UploadDcDocNature=null#et#POST_Popup=true' AS lien
+      , '' AS infoBulle
+      , 0 AS popup
+    UNION
+    SELECT
+      "Action" AS groupement
+      , CONCAT('Collecteur de documents') AS libelle
+      , 'DOWN:act_EfCxDocument_List' AS lien
+      , '' AS infoBulle
+      , 0 AS popup
+    FROM (SELECT 1) a
+    WHERE IF(FIND_IN_SET('CXDOC','%SESSION_Options%') > 0, 1, 0) AND %SESSION_UserId% IN (721, 1780, 5307, 3946, 3950)
+    <!-- AND IF(hab_UserEstAutorise(%SESSION_UserId%, %SESSION_ClientId%, %SESSION_EntiteId%, %SESSION_DossierId%, 'act_EfCxDocument_List')!=0,1,0) -->
+    UNION
+    SELECT
+      'Archives' AS groupement
+      ,'doc. archivés'  AS libelle
+      <!--
+      ,CONCAT('DOWN:act_DcDocRepriseGED_List'
+            , IF(%SESSION_ClientId%=100883 AND (SELECT OldId FROM do_dossier WHERE fkClient=%SESSION_ClientId% AND Id=%SESSION_DossierId%) LIKE 'spes_%%'
+              ,'101088'
+              ,'%SESSION_ClientId%')
+            )  AS lien
+      -->
+      , IF(%SESSION_ClientId% in (54,100780,100883,100973,101088,101137,101172,101245,101300,101309,101324,101421,101450,101469,101482,101490,101516,101540)
+         ,CONCAT('DOWN:act_DcDocRepriseGED_List'
+           , IF(%SESSION_ClientId%=100883 AND (SELECT OldId FROM do_dossier WHERE fkClient=%SESSION_ClientId% AND Id=%SESSION_DossierId%) LIKE 'spes_%%'
+             ,'101088'
+             ,'%SESSION_ClientId%')
+           )
+         ,IF(%SESSION_ClientId% in (101014,101626)
+            ,CONCAT('DOWN:act_DcDocRepriseGED_Majelis_List', '%SESSION_ClientId%')
+            ,'DOWN:act_DcDocRepriseGED_WindowsList'
+            )
+         ) AS lien
+      <!-- Modification pour environnement DEV  -->
+      <!-- , 'DOWN:act_DcDocRepriseGED_List54' AS lien -->
+
+      ,''  AS infoBulle
+      ,  0 AS popup
+    FROM (SELECT 1) a
+    WHERE IF(FIND_IN_SET('GED_ARCH','%SESSION_Options%') > 0, 1, 0)
+    UNION
+    SELECT
+      "Formulaires CERFA" AS groupement
+      , CONCAT('Formulaires CERFA') AS libelle
+      , 'DOWN:act_DcCerfa_List' AS lien
+      , '' AS infoBulle
+      , 0 AS popup
+    FROM (SELECT 1) a
+    WHERE IF(%SESSION_UserId% IN (1780, 5307, 4452), 1, 0)
+    </sql>
+  </gauche>
+<gauche>
+    <nouvellesActions>
+      <input libelle="Charger un document" lien="DOWN:act_DcDocRecus_Chargement?SESSION_UploadDcDocType=DcDocRecus#et#SESSION_UploadDcDocNature=null#et#POST_Popup=true"/>
+    </nouvellesActions>
+    <dossiers>
+    </dossiers>
+  </gauche>
+  <zone titre="Filtrer les documents" id="zone1">
+    <displayButtons>bottom</displayButtons>
+    <groupement>
+      <input id="e_Intitule" taille="large" />
+      <input id="e_DateMin" date="both"/>
+      <input id="e_DateMax" date="both"/>
+    </groupement>
+    <groupement>
+      <input id="e_xUnivers" taille="moyen" class="ListeAutoComplete"/>
+      <input id="e_xNature" taille="moyen" class="ListeAutoComplete"/>
+      <input id="e_xProcessType" taille="moyen" class="ListeAutoComplete"/>
+    </groupement>
+    <groupement>
+      <input id="e_fkObligation" taille="moyen" class="ListeAutoComplete" />
+      <input id="e_fkPersonne" taille="moyen" class="ListeAutoComplete" />
+      <input id="e_fkBien" taille="moyen" class="ListeAutoComplete" />
+    </groupement>
+    <groupement>
+      <input id="e_xOrigin" taille="moyen" class="ListeAutoComplete" />
+      <input id="e_fkMotCle" taille="moyen" class="ListeAutoComplete" />
+    </groupement>
+  </zone>
+  <zone titre="Documents chargés" id="zone2">
+    <groupement>
+      <html id="Filtre" />
+      <input id="listeTableau" liste="liste" nom="donneeListeDoc"  droite="5"/>
+    </groupement>
+    <groupement>
+      <input id="ajoutDoc" bouton="bas">
+        <lienPopup libelle="Charger un document" url="#" idForm="DOWN:act_DcDocRecus_Chargement?SESSION_UploadDcDocType=DcDocRecus#et#SESSION_ObligationId=null#et#SESSION_PersonneId=null#et#SESSION_UploadDcDocNature=null#et#POST_Popup=true" />
+      </input>
+    </groupement>
+  </zone>
+</formConfigLayout>
+
+</user>
+</localhost>
+</form>

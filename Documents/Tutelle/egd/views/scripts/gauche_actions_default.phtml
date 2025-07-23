@@ -1,0 +1,138 @@
+  <div class="zone">
+    <div class="debut"></div>
+    <h3 class="vert">
+      <?php $session=Zend_Registry::get('session'); echo $session->titremenu;
+      
+      // var_dump($session);die;
+      
+      ?>
+    </h3>
+
+    <h4>Actions en cours</h4>
+    <?php if (isset($session->actionEnCours) && sizeof($session->actionEnCours) > 0) : ?>
+    <ul>
+      <?php foreach ($session->actionEnCours as $key => $val) : ?>
+      <!-- <?php //foreach ($this->menuGaucheActionEnCours as $key => $val) : ?>  -->
+      <li>
+      <?php
+        $xml = base64_encode($val['url']);
+        //LPO NEW INFOBULLE
+        if (!empty($val['infoBulle'])) echo '<div title="'.$val['infoBulle'].'" class="infoBulle" style="min-width: 184px">';
+        $array = array('action'=>'index', 'controller'=>'index', 'xml'=>$this->escape($xml));
+        echo '<a href="' . $this->url($array, null, true) . $this->escape($val['libelle']) . '" </a>';
+        if (!empty($val['infoBulle'])) echo '</div>';
+      ?>
+      </li>
+      <?php endforeach; ?>
+    </ul>
+    <?php endif; ?>
+
+    <img src="<?php echo $this->baseUrl(); ?>/img/separateur_gris.gif" alt="---------------" class="sep" />
+
+    <h4>Nouvelles actions</h4>
+    <?php if (isset($session->nouvellesActions) && sizeof($session->nouvellesActions) > 0) : ?>
+    <ul>
+      <?php foreach ($session->nouvellesActions as $key => $val) : ?>
+      <li>
+      <?php
+        //LPO NEW INFOBULLE
+        if(!empty($val['infoBulle'])) echo '<div title="'.$val['infoBulle'].'" class="infoBulle" style="min-width: 184px">';
+        //if (!empty($val['infoBulle'])) echo '<div class="infoBulle" style="min-width: 184px">';
+        
+        if(!empty($val['url']))
+        { if(!is_array($val['url']))
+          { $xml = base64_encode($val['url']);
+            $array = array('action'=>'index', 'controller'=>'index', 'xml'=>$this->escape($xml));
+          }
+          else
+          { if($val['url']['xml']!="")
+              $array = array('action'=>$this->escape($val['url']['action']), 'controller'=>$this->escape($val['url']['controller']), 'xml'=>$this->escape($val['url']['xml']));
+            else
+              $array = array('action'=>$this->escape($val['url']['action']), 'controller'=>$this->escape($val['url']['controller'], null));
+          }
+        }
+        else
+        { $array = array('action'=>$this->escape($val['action']), 'controller'=>$this->escape($val['controller']));
+        }
+        echo '<a href="'.$this->url($array,null,true).'" >';
+        echo $this->escape($val['libelle']);
+        echo '</a>';
+        if(!empty($val['infoBulle'])) echo '</div>';
+        //if(!empty($val['infoBulle'])) echo '<span class="spanBulle" style="left:20px;">'.$val['infoBulle'].'</span></div>';
+      ?>
+      </li>
+      <?php endforeach; ?>
+    </ul>
+    <?php endif; ?>
+
+    <img src="<?php echo $this->baseUrl(); ?>/img/separateur_gris.gif" alt="---------------" class="sep" />
+
+    <h4>Dossiers</h4>
+    <?php if (isset($session->dossiers) && sizeof($session->dossiers) > 0)  :?>
+    <ul>
+      <?php foreach ($session->dossiers as $key => $val) : $xml = base64_encode($val['url']);?>
+      <li>
+      <?php //LPO NEW INFOBULLE
+        if (!empty($val['infoBulle'])) echo '<div title="'.$val['infoBulle'].'" class="infoBulle" style="min-width: 184px">';
+        $array = array('action'=>'index', 'controller'=>'index', 'xml'=>$this->escape($xml));
+        echo '<a href="'. $this->url($array). '" >';
+        echo $this->escape($val['libelle']);
+        echo '</a>';
+        if (!empty($val['infoBulle'])) echo '</div>';
+      ?>
+      </li>
+      <?php endforeach; ?>
+    </ul>
+    <?php endif; ?>
+
+    <img src="<?php echo $this->baseUrl(); ?>/img/separateur_gris.gif" alt="---------------" class="sep" />
+
+    <h4>Archives</h4>
+    <?php if (isset($session->archives) && sizeof($session->archives) > 0) :?>
+    <ul>
+      <?php foreach ($session->archives as $key => $val) : $xml = base64_encode($val['url']);?>
+      <li>
+      <?php //LPO NEW INFOBULLE
+        if (!empty($val['infoBulle'])) echo '<div title="'.$val['infoBulle'].'" class="infoBulle" style="min-width: 184px">';
+        $array = array('action'=>'index', 'controller'=>'index', 'xml'=>$this->escape($xml));
+        echo '<a href="'.$this->url($array,null,true). '" >';
+        echo $this->escape($val['libelle']);
+        echo '</a>';
+        if (!empty($val['infoBulle'])) echo '</div>';
+      ?>
+      </li>
+      <?php endforeach; ?>
+    </ul>
+    <?php endif; ?>
+  </div>
+
+  
+  <div class="liensutiles">
+    <!-- DKH 09/03/2023: ajouter le bouton qui redirige vers la gestion d'affichage des lien sur l'écran actif -->
+    <table style="width:100%">
+      <tr>
+        <td><h3>Liens utiles</h3></td>
+        <td>
+          <?php
+          if (isset($session->ActionName) AND $session->ActionName != '' AND $session->ActionName != 'act_PrPrefLiensUtiles')
+          {
+            $xml = base64_encode(urlencode("DOWN:act_PrPrefLiensUtiles?SESSION_ACTIONLIENUTILS=".$session->ActionName));
+            echo '<a title="Ajouter un lien" href="'.$this->url(array('action'=>'index', 'controller'=>'index', 'xml'=>$xml),null,true).'"><img class="imgdroite" style="width: 16px;padding-top: 7px" src="'.$this->baseUrl().'/img/plus_gris_12.png"></a>'; 
+          }
+          ?>
+        </td>
+      </tr>
+    </table>
+    <!-- FIN DKH -->
+    <ul>
+      <?php executeRequete('liutile'); ?>
+<!--  <li><a href="#">Lorem ipsum</a></li>
+      <li><a href="#">Dolor sit amet</a></li>
+      <li><a href="#">Lorem ipsum</a></li>
+      <li><a href="#">Dolor sit amet</a></li>
+      <li><a href="#">Lorem ipsum</a></li>
+-->
+    </ul>
+  </div>
+  
+  <div class="clear"></div>

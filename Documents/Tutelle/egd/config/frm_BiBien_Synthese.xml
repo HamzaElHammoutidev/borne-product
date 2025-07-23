@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+  <localhost>
+    <user>
+
+	<passageSession>
+		<nom>PersonneId,ObligationId,BienId,CompteBancaireId</nom>
+		<valeur>0,0,0,0</valeur>
+	</passageSession>
+
+<!-- ****************************************************
+*********  Configuration Zend du formulaire  ************
+********************************************************* -->
+<formConfig>
+	<name>frm_BiBien_Synthese</name>
+	<method>post</method>
+	<elements>
+		<!-- Elements -->
+		<liste_tableau>
+			<type>textarea</type>
+		</liste_tableau>
+
+		<!-- Boutons action -->
+		<!-- <submitSauver>
+			<type>submit</type>
+			<options>
+				<label>Sauver</label>
+			</options>
+		</submitSauver>
+		<submitAnnuler>
+			<type>submit</type>
+			<options>
+				<label>Annuler</label>
+			</options>
+		</submitAnnuler> -->
+
+	</elements>
+</formConfig>
+
+
+<!-- **************************************************
+*******  Comportement "metier" du formulaire    *******
+******************************************************* -->
+<formConfigSql>
+
+	<defaultValues>
+		<!-- ______  SQL de lecture de l'objet affiche  ___________ -->
+		<champsTexte>
+			<!-- "for" indique la zone a ecrire (indispensable) et le tag "liste" (='liste') indique qu'il s'agit d'une liste a afficher  -->
+      <defautValue for="liste_tableau" liste="liste">
+        <sql>SELECT b.Id AS donneeListe
+					, CONCAT(IFNULL(b.Nature_LibelleCourt,''),'|',IFNULL(b.Intitule,'')) AS 'Nature|Intitulé'
+          , CONCAT_WS('|', b.ResPpale_LibelleLong, b.Loue_LibelleLong, b.Habite_LibelleLong) as 'Rés. principale|Locatif|Habité'
+					, CONCAT(IFNULL(b.RefPublic,''),'|',IFNULL(CONCAT(IFNULL(b.Description,''),'\n',IFNULL(b.Adresse,'')),'')) AS 'Référence|Description'
+					, CONCAT(IFNULL(FormaterMontant(b.ValEstim),''), '\n', IFNULL(DATE_FORMAT(b.DEstim,'%%d%/%%m%/%%Y'),'')) AS 'Evaluation'
+					, b.Commentaires AS 'Commentaires'
+					, IF(b.Vendu=1,CONCAT(IFNULL(date_format(b.DVente,'%%d/%%m/%%Y'),''),'\n',ifnull(CONCAT(`FormaterMontant`(b.ValVente), ' €'),'')),'') AS 'Vendu'
+					, CONCAT('DOWN:act_',b.xType,'_CompleteRead?SESSION_BienId=', b.Id) AS 'META_NAVIGATION'
+					, CONCAT('DOWN:act_',b.xType,'_Update?POST_id2update=', b.Id) AS 'META_NAVIGATION_UPDATE'
+					, CONCAT('DOWN:act_BiGenerique_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', b.Id) AS 'META_NAVIGATION_DELETE'
+					FROM bigenerique b
+					WHERE b.fkClient=%SESSION_ClientId% AND b.fkDossier=%SESSION_DossierId%
+					GROUP BY b.Id
+					ORDER BY b.Vendu, b.Description;
+        </sql>
+		    <liste>donneeListe</liste>
+        <sqlcount> 	SELECT COUNT(Id)  as `nb_ligne` FROM bigenerique b
+                    WHERE b.fkClient=%SESSION_ClientId% AND b.fkDossier=%SESSION_DossierId%;
+        </sqlcount>
+        <tabEntry>
+					<champ libelle="Nature|Intitulé" />
+					<champ libelle="Rés. principale|Locatif|Habité" />
+					<champ libelle="Référence|Description" />
+					<champ libelle="Evaluation" />
+					<champ libelle="Commentaires" />
+					<champ libelle="Vendu" />
+				</tabEntry>
+        <tri>
+					<champ libelle="Intitulé" >
+						<champsql  ordre="croissant">Intitule ASC</champsql>
+						<champsql ordre="decroissant">Intitule DESC</champsql>
+					</champ>
+					<champ libelle="Nature" >
+						<champsql  ordre="croissant">Nature_LibelleCourt ASC</champsql>
+						<champsql ordre="decroissant">Nature_LibelleCourt DESC</champsql>
+					</champ>
+					<champ libelle="Rés. principale" >
+						<champsql  ordre="croissant">ResPpale_LibelleLong ASC</champsql>
+						<champsql ordre="decroissant">ResPpale_LibelleLong DESC</champsql>
+					</champ>
+					<champ libelle="Locatif" >
+						<champsql  ordre="croissant">Loue_LibelleLong ASC</champsql>
+						<champsql ordre="decroissant">Loue_LibelleLong DESC</champsql>
+					</champ>
+					<champ libelle="Habité" >
+						<champsql  ordre="croissant">Habite_LibelleLong ASC</champsql>
+						<champsql ordre="decroissant">Habite_LibelleLong DESC</champsql>
+					</champ>
+					<champ libelle="Référence" >
+						<champsql  ordre="croissant">RefPublic ASC</champsql>
+						<champsql ordre="decroissant">RefPublic DESC</champsql>
+					</champ>
+					<champ libelle="Description" >
+						<champsql  ordre="croissant">Description ASC</champsql>
+						<champsql ordre="decroissant">Description DESC</champsql>
+					</champ>
+					<champ libelle="Evaluation" >
+						<champsql  ordre="croissant">FormaterMontant(b.ValEstim) ASC</champsql>
+						<champsql ordre="decroissant">FormaterMontant(b.ValEstim) DESC</champsql>
+					</champ>
+					<champ libelle="Commentaires" >
+						<champsql  ordre="croissant">Commentaires ASC</champsql>
+						<champsql ordre="decroissant">Commentaires DESC</champsql>
+					</champ>
+					<champ libelle="Vendu" >
+						<champsql  ordre="croissant">date_format(b.DVente,'%%d/%%m/%%Y') ASC</champsql>
+						<champsql ordre="decroissant">date_format(b.DVente,'%%d/%%m/%%Y') DESC</champsql>
+					</champ>
+				</tri>
+			</defautValue>
+      		</champsTexte>
+
+          	<!-- _______  SQL d'alimentation des listes deroulantes  ________ -->
+       	<listesReference>
+		</listesReference>
+	</defaultValues>
+
+	<!-- ________  SQL de definition des listes de liens  _____ -->
+	<liens>
+	</liens>
+
+	<!-- ________   SQL des actions   _________ -->
+	<actions>
+		<submitSauver>
+			<validation></validation>
+		</submitSauver>
+	</actions>
+
+</formConfigSql>
+
+
+<!-- ****************************************************
+*************  Mise en page du formulaire  **************
+********************************************************* -->
+<formConfigLayout>
+	 <gauche>
+		<nouvellesActions>
+			<input libelle="Créer un bien immobilier" lien="act_BiImmobilier_Create" />
+			<input libelle="Créer un bien hors immobilier" lien="act_BiMeuble_Create"/>
+			<input libelle="Import biens immo (CSV)" lien="act_DcImport_BiensImmo_List"/>
+		</nouvellesActions>
+		<dossiers>
+		</dossiers>
+	 </gauche>
+	<zone titre="Tout le patrimoine" id="zone1">
+		<groupement>
+			<input id="liste_tableau" liste="liste" droite="3"/>
+		</groupement>
+	</zone>
+</formConfigLayout>
+
+
+
+
+    </user>
+  </localhost>
+</form>

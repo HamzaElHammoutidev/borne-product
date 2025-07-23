@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+			<passageSession>
+				<nom></nom>
+				<valeur></valeur>
+			</passageSession>
+			
+		<!--*****************************************************************************
+			*********  Partie 1 (formConfig): Configuration Zend du formulaire  *********-->
+			<formConfig>
+				<name>frm_BpTache_UpdateSuivi</name><!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method>
+				<elements>
+				<!-- Les éléments de la zone "TACHE" -->
+
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+					<submitSauver>
+						<type>submit</type>
+						<options>
+							<label>Valider</label>
+						</options>
+					</submitSauver>
+					
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>
+
+				</elements>
+			</formConfig>
+			
+		<!--*******************************************************************************************
+			*******  Partie 2 (formConfigSql): Configuration "métier" spécifique du formulaire  *******-->
+			<formConfigSql><!-- Exemple d'architecture pour les requêtes SQL -->
+			<!--******** Si aiguillage statique **********-->
+			<!--****** SQL d'alimentation des champs *****-->
+				<defaultValues>
+					<!-- Lecture de l'objet présenté par le formulaire  -->
+					<champsTexte>
+					</champsTexte>
+		</defaultValues>
+
+    <defautValuesHtml>
+    </defautValuesHtml>
+    
+    <liens>
+    </liens>
+
+        <!--********** SQL des actions **********-->
+    <actions>
+      <submitSauver>
+        <prevalidation>
+        </prevalidation>
+        <validation>
+          <sql>
+CALL PS_BpTache_UpdateSuivi_Val_v2(@xml, %SESSION_UserId%, %SESSION_ClientId%, %FIELD_e_fkDossier%
+                              , %SESSION_BpId%
+                              , %FIELD_e_xStatut%
+							  , %FIELD_e_fkUserEnCharge%
+							  , %FIELD_e_DateEcheance%
+                              , %FIELD_e_Annotation%
+							  , %FIELD_e_Frais%, %FIELD_e_Duree%, %FIELD_e_Km%);
+SELECT @xml;
+          </sql>
+        </validation>
+      </submitSauver>
+    </actions>
+  </formConfigSql>
+
+		<!--*****************************************************************************
+			*********  Partie 3 (formConfigLayout): Mise en page du formulaire  *********-->
+<formConfigLayout update="DOWN:act_BpTache_Update?POST_id2update=%SESSION_BpId%">
+</formConfigLayout>
+			
+		</user>
+	</localhost>
+</form>

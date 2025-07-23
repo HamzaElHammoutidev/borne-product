@@ -1,0 +1,346 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+			<passageSession>
+				<nom></nom>
+				<valeur></valeur>
+			</passageSession>
+
+			<!-- _______________	Configuration Zend du formulaire 
+			__________________________________________________________________ -->
+
+			<formConfig>
+		 		<name>frm_VirementAValider_List_AssCon</name>
+        <method>post</method>
+        <elements>
+
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+
+					<!-- listeTableau va contenir par la suite le tableau.
+					 Il faut toujours mettre une balise type, contenant l'information "textarea" -->
+					<listeTableau1>
+						<type>textarea</type>
+					</listeTableau1>
+					<selection>
+						<type>hidden</type>
+					</selection>
+					
+					<submitValider>
+						<type>submit</type>
+						<options>
+						  <label>Valider les virements sélectionnés</label>
+						</options>
+					</submitValider>
+
+			<!--<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>	-->
+				</elements>
+			</formConfig>
+			
+			<!-- ______________________________________________________________________
+
+					Configuration "métier" spécifique du formulaire
+			____________________________________________________________________________ -->
+
+			<formConfigSql>
+				<!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+				<defaultValues>
+					<!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+					<champsTexte>
+						<defautValue>
+							<sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+								, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+								, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+								, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+								, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+						<!--		, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')	-->
+							) AS variables_session;
+							</sql>
+						</defautValue>
+						<!-- Dans le cadre d'une liste, le tag "for" indiquant la zone où écrire est indispensable,
+						 et le tag liste contenant "liste" permet d'indiquer qu'il s'agit d'une liste à afficher  -->
+
+						<defautValue for="listeTableau1" liste="liste">
+						<sql>
+SELECT DISTINCT v.ID AS id2update
+    , CONCAT( IFNULL(v.EntiteLibelleCourt,' ')
+            , '|', IFNULL(mjpm.trigramme,'')) AS 'Entité|MJPM'
+        -- , v.xStatutLibelleCourt AS Statut
+            , DATE_FORMAT(v.DateEmission,'%%d/%%m/%%Y') AS Date
+            , CONCAT( v.EmetteurDenomination, '\n'
+                    , v.CpteEmetteurNomBanque, '\n'
+                    , v.CpteEmetteurIntitule
+                    ) AS Emetteur
+            , FormaterMontant(v.Montant) AS Montant
+        , v.BeneficiaireDenomination AS Bénéficiaire
+        , CONCAT( v.LibelleEmetteur
+                , '|'
+                , IF(ecc.cRestit_Categorie != 'Ventilée', LEFT(ecc.cRestit_Categorie,5), ecc.cRestit_Categorie)
+                ) AS 'Libellé|Code cpta.'
+        , CONCAT(FormaterMontant(so.SoldeEbics)
+                , '|'
+                , FormaterMontant(so.SoldeComptable)) AS 'Solde Ebics|Solde cpta.&lt;br/&gt;vir. inclus'
+              <!--, CONCAT('DOWN:act_OpReglementVirtEbics_CompleteRead?SESSION_DossierId=',v.fkDossier,'&amp;SESSION_PersonneProtegeeId=',pe.Id,'&amp;SESSION_OpId=',v.fkEcriture) AS META_NAVIGATION-->
+              , CONCAT('{'
+                      , IFNULL(CONCAT('"globalAction":"DOWN:act_OpReglementVirtEbics_CompleteRead?SESSION_DossierId=',v.fkDossier
+                                      , '&amp;SESSION_PersonneProtegeeId=', pe.Id
+                                      , '&amp;SESSION_OpId=', v.fkEcriture, '",')
+                              , '')
+                      , '"icon":['
+                      , IFNULL(CONCAT( '{"type" : "READ"'
+                                      , ', "action" : "DOWN:act_OpReglementVirtEbics_CompleteRead?SESSION_DossierId=', v.fkDossier
+                                      , '&amp;SESSION_PersonneProtegeeId=', pe.Id
+                                      , '&amp;SESSION_OpId=', v.fkEcriture, '"'
+                                      , ', "legend" : "Afficher le détail du document"'
+                                      , ', "mode" : "popup"}')
+                              , '{"class" : "iconEmpty"}')
+                      , IFNULL(CONCAT( ',{"type" : "DOWNLOAD"'
+                                      , ', "action" : "NONE:act_DownloadFile?SESSION_id2download=', op.fkDocument, '"'
+                                      , ', "legend" : "Télécharger le document associé"'
+                                      , ', "mode" : "nopopup"}')
+                              ,',{"class" : "iconEmpty"}')
+                      ,']}'   ) AS 'ICON_ACTION'
+			  , CONCAT('{"Libellé|Code cpta." : "'
+                , ecc.cRestit_Categorie
+                , '", "Emetteur" : "'
+                , FormaterIBAN(v.RibEmetteurIban)
+                , '", "Bénéficiaire" : "'
+                , FormaterIBAN(v.RibBeneficiaireIban)
+                ,'"}' ) AS 'INFO_BULLE'
+        , CONCAT('{'
+                , '"Montant" : "font-weight:bold"'
+                , ', "Bénéficiaire" : "font-weight:bold"'
+                , ', "all" : '
+                , IF((so.SoldeComptable #inf# 0 OR so.SoldeEbics #inf# 0),'"color:red@ font-weight:bold"','""')
+                ,'}') AS 'CSS_STYLE'
+  FROM virement_completeread v
+    LEFT JOIN cpta_ecriture op ON (op.fkClient=v.fkClient and op.fkDossier=v.fkDossier AND op.Id=v.fkEcriture)
+    LEFT JOIN cpta_ecriturecomptable ec 
+        ON (    ec.fkClient=op.fkClient AND ec.fkDossier=op.fkDossier 
+            AND ec.fkEcriturePrincipale=op.Id 
+            AND ec.xCleComptable LIKE '54___'
+            AND (ec.MontantCredit-ec.MontantDebit) #sup# 0)
+    LEFT JOIN cpta_ecriturecomptable_c ecc ON (ecc.fkClient=ec.fkClient AND ecc.fkDossier=ec.fkDossier AND ecc.Id=ec.Id)
+    LEFT JOIN do_dossier do ON (do.fkClient=v.fkClient AND do.Id=v.fkDossier)
+    LEFT JOIN peprotegee_shortread pe ON (pe.fkClient=v.fkClient AND pe.fkDossier=v.fkDossier)
+    LEFT JOIN cpta_solde so ON (so.fkClient=v.fkClient AND so.fkDossier=v.fkDossier AND so.CleComptable=v.xCleComptableSource)
+    LEFT JOIN  peusers_shortread mjpm ON mjpm.fkClient=do.fkClient AND mjpm.jos_users_id = do.fkUserTuteur
+  WHERE v.fkclient=%SESSION_ClientId%
+	AND (do.TopArchive = 0 OR do.Id IS NULL)
+    AND v.xNature IN ('AssConReglt','AssConRembst')
+    AND v.xStatut IN ('AValider','ValideMjpm','ValideSup') 
+    AND v.DateEmission #inf# ADDDATE(DATE(NOW()),2)
+--    AND do.fkUserTuteur = %SESSION_UserId%
+  ORDER BY v.DCreation DESC;
+						</sql>
+						<liste>id2update</liste>
+						<tri>
+							<champ  libelle="Entité">
+								<champsql  ordre="croissant">v.EntiteLibelleCourt ASC</champsql>
+								<champsql  ordre="decroissant">v.EntiteLibelleCourt DESC</champsql>
+							</champ>
+							<champ  libelle="MJPM">
+								<champsql  ordre="croissant">mjpm.trigramme ASC</champsql>
+								<champsql  ordre="decroissant">mjpm.trigramme DESC</champsql>
+							</champ>
+							<champ  libelle="Date">
+								<champsql  ordre="croissant">v.DateEmission ASC</champsql>
+								<champsql  ordre="decroissant">v.DateEmission DESC</champsql>
+							</champ>
+							<champ  libelle="Montant">
+								<champsql  ordre="croissant">v.Montant ASC</champsql>
+								<champsql  ordre="decroissant">v.Montant DESC</champsql>
+							</champ>
+							<champ  libelle="Code cpta.">
+								<champsql  ordre="croissant">ecc.cRestit_Categorie ASC</champsql>
+								<champsql  ordre="decroissant">ecc.cRestit_Categorie DESC</champsql>
+							</champ>
+							<champ  libelle="Libellé">
+								<champsql  ordre="croissant">v.LibelleEmetteur ASC</champsql>
+								<champsql  ordre="decroissant">v.LibelleEmetteur DESC</champsql>
+							</champ>
+							<champ  libelle="Solde Ebics">
+								<champsql  ordre="croissant">so.SoldeEbics ASC</champsql>
+								<champsql  ordre="decroissant">so.SoldeEbics DESC</champsql>
+							</champ>
+							<champ  libelle="Solde cpta.&lt;br/&gt;vir. inclus">
+								<champsql  ordre="croissant">so.SoldeComptable ASC</champsql>
+								<champsql  ordre="decroissant">so.SoldeComptable DESC</champsql>
+							</champ>
+						</tri>
+						<checktable id="unIdObligatoire" post="selection" libelle="Sél." />
+						</defautValue>
+						
+					</champsTexte>
+
+					<!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+					<listesReference>
+					</listesReference>
+				</defaultValues>
+				
+				<!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+				<liens>
+				</liens>
+
+				<!-- _________________________________    SQL des actions     _____________________________________________ -->
+				<actions>
+					<submitValider>
+            <validation>
+              <sql>
+CALL PS_Virement_ValidateMulti(@xml, %SESSION_UserId%, %SESSION_ClientId%, %FIELD_selection%);
+SELECT @xml;
+							</sql>            
+            </validation>
+          </submitValider>
+				</actions>
+			</formConfigSql>
+			
+			<!-- ______________________________________________________________________
+
+							Mise en page du formulaire
+			_________________________________________________________________________ -->
+			<formConfigLayout>
+				<gauche>
+					<sql>
+						SELECT 'Retour' AS groupement
+							, "Retour à l'écran télétransmission" AS libelle
+							, 'TRANS://..//act_CliGestionTeletrans' AS lien
+							, '' AS infoBulle
+							, 0 AS popup
+						UNION  
+						SELECT 'Saisie de virements' 							AS groupement
+							, 'Virmt. - Saisir des virements'				AS libelle
+							, 'TRANS://..//act_VirementChoixCpte_List' 		AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						UNION
+						SELECT 'Saisie de virements' 							AS groupement
+							, 'Virmt. - Virement multiple'					AS libelle
+							, 'TRANS://..//act_AssCpta_MultiVirt' 			AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						UNION
+						SELECT 'Validation de virements'						AS groupement
+							, 'Virmt. - A Valider MJPM'						AS libelle
+							, 'TRANS://..//act_VirementAValiderMjpm_List' 	AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						FROM (SELECT 1) a 
+						WHERE IF(FIND_IN_SET('100605','%SESSION_Options%') > 0, 1, 0)
+						UNION
+						SELECT 'Validation de virements' 							AS groupement
+							, 'Virmt. - A Valider hiérarchie'				AS libelle
+							, 'TRANS://..//act_VirementAValiderSup_List' 	AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup	
+						UNION
+						SELECT 'Validation de virements' 							AS groupement
+							, 'Virmt. - A Valider pour envoi'				AS libelle
+							, 'TRANS://..//act_VirementAValider_List' 		AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup	
+						UNION
+						SELECT 'Validation de virements' 							AS groupement
+							, 'Virmt. - Fax à envoyer'						AS libelle
+							, 'TRANS://..//act_VirementFaxAEnvoyer_List' 		AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						UNION
+						SELECT 'Affichage de virements' 									AS groupement
+							, 'Virmt. - Saisis'								AS libelle
+							, 'TRANS://..//act_VirementSaisi_List' 			AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						UNION
+						SELECT 'Affichage de virements' 									AS groupement
+							, 'Virmt. - Validés'							AS libelle
+							, 'TRANS://..//act_VirementValide_List' 		AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						UNION
+						SELECT 'Affichage de virements' 									AS groupement
+							, 'Virmt. - Envoyés (par remise)'				AS libelle
+							, 'TRANS://..//act_LoRemiseVirt_List' 			AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						UNION
+						SELECT 'Affichage de virements' 									AS groupement
+							, 'Virmt. - Envoyés (tous)'						AS libelle
+							, 'TRANS://..//act_VirementEnvoye_List' 		AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						UNION
+						SELECT 'Affichage de virements' 									AS groupement
+							, 'Virmt. - Non reçus en banque'				AS libelle
+							, 'TRANS://..//act_VirementNonRecu_List' 		AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						UNION
+						SELECT 'Affichage de virements' 									AS groupement
+							, 'Virmt. - Délégations'						AS libelle
+							, 'TRANS://act_CliGestionTeletrans//act_BpOrgUsrUsr_List' 			AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						UNION
+						SELECT 'Relevés de télétransmission' 									AS groupement
+							, 'Rlv. - Opérations en attente'				AS libelle
+							, 'TRANS://..//act_ImpEcEtape2_ListKO' 			AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						UNION
+						SELECT 'Relevés de télétransmission' 									AS groupement
+							, 'Rlv. - Libellés non enrichis'				AS libelle
+							, 'TRANS://..//act_CliGesBq_NonEnrichi_List' 			AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup 
+						UNION
+						SELECT 'Virements périodiques' 									AS groupement
+							, "Vir.Pér. - Suivi d'avancement"				AS libelle
+							, 'frm_AssTr_CpPat_SyntList' 					AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						UNION
+						SELECT 'Virements périodiques' 									AS groupement
+							, 'Vir.Pér. - Liste sur mes dossiers'			AS libelle
+							, 'frm_AssTr_CpPat_UserList' 					AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup	
+						UNION
+						SELECT 'Comptabilité/Participation' 									AS groupement
+							, 'Comptabilité Publique'						AS libelle
+							, 'TRANS://act_CliGestionTeletrans//act_CliGestionCptaPub' 			AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						UNION
+						SELECT 'Comptabilité/Participation' 									AS groupement
+							, 'Participation - Virt à valider'				AS libelle
+							, 'TRANS:/../act_VirementAValider_List_AssCon' 	AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup  			
+						;
+					</sql>
+					
+	 			</gauche>
+				<zone titre="Virements de participation des majeurs en attente de validation" id="zone1">
+					<displayButtons position="top">true</displayButtons>
+					<groupement>
+						<input id="selection" />
+						<input id="listeTableau1" liste="liste" autoPagination="toutes" droite="4,7"/>
+					</groupement>
+				</zone>
+			</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

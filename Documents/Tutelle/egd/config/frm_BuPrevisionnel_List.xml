@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+  <localhost>
+    <user>
+
+<!-- ****************************************************
+*********  Configuration Zend du formulaire  ************
+********************************************************* -->
+<formConfig>
+	<name>frm_BuPrevisionnel_List</name>
+	<method>post</method>
+	<elements>
+		<!-- Elements -->
+		<e_Annee>
+			<type>textarea</type>
+			<options>
+				<readonly/><cols>100</cols> <rows>2</rows>
+			</options>
+		</e_Annee>
+		<liste_tableau>
+			<type>textarea</type>
+		</liste_tableau>
+		<liste_tableau2>
+			<type>textarea</type>
+		</liste_tableau2>
+
+		<e_ajoutComp>
+			<type>textarea</type>
+			<options>
+				<readonly/><cols>100</cols><rows>3</rows>
+			</options>
+		</e_ajoutComp>
+
+		<!-- Boutons action -->
+		<!-- <submitSauver>
+			<type>submit</type>
+			<options>
+				<label>Sauver</label>
+			</options>
+		</submitSauver>
+		<submitAnnuler>
+			<type>submit</type>
+			<options>
+				<label>Annuler</label>
+			</options>
+		</submitAnnuler> -->
+
+	</elements>
+</formConfig>
+
+
+<!-- **************************************************
+*******  Comportement "metier" du formulaire    *******
+******************************************************* -->
+<formConfigSql>
+
+	<defaultValues>
+		<!-- ______  SQL de lecture de l'objet affiche  ___________ -->
+		<champsTexte>
+			<defautValue>
+				<sql>
+					SELECT CONCAT('Budget annuel ', %SESSION_AnneeBu%) AS e_Annee;
+  				</sql>
+			</defautValue>
+			<!-- "for" indique la zone a ecrire (indispensable) et le tag "liste" (='liste') indique qu'il s'agit d'une liste a afficher  -->
+			<defautValue for="liste_tableau" liste="liste">
+				<sql>	(SELECT Id AS id2update
+								, xCleComptable AS 'Rubrique'
+								, Intitule AS 'Intitulé'
+								, IF(LEFT(xCleComptable,1)='6',Montant,0) AS 'Charges'
+								, IF(LEFT(xCleComptable,1)='7',Montant,0) AS 'Revenus'
+								, xStatut AS 'Statut'
+								, CONCAT('DOWN:act_',xType,'_Update') AS 'META_NAVIGATION'
+								, CONCAT('DOWN:act_',xType,'_Update') AS 'META_NAVIGATION_UPDATE'
+								, CONCAT('DOWN:act_BuGenerique_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', Id) AS 'META_NAVIGATION_DELETE'
+						FROM cpta_budget
+						WHERE fkClient=%SESSION_ClientId% AND fkDossier=%SESSION_DossierId% 
+								AND xType="BuPrevisionnel" AND Annee=%SESSION_AnneeBu%
+						ORDER BY xCleComptable, Intitule
+						)
+						UNION
+						(
+						SELECT '','','','','','', Null, Null, Null
+						)
+						UNION
+						( SELECT Id AS id2update
+						    , 'TOTAL' AS 'Rubrique'
+						    , '=' AS 'Intitule'
+								, SUM(IF(LEFT(xCleComptable,1)='6',Montant,0)) AS 'Total Charges'
+								, SUM(IF(LEFT(xCleComptable,1)='7',Montant,0)) AS 'Total Revenus'
+								, '-' AS 'Statut'
+								, Null AS 'META_NAVIGATION'
+								, Null AS 'META_NAVIGATION_UPDATE'
+								, Null AS 'META_NAVIGATION_DELETE'
+						FROM cpta_budget
+						WHERE fkClient=%SESSION_ClientId% AND fkDossier=%SESSION_DossierId% 
+								AND xType="BuPrevisionnel" AND Annee=%SESSION_AnneeBu%
+						GROUP BY Annee
+						)
+						;
+				</sql>
+				<liste>id2update</liste>
+			</defautValue>
+			<!-- integration du total dans le 1er tableau <defautValue for="liste_tableau2" liste="liste">
+				<sql>	SELECT Id AS donneeListe
+								, SUM(IF(LEFT(xCleComptable,1)='6',Montant,0)) AS 'Total Charges'
+								, SUM(IF(LEFT(xCleComptable,1)='7',Montant,0)) AS 'Total Revenus'
+								, Null AS ACTION_FORM
+						FROM cpta_budget
+						WHERE fkClient=%SESSION_ClientId% AND fkDossier=%SESSION_DossierId% 
+								AND xType="BuPrevisionnel" AND Annee=%SESSION_AnneeBu%
+						GROUP BY Annee;
+				</sql>
+				<liste>donneeListe</liste>
+			</defautValue> -->
+		</champsTexte>
+
+		<!-- _______  SQL d'alimentation des listes deroulantes  ________ -->
+		<listesReference>
+		</listesReference>
+	</defaultValues>
+
+	<!-- ________  SQL de definition des listes de liens  _____ -->
+	<liens>
+	</liens>
+
+	<!-- ________   SQL des actions   _________ -->
+	<actions>
+		<submitSauver>
+			<validation></validation>
+		</submitSauver>
+	</actions>
+
+</formConfigSql>
+
+
+<!-- ****************************************************
+*************  Mise en page du formulaire  **************
+********************************************************* -->
+<formConfigLayout>
+	 <gauche>
+		<nouvellesActions>
+			<input libelle="Nouvelle ligne budgétaire" lien="act_BuPrevisionnel_Create" />
+		</nouvellesActions>
+		<dossiers>
+		</dossiers>
+	 </gauche>
+	<zone titre="Budget prévisionnel détaillé" id="zone1">
+		<groupement>
+			<input id="e_Annee" type="note" />
+		</groupement>
+		<groupement>
+<!-- ********************************************************* -->
+<!--		RAF : Signaler anomalie => lorsqu'on indique nom="xxx" (cf ci-dessous) la liste ne s'affiche pas alors qu'elle devrait !!!!
+			<input id="liste_tableau" liste="liste" nom="donneeListe" espace="1" popup="true" droite="2" espaceColonne="1" iconeSelection="true" />
+-->
+			<input id="liste_tableau" liste="liste" popup="true" droite="3,4" espaceColonne="1"/>
+			<input id="e_ajoutComp" bouton="bas">
+				<lienPopup libelle="+ Créer une nouvelle ligne" url="#" idForm="act_BuPrevisionnel_Create">
+				</lienPopup>
+			</input>
+		</groupement>
+	</zone>
+<!-- integration du total dans le 1er tableau 	<zone titre="Total annuel Budget prévisionnel" id="zone2">
+		<groupement>
+			<input id="liste_tableau2" liste="liste" nom="donneeListe" droite="1,2" espaceColonne="1"/>
+		</groupement>
+	</zone> -->
+</formConfigLayout>
+
+    </user>
+  </localhost>
+</form>

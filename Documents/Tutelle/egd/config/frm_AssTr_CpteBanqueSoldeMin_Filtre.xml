@@ -1,0 +1,260 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><localhost><user>
+
+<!-- ___________________________________________________________
+    Configuration Zend du formulaire
+__________________________________________________________________ -->
+
+<formConfig>
+  <name>frm_AssTr_CpteBanqueSoldeMin_Filtre</name>
+  <method>post</method>
+  <elements>
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols>
+        <rows>1</rows>
+      </options>
+    </variables_session>
+
+  <!-- Critères organisationnels -->
+    <e_fkEquipe>
+      <type>Text</type>
+      <options>
+        <label>Equipe</label>
+      </options>
+    </e_fkEquipe>
+    <e_fkFonction>
+      <type>Text</type>
+      <options>
+        <label>Fonction des utilisateurs</label>
+      </options>
+    </e_fkFonction>
+    <e_fkUser>
+      <type>Text</type>
+      <options>
+        <label>OU Utilisateur</label>
+      </options>
+    </e_fkUser>
+    <!--<e_fkRole>
+      <type>Text</type>
+      <options>
+        <label>Rôle sur les dossiers</label>
+      </options>
+    </e_fkRole>-->
+    <e_fkDossier>
+      <type>Text</type>
+      <options>
+        <label>OU Protégé</label>
+      </options>
+    </e_fkDossier>
+
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Filtrer</label>
+      </options>
+    </submitSauver>
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Annuler</label>
+      </options>
+    </submitAnnuler>
+
+  </elements>
+</formConfig>
+
+<!-- ______________________________________________________________________
+    Configuration "métier" spécifique du formulaire
+____________________________________________________________________________ -->
+
+<formConfigSql>
+  <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+  <defaultValues>
+    <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+          SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+            , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+            , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+    				, ' ; ProcessName=',IF('%SESSION_ProcessName%'='','null','%SESSION_ProcessName%')
+            ) AS variables_session;
+        </sql>
+      </defautValue>
+      <!-- Dans le cadre d'une liste, le tag "for" indiquant la zone où écrire est indispensable,
+       et le tag liste contenant "liste" permet d'indiquer qu'il s'agit d'une liste à afficher  -->
+
+      <defautValue>
+        <sql>
+          SELECT  ExtractString('%SESSION_ctxActCpteBanqueSoldeMinListFiltre%', '|', 1)	AS e_fkEquipe
+                , ExtractString('%SESSION_ctxActCpteBanqueSoldeMinListFiltre%', '|', 2)	AS e_fkUser
+                , ExtractString('%SESSION_ctxActCpteBanqueSoldeMinListFiltre%', '|', 3)	AS e_fkFonction
+                -- , ExtractString('%SESSION_ctxActCpteBanqueSoldeMinListFiltre%', '|', 3)	AS e_fkRole
+                , ExtractString('%SESSION_ctxActCpteBanqueSoldeMinListFiltre%', '|', 4)	AS e_fkDossier;
+        </sql>
+      </defautValue>
+
+      <defautValue for="e_fkEquipe" liste="liste" execution="noExecution">
+        <sql>
+            SELECT 0 as Id, '-' as Libelle, 0 as ordre FROM do_dossier WHERE fkClient=%SESSION_ClientId% AND topArchive=0 AND (fkGrpEquipe IS NULL OR fkGrpEquipe=0) LIMIT 1
+            UNION
+            (
+            SELECT g.Id, CONCAT(IFNULL(g.LibelleCourt,''), ' - ', IFNULL(g.LibelleLong,'')) AS Libelle, 1 as ordre
+            FROM bp_groupe g
+            INNER JOIN peusers u ON (g.fkClient=u.fkClient AND g.id=u.grp_id)
+            WHERE g.fkClient=%SESSION_ClientId%
+            AND u.uti_si_actif=1
+            GROUP BY g.Id
+            ORDER BY CONCAT(IFNULL(g.LibelleCourt,''), ' - ', IFNULL(g.LibelleLong,''))
+            ) ORDER BY ordre,Libelle;
+        </sql>
+        <valueCol>Id</valueCol>
+        <labelCol>Libelle</labelCol>
+        <pHolderLabel>TOUTES</pHolderLabel>
+        <pHolderValue>-1</pHolderValue>
+      </defautValue>
+
+      <defautValue for="e_fkUser" liste="liste" execution="noExecution">
+        <sql>
+            SELECT p.jos_users_id Id
+            , CONCAT('*** ', UPPER(IFNULL(p.fon_libelle,'')), ' ***') AS Role
+            , IFNULL(p.denomination_NP,'') AS Libelle
+            FROM lst_peusers p
+            left join do_dossier d on d.fkClient=p.fkClient AND (p.jos_users_id=d.fkusertuteur or p.jos_users_id=d.fkuseradmin or p.jos_users_id=d.fkusercompta or p.jos_users_id=d.fkuserpatrim or p.jos_users_id=d.fkuserjuridi)
+            WHERE p.fkClient=%SESSION_ClientId%
+            AND ('@refList'=-1 or ('@refList'!=0 and '@refList'=p.grp_id) or ('@refList'=0 and p.grp_id is not null and (0=d.fkGrpEquipe or d.fkGrpEquipe is null)))
+            group by IFNULL(p.jos_users_id,'')
+            ORDER BY p.fon_libelle,p.denomination_NP;
+        </sql>
+        <group>Role</group>
+        <valueCol>Id</valueCol>
+        <labelCol>Libelle</labelCol>
+        <pHolderLabel>TOUS</pHolderLabel>
+        <pHolderValue>-1</pHolderValue>
+      </defautValue>
+
+      <defautValue for="e_fkFonction" liste="liste" execution="noExecution">
+        <sql>
+            SELECT  IFNULL(p.fon_id,'') AS Id,
+            UPPER(IFNULL(p.fon_libelle,'')) AS Libelle
+            FROM lst_peusers p
+            left join do_dossier d on d.fkClient=p.fkClient AND (p.jos_users_id=d.fkusertuteur or p.jos_users_id=d.fkuseradmin or p.jos_users_id=d.fkusercompta or p.jos_users_id=d.fkuserpatrim or p.jos_users_id=d.fkuserjuridi)
+            WHERE p.fkClient=%SESSION_ClientId%
+            AND ('@refList'=-1 or ('@refList'!=0 and '@refList'=p.grp_id) or ('@refList'=0 and p.grp_id is not null and (0=d.fkGrpEquipe or d.fkGrpEquipe is null)))
+            group by IFNULL(p.fon_id,'')
+            order by IFNULL(p.fon_libelle,'')
+        </sql>
+        <valueCol>Id</valueCol>
+        <labelCol>Libelle</labelCol>
+        <pHolderLabel>TOUTES</pHolderLabel>
+        <pHolderValue>-1</pHolderValue>
+      </defautValue>
+
+      <!--
+      <defautValue for="e_fkRole" liste="liste">
+        <sql>
+            select 'UserTuteur' as Id, 'Mandataire' as Libelle
+            UNION
+            select 'UserAdmin' as Id, 'Gestion' as Libelle
+            UNION
+            select 'UserCompta' as Id, 'Comptabilité' as Libelle
+            UNION
+            select 'UserPatrim' as Id, 'Patrimoine' as Libelle
+            UNION
+            select 'UserJuridi' as Id, 'Juridique' as Libelle
+        </sql>
+        <valueCol>Id</valueCol>
+        <labelCol>Libelle</labelCol>
+        <pHolderLabel>TOUS</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+      -->
+
+      <defautValue for="e_fkDossier" liste="liste">
+        <sql>
+      			SELECT d.Id, replace(ifnull(pp_Concat_Denomination_NP_v2(pe.xCivilite,pe.Prenom,pe.Nom,pe.NomUsage),''),' ','#et#nbsp;') AS Libelle
+            FROM do_dossier d
+            LEFT JOIN pe_personne pe ON pe.fkclient=d.fkClient AND pe.ID=d.fkPersProtegee
+            /*INNER JOIN (
+                 SELECT fkclient,fkdossier,fkuser FROM hab_user_acces_c
+                 WHERE fkclient=%SESSION_ClientId% AND xType='habUsrDosAcces' AND fkdossier>0 AND toparchive=0 AND fkuser=%SESSION_UserId%
+            )t ON (t.fkclient=d.fkclient AND t.fkdossier=d.id)*/
+            LEFT JOIN hab_user_acces_c t ON
+            (t.fkclient=d.fkclient AND t.fkdossier=d.id AND t.xType='habUsrDosAcces' AND t.fkdossier>0 AND t.toparchive=0 AND t.fkuser=%SESSION_UserId%)
+            WHERE d.fkClient=%SESSION_ClientId%
+            AND ('@refList'=-1 or ('@refList'!=0 and '@refList'=d.fkGrpEquipe) or ('@refList'=0 and (0=d.fkGrpEquipe or d.fkGrpEquipe is null)))
+            ORDER BY ifnull(pp_Concat_Denomination_NP_v2(pe.xCivilite,pe.Prenom,pe.Nom,pe.NomUsage),'');
+        </sql>
+        <valueCol>Id</valueCol>
+        <labelCol>Libelle</labelCol>
+        <pHolderLabel>TOUS</pHolderLabel>
+        <pHolderValue>-1</pHolderValue>
+      </defautValue>
+
+
+    </champsTexte>
+
+    <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+
+  <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+  <liens>
+  </liens>
+
+  <!-- _________________________________    SQL des actions     _____________________________________________ -->
+  <actions>
+    <submitSauver>
+      <validation>
+        <sql>
+            CALL PS_Charge_4_VariableSession_Val( @xml
+                                              , 'ctxActCpteBanqueSoldeMinListFiltre'
+                                              , CONCAT_WS('|'
+                                                        , IFNULL(%FIELD_e_fkEquipe%,    '-1')
+                                                        , IF(IFNULL(%FIELD_e_fkUser%,   '-1')!=-1 AND IFNULL(%FIELD_e_fkDossier%,  '-1')!=-1,-1,IFNULL(%FIELD_e_fkUser%,  '-1')) -- On donne la priorité a FIELD_e_fkDossier s'il est renseigné en même temps que FIELD_e_fkFonction
+                                                        , IF(IFNULL(%FIELD_e_fkUser%,   '-1')!=-1 AND IFNULL(%FIELD_e_fkFonction%,  '-1')!=-1,-1,IFNULL(%FIELD_e_fkFonction%,  '-1')) -- On donne la priorité a FIELD_e_fkUser s'il est renseigné en même temps que FIELD_e_fkFonction
+                                                        , IFNULL(%FIELD_e_fkDossier%,   '-1')
+                                                        -- , IFNULL(%FIELD_e_fkRole%,   '')
+                                                        )
+                                              , NULL, NULL
+                                              , NULL, NULL
+                                              , NULL, NULL);
+              SELECT @xml;
+        </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+<!--
+*/ ______________________________________________________________________
+
+        Mise en page du formulaire
+_________________________________________________________________________ -->
+<formConfigLayout>
+  <zone titre="Critères de filtre" id="zone1">
+    <!--
+    <groupement alignement="vertical">
+        <input id="e_fkEquipe"           taille="large" class="ListeAutoComplete"/>
+        <input id="e_fkUser"             taille="large" class="ListeAutoComplete" reference="e_fkEquipe"/>
+        <input id="e_fkRole"             taille="large" class="ListeAutoComplete"/>
+        <input id="e_fkDossier"          taille="large" class="ListeAutoComplete" reference="e_fkEquipe"/>
+    </groupement>
+    -->
+    <groupement alignement="vertical">
+      <input id="e_fkEquipe"           taille="large" class="ListeAutoComplete"/>
+    </groupement>
+    <groupement alignement="vertical">
+      <input id="e_fkFonction"         taille="large" class="ListeAutoComplete" reference="e_fkEquipe"/>
+      <input id="e_fkUser"             taille="large" class="ListeAutoComplete" reference="e_fkEquipe"/>
+      <input id="e_fkDossier"          taille="large" class="ListeAutoComplete" reference="e_fkEquipe"/>
+    </groupement>
+  </zone>
+</formConfigLayout>
+
+</user></localhost></form>

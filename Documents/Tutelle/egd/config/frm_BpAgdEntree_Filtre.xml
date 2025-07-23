@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><localhost>	<user>
+
+  <!-- ___________________________________________________________
+      Configuration Zend du formulaire 
+  __________________________________________________________________ -->
+
+  <formConfig>
+    <name>frm_BpAgdEntree_Filtre</name> 
+    <method>post</method>
+    <elements>
+
+      <variables_session>
+        <type>textarea</type>
+        <options>
+          <readonly/>
+          <value>Var session = ?</value>
+          <cols>100</cols>
+          <rows>1</rows>
+        </options>
+      </variables_session>
+
+      <e_fkAgenda>
+        <type>text</type>
+        <options>
+          <label>Agenda</label>
+          <required>True</required>
+        </options>
+      </e_fkAgenda>
+      
+      <e_Date>
+        <type>customElement</type>
+        <options>
+          <label>Date</label>
+          <required>True</required>
+          <validators>
+            <isDate>
+              <validator>Date</validator>
+            </isDate>
+          </validators>
+        </options>
+      </e_Date>
+
+      <submitSauver>
+        <type>submit</type>
+        <options>
+          <label>Filtrer</label>
+        </options>
+      </submitSauver>
+      <submitAnnuler>
+        <type>submit</type>
+        <options>
+          <label>Annuler</label>
+        </options>
+      </submitAnnuler>
+
+    </elements>
+  </formConfig>
+
+  <!-- ______________________________________________________________________
+      Configuration "métier" spécifique du formulaire
+  ____________________________________________________________________________ -->
+
+  <formConfigSql>
+    <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+    <defaultValues>
+      <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+      <champsTexte>
+        <defautValue>
+          <sql>
+SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+            , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+            , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+            , ' ; SESSION_ctxActBpAgdEntreeFiltre=',IFNULL('%SESSION_ctxActBpAgdEntreeFiltre%','null')
+            ) AS variables_session;
+          </sql>
+        </defautValue>
+        <!-- Dans le cadre d'une liste, le tag "for" indiquant la zone où écrire est indispensable,
+         et le tag liste contenant "liste" permet d'indiquer qu'il s'agit d'une liste à afficher  -->
+        
+        <defautValue>
+          <sql>
+SELECT  ExtractString('%SESSION_ctxActBpAgdEntreeFiltre%', '|', 1) AS e_fkAgenda
+      , ExtractString('%SESSION_ctxActBpAgdEntreeFiltre%', '|', 2) AS DATECONVERT_e_Date;
+          </sql>
+        </defautValue>
+        
+        <defautValue for="e_fkAgenda" liste="liste">
+          <sql>
+SELECT  agd.Id AS ListeId
+      , agd.Intitule AS Agenda
+  FROM  bp_agenda agd
+  WHERE  agd.fkclient=%SESSION_ClientId%
+--    AND (agd.fkUserOwner=%SESSION_UserId% OR agd.fkUserOwner=0)
+    AND agd.topSuppr=0
+  ORDER BY agd.Intitule;
+          </sql>
+          <valueCol>ListeId</valueCol>
+          <labelCol>Agenda</labelCol>
+        </defautValue>
+
+      </champsTexte>
+
+      <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+      <listesReference>
+      </listesReference>
+    </defaultValues>
+
+    <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+    <liens>
+    </liens>
+
+    <!-- _________________________________    SQL des actions     _____________________________________________ -->
+    <actions>
+      <submitSauver>
+        <validation>
+          <sql>
+CALL PS_Charge_4_VariableSession_Val( @xml
+                                    , 'ctxActBpAgdEntreeFiltre'
+                                    , CONCAT_WS('|'
+                                              , IFNULL(%FIELD_e_fkAgenda%,'')
+                                              , IFNULL(%FIELD_e_Date%,'')
+                                              )
+                                    , NULL, NULL
+                                    , NULL, NULL
+                                    , NULL, NULL);
+SELECT @xml;
+          </sql>
+        </validation>
+      </submitSauver>
+    </actions>
+  </formConfigSql>
+
+  <!-- ______________________________________________________________________
+
+          Mise en page du formulaire
+  _________________________________________________________________________ -->
+  <formConfigLayout>
+    <zone titre="Consultation d'agenda" id="zone1">
+      <groupement>
+<!--        <input id="variables_session" type="note" />    -->
+        <input id="e_fkAgenda" taille="large" class="ListeAutoComplete"/>
+      </groupement>
+      <groupement>
+        <input id="e_Date" date="both"/>
+      </groupement>
+    </zone>
+  </formConfigLayout>
+
+</user></localhost></form>

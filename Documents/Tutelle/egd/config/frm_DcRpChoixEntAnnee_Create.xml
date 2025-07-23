@@ -1,0 +1,175 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+			<passageSession>
+				<nom></nom>
+				<valeur></valeur>
+			</passageSession>
+			
+		<!--*****************************************************************************
+			*********  Partie 1 (formConfig): Configuration Zend du formulaire  *********-->
+			<formConfig>
+				<name>frm_DcRpChoixEntAnnee_Create</name><!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method>
+				<elements>
+
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+
+					<e_NomRapport>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</e_NomRapport>
+
+					<note_generer>
+		  			<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Veuillez indiquer la date à laquelle vous voulez prendre la situation.</value>
+							<cols>100</cols>
+							<rows>1</rows>
+						</options>
+		  		</note_generer>
+					<Entite>
+						<type>Select</type>
+						<options>
+						  <label>Entité</label>
+						  <required>True</required>
+						</options>
+					</Entite>
+          <e_Annee>
+            <type>Select</type>
+            <options>
+              <label>Année</label>
+						  <required>True</required>
+            </options>
+          </e_Annee>
+
+				<!-- Les boutons de niveau formulaire -->
+					<submitSauver>
+						<type>submit</type>
+						<options>
+							<label>Valider</label>
+						</options>
+					</submitSauver>
+					
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>
+
+				</elements>
+			</formConfig>
+			
+		<!--*******************************************************************************************
+			*******  Partie 2 (formConfigSql): Configuration "métier" spécifique du formulaire  *******-->
+			<formConfigSql><!-- Exemple d'architecture pour les requêtes SQL -->
+			<!--******** Si aiguillage statique **********-->
+			<!--****** SQL d'alimentation des champs *****-->
+				<defaultValues>
+					<!-- Lecture de l'objet présenté par le formulaire  -->
+          <champsTexte>
+            <defautValue>
+              <sql>
+              SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+                      , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+                      , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+                      , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+                      , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+              ) AS variables_session ;
+              </sql>
+            </defautValue>
+						<defautValue>
+							<sql> SELECT NomVisuel as e_NomRapport, 2012 AS e_Annee
+										FROM report_modele
+										WHERE fkClient IN (%SESSION_ClientId%,0) AND Name='%POST_donneeListe%';
+							</sql>
+						</defautValue>
+						
+					</champsTexte>
+						<!-- Rien puisqu'il s'agit d'un formulaire pour une création -->
+					<!-- 	Contenu des listes de références -->
+					<listesReference>
+						<Entite>
+						  <sql>
+( SELECT -1 AS Id, '****** TOUS ******' AS Libelle) 
+UNION 
+( SELECT en.Id, CONCAT(en.LibelleLong,' (',IFNULL(en.Description,''),')') AS Libelle
+ FROM do_entite en 
+ WHERE en.fkClient= %SESSION_ClientId% 
+ )
+						  </sql>
+						  <valueCol>Id</valueCol>
+						  <labelCol>Libelle</labelCol>
+						</Entite>
+            <e_Annee>
+              <sql>
+SELECT DISTINCT Annee AS Id, Annee AS Intitule 
+  FROM tr_cal_an
+  ORDER BY Intitule DESC;
+              </sql>
+              <valueCol>Id</valueCol>
+              <labelCol>Intitule</labelCol>
+            </e_Annee>
+					</listesReference>
+		</defaultValues>
+				
+			<!--********** SQL des actions **********-->
+				<actions>
+					<submitSauver>
+						<prevalidation>
+						</prevalidation>
+						<validation>
+							<sql>
+CALL PS_DcRp4P2T_Create_Val(@xml,%SESSION_UserId%, %SESSION_ClientId%, 0
+                            , '%POST_donneeListe%'
+                            , %SESSION_ClientId%    -- Param01
+                            , %FIELD_e_Annee%       -- Param02
+                            , %FIELD_Entite%        -- Param03
+                            , null
+                            , null,null);
+SELECT @xml;
+							</sql>
+						</validation>
+					</submitSauver>
+				</actions>
+			</formConfigSql>
+
+		<!--*****************************************************************************
+			*********  Partie 3 (formConfigLayout): Mise en page du formulaire  *********-->
+			<formConfigLayout>
+				<zone titre="Sélection de l'entité" id="zone1">
+				  <groupement alignement="vertical">
+            <input id="Entite" />
+				  </groupement>
+				</zone>
+				<zone titre="Détail du rapport">
+<!--				<groupement>
+						<input id="variables_session" type="note" />
+					</groupement> -->
+					<groupement>
+						<input id="e_NomRapport" type="note"/>
+					</groupement>
+					<groupement>
+						<input id="note_generer" type="note"/>
+					</groupement>
+					<groupement>
+						<input id="e_Annee"/>
+					</groupement>
+				</zone>
+			</formConfigLayout>
+			
+		</user>
+	</localhost>
+</form>

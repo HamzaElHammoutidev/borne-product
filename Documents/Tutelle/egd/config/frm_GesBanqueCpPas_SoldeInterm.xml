@@ -1,0 +1,667 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><!-- Le nom de la balise principale n'a pas d'impact -->
+	<localhost><!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+		<user><!-- On pourra réduire d'un niveau ici -->
+			
+			<!-- ****** Preambule : variables de session, etc. ****** -->
+			<passageSession>
+				<nom></nom>
+				<valeur></valeur>
+			</passageSession>
+	
+			<!-- ______________________________________________________
+						Configuration Zend du formulaire
+			___________________________________________________________ -->
+			<formConfig>
+				<name>frm_GesBanqueCpPas_SoldeInterm</name><!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method>
+				<elements>
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+					<!-- ______________________________________________________
+								ETABLISSEMENT BANCAIRE
+					___________________________________________________________ -->
+					<titre_du_compte>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<cols>100</cols> <rows>8</rows>
+						</options>
+					</titre_du_compte>
+					<!-- ______________________________________________________
+								ZONE RELEVES DE COMPTE
+					___________________________________________________________ -->
+					
+					<listeEcrituresAttente>
+						<type>textarea</type>
+					</listeEcrituresAttente>
+
+					<listeEcritures>
+						<type>textarea</type>
+					</listeEcritures>
+					<ajoutEcriture>
+						<type>textarea</type>
+						<options>
+							<readonly/><cols>100</cols><rows>3</rows>
+						</options>
+					</ajoutEcriture>
+					
+					<e_listeReleves>
+						<type>textarea</type>
+					</e_listeReleves>
+					<e_ajoutReleve>
+						<type>textarea</type>
+						<options>
+							<readonly/><cols>100</cols><rows>3</rows>
+						</options>
+					</e_ajoutReleve>
+					
+					<listeAg>
+						<type>textarea</type>
+					</listeAg>
+					<listeRIB>
+						<type>textarea</type>
+					</listeRIB>
+					<ajoutRIB>
+						<type>textarea</type>
+						<options>
+							<readonly/><cols>143</cols><rows>3</rows>
+						</options>
+					</ajoutRIB>
+
+					<!-- <submitSauver>
+						<type>submit</type>
+						<options>
+							<label>Sauver</label>
+						</options>
+					</submitSauver> -->
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Retour</label>
+						</options>
+					</submitAnnuler>
+				</elements>
+			</formConfig>
+			
+			<!-- **************************************************************************
+			____________   Configuration "métier" spécifique du formulaire    ___________
+			_______________________________________________________________________________ -->
+
+			<formConfigSql>
+				<defaultValues>
+					<!-- Lecture de l'objet présenté par le formulaire  -->
+					<champsTexte>
+						<defautValue>
+							<sql>
+							<!-- ATTENTION Tous les champs rapportes par le SELECT doivent avoir un element de meme nom -->
+							SELECT
+							CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+								, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+								, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+								, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+								, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+								, ' ; ObligationId=', IFNULL(%SESSION_ObligationId%,'null')
+								, ' ; CompteBancaireId=', IFNULL(%SESSION_CompteBancaireId%,'null')
+							) AS variables_session;
+							</sql>
+				 		</defautValue>
+
+						<defautValue for="listeEcrituresAttente" liste="liste" execution="noExecution">
+							<sql>
+SELECT ec.fkEcriturePrincipale AS donneeListeAtt
+	, CONCAT(IFNULL(ecc.cOpxModePaiement,''),'|', IFNULL(ecc.cOpNumPiece,'')) AS 'Opération|N° pièce'
+	, DATE_FORMAT(ec.DateComptable,'%%d%/%%m%/%%y') AS 'Emis le'
+	, CONCAT(IFNULL(ecc.cOpLibelle,''),'|'
+					, IFNULL(ecc.cOpCommentaires,'')
+					, IF(	(IFNULL(ecc.cOpCommentaires,'')!=IFNULL(ecc.cRestit_Commentaires,''))
+							, CONCAT('\n', IFNULL(ecc.cRestit_Commentaires,''))
+							, '')
+					) AS 'Libellé|Détail'
+	, IF(ec.MontantCredit=0,'-',FormaterMontant(ec.MontantCredit)) AS 'Débit'
+	, IF(ec.MontantDebit=0,'-',FormaterMontant(ec.MontantDebit)) AS 'Crédit'
+	, ecc.cOpxStatut AS 'Statut'
+  , ecc.cRestit_Tiers AS 'Bénéficiaire'
+
+  , CONCAT( '{"Emis le":"Opé n°', IFNULL(ec.fkEcriturePrincipale,''), '- Ec cpta n°', IFNULL(ec.Id,'')
+<!--
+			,	', cAct_e_Id=', IFNULL(ecc.cAct_e_Id,'Null')
+					, ', cAct_e_xType=', IFNULL(ecc.cAct_e_xType,'Null')
+					, ', cAct_e_xNature=', IFNULL(ecc.cAct_e_xNature,'Null')
+					, ', cAct_e_xStatut=', IFNULL(ecc.cAct_e_xStatut,'Null')
+					, ', cAct_e_TopLet=', IFNULL(ecc.cAct_e_TopLet,'Null')
+					, ', cAct_e_TopRap=', IFNULL(ecc.cAct_e_TopRap,'Null')
+					, ', nca.act_Read=', IFNULL(nca.act_Read,'Null')
+					, ', nca.info_Read=', IFNULL(nca.info_Read,'Null')
+					, ', nca.act_Update=', IFNULL(nca.act_Update,'Null')
+					, ', nca.info_Update=', IFNULL(nca.info_Update,'Null')
+					, ', nca.act_Delete=', IFNULL(nca.act_Delete,'Null')
+					, ', nca.info_Delete=', IFNULL(nca.info_Delete,'Null')
+-->				, '"'
+					, ', "Opération|N° pièce":"', IFNULL(ecc.cOpxType,''), '"'
+					, ', "Libellé|Détail":"', IFNULL(ecc.cRestit_Commentaires,''), '"'
+					, ', "Statut":"', IFNULL(ecc.cOpxStatut,''), '-', IFNULL(ecc.cxStatut,''), '"'
+					, '}') AS INFO_BULLE 
+			
+	, CONCAT( '{'
+<!-- Action par défaut sur clic de la ligne -->	
+, Nav_ICON_ACTION_global(	ecc.cAct_e_Id
+												, nca.act_Global
+												, nca.act_Read
+												, nca.act_Update
+												, Null
+												)
+, ','
+						, '"icon":['
+
+<!-- 1ère colonne action = INFOS : toujours disponible -->
+, Nav_ICON_ACTION_Std(	ecc.cAct_e_Id  				-- in_objet_id BIGINT
+											, nca.act_Read					-- in_action VARCHAR(50)
+											, nca.class_Read				-- in_class VARCHAR(20)
+											, nca.info_Read					-- in_legend TEXT
+											, 'nopopup'		)					-- in_mode VARCHAR(20)
+<!-- 2nde colonne action = MODIFICATION : update complet, partiel ou interdit selon nature et statut -->
+,	','
+, Nav_ICON_ACTION_Std(	ecc.cAct_e_Id  				-- in_objet_id BIGINT
+											, nca.act_Update				-- in_action VARCHAR(50)
+											, nca.class_Update			-- in_class VARCHAR(20)
+											, nca.info_Update				-- in_legend TEXT
+											, Null				)					-- in_mode VARCHAR(20)
+<!-- 3ème colonne action = SUPPRESSION ou REJET selon nature et statut -->
+, ','
+, Nav_ICON_ACTION_Std(	ecc.cAct_e_Id  				-- in_objet_id BIGINT
+											, nca.act_Delete				-- in_action VARCHAR(50)
+											, nca.class_Delete			-- in_class VARCHAR(20)
+											, nca.info_Delete				-- in_legend TEXT
+											, Null				)					-- in_mode VARCHAR(20)
+<!-- 4ème colonne action = ENCAISSEMENT si nature et statut le permettent -->
+, IFNULL(	CASE
+						WHEN vir.Id IS NOT NULL THEN					<!-- S'il s'agit d'un virement de télétransmission -->
+							IF( (vir.xStatut='Envoye')					<!-- S'il a été transmis  -->
+								, CONCAT(',{"action":"DOWN:act_AssCpta_Encaisser?SESSION_IdAEncaisser=', ec.Id, '"'
+												, ', "class":"iconEncaisser", "legend":"Encaisser", "mode":"popup"}')
+								, CONCAT(',{"action":"", "class":"iconNoDelete", "legend":"Encaissement impossible car virement non encore émis."}'	)
+								)
+						ELSE 				<!-- S'il s'agit d'un autre moyen de paiement (Virt manuel, Chq, TIP, etc.) -->
+								CONCAT(',{"action":"DOWN:act_AssCpta_Encaisser?SESSION_IdAEncaisser=', ec.Id, '"'
+											, ', "class":"iconEncaisser", "legend":"Encaisser", "mode":"popup"}')
+					END
+				, ',{}')
+
+					, ']}'
+					) AS 'ICON_ACTION'
+					
+  FROM (((cpta_ecriturecomptable ec
+		LEFT JOIN cpta_ecriturecomptable_c ecc ON (ecc.fkClient=ec.fkClient AND ecc.fkDossier=ec.fkDossier AND ecc.Id=ec.Id))
+		LEFT JOIN cpta_virement vir ON (vir.fkClient=ec.fkClient AND vir.fkDossier=ec.fkDossier AND vir.fkEcriture=ec.fkEcriturePrincipale))
+		LEFT JOIN nav_cpta_actions nca ON (		nca.fkClient=0 
+																			AND nca.xType='McxCptaMacro' 
+																			AND nca.e_xType=ecc.cAct_e_xType
+																			AND (nca.e_xStatut IS NULL OR nca.e_xStatut='*' OR nca.e_xStatut=ecc.cAct_e_xStatut)
+																			AND nca.e_TopLettre=ecc.cAct_e_TopLet
+																			AND nca.e_TopRappro=ecc.cAct_e_TopRap))
+	WHERE ec.fkClient=%SESSION_ClientId% AND ec.fkDossier=%SESSION_DossierId% 
+		AND ec.xCleComptable =CONCAT(LEFT(%SESSION_CompteBancaireCle%,4),'1')
+		AND ISNULL(ec.fkLettrage) 
+	GROUP BY ec.Id
+	ORDER BY ec.DateComptable DESC
+       , ec.Id DESC;
+							</sql>
+
+							<sqlcount>	SELECT COUNT(*) AS `nb_ligne`
+													FROM cpta_ecriturecomptable ec
+													WHERE ec.fkClient=%SESSION_ClientId% AND ec.fkDossier=%SESSION_DossierId% 
+														AND ec.xCleComptable =CONCAT(LEFT(%SESSION_CompteBancaireCle%,4),'1')
+														AND ISNULL(ec.fkLettrage);
+							</sqlcount>
+							<tabEntry>
+								<champ libelle="Opération|N° pièce" />
+								<champ libelle="Emis le" />
+								<champ libelle="Libellé|Détail" />
+								<champ libelle="Débit" />
+								<champ libelle="Crédit" />
+								<champ libelle="Statut" />
+								<champ libelle="Bénéficiaire" />
+							</tabEntry>
+
+							<liste>donneeListeAtt</liste>
+							<tri>
+								<champ  libelle="Opération">
+									<champsql  ordre="croissant">opc.xModePaiement ASC</champsql>
+									<champsql  ordre="decroissant">opc.xModePaiement DESC</champsql>
+								</champ>
+								<champ  libelle="N° pièce">
+									<champsql  ordre="croissant">op.NumPiece ASC</champsql>
+									<champsql  ordre="decroissant">op.NumPiece DESC</champsql>
+								</champ>
+								<champ  libelle="Emis le">
+									<champsql  ordre="croissant">ec.DateComptable ASC</champsql>
+									<champsql  ordre="decroissant">ec.DateComptable DESC</champsql>
+								</champ>
+								<champ  libelle="Libellé">
+									<champsql  ordre="croissant">ec.Libelle ASC</champsql>
+									<champsql  ordre="decroissant">ec.Libelle DESC</champsql>
+								</champ>
+								<champ  libelle="Détail">
+									<champsql  ordre="croissant">ec.Commentaires ASC</champsql>
+									<champsql  ordre="decroissant">ec.Commentaires DESC</champsql>
+								</champ>
+								<champ  libelle="Débit">
+									<champsql  ordre="croissant">ec.MontantDebit ASC</champsql>
+									<champsql  ordre="decroissant">ec.MontantDebit DESC</champsql>
+								</champ>
+								<champ  libelle="Crédit">
+									<champsql  ordre="croissant">ec.MontantCredit ASC</champsql>
+									<champsql  ordre="decroissant">ec.MontantCredit DESC</champsql>
+								</champ>
+								<champ  libelle="Bénéficiaire">
+									<champsql  ordre="croissant">ecc.cRestit_Tiers ASC</champsql>
+									<champsql  ordre="decroissant">ecc.cRestit_Tiers DESC</champsql>
+								</champ>
+							</tri>
+						</defautValue>
+
+						<defautValue for="listeEcritures" liste="liste" execution="noExecution">
+							<sql>
+SELECT ec.fkEcriturePrincipale AS donneeListe
+    , DATE_FORMAT(ec.DateComptable,'%%d%/%%m%/%%y') AS 'Date'
+    , CONCAT( IFNULL(ec.Libelle,''), '\n'
+            , IFNULL(ecc.cRestit_Commentaires,'')) AS 'Libellés'
+    , IF(ec.MontantCredit=0,'-',FormaterMontant(ec.MontantCredit)) AS 'Débit'
+    , IF(ec.MontantDebit=0,'-',FormaterMontant(ec.MontantDebit)) AS 'Crédit'
+    , FormaterMontant(sum((ec2.MontantDebit - ec2.MontantCredit))) AS `Solde`
+    , op.xStatut AS 'Statut'
+    , CONCAT(IFNULL(ecc.cRestit_xModePaiement,''),'|', IFNULL(ecc.cRestit_NumPiece,'')) AS 'Paiement|N° pièce'
+    , IF(IFNULL(ec.fkLettrage,0)=0,'-','X') AS 'Let.'
+    , CONCAT( '{"Date":"Opé n°', IFNULL(ec.fkEcriturePrincipale,''), '- Ec cpta n°', IFNULL(ec.Id,'')
+<!--
+                      ,	', cAct_e_Id=', IFNULL(ecc.cAct_e_Id,'Null')
+                      , ', cAct_e_xType=', IFNULL(ecc.cAct_e_xType,'Null')
+                      , ', cAct_e_xNature=', IFNULL(ecc.cAct_e_xNature,'Null')
+                      , ', cAct_e_xStatut=', IFNULL(ecc.cAct_e_xStatut,'Null')
+                      , ', cAct_e_TopLet=', IFNULL(ecc.cAct_e_TopLet,'Null')
+                      , ', cAct_e_TopRap=', IFNULL(ecc.cAct_e_TopRap,'Null')
+                      , ', nca.act_Read=', IFNULL(nca.act_Read,'Null')
+                      , ', nca.info_Read=', IFNULL(nca.info_Read,'Null')
+                      , ', nca.act_Update=', IFNULL(nca.act_Update,'Null')
+                      , ', nca.info_Update=', IFNULL(nca.info_Update,'Null')
+                      , ', nca.act_Delete=', IFNULL(nca.act_Delete,'Null')
+                      , ', nca.info_Delete=', IFNULL(nca.info_Delete,'Null')
+-->
+            , '"'
+<!--        , ', "Libellés":"', IFNULL(ecc.cRestit_Commentaires,''), '"'
+            , ', "Débit":"', IFNULL(ecc.tmpTracePrecalc, ''), '"'
+-->
+            , ', "Statut":"', IFNULL(opc.xStatut,''), '-', IFNULL(ecc.cOpxStatut,''), '-', IFNULL(ecc.cxStatut,''), '"'
+            , ', "Paiement|N° pièce":"', IFNULL(opc.xModePaiement,''), '-', IFNULL(op.NumPiece,''), '"'
+            , ', "Let.":"', IFNULL(ec.fkLettrage,''),	'"'
+            , '}') AS INFO_BULLE 
+
+    , CONCAT( '{'
+            , Nav_ICON_ACTION_global(	ecc.cAct_e_Id
+                                    , nca.act_Global
+                                    , nca.act_Read
+                                    , nca.act_Update
+                                    , Null
+                                    )
+            , ','
+    <!--				, IF(nca.act_Read!='void'
+                , IFNULL( CONCAT('"globalAction":"', 'DOWN:', nca.act_Read, '?SESSION_OpId=', ecc.cAct_e_Id, '","mode":"nopopup",'), '')
+                ,'')
+    -->				, '"icon":['
+            <!-- vvvv 1ère colonne action = INFOS : toujours disponible vvvv -->
+            , Nav_ICON_ACTION_Std(	ecc.cAct_e_Id  					-- in_objet_id BIGINT
+                                  , nca.act_Read						-- in_action VARCHAR(50)
+                                  , nca.class_Read					-- in_class VARCHAR(20)
+                                  , nca.info_Read						-- in_legend TEXT
+                                  , 'nopopup'			)					-- in_mode VARCHAR(20)
+            <!-- vvvv 2nde colonne action = MODIFICATION : update complet, partiel ou interdit selon nature et statut vvvv -->
+            , ','
+            , Nav_ICON_ACTION_Std(  ecc.cAct_e_Id  					-- in_objet_id BIGINT
+                                  , nca.act_Update					-- in_action VARCHAR(50)
+                                  , nca.class_Update				-- in_class VARCHAR(20)
+                                  , nca.info_Update					-- in_legend TEXT
+                                  , Null					)					-- in_mode VARCHAR(20)
+            <!-- vvvv 3ème colonne action = SUPPRESSION ou REJET selon nature et statut vvvv -->
+            , ','
+            , IF( IFNULL(ec.fkLettrage,0)=0
+                , Nav_ICON_ACTION_Std(ecc.cAct_e_Id  				-- in_objet_id BIGINT
+                                    , nca.act_Delete				-- in_action VARCHAR(50)
+                                    , nca.class_Delete			-- in_class VARCHAR(20)
+                                    , nca.info_Delete				-- in_legend TEXT
+                                    , Null					)				-- in_mode VARCHAR(20)
+                , CONCAT('{"action":"DOWN:act_CpPassageLettrerAnnuler?SESSION_id2delete=', ec.fkLettrage, '"'
+                        ,',"class":"iconRejeter"'
+                        ,',"legend":"Supprimer le lettrage"}')
+                )
+            <!-- vvvv 4ème colonne action = TELECHARCHEMENT doc attache vvvv -->
+            , ','
+            , IFNULL(CONCAT('{"type" : "DOWNLOAD" , "action" : "DOWN:act_DownloadFile?SESSION_id2download=', op.fkDocument, '", "legend" : "Visualiser le document rattaché" , "mode" : "nopopup"}')
+                    , '{"class" : "iconEmpty"}')
+            <!-- fin des colonnes action -->
+            , ']}'
+            ) AS 'ICON_ACTION'
+    , CONCAT('{"all" : "',IF(IFNULL(ec.fkLettrage,0)=0,'font-weight:bold',''),'"}') AS 'CSS_STYLE'
+
+  FROM (((((cpta_ecriturecomptable ec
+    LEFT JOIN cpta_ecriturecomptable_c ecc ON (ecc.fkClient=ec.fkClient AND ecc.fkDossier=ec.fkDossier AND ecc.Id=ec.Id))
+    LEFT JOIN cpta_ecriture op ON (op.fkClient=ec.fkClient AND op.fkDossier=ec.fkDossier AND op.Id=ec.fkEcriturePrincipale))
+    LEFT JOIN cpta_operation_c opc ON (opc.fkClient=ec.fkClient AND opc.fkDossier=ec.fkDossier AND opc.Id=ec.fkEcriturePrincipale))
+    LEFT JOIN nav_cpta_actions nca ON (		nca.fkClient=0 
+                                      AND nca.xType='McxCptaMacro' 
+                                      AND nca.e_xType=ecc.cAct_e_xType
+                                      AND (nca.e_xStatut IS NULL OR nca.e_xStatut='*' OR nca.e_xStatut=ecc.cAct_e_xStatut)
+                                      AND nca.e_TopLettre=ecc.cAct_e_TopLet
+                                      AND nca.e_TopRappro=ecc.cAct_e_TopRap))
+    -- Attention à bien placer l'autojointure en dernier sous peine de pb de perf !!!
+    LEFT JOIN cpta_ecriturecomptable ec2
+       ON (    (ec2.fkClient = ec.fkClient)
+           AND (ec2.fkDossier = ec.fkDossier)
+           AND (ec2.fkPerimetre = ec.fkPerimetre)
+           AND (ec2.fkExercice = ec.fkExercice)
+           AND (ec2.xCleComptable = ec.xCleComptable)
+           AND (SIGN(DATEDIFF(ec.DateComptable, ec2.DateComptable))=1
+               OR ((ec2.DateComptable = ec.DateComptable) AND (ec2.Id &lt;= ec.Id)))
+          )	)
+  WHERE ec.fkClient=%SESSION_ClientId% AND ec.fkDossier=%SESSION_DossierId% 
+    AND ec.xCleComptable=%SESSION_CompteBancaireCle%
+  GROUP BY ec.Id
+  ORDER BY ec.DateComptable DESC
+       , ec.Id DESC;
+              </sql>
+
+							<sqlcount>	SELECT COUNT(*) AS `nb_ligne`
+													FROM cpta_ecriturecomptable ec
+													WHERE ec.fkClient=%SESSION_ClientId% AND ec.fkDossier=%SESSION_DossierId% 
+														AND ec.xCleComptable=%SESSION_CompteBancaireCle%;
+							</sqlcount>
+							<tabEntry>
+								<champ libelle="Date" />
+								<champ libelle="Libellés" />
+								<champ libelle="Débit" />
+								<champ libelle="Crédit" />
+								<champ libelle="Solde" />
+								<champ libelle="Statut" />
+								<champ libelle="Paiement|N° pièce" />
+								<champ libelle="Let." />
+							</tabEntry>
+
+							<liste>donneeListe</liste>
+							<tri>
+								<champ  libelle="Date">
+									<champsql  ordre="croissant">ec.DateComptable ASC</champsql>
+									<champsql  ordre="decroissant">ec.DateComptable DESC</champsql>
+								</champ>
+								<champ  libelle="Libellés">
+									<champsql  ordre="croissant">ec.Libelle ASC</champsql>
+									<champsql  ordre="decroissant">ec.Libelle DESC</champsql>
+								</champ>
+								<champ  libelle="Débit">
+									<champsql  ordre="croissant">ec.MontantDebit ASC</champsql>
+									<champsql  ordre="decroissant">ec.MontantDebit DESC</champsql>
+								</champ>
+								<champ  libelle="Crédit">
+									<champsql  ordre="croissant">ec.MontantCredit ASC</champsql>
+									<champsql  ordre="decroissant">ec.MontantCredit DESC</champsql>
+								</champ>
+								<champ  libelle="Paiement">
+									<champsql  ordre="croissant">opc.xModePaiement ASC</champsql>
+									<champsql  ordre="decroissant">opc.xModePaiement DESC</champsql>
+								</champ>
+								<champ  libelle="N° pièce">
+									<champsql  ordre="croissant">op.NumPiece ASC</champsql>
+									<champsql  ordre="decroissant">op.NumPiece DESC</champsql>
+								</champ>
+								<champ  libelle="Let.">
+									<champsql  ordre="croissant">ec.fkLettrage ASC</champsql>
+									<champsql  ordre="decroissant">ec.fkLettrage DESC</champsql>
+								</champ>
+							</tri>
+						</defautValue>
+												
+<!--						<defautValue for="e_listeReleves" liste="liste">
+							<sql>
+SELECT Id AS donneeListeReleve
+      , Numero_ext, DComptableDebut, DComptableFin, SoldeDebut, SoldeFin, xStatut
+      , CONCAT('DOWN:act_',xType,'_CompleteRead') AS 'META_NAVIGATION'
+      , CONCAT('DOWN:act_',xType,'_Update') AS 'META_NAVIGATION_UPDATE'
+      , CONCAT('DOWN:act_',xType,'_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', Id) AS 'META_NAVIGATION_DELETE'
+  FROM cpta_relevebancaire
+  WHERE fkClient=%SESSION_ClientId% AND fkDossier=%SESSION_DossierId%
+    AND xType='CpReleveBanque'
+    AND xCleComptable=%SESSION_CompteBancaireCle%
+    ORDER BY DComptableDebut DESC;
+							</sql>
+							<liste>donneeListeReleve</liste>
+						</defautValue>		-->
+						
+						<defautValue for="listeRIB" liste="liste">
+						  <sql>
+						SELECT Id AS donneeListeRp
+						, Intitule AS 'Intitulé'
+						, DATE_FORMAT(DCreation, '%%d%/%%m%/%%Y') AS 'Créé le'
+						, CONCAT('DOWN:act_DcRapport_CompleteRead?POST_donneeListeDoc=',Id) AS 'META_NAVIGATION'
+						, CONCAT('DOWN:act_DcRapport_Update?POST_id2update=',Id) AS 'META_NAVIGATION_UPDATE'
+						, CONCAT('DOWN:act_DcGenerique_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=',Id) AS 'META_NAVIGATION_DELETE'
+						, CONCAT('NONE:act_DownloadFile?SESSION_id2download=',Id) AS 'META_NAVIGATION_DOWNLOAD'
+						<!-- 202003002_optimisation_XML_Dcrapport : utilisation de la vue dcrapport_shortread au lieu de dcrapport -->
+						<!-- 202003002_optimisation_XML_Dcrapport : utilisation de la vue obcomptebancaire_shortread au lieu de obcomptebancaire_completeread -->
+						<!-- FROM dcrapport -->
+						FROM dcrapport_shortread
+						WHERE fkClient=%SESSION_ClientId% AND fkDossier=%SESSION_DossierId% AND xNature IN ('DcRpRIB') AND Rapport_param03 = (SELECT CleComptable FROM obcomptebancaire_shortread WHERE fkClient=%SESSION_ClientId% AND fkDossier=%SESSION_DossierId% AND Id=%SESSION_CompteBancaireId%) AND TopSuppr = 0
+						ORDER BY DMaj DESC;
+						  </sql>
+						  <liste>donneeListeRp</liste>
+						</defautValue>
+						
+						<defautValue for="listeAg" liste="liste">
+						  <sql>
+						SELECT p.ID AS donneeListeAg
+							     , CONCAT(p.denomination, ' (', p.NomBanque, ')') AS "Le code BIC de l'agence n'a pas été renseigné, le RIB ne sera pas valable. Cliquez sur la ligne ci-dessous pour le modifier"
+								 , CONCAT('DOWN:act_PeAgenceBancaire_Update?POST_id2update=', p.Id) AS 'META_NAVIGATION'
+							FROM ob_obligation ob
+							LEFT JOIN peagencebancaire p ON (p.fkClient=ob.fkClient AND p.Id=ob.fkTiersRelation)
+							WHERE ob.fkClient=%SESSION_ClientId%  AND ob.Id=%SESSION_CompteBancaireId%
+							AND (ISNULL(p.BIC) OR p.BIC IN ('','00000000'));
+						  </sql>
+						  <liste>donneeListeAg</liste>
+						</defautValue>
+
+					</champsTexte>
+
+					<!-- _______  Liste de références  _____________ -->
+					<listesReference><!-- Liste des champs devant faire l'objet d'une requête SQL pour alimentation -->
+					</listesReference>
+					
+				</defaultValues>
+				<defautValuesHtml>
+				  <defautValue for="Intitule_du_compte">
+				    <sql>SELECT CONCAT(IFNULL(pc.CleComptable,'-----'), ' - ', IFNULL(pc.LibelleCourt, ' ? ')) AS pc_Intitule
+							, IFNULL(pc.LibelleLong, ' - ') AS pc_LibelleLong
+				      , IFNULL(c.Intitule, ' ? ') AS c_Intitule
+				      , IFNULL(ct.LibelleLong, ' # Nature inconnue #') AS c_Libelle
+				      , IFNULL(c.Banque, 'Banque inconnue') AS c_Bank
+				      , IFNULL(CONCAT(c.Agence, ' - ', IFNULL(ad.AdresseLigne,''), ' - ', IFNULL(ad.tel_fixe,'')), 'Agence inconnue') AS c_Agence
+				      , IFNULL(c.RIB_Concat,'-') AS c_Rib
+					  , IFNULL(c.IBAN,'-') AS c_Iban
+					  , IFNULL(c.BIC,'-') AS c_Bic
+				      , IFNULL(DATE_FORMAT(c.DateDebut, '%%d%/%%m%/%%Y'), '?') AS c_DateOpen
+				      , IFNULL(CONCAT('Cloturé le ', DATE_FORMAT(c.DateFin, '%%d%/%%m%/%%Y')), 'Actif') AS c_Statut
+				      , CONCAT('&lt;br/&gt;&lt;strong&gt;Commentaires : &lt;/strong&gt;',c.Commentaires) AS c_Comm
+				      FROM cpta_plancomptable pc
+										LEFT JOIN obcomptebancaire_completeread c ON c.fkClient=pc.fkClient AND c.Id=pc.fkCompteBancaire
+       				      LEFT JOIN nmcptebqtype ct	ON ct.Name = c.xNature
+						  LEFT JOIN tr_adresse ad ON (ad.fkClient=c.fkClient AND ad.Id=c.Agence_fkAdrParDefaut)
+				      WHERE pc.fkClient=%SESSION_ClientId% AND pc.fkCompteBancaire=%SESSION_CompteBancaireId%;
+				    </sql>
+				    <html>
+				      <div class="font_default_color">
+					<fieldset id="Intitule_du_compte">
+					  <legend><strong>"<var>pc_Intitule</var>"</strong> (<var>pc_LibelleLong</var>)</legend>
+						<!--<strong>Compte "<var>c_Intitule</var>"</strong> (<var>c_Libelle</var>)<br/>-->
+					  <strong>Banque/Agence :</strong> <var>c_Bank</var> - <var>c_Agence</var><br/>
+					  <strong>RIB :</strong> <var>c_Rib</var> / <strong>IBAN :</strong> <var>c_Iban</var> / <strong>BIC :</strong> <var>c_Bic</var><br/>
+					  <strong>Ouvert le :</strong> <var>c_DateOpen</var> <strong>Statut du compte :</strong> <var>c_Statut</var><var>c_Comm</var>
+					</fieldset>
+				      </div>
+				    </html>
+				  </defautValue>
+				
+					<defautValue for="Solde_comptable">
+						<sql>SELECT FormaterMontant(SUM(MontantDebit-MontantCredit)) AS solde
+										FROM cpta_ecriturecomptable
+										WHERE fkClient=%SESSION_ClientId% 
+											AND fkDossier=%SESSION_DossierId% 
+											AND LEFT(xCleComptable,4) = LEFT(%SESSION_CompteBancaireCle%,4);
+						</sql>
+						<html>
+						  <div class="font_default_color" style="text-align:center">
+							<span id="Solde_comptable">
+								<u><strong>Solde comptable : <var>solde</var> €</strong><br/></u>
+								<i>(le solde comptable tient compte de toutes les opérations, y compris les paiements envoyés et les opérations en date future)</i>
+							</span>
+						  </div>
+						</html>
+					</defautValue>
+					
+					<defautValue for="Solde_bancaire">
+						<sql>SELECT FormaterMontant(SUM(ec.MontantDebit-ec.MontantCredit)) AS solde,
+								(SELECT IFNULL(CONCAT('Solde Ebics : ', FormaterMontant(sol.SoldeEbics), ' € (au ',DATE_FORMAT(sol.DateEbics,'%%d/%%m/%%Y'),')'),'')
+							FROM cpta_solde sol
+							WHERE sol.fkClient=%SESSION_ClientId% AND sol.fkDossier=%SESSION_DossierId% AND sol.CleComptable=%SESSION_CompteBancaireCle%
+							) AS solde_ebics
+								FROM cpta_ecriturecomptable ec
+										LEFT JOIN cpta_ecriture op ON (op.fkClient=ec.fkClient AND op.fkDossier=ec.fkDossier AND op.Id = ec.fkEcriturePrincipale)
+										WHERE ec.fkClient=%SESSION_ClientId% 
+											AND ec.fkDossier=%SESSION_DossierId% 
+											AND ec.xCleComptable = %SESSION_CompteBancaireCle%
+											AND ec.DateComptable #inf# NOW()
+											AND op.xStatut!='Prov';
+						</sql>
+						<html>
+						  <div class="font_default_color" style="text-align:center">
+							<span id="Solde_bancaire">
+								<u><strong>Solde bancaire : <var>solde</var> € </strong><br/></u>
+								<i>(ne tient pas compte des opérations provisoires ainsi que celles postérieures à aujourd'hui)</i><br/>
+								<u><strong><var>solde_ebics</var></strong></u>
+							</span>
+						  </div>
+						</html>
+					</defautValue>
+					
+					<!--<defautValue for="Solde_ebics">
+						<sql>SELECT IFNULL(CONCAT('Solde Ebics : ', rlv.Soldefin, ' €'),'') AS solde, IFNULL(CONCAT('Dernier solde Ebics connu au ', DATE_FORMAT(dcomptablefin,'%%d/%%m/%%Y')),'') AS date_solde
+							FROM cpta_relevebancaire rlv
+							WHERE rlv.fkclient=%SESSION_ClientId% AND rlv.fkDossier=%SESSION_DossierId% AND rlv.xCleComptable=%SESSION_CompteBancaireCle%
+							ORDER BY dcomptablefin DESC
+							LIMIT 1;
+										
+						</sql>
+						<html>
+						  <div class="font_default_color" style="text-align:center">
+							<span id="Solde_ebics">
+								<p title="&lt;var&gt;date_solde&lt;/var&gt;"><u><strong><var>solde</var></strong></u></p>
+							</span>
+						  </div>
+						</html>
+					</defautValue>-->
+
+				</defautValuesHtml>
+
+
+				<!-- ________	SQL des actions  ______________ -->
+				<actions>
+					<submitSauver>
+						<validation>
+							<sql></sql>
+						</validation>
+					</submitSauver>
+				</actions>
+			</formConfigSql>
+			
+			<!-- ______________________________________________________
+					Mise en page du formulaire
+			______________________________________________________ -->
+			<formConfigLayout delete="DOWN:act_ObCompteBancaire_Delete?SESSION_HierarchiqueRetourN=1#et#POST_id2delete=%SESSION_CompteBancaireId%" update="DOWN:act_ObCompteBancaire_Update?POST_id2update=%SESSION_CompteBancaireId%" >
+				<gauche>
+					<nouvellesActions>
+						<input libelle="Saisir une écriture" lien="act_EcGenerique_Create"/>
+						<input libelle="Saisir des écritures en continu" lien="DOWN:act_EcGenerique_Create?SESSION_ProcessName=prc_EcGenerique_SaisieKm"/>
+						<input libelle="Télétrans. - Saisir un virement" lien="act_Virement_Create"/>
+						<input libelle="Emettre un chèque" lien="act_OpChqEmis_Create"/>    
+						<!--<input libelle="Saisir une écriture bancaire (V2)" lien="act_CpTrGenerique_Create_SaisieBancaire"/>-->
+						<input libelle="Importer des écritures (QIF, CSV)" lien="DOWN:act_DcImport_List?SESSION_ObligationId=%SESSION_CompteBancaireId%" infoBulle="Permet d'importer des fichiers bancaires récupérés sur les sites internet des banques (privilégiez les fichiers au format OFX que vous pouvez importer via le menu Gestion-Banque)"/>
+						<input libelle="Pointer manuellement" lien="DOWN:act_CpAffecterLettrage?SESSION_ProcessName=prc_LettrageManuel" />
+						<input libelle="Cpte passage - LETTRER" lien="DOWN:act_CpPassageLettrer?SESSION_ProcessName=prc_LettrageManuel" />
+						<input libelle="Cpte passage - Rembourser (virt)" lien="act_OpRbstPassageVirtEbics_Create" infoBulle="Reverser par virement à un majeur une somme devenue inutile sur le compte de passage."/>
+						<input libelle="Suppression multiple" lien="DOWN:act_OpGenerique_DeleteMulti" infoBulle="Permet de supprimer plusieurs opérations en une seule fois"/>
+						<input libelle="Télétrans. - Virmt ventilé (test)" lien="act_OpVirtEbics_Create" infoBulle="Fonctionnalité en cours de test chez certains utilisateurs. Sera déployée définitivement sous peu"/>
+            <input libelle="-----------------------------" lien="TRANS:MonBureau/act_GesBanqueClient_List/act_GesBanqueCpPas_CompleteRead/act_GesBanqueCpPas_SoldeInterm"/>
+            <input libelle="Historique 2 ans" lien="TRANS:MonBureau/act_GesBanqueClient_List/act_GesBanqueCpPas_CompleteRead/" />
+            <input libelle="Historique complet" lien="TRANS:MonBureau/act_GesBanqueClient_List/act_GesBanqueCpPas_CompleteRead/act_GesBanqueCpPas_HistoComplet"/>
+						<input libelle="Rechercher une opération" lien="DOWN:act_EcGenerique_Recherche" />
+					</nouvellesActions>
+					<dossiers>
+						<input libelle="Modèles d'opération" lien="DOWN:act_CpPattern_List" infoBulle="Permet de lister les modèles d'opérations"/>
+						<input libelle="Nouveau modèle d'opération" lien="DOWN:act_CpPattern_Create" infoBulle="Permet de créer des modèles d'opérations"/>
+						<input libelle="Opérations périodiques" lien="DOWN:act_CpPatEcheanceManuelle_List" infoBulle="Permet de visualiser/créer les opérations pérdioques à venir"/>
+					</dossiers>
+	 			</gauche>
+				<zone titre="Caractéristiques du compte" id="zone1">
+					<groupement type="static">
+<!--            <input id="variables_session" type="note" />
+            <input id="titre_du_compte" />
+-->
+            <html id="Intitule_du_compte" />
+					</groupement>
+				</zone>
+				<zone titre="Opérations en attente d'exécution bancaire (virements en télétransmission, chq émis, etc.)" id="zone2">
+					<groupement>
+						<html id="Solde_comptable" />
+						<input id="listeEcrituresAttente" liste="liste" nom="donneeListeAtt" popup="false" droite="4,5" />
+					</groupement>
+				</zone>
+				<zone titre="Opérations passées sur le compte" id="zone2">
+					<groupement>
+						<html id="Solde_bancaire" />
+						<input id="listeEcritures" liste="liste" nom="donneeListe" popup="false" droite="3,4,5" />
+						<input id="ajoutEcriture" bouton="bas">
+							<!-- KLEE : Bouton qui permet l'ouverture du fichier destinataire dans une même page, sans popup : indiquer url="NOPOPUP" 
+									Fonctionne avec et sans passage de paramètres. -->
+							<lienPopup libelle="+ Saisir une nouvelle écriture" url="#" idForm="act_EcGenerique_Create">
+							</lienPopup>
+						</input>
+					</groupement>
+				</zone>
+<!--				<zone titre="Relevés" id="zone3">
+					<groupement>
+						<input id="e_listeReleves" liste="liste" nom="donneeListeReleve" popup="false" autoPagination="20"/>
+						<input id="e_ajoutReleve" bouton="bas">
+							<lienPopup libelle="+ Nouveau relevé" url="#" idForm="act_CpReleve_Create">
+							</lienPopup>
+						</input>
+					</groupement>
+				</zone>
+-->				<zone titre="RIB" id="zone4">
+				  <groupement>
+					<input id="listeAg" liste="liste" nom="donneeListeAg" popup="true" />
+					<input id="listeRIB" liste="liste" nom="donneeListeRp"/>
+					<input id="ajoutRIB" bouton="bas">
+					  <!-- KLEE : Bouton qui permet l'ouverture du fichier destinataire dans une même page, sans popup : indiquer url="NOPOPUP" 
+					   Fonctionne avec et sans passage de paramètres. -->
+					  <lienPopup libelle="+ Créer un nouveau RIB" url="NOPOPUP" idForm="DOWN:act_DcRpChoixCompteRIB_Create?POST_donneeListe=RpMoRIB">
+					  </lienPopup>
+					</input>
+				  </groupement>
+				</zone>
+			</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

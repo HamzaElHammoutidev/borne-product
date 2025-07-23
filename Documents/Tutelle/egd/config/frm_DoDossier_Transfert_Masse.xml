@@ -1,0 +1,842 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><localhost><user>
+
+<!-- ****************************************************
+*********  Configuration Zend du formulaire  ************
+********************************************************* -->
+<formConfig>
+  <name>frm_DoDossier_Transfert_Masse</name>
+  <method>post</method>
+  <elements>
+    <!-- Elements -->
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+
+    <e_MajDocumentsGed>
+      <type>checkbox</type>
+      <options>
+        <label>Documents à traiter</label>
+      </options>
+    </e_MajDocumentsGed>
+
+    <e_MajTaches>
+      <type>checkbox</type>
+      <options>
+        <label>Tâches actives</label>
+      </options>
+    </e_MajTaches>
+
+    <e_MajAlertes>
+      <type>checkbox</type>
+      <options>
+        <label>Alertes actives</label>
+      </options>
+    </e_MajAlertes>
+
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Valider</label>
+      </options>
+    </submitSauver>
+
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Annuler</label>
+      </options>
+    </submitAnnuler>
+
+    <selection>
+      <type>hidden</type>
+    </selection>
+
+    <listeTableau>
+      <type>textarea</type>
+    </listeTableau>
+
+    <e_NewEntite>
+      <type>text</type>
+      <options>
+        <label>Entité</label>
+      </options>
+    </e_NewEntite>
+
+    <e_NewGroupe>
+      <type>text</type>
+      <options>
+        <label>Equipe</label>
+      </options>
+    </e_NewGroupe>
+
+    <e_NewUserTuteur>
+      <type>text</type>
+      <options>
+        <label>Mandataire</label>
+      </options>
+    </e_NewUserTuteur>
+
+    <e_NewUserAdmin>
+      <type>text</type>
+      <options>
+        <label>Administratif</label>
+      </options>
+    </e_NewUserAdmin>
+
+    <e_NewUserCompta>
+      <type>text</type>
+      <options>
+        <label>Comptabilité</label>
+      </options>
+    </e_NewUserCompta>
+
+    <e_NewUserPatrim>
+      <type>text</type>
+      <options>
+        <label>Patrimoine</label>
+      </options>
+    </e_NewUserPatrim>
+
+    <e_NewUserJuridi>
+      <type>text</type>
+      <options>
+        <label>Juridique</label>
+      </options>
+    </e_NewUserJuridi>
+
+    <e_OldEntite>
+      <type>hidden</type>
+    </e_OldEntite>
+
+    <e_OldGroupe>
+      <type>hidden</type>
+    </e_OldGroupe>
+
+    <e_OldUserTuteur>
+      <type>hidden</type>
+    </e_OldUserTuteur>
+
+    <e_OldUserAdmin>
+      <type>hidden</type>
+    </e_OldUserAdmin>
+
+    <e_OldUserCompta>
+      <type>hidden</type>
+    </e_OldUserCompta>
+
+    <e_OldUserPatrim>
+      <type>hidden</type>
+    </e_OldUserPatrim>
+
+    <e_OldUserJuridi>
+      <type>hidden</type>
+    </e_OldUserJuridi>
+
+    <e_OldEtat>
+      <type>hidden</type>
+    </e_OldEtat>
+
+    <e_ModifFiltreDossier>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>150</cols>
+        <rows>2</rows>
+      </options>
+    </e_ModifFiltreDossier>
+
+  </elements>
+</formConfig>
+
+
+<!-- **************************************************
+*******  Comportement "metier" du formulaire    *******
+******************************************************* -->
+
+<formConfigSql>
+  <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+  <defaultValues>
+
+    <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+          , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+          , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+          , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+          , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+          ) AS variables_session,-1 as e_NewEntite,-1 as e_NewGroupe,-1 as e_NewUserTuteur,-1 as e_NewUserAdmin,-1 as e_NewUserCompta,-1 as e_NewUserPatrim,-1 as e_NewUserJuridi;
+        </sql>
+      </defautValue>
+
+      <defautValue>
+        <sql>
+          SELECT 	ExtractString('%SESSION_FiltreName%', '|', 1) AS e_OldEntite,
+                  ExtractString('%SESSION_FiltreName%', '|', 2) AS e_OldGroupe,
+                  ExtractString('%SESSION_FiltreName%', '|', 3) AS e_OldUserTuteur,
+                  ExtractString('%SESSION_FiltreName%', '|', 4) AS e_OldUserAdmin,
+                  ExtractString('%SESSION_FiltreName%', '|', 5) AS e_OldUserCompta,
+                  ExtractString('%SESSION_FiltreName%', '|', 6) AS e_OldUserPatrim,
+                  ExtractString('%SESSION_FiltreName%', '|', 7) AS e_OldUserJuridi,
+                  ExtractString('%SESSION_FiltreName%', '|', 8) AS e_OldEtat;
+        </sql>
+      </defautValue>
+
+      <!-- Dans le cadre d'une liste, le tag "for" indiquant la zone où écrire est indispensable,
+       et le tag liste contenant "liste" permet d'indiquer qu'il s'agit d'une liste à afficher  -->
+
+
+      <defautValue for="e_NewEntite" liste="liste">
+        <sql>
+          select ordre, Id, Libelle from (
+            SELECT 1 as ordre, -1 as Id, CONCAT('&lt;b&gt;&lt;i&gt;&lt;FONT color="#333"&gt;', 'Ne pas modifier' , '&lt;/FONT&gt;&lt;/i&gt;&lt;/b&gt;') as Libelle
+            UNION
+            SELECT 2 as ordre, -2 as Id, CONCAT('&lt;b&gt;&lt;i&gt;&lt;FONT color="#333"&gt;', 'Ne rien mettre' , '&lt;/FONT&gt;&lt;/i&gt;&lt;/b&gt;') as Libelle
+            UNION
+            SELECT 3 as ordre, en.Id AS Id, en.LibelleLong AS Libelle FROM do_entite en WHERE fkClient=%SESSION_ClientId%
+          )t ORDER BY ordre,Libelle;
+        </sql>
+        <valueCol>Id</valueCol>
+        <labelCol>Libelle</labelCol>
+        <!--<pHolderLabel>Ne pas modifier</pHolderLabel>
+        <pHolderValue>-1</pHolderValue>-->
+      </defautValue>
+
+      <defautValue for="e_NewGroupe" liste="liste">
+        <sql>
+          select ordre, Id, Libelle from (
+            SELECT 1 as ordre, -1 as Id, CONCAT('&lt;b&gt;&lt;i&gt;&lt;FONT color="#333"&gt;', 'Ne pas modifier' , '&lt;/FONT&gt;&lt;/i&gt;&lt;/b&gt;') as Libelle
+            UNION
+            SELECT 2 as ordre, -2 as Id, CONCAT('&lt;b&gt;&lt;i&gt;&lt;FONT color="#333"&gt;', 'Ne rien mettre' , '&lt;/FONT&gt;&lt;/i&gt;&lt;/b&gt;') as Libelle
+            UNION
+            SELECT 3 as ordre, gp.Id AS Id, gp.LibelleLong AS Libelle FROM bp_groupe gp WHERE fkClient=%SESSION_ClientId%
+          )t ORDER BY ordre,Libelle;
+        </sql>
+        <valueCol>Id</valueCol>
+        <labelCol>Libelle</labelCol>
+      </defautValue>
+
+      <defautValue for="e_NewUserTuteur" liste="liste">
+        <sql>
+          select ordre, Id, Libelle, cadregroup from (
+            SELECT 1 as ordre, -1 as Id, CONCAT('&lt;b&gt;&lt;i&gt;&lt;FONT color="#333"&gt;', 'Ne pas modifier' , '&lt;/FONT&gt;&lt;/i&gt;&lt;/b&gt;') as Libelle, '' as cadregroup
+            UNION
+            SELECT 2 as ordre, -2 as Id, CONCAT('&lt;b&gt;&lt;i&gt;&lt;FONT color="#333"&gt;', 'Ne rien mettre' , '&lt;/FONT&gt;&lt;/i&gt;&lt;/b&gt;') as Libelle, '' as cadregroup
+            UNION
+            SELECT 3 as ordre, Id, Libelle,cadregroup FROM (
+            SELECT j.jos_users_id AS Id
+                    , IF(j.uti_si_actif=0
+                      , CONCAT('&lt;FONT color="grey"&gt;', j.Denomination_NP_initiale , '&lt;/FONT&gt;')
+                      , j.Denomination_NP_initiale) AS Libelle
+                    , IF(uti_si_actif=0, 'Utilisateur archivé', j.fon_libelle) AS cadregroup
+                      FROM peusers_shortread_profil j
+                      WHERE j.fkClient=%SESSION_ClientId%
+                      AND (%SESSION_UserId% IN (SELECT pe.jos_users_id FROM peusers_shortread pe WHERE pe.fkclient=%SESSION_ClientId% AND pe.fon_id IN(1,3,4,6,109,111,112,114))
+                        OR IF(FIND_IN_SET('HAB','%SESSION_Options%') > 0, 1, 0)
+                        )
+                      AND j.uti_si_actif=1
+            ) t
+          )t ORDER BY ordre,cadregroup,Libelle;
+        </sql>
+        <group>cadregroup</group>
+        <valueCol>Id</valueCol>
+        <labelCol>Libelle</labelCol>
+      </defautValue>
+
+      <defautValue for="e_NewUserAdmin" liste="liste">
+        <sql>
+          select ordre, Id, Libelle, cadregroup from (
+            SELECT 1 as ordre, -1 as Id, CONCAT('&lt;b&gt;&lt;i&gt;&lt;FONT color="#333"&gt;', 'Ne pas modifier' , '&lt;/FONT&gt;&lt;/i&gt;&lt;/b&gt;') as Libelle, '' as cadregroup
+            UNION
+            SELECT 2 as ordre, -2 as Id, CONCAT('&lt;b&gt;&lt;i&gt;&lt;FONT color="#333"&gt;', 'Ne rien mettre' , '&lt;/FONT&gt;&lt;/i&gt;&lt;/b&gt;') as Libelle, '' as cadregroup
+            UNION
+            SELECT 3 as ordre, Id, Libelle,cadregroup FROM (
+            SELECT j.jos_users_id AS Id
+                    , IF(j.uti_si_actif=0
+                      , CONCAT('&lt;FONT color="grey"&gt;', j.Denomination_NP_initiale , '&lt;/FONT&gt;')
+                      , j.Denomination_NP_initiale) AS Libelle
+                    , IF(uti_si_actif=0, 'Utilisateur archivé', j.fon_libelle) AS cadregroup
+                      FROM peusers_shortread_profil j
+                      WHERE j.fkClient=%SESSION_ClientId%
+                      AND (%SESSION_UserId% IN (SELECT pe.jos_users_id FROM peusers_shortread pe WHERE pe.fkclient=%SESSION_ClientId% AND pe.fon_id IN(1,3,4,6,109,111,112,114))
+                        OR IF(FIND_IN_SET('HAB','%SESSION_Options%') > 0, 1, 0)
+                        )
+                      AND j.uti_si_actif=1
+            ) t
+          )t ORDER BY ordre,cadregroup,Libelle;
+        </sql>
+        <group>cadregroup</group>
+        <valueCol>Id</valueCol>
+        <labelCol>Libelle</labelCol>
+      </defautValue>
+
+      <defautValue for="e_NewUserCompta" liste="liste">
+        <sql>
+          select ordre, Id, Libelle, cadregroup from (
+            SELECT 1 as ordre, -1 as Id, CONCAT('&lt;b&gt;&lt;i&gt;&lt;FONT color="#333"&gt;', 'Ne pas modifier' , '&lt;/FONT&gt;&lt;/i&gt;&lt;/b&gt;') as Libelle, '' as cadregroup
+            UNION
+            SELECT 2 as ordre, -2 as Id, CONCAT('&lt;b&gt;&lt;i&gt;&lt;FONT color="#333"&gt;', 'Ne rien mettre' , '&lt;/FONT&gt;&lt;/i&gt;&lt;/b&gt;') as Libelle, '' as cadregroup
+            UNION
+            SELECT 3 as ordre, Id, Libelle,cadregroup FROM (
+            SELECT j.jos_users_id AS Id
+                    , IF(j.uti_si_actif=0
+                      , CONCAT('&lt;FONT color="grey"&gt;', j.Denomination_NP_initiale , '&lt;/FONT&gt;')
+                      , j.Denomination_NP_initiale) AS Libelle
+                    , IF(uti_si_actif=0, 'Utilisateur archivé', j.fon_libelle) AS cadregroup
+                      FROM peusers_shortread_profil j
+                      WHERE j.fkClient=%SESSION_ClientId%
+                      AND (%SESSION_UserId% IN (SELECT pe.jos_users_id FROM peusers_shortread pe WHERE pe.fkclient=%SESSION_ClientId% AND pe.fon_id IN(1,3,4,6,109,111,112,114))
+                        OR IF(FIND_IN_SET('HAB','%SESSION_Options%') > 0, 1, 0)
+                        )
+                      AND j.uti_si_actif=1
+            ) t
+          )t ORDER BY ordre,cadregroup,Libelle;
+        </sql>
+        <group>cadregroup</group>
+        <valueCol>Id</valueCol>
+        <labelCol>Libelle</labelCol>
+      </defautValue>
+
+      <defautValue for="e_NewUserPatrim" liste="liste">
+        <sql>
+          select ordre, Id, Libelle, cadregroup from (
+            SELECT 1 as ordre, -1 as Id, CONCAT('&lt;b&gt;&lt;i&gt;&lt;FONT color="#333"&gt;', 'Ne pas modifier' , '&lt;/FONT&gt;&lt;/i&gt;&lt;/b&gt;') as Libelle, '' as cadregroup
+            UNION
+            SELECT 2 as ordre, -2 as Id, CONCAT('&lt;b&gt;&lt;i&gt;&lt;FONT color="#333"&gt;', 'Ne rien mettre' , '&lt;/FONT&gt;&lt;/i&gt;&lt;/b&gt;') as Libelle, '' as cadregroup
+            UNION
+            SELECT 3 as ordre, Id, Libelle,cadregroup FROM (
+            SELECT j.jos_users_id AS Id
+                    , IF(j.uti_si_actif=0
+                      , CONCAT('&lt;FONT color="grey"&gt;', j.Denomination_NP_initiale , '&lt;/FONT&gt;')
+                      , j.Denomination_NP_initiale) AS Libelle
+                    , IF(uti_si_actif=0, 'Utilisateur archivé', j.fon_libelle) AS cadregroup
+                      FROM peusers_shortread_profil j
+                      WHERE j.fkClient=%SESSION_ClientId%
+                      AND (%SESSION_UserId% IN (SELECT pe.jos_users_id FROM peusers_shortread pe WHERE pe.fkclient=%SESSION_ClientId% AND pe.fon_id IN(1,3,4,6,109,111,112,114))
+                        OR IF(FIND_IN_SET('HAB','%SESSION_Options%') > 0, 1, 0)
+                        )
+                      AND j.uti_si_actif=1
+            ) t
+          )t ORDER BY ordre,cadregroup,Libelle;
+        </sql>
+        <group>cadregroup</group>
+        <valueCol>Id</valueCol>
+        <labelCol>Libelle</labelCol>
+      </defautValue>
+
+      <defautValue for="e_NewUserJuridi" liste="liste">
+        <sql>
+          select ordre, Id, Libelle, cadregroup from (
+            SELECT 1 as ordre, -1 as Id, CONCAT('&lt;b&gt;&lt;i&gt;&lt;FONT color="#333"&gt;', 'Ne pas modifier' , '&lt;/FONT&gt;&lt;/i&gt;&lt;/b&gt;') as Libelle, '' as cadregroup
+            UNION
+            SELECT 2 as ordre, -2 as Id, CONCAT('&lt;b&gt;&lt;i&gt;&lt;FONT color="#333"&gt;', 'Ne rien mettre' , '&lt;/FONT&gt;&lt;/i&gt;&lt;/b&gt;') as Libelle, '' as cadregroup
+            UNION
+            SELECT 3 as ordre, Id, Libelle,cadregroup FROM (
+            SELECT j.jos_users_id AS Id
+                    , IF(j.uti_si_actif=0
+                      , CONCAT('&lt;FONT color="grey"&gt;', j.Denomination_NP_initiale , '&lt;/FONT&gt;')
+                      , j.Denomination_NP_initiale) AS Libelle
+                    , IF(uti_si_actif=0, 'Utilisateur archivé', j.fon_libelle) AS cadregroup
+                      FROM peusers_shortread_profil j
+                      WHERE j.fkClient=%SESSION_ClientId%
+                      AND (%SESSION_UserId% IN (SELECT pe.jos_users_id FROM peusers_shortread pe WHERE pe.fkclient=%SESSION_ClientId% AND pe.fon_id IN(1,3,4,6,109,111,112,114))
+                        OR IF(FIND_IN_SET('HAB','%SESSION_Options%') > 0, 1, 0)
+                        )
+                       AND j.uti_si_actif=1
+            ) t
+          )t ORDER BY ordre,cadregroup,Libelle;
+        </sql>
+        <group>cadregroup</group>
+        <valueCol>Id</valueCol>
+        <labelCol>Libelle</labelCol>
+      </defautValue>
+
+      <defautValue for="listeTableau" liste="liste">
+        <sql>
+          SELECT pe.fkDossier AS donneeListe,IF(do.Id=0,'*** GLOBAL ***',pe.Denomination_NP) AS 'Personne protégée', -- Denomination_Courante_NP
+          IFNULL(e.LibelleLong,'') AS 'Entité', IFNULL(gp.LibelleLong,'')  AS 'Equipe',
+          -- CONCAT(IFNULL(e.LibelleCourt,''), '|', IFNULL(gp.LibelleCourt,'')) AS 'Entité|Equipe',
+          -- if(pe1.jos_users_id is null,'', pe1.Denomination_NP)  AS 'Mandataire',
+          -- if(pe2.jos_users_id is null,'', pe2.Denomination_NP)  AS 'Administratif',
+          if(pe1.jos_users_id is null,'', IF(pe1.uti_si_actif=0, CONCAT('&lt;FONT color="#D05" title="Utilisateur archivé" style=""&gt;', pe1.Denomination_NP , '&lt;/FONT&gt;'), pe1.Denomination_NP))  AS 'Mandataire',
+          if(pe2.jos_users_id is null,'', IF(pe2.uti_si_actif=0, CONCAT('&lt;FONT color="#D05" title="Utilisateur archivé" style=""&gt;', pe2.Denomination_NP , '&lt;/FONT&gt;'), pe2.Denomination_NP))  AS 'Administratif',
+          if(pe3.jos_users_id is null,'', IF(pe3.uti_si_actif=0, CONCAT('&lt;FONT color="#D05" title="Utilisateur archivé" style=""&gt;', pe3.Denomination_NP , '&lt;/FONT&gt;'), pe3.Denomination_NP))  AS 'Comptabilité',
+          if(pe4.jos_users_id is null,'', IF(pe4.uti_si_actif=0, CONCAT('&lt;FONT color="#D05" title="Utilisateur archivé" style=""&gt;', pe4.Denomination_NP , '&lt;/FONT&gt;'), pe4.Denomination_NP))  AS 'Patrimoine',
+          if(pe5.jos_users_id is null,'', IF(pe5.uti_si_actif=0, CONCAT('&lt;FONT color="#D05" title="Utilisateur archivé" style=""&gt;', pe5.Denomination_NP , '&lt;/FONT&gt;'), pe5.Denomination_NP))  AS 'Juridique'
+          , IF(do.topArchive=1,'Archivé','Actif') AS 'Etat'
+          , CONCAT('{"all" : "', IF(do.topArchive=1,'color:#777',''),'"}') AS 'CSS_STYLE'
+          FROM do_dossier do
+          INNER JOIN peprotegee_shortread pe ON (do.Id=pe.fkDossier 		AND do.fkClient=pe.fkClient)
+          LEFT JOIN bp_groupe 	gp 	ON (do.fkGrpEquipe=gp.Id 							AND do.fkClient=gp.fkClient)
+          LEFT JOIN do_entite 	e 	ON (do.fkEntite=e.Id 									AND do.fkClient=e.fkClient)
+          LEFT JOIN peusers_shortread 		pe1 ON (do.fkUserTuteur=pe1.jos_users_id 	AND do.fkClient=pe1.fkClient)
+          LEFT JOIN peusers_shortread 		pe2 ON (do.fkUserAdmin=pe2.jos_users_id 	AND do.fkClient=pe2.fkClient)
+          LEFT JOIN peusers_shortread 		pe3 ON (do.fkUserCompta=pe3.jos_users_id 	AND do.fkClient=pe3.fkClient)
+          LEFT JOIN peusers_shortread 		pe4 ON (do.fkUserPatrim=pe4.jos_users_id 	AND do.fkClient=pe4.fkClient)
+          LEFT JOIN peusers_shortread 		pe5 ON (do.fkUserJuridi=pe5.jos_users_id 	AND do.fkClient=pe5.fkClient)
+          WHERE do.fkClient=%SESSION_ClientId%
+          AND (	( e.Id=ExtractString('%SESSION_FiltreName%', '|', 1) AND ifnull(ExtractString('%SESSION_FiltreName%', '|', 1),'null') != 'null')
+                OR
+                (if(ExtractString('%SESSION_FiltreName%', '|', 1)='','null',ExtractString('%SESSION_FiltreName%', '|', 1)) = 'null')
+              )
+          AND ( (do.fkGrpEquipe=ExtractString('%SESSION_FiltreName%', '|', 2) AND if(ExtractString('%SESSION_FiltreName%', '|', 2)='','null',ExtractString('%SESSION_FiltreName%', '|', 2))  not in ('null','isnull'))
+                OR
+                (do.fkGrpEquipe is null and if(ExtractString('%SESSION_FiltreName%', '|', 2)='','null',ExtractString('%SESSION_FiltreName%', '|', 2)) in ('isnull'))
+                OR
+                (if(ExtractString('%SESSION_FiltreName%', '|', 2)='','null',ExtractString('%SESSION_FiltreName%', '|', 2)) in ('null'))
+              )
+          AND (	(do.fkUserTuteur=ExtractString('%SESSION_FiltreName%', '|', 3) AND if(ExtractString('%SESSION_FiltreName%', '|', 3)='','null',ExtractString('%SESSION_FiltreName%', '|', 3))  not in ('null'))
+                OR
+                (if(ExtractString('%SESSION_FiltreName%', '|', 3)='','null',ExtractString('%SESSION_FiltreName%', '|', 3)) = 'null')
+              )
+          AND (	(do.fkUserAdmin=ExtractString('%SESSION_FiltreName%', '|', 4) AND if(ExtractString('%SESSION_FiltreName%', '|', 4)='','null',ExtractString('%SESSION_FiltreName%', '|', 4))  not in ('null'))
+                OR
+                (if(ExtractString('%SESSION_FiltreName%', '|', 4)='','null',ExtractString('%SESSION_FiltreName%', '|', 4)) = 'null')
+              )
+          AND (	(do.fkUserCompta=ExtractString('%SESSION_FiltreName%', '|', 5) AND if(ExtractString('%SESSION_FiltreName%', '|', 5)='','null',ExtractString('%SESSION_FiltreName%', '|', 5))  not in ('null'))
+                OR
+                (if(ExtractString('%SESSION_FiltreName%', '|', 5)='','null',ExtractString('%SESSION_FiltreName%', '|', 5)) = 'null')
+              )
+          AND (	(do.fkUserPatrim=ExtractString('%SESSION_FiltreName%', '|', 6) AND if(ExtractString('%SESSION_FiltreName%', '|', 6)='','null',ExtractString('%SESSION_FiltreName%', '|', 6))  not in ('null'))
+                OR
+                (if(ExtractString('%SESSION_FiltreName%', '|', 6)='','null',ExtractString('%SESSION_FiltreName%', '|', 6)) = 'null')
+              )
+          AND (	(do.fkUserJuridi=ExtractString('%SESSION_FiltreName%', '|', 7) AND if(ExtractString('%SESSION_FiltreName%', '|', 7)='','null',ExtractString('%SESSION_FiltreName%', '|', 7))  not in ('null'))
+                OR
+                (if(ExtractString('%SESSION_FiltreName%', '|', 7)='','null',ExtractString('%SESSION_FiltreName%', '|', 7)) = 'null')
+              )
+          AND (	(do.topArchive=ExtractString('%SESSION_FiltreName%', '|', 8) )
+                OR
+                (if(ExtractString('%SESSION_FiltreName%', '|', 8)='','null',ExtractString('%SESSION_FiltreName%', '|', 8)) = 'null')
+              )
+          ORDER BY IF(do.Id=0,'*** GLOBAL ***',pe.Denomination_NP) ASC;
+        </sql>
+        <liste>donneeListe</liste>
+        <tri>
+          <champ  libelle="Personne protégée">
+            <champsql  ordre="croissant">IF(do.Id=0,'*** GLOBAL ***',pe.Denomination_NP) ASC</champsql>
+            <champsql  ordre="decroissant">IF(do.Id=0,'*** GLOBAL ***',pe.Denomination_NP) DESC</champsql>
+          </champ>
+          <champ  libelle="Entité">
+            <champsql  ordre="croissant">e.LibelleLong ASC</champsql>
+            <champsql  ordre="decroissant">e.LibelleLong DESC</champsql>
+          </champ>
+          <champ  libelle="Mandataire">
+            <champsql  ordre="croissant">pe1.Denomination_NP ASC</champsql>
+            <champsql  ordre="decroissant">pe1.Denomination_NP DESC</champsql>
+          </champ>
+          <champ  libelle="Administratif">
+            <champsql  ordre="croissant">pe2.Denomination_NP ASC</champsql>
+            <champsql  ordre="decroissant">pe2.Denomination_NP DESC</champsql>
+          </champ>
+          <champ  libelle="Comptabilité">
+            <champsql  ordre="croissant">pe3.Denomination_NP ASC</champsql>
+            <champsql  ordre="decroissant">pe3.Denomination_NP DESC</champsql>
+          </champ>
+          <champ  libelle="Patrimoine">
+            <champsql  ordre="croissant">pe4.Denomination_NP ASC</champsql>
+            <champsql  ordre="decroissant">pe4.Denomination_NP DESC</champsql>
+          </champ>
+          <champ  libelle="Juridique">
+            <champsql  ordre="croissant">pe5.Denomination_NP ASC</champsql>
+            <champsql  ordre="decroissant">pe5.Denomination_NP DESC</champsql>
+          </champ>
+        </tri>
+        <checktable id="unIdObligatoire" post="selection" libelle="Sél." position="gauche"/>
+      </defautValue>
+
+
+
+
+    </champsTexte>
+
+    <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+
+
+   <!-- ______________________________  SQL d'alimentation du Filtre _______________________________________ -->
+  <defautValuesHtml>
+    <defautValue for="Filtre">
+      <sql>
+        SELECT Id_Entite, IFNULL(Lib_Entite,'') AS Lib_Entite, Id_Groupe, IFNULL(Lib_Groupe,'') AS Lib_Groupe,
+        IFNULL(Lib_Tuteur,'') AS Lib_Tuteur, IFNULL(Lib_Admin,'') AS Lib_Admin, IFNULL(Lib_Compta,'') AS Lib_Compta,
+        IFNULL(Lib_Patrim,'') AS Lib_Patrim, IFNULL(Lib_Juridi,'') AS Lib_Juridi, IFNULL(Lib_Etat,'') AS Lib_Etat
+        FROM
+        ( -- tmp pour le join et cte pour faire remonter la ligne qui n'existe pas si NULL
+              (	SELECT 'tmp' AS tmp, count(en.Id) cte, en.Id AS Id_Entite, IFNULL(en.LibelleLong,'TOUTES') AS Lib_Entite
+                FROM do_entite en
+                WHERE en.fkClient=%SESSION_ClientId% AND ( en.Id=%FIELD_e_OldEntite% OR (en.Id is null and ifnull(%FIELD_e_OldEntite%,'null') ='null'))
+              ) t1
+              INNER JOIN
+              (	SELECT 'tmp' AS tmp, count(gp.Id) cte, gp.Id AS Id_Groupe, IF(ifnull(%FIELD_e_OldGroupe%,'null') in ('isnull'),'Pas d''équipe',IFNULL(gp.LibelleLong,'TOUTES'))  AS Lib_Groupe
+                FROM bp_groupe gp
+                WHERE gp.fkClient=%SESSION_ClientId% AND ( gp.Id=%FIELD_e_OldGroupe% OR (gp.Id is null and (ifnull(%FIELD_e_OldGroupe%,'null') in ('null','isnull'))))
+              ) t2 ON t1.tmp=t2.tmp
+              INNER JOIN
+              ( SELECT 'tmp' AS tmp, count(j.jos_users_id) cte,  IF(j.Denomination_NP_initiale='nom inconnu','TOUS',j.Denomination_NP_initiale) AS Lib_Tuteur
+                FROM peusers_shortread j
+                WHERE j.fkClient=%SESSION_ClientId% AND ( jos_users_id=%FIELD_e_OldUserTuteur% OR (jos_users_id is null AND ifnull(%FIELD_e_OldUserTuteur%,'null')='null'))
+              ) t3 ON t2.tmp=t3.tmp
+              INNER JOIN
+              ( SELECT 'tmp' AS tmp, count(j.jos_users_id) cte,  IF(j.Denomination_NP_initiale='nom inconnu','TOUS',j.Denomination_NP_initiale) AS Lib_Admin
+                FROM peusers_shortread j
+                WHERE j.fkClient=%SESSION_ClientId% AND ( jos_users_id=%FIELD_e_OldUserAdmin% OR (jos_users_id is null AND ifnull(%FIELD_e_OldUserAdmin%,'null')='null'))
+              ) t4 ON t3.tmp=t4.tmp
+              INNER JOIN
+              ( SELECT 'tmp' AS tmp, count(j.jos_users_id) cte,  IF(j.Denomination_NP_initiale='nom inconnu','TOUS',j.Denomination_NP_initiale) AS Lib_Compta
+                FROM peusers_shortread j
+                WHERE j.fkClient=%SESSION_ClientId% AND ( jos_users_id=%FIELD_e_OldUserCompta% OR (jos_users_id is null AND ifnull(%FIELD_e_OldUserCompta%,'null')='null'))
+              ) t5 ON t4.tmp=t5.tmp
+              INNER JOIN
+              ( SELECT 'tmp' AS tmp, count(j.jos_users_id) cte,  IF(j.Denomination_NP_initiale='nom inconnu','TOUS',j.Denomination_NP_initiale) AS Lib_Patrim
+                FROM peusers_shortread j
+                WHERE j.fkClient=%SESSION_ClientId% AND ( jos_users_id=%FIELD_e_OldUserPatrim% OR (jos_users_id is null AND ifnull(%FIELD_e_OldUserPatrim%,'null')='null'))
+              ) t6 ON t5.tmp=t6.tmp
+              INNER JOIN
+              ( SELECT 'tmp' AS tmp, count(j.jos_users_id) cte,  IF(j.Denomination_NP_initiale='nom inconnu','TOUS',j.Denomination_NP_initiale) AS Lib_Juridi
+                FROM peusers_shortread j
+                WHERE j.fkClient=%SESSION_ClientId% AND ( jos_users_id=%FIELD_e_OldUserJuridi% OR (jos_users_id is null AND ifnull(%FIELD_e_OldUserJuridi%,'null')='null'))
+              ) t7 ON t6.tmp=t7.tmp
+              INNER JOIN
+              ( SELECT 'tmp' AS tmp, IF(%FIELD_e_OldEtat% IS NULL,'TOUS',IF(%FIELD_e_OldEtat%=1,'Archivé','Actif')) AS Lib_Etat
+              ) t8 ON t7.tmp=t8.tmp
+        );
+      </sql>
+      <html>
+        <div class="font_default_color">
+          <table style="width:80%;border-collapse:collapse; border: 0px solid; margin:auto;">
+            <tr>
+              <td style="width:30%;padding:5px;">Entité : <b><var>Lib_Entite</var></b></td>
+              <td style="width:30%;padding:5px;">Equipe : <b><var>Lib_Groupe</var></b></td>
+              <td style="width:30%;padding:5px;">Etat : <b><var>Lib_Etat</var></b></td>
+            </tr>
+            <tr>
+              <td style="width:30%;padding:5px;">Mandataire : <b><var>Lib_Tuteur</var></b></td>
+              <td style="width:30%;padding:5px;">Administratif : <b><var>Lib_Admin</var></b></td>
+              <td style="width:30%;padding:5px;">Comptabilité : <b><var>Lib_Compta</var></b></td>
+            </tr>
+            <tr>
+              <td style="width:30%;padding:5px;">Patrimoine : <b><var>Lib_Patrim</var></b></td>
+              <td style="width:30%;padding:5px;">Juridique : <b><var>Lib_Juridi</var></b></td>
+            </tr>
+          </table>
+        </div>
+      </html>
+    </defautValue>
+    <defautValue for="msg_tableau_vide">
+      <sql>
+        SELECT IF(count(pe.fkDossier)>=1,'',"Il n'existe pas de dossiers correspondant au filtre.") AS Alerte
+        FROM do_dossier do
+        INNER JOIN peprotegee_shortread pe ON (do.Id=pe.fkDossier 		AND do.fkClient=pe.fkClient)
+        LEFT JOIN bp_groupe 	gp 	ON (do.fkGrpEquipe=gp.Id 							AND do.fkClient=gp.fkClient)
+        LEFT JOIN do_entite 	e 	ON (do.fkEntite=e.Id 									AND do.fkClient=e.fkClient)
+        LEFT JOIN peusers_shortread 		pe1 ON (do.fkUserTuteur=pe1.jos_users_id 	AND do.fkClient=pe1.fkClient)
+        LEFT JOIN peusers_shortread 		pe2 ON (do.fkUserAdmin=pe2.jos_users_id 	AND do.fkClient=pe2.fkClient)
+        LEFT JOIN peusers_shortread 		pe3 ON (do.fkUserCompta=pe3.jos_users_id 	AND do.fkClient=pe3.fkClient)
+        LEFT JOIN peusers_shortread 		pe4 ON (do.fkUserPatrim=pe4.jos_users_id 	AND do.fkClient=pe4.fkClient)
+        LEFT JOIN peusers_shortread 		pe5 ON (do.fkUserJuridi=pe5.jos_users_id 	AND do.fkClient=pe5.fkClient)
+        WHERE do.fkClient=%SESSION_ClientId%
+        AND (	( e.Id=ExtractString('%SESSION_FiltreName%', '|', 1) AND ifnull(ExtractString('%SESSION_FiltreName%', '|', 1),'null') != 'null')
+              OR
+              (if(ExtractString('%SESSION_FiltreName%', '|', 1)='','null',ExtractString('%SESSION_FiltreName%', '|', 1)) = 'null')
+            )
+        AND ( (do.fkGrpEquipe=ExtractString('%SESSION_FiltreName%', '|', 2) AND if(ExtractString('%SESSION_FiltreName%', '|', 2)='','null',ExtractString('%SESSION_FiltreName%', '|', 2))  not in ('null','isnull'))
+              OR
+              (do.fkGrpEquipe is null and if(ExtractString('%SESSION_FiltreName%', '|', 2)='','null',ExtractString('%SESSION_FiltreName%', '|', 2)) in ('isnull'))
+              OR
+              (if(ExtractString('%SESSION_FiltreName%', '|', 2)='','null',ExtractString('%SESSION_FiltreName%', '|', 2)) in ('null'))
+            )
+        AND (	(do.fkUserTuteur=ExtractString('%SESSION_FiltreName%', '|', 3) AND if(ExtractString('%SESSION_FiltreName%', '|', 3)='','null',ExtractString('%SESSION_FiltreName%', '|', 3))  not in ('null'))
+              OR
+              (if(ExtractString('%SESSION_FiltreName%', '|', 3)='','null',ExtractString('%SESSION_FiltreName%', '|', 3)) = 'null')
+            )
+        AND (	(do.fkUserAdmin=ExtractString('%SESSION_FiltreName%', '|', 4) AND if(ExtractString('%SESSION_FiltreName%', '|', 4)='','null',ExtractString('%SESSION_FiltreName%', '|', 4))  not in ('null'))
+              OR
+              (if(ExtractString('%SESSION_FiltreName%', '|', 4)='','null',ExtractString('%SESSION_FiltreName%', '|', 4)) = 'null')
+            )
+        AND (	(do.fkUserCompta=ExtractString('%SESSION_FiltreName%', '|', 5) AND if(ExtractString('%SESSION_FiltreName%', '|', 5)='','null',ExtractString('%SESSION_FiltreName%', '|', 5))  not in ('null'))
+              OR
+              (if(ExtractString('%SESSION_FiltreName%', '|', 5)='','null',ExtractString('%SESSION_FiltreName%', '|', 5)) = 'null')
+            )
+        AND (	(do.fkUserPatrim=ExtractString('%SESSION_FiltreName%', '|', 6) AND if(ExtractString('%SESSION_FiltreName%', '|', 6)='','null',ExtractString('%SESSION_FiltreName%', '|', 6))  not in ('null'))
+              OR
+              (if(ExtractString('%SESSION_FiltreName%', '|', 6)='','null',ExtractString('%SESSION_FiltreName%', '|', 6)) = 'null')
+            )
+        AND (	(do.fkUserJuridi=ExtractString('%SESSION_FiltreName%', '|', 7) AND if(ExtractString('%SESSION_FiltreName%', '|', 7)='','null',ExtractString('%SESSION_FiltreName%', '|', 7))  not in ('null'))
+              OR
+              (if(ExtractString('%SESSION_FiltreName%', '|', 7)='','null',ExtractString('%SESSION_FiltreName%', '|', 7)) = 'null')
+            )
+        ORDER BY IF(do.Id=0,'*** GLOBAL ***',pe.Denomination_NP) ASC;
+      </sql>
+    <html>
+      <div class="font_warning_color" align="center">
+      <p><var>Alerte</var></p>
+      </div>
+    </html>
+    </defautValue>
+    <defautValue for="note">
+      <sql> SELECT 1;
+      </sql>
+      <html>
+        <div class="font_warning_color">
+          <p><b>Suite au transfert, si l'utilisateur conserve un rôle sur le dossier (quelque soit le rôle) alors il conservera tous ses documents, ses tâches et ses alertes (même si les cases ont été cochées).</b></p>
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+
+
+  <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+  <liens>
+  </liens>
+
+  <!-- _________________________________    SQL des actions     _____________________________________________ -->
+  <actions>
+    <submitSauver>
+      <validation>
+    <sql>
+      CALL PS_DoDossier_Transfert_Masse(@xml
+              , %SESSION_UserId%
+              , %SESSION_ClientId%
+              , %FIELD_selection%
+              , %FIELD_e_NewEntite%
+              , %FIELD_e_NewGroupe%
+              , %FIELD_e_NewUserTuteur%
+              , %FIELD_e_NewUserAdmin%
+              , %FIELD_e_NewUserCompta%
+              , %FIELD_e_NewUserPatrim%
+              , %FIELD_e_NewUserJuridi%
+              , %FIELD_e_MajDocumentsGed%
+              , %FIELD_e_MajTaches%
+              , %FIELD_e_MajAlertes%);
+      SELECT @xml;
+    </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+<!-- ****************************************************
+*************  Mise en page du formulaire  **************
+********************************************************* -->
+<formConfigLayout>
+        <gauche>
+          <sql>
+            SELECT
+              "Fusion" AS groupement
+              , CONCAT('Annuaire - Correspondants') AS libelle
+              , 'TRANS:/../act_ObGenerique_FusionCorrespondant' AS lien
+              , 'Permet de fusionner deux correspondants de l''annuaire' AS infoBulle
+              , 0 AS popup
+            UNION
+            <!-- SELECT -->
+              <!-- "Correspondances" AS groupement -->
+              <!-- , CONCAT('Codes comptables') AS libelle -->
+              <!-- , 'DOWN:/../act_CorrespCpta_CodesComptables_List?SESSION_ctxCorrespCpta_CodesComptables_ListFiltre=||||||#et#SESSION_ctxCorrespCpta_CodesComptables_ListFiltre_sqlString=' AS lien -->
+              <!-- , 'Permet de gérer la correspondance entre les anciens codes nature et codes comptable Proxima' AS infoBulle -->
+              <!-- , 0 AS popup -->
+              <!-- FROM (select 1) a where %SESSION_ClientId% in (54,10100332,10000054,101475,101483,101480,101476,101474,101478,101467) -->
+            <!-- UNION -->
+            SELECT
+              "Fusion" AS groupement
+              , CONCAT('Fusionner des documents') AS libelle
+              , 'TRANS:MonBureau/act_CliBoiteOutils/act_Asstr_DcDocFusion_Filtre' AS lien
+              , 'Permet de fusionner plusieurs documents entre eux' AS infoBulle
+              , 0 AS popup
+            UNION
+            SELECT
+              "Correspondances" AS groupement
+              , CONCAT('Nature des correspondants de l''annuaire') AS libelle
+              , 'TRANS:/../act_CorrespPeNatureCorrespondants_List?' AS lien
+              , 'Permet de gérer la correspondance des correspondants de l''annuaire' AS infoBulle
+              , 0 AS popup
+              FROM (select 1) a where %SESSION_ClientId% in (54,10100332,10000054,101475,101483,101480,101476,101474,101478,101467)
+            UNION
+            SELECT
+              "Correspondances" AS groupement
+              , CONCAT('Nature de contrats') AS libelle
+              , 'TRANS:/../act_CorrespObNatureContrats_List?' AS lien
+              , 'Permet de gérer la correspondance des natures de contrat' AS infoBulle
+              , 0 AS popup
+              FROM (select 1) a where %SESSION_ClientId% in (54,10100332,10000054,101475,101483,101480,101476,101474,101478,101467)
+            UNION
+            SELECT
+              "Transfert" AS groupement
+              , CONCAT('Dossiers') AS libelle
+              , 'TRANS:/../act_DoDossier_Transfert' AS lien
+              , 'Permet de transférer tous les dossiers actifs d''un utilisateur vers un autre' AS infoBulle
+              , 0 AS popup
+            UNION
+            SELECT
+              "Transfert" AS groupement
+              , CONCAT('Dossiers en masse') AS libelle
+              , 'TRANS:/../act_DoDossier_Transfert_Masse' AS lien
+              , 'Permet de transférer en masse des dossiers avec options avancées à partir de critères de filtre' AS infoBulle
+              , 0 AS popup
+            UNION
+            SELECT
+              "Gestion corbeille" AS groupement
+              , CONCAT('Courriers émis') AS libelle
+              , "TRANS:/act_CliBoiteOutils/act_AssTr_DcCourrierEmisToRestore_List?SESSION_ctxActAssTr_DcCourrierEmisToRestoreFiltre=%SESSION_ctxActAssTr_DcCourrierEmisToRestoreFiltreInit%#et#SESSION_ctxActAssTrDcCourrierEmisToRestoreFiltre_sqlString=%SESSION_ctxActAssTrDcCourrierEmisToRestoreFiltre_sqlStringInit%" AS lien
+              , 'Permet de restaurer un courrier supprimé depuis - de 30 jours' AS infoBulle
+              , 0 AS popup
+            UNION
+            SELECT
+              "Gestion corbeille" AS groupement
+              , CONCAT('Documents chargés') AS libelle
+              , "TRANS:/act_CliBoiteOutils/act_AssTr_DcDocRecusToRestore_List?SESSION_ctxActAssTr_DcDocRecusToRestoreFiltre=%SESSION_ctxActAssTr_DcDocRecusToRestoreFiltreInit%#et#SESSION_ctxActAssTrDcDocRecusToRestoreFiltre_sqlString=%SESSION_ctxActAssTrDcDocRecusToRestoreFiltre_sqlStringInit%" AS lien
+              , 'Permet de restaurer un document supprimé depuis - de 30 jours' AS infoBulle
+              , 0 AS popup
+            UNION
+            SELECT
+              "Gestion corbeille" AS groupement
+              , CONCAT('Rapports') AS libelle
+              , "TRANS:/../act_AssTr_DcRapportToRestore_List?SESSION_ctxActAssTr_DcRapportToRestoreFiltre=%SESSION_ctxActAssTr_DcRapportToRestoreFiltreInit%#et#SESSION_ctxActAssTrDcRapportToRestoreFiltre_sqlString=%SESSION_ctxActAssTrDcRapportToRestoreFiltre_sqlStringInit%" AS lien
+              , 'Permet de restaurer un rapport supprimé depuis - de 30 jours' AS infoBulle
+              , 0 AS popup
+            UNION
+            SELECT
+              "Gestion corbeille" AS groupement
+              , CONCAT('Mails reçus') AS libelle
+              , 'TRANS:/act_CliBoiteOutils/act_AssTr_MsgMailInToRestore_List' AS lien
+              , 'Permet de restaurer un mail MP supprimé depuis - de 30 jours' AS infoBulle
+              , 0 AS popup
+            UNION
+            SELECT
+              "Suppression" AS groupement
+              , CONCAT('Dossiers archivés') AS libelle
+              , "TRANS://..//act_AssTr_PeProtegeeToDelete_List?SESSION_ProcessName=prc_AssTr_PeProtegeeToDelete#et#SESSION_ctxActAssTr_PeProtegeeToDeleteFiltre=%SESSION_ctxActAssTr_PeProtegeeToDeleteFiltreInit%#et#SESSION_ctxActAssTr_PeProtegeeToDeleteFiltre_sqlString=%SESSION_ctxActAssTr_PeProtegeeToDeleteFiltre_sqlStringInit%" AS lien
+              , 'Permet de supprimer en masse des dossiers archivés à partir de critères de filtre' AS infoBulle
+              , 0 AS popup
+            UNION
+            SELECT
+              "Suppression" AS groupement
+              , CONCAT('Documents chargés') AS libelle
+              , "TRANS://..//act_AssTr_DcDocRecusToDelete_List?SESSION_ProcessName=prc_AssTr_DcDocRecusToDelete#et#SESSION_ctxActAssTr_DcDocRecusToDeleteFiltre=%SESSION_ctxActAssTr_DcDocRecusToDeleteFiltreInit%#et#SESSION_ctxActAssTr_DcDocRecusToDeleteFiltre_sqlString=%SESSION_ctxActAssTr_DcDocRecusToDeleteFiltre_sqlStringInit%" AS lien
+              , 'Permet de supprimer en masse des documents chargés à partir de critères de filtre' AS infoBulle
+              , 0 AS popup
+            UNION
+            SELECT
+              "Suppression" AS groupement
+              , CONCAT('Courriers émis') AS libelle
+              , "TRANS://..//act_AssTr_DcCourrierEmisToDelete_List?SESSION_ProcessName=prc_AssTr_DcCourrierEmisToDelete#et#SESSION_ctxActAssTr_DcCourrierEmisToDeleteFiltre=%SESSION_ctxActAssTr_DcCourrierEmisToDeleteFiltreInit%#et#SESSION_ctxActAssTr_DcCourrierEmisToDeleteFiltre_sqlString=%SESSION_ctxActAssTr_DcCourrierEmisToDeleteFiltre_sqlStringInit%" AS lien
+              , 'Permet de supprimer en masse des courriers émis à partir de critères de filtre' AS infoBulle
+              , 0 AS popup
+            UNION
+            SELECT
+              "Participation MP" AS groupement
+              , CONCAT('Supp. Années de ressources') AS libelle
+              , 'TRANS://..//act_AssTr_SitAssiette_MultiDelete' AS lien
+              , 'Permet de supprimer en masse des années de ressources' AS infoBulle
+              , 0 AS popup
+            UNION
+            SELECT
+              "Participation MP" AS groupement
+              , CONCAT('Valid. Années de ressources') AS libelle
+              , 'TRANS://..//act_AssTr_SitAssiette_MultiValid' AS lien
+              , 'Permet de valider en masse des années de ressources' AS infoBulle
+              , 0 AS popup
+            UNION
+            SELECT
+              "Participation MP" AS groupement
+              , CONCAT('Supprimer des ressources') AS libelle
+              , 'TRANS://..//act_AssTr_RessAssiette_MultiDelete' AS lien
+              , 'Permet de supprimer en masse des ressources' AS infoBulle
+              , 0 AS popup
+            UNION
+            SELECT
+              "Participation MP" AS groupement
+              , CONCAT('Valider des ressources') AS libelle
+              , 'TRANS://..//act_AssTr_RessAssiette_MultiValid' AS lien
+              , 'Permet de valider en masse des ressources' AS infoBulle
+              , 0 AS popup
+            UNION
+            SELECT
+              "Participation MP" AS groupement
+              , CONCAT('Statuts des factures') AS libelle
+              , 'TRANS://..//act_AssTr_FactAssiette_MultiValid' AS lien
+              , 'Permet de valider en masse des factures' AS infoBulle
+              , 0 AS popup
+            UNION
+            SELECT
+              "Contrôle" AS groupement
+              , CONCAT('Dates incohérentes') AS libelle
+              , 'TRANS://..//act_AssTr_ObGeneriqueDateErreur_List' AS lien
+              , 'Tous les contrats ayant des dates incohérentes (inférieures à l\'an 1900)' AS infoBulle
+              , 0 AS popup
+            UNION
+            SELECT
+              "Contrôle" AS groupement
+              , CONCAT('Contrats/Docs incohérents') AS libelle
+              , 'TRANS:/act_CliBoiteOutils/act_AssTr_DcDocRecusNatureErreur_List' AS lien
+              , 'Documents dont le classement (univers, nature) est incohérent avec le contrat de rattachement' AS infoBulle
+              , 0 AS popup
+            UNION
+            SELECT
+              "Contrôle" AS groupement
+              , CONCAT('Publipostage') AS libelle
+              , 'TRANS:/../act_CliBoiteOutils_Publi' AS lien
+              , '' AS infoBulle
+              , 0 AS popup
+              FROM (select 1) a where %SESSION_ClientId% IN (10000054, 54, 101300);
+          </sql>
+        </gauche>
+  <zone titre="Filtre des dossiers actifs" id="zone1">
+    <groupement>
+      <html id="Filtre"/>
+    </groupement>
+    <groupement type="static">
+      <input id="e_ModifFiltreDossier" bouton="bas">
+        <lienPopup libelle="Modifier Filtre" url="#" idForm="act_DoDossier_Transfert_Masse_1"/>
+      </input>
+    </groupement>
+    <groupement>
+      <input id="e_OldEntite"/>
+      <input id="e_OldGroupe"/>
+      <input id="e_OldUserTuteur"/>
+      <input id="e_OldUserAdmin"/>
+      <input id="e_OldUserCompta"/>
+      <input id="e_OldUserPatrim"/>
+      <input id="e_OldUserJuridi"/>
+      <input id="e_OldEtat"/>
+    </groupement>
+  </zone>
+  <zone titre="Liste des dossiers" id="zone2">
+    <groupement>
+      <html  id="msg_tableau_vide"/>
+      <input id="selection"/>
+      <input id="listeTableau" liste="liste" autoPagination="toutes"/>
+      <!-- <input id="listeTableau" liste="liste" disableExport="true" autoPagination="toutes"/> -->
+    </groupement>
+  </zone>
+  <zone titre="Options : transférer également les données suivantes ?" id="zone3">
+    <groupement>
+      <html id="note" />
+    </groupement>
+    <groupement alignement="vertical">
+      <input id="e_MajDocumentsGed"/>
+      <input id="e_MajTaches"/>
+      <input id="e_MajAlertes"/>
+    </groupement>
+  </zone>
+  <zone titre="Transfert vers personnes" id="zone4">
+    <groupement alignement="vertical">
+      <input id="e_NewEntite" 			taille="large" 	class="ListeAutoComplete"/>
+      <input id="e_NewGroupe" 			taille="large" 	class="ListeAutoComplete"/>
+      <input id="e_NewUserTuteur" 	taille="xl" 		class="ListeAutoComplete"/>
+      <input id="e_NewUserAdmin" 		taille="xl" 		class="ListeAutoComplete"/>
+      <input id="e_NewUserCompta" 	taille="xl" 		class="ListeAutoComplete"/>
+      <input id="e_NewUserPatrim" 	taille="xl" 		class="ListeAutoComplete"/>
+      <input id="e_NewUserJuridi" 	taille="xl" 		class="ListeAutoComplete"/>
+    </groupement>
+  </zone>
+</formConfigLayout>
+</user></localhost></form>

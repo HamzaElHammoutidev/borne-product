@@ -1,0 +1,425 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><localhost>	<user>
+
+<!-- ___________________________________________________________
+    Configuration Zend du formulaire 
+__________________________________________________________________ -->
+
+<formConfig>
+  <name>frm_AssTr_FactAssiette_MultiValid_filtre</name> 
+  <method>post</method>
+  <elements>
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols>
+        <rows>1</rows>
+      </options>
+    </variables_session>
+<!--  Critères sur la facture :
+                  Numéro (de xx à yyy)
+                  Date d'émission (de xx à yyy)
+                x Destinataire
+                x Si destinataire=MP alors situation du dossier et/ou de la mesure à ce jour (décédé, mesure levée, archivé, CS)
+                x Validée/Provisoire
+                  Totalement payée/Non totalement payée
+                  Toutes, Multi-dossiers seulement ou Mono-dossier seulement (ou Nature ?)
+      Sur les lignes de facture :
+                x  MP
+                x  Période (de xx à yy)
+                   Montant (de xx à yy)
+                x  Situation règlement : Indifférent / Reste à payer / Payé / Avoir à rembourser
+      Organisationnel (à partir des lignes de factures) :
+                x  Entité
+                x  MJPM (ou user plus généralement...)
+      
+-->
+  <!-- Critères organisationnels -->
+    <e_fkEntite>
+      <type>Text</type>
+      <options>
+        <label>Entité</label>
+      </options>
+    </e_fkEntite>
+    
+    <e_fkUser>
+      <type>Text</type>
+      <options>
+        <label>MJPM</label>
+      </options>
+    </e_fkUser>
+
+  <!-- Critères sur la facture -->
+    <e_Numero>
+      <type>text</type>
+      <options>
+        <label>Numéro unique</label>
+        <validators>
+          <nomdufiltre>
+            <validator>Float</validator>
+            <options>
+              <locale>en_US</locale>
+            </options>
+          </nomdufiltre>
+        </validators>
+      </options>
+    </e_Numero>
+    <e_NumeroMin>
+      <type>text</type>
+      <options>
+        <label>ou compris entre</label>
+        <validators>
+          <nomdufiltre>
+            <validator>Float</validator>
+            <options>
+              <locale>en_US</locale>
+            </options>
+          </nomdufiltre>
+        </validators>
+      </options>
+    </e_NumeroMin>
+    <e_NumeroMax>
+      <type>text</type>
+      <options>
+        <label>et</label>
+        <validators>
+          <nomdufiltre>
+            <validator>Float</validator>
+            <options>
+              <locale>en_US</locale>
+            </options>
+          </nomdufiltre>
+        </validators>
+      </options>
+    </e_NumeroMax>
+    
+    <e_DateEmission>
+      <type>customElement</type>
+      <options>
+        <validators>
+          <isDate>
+            <validator>Date</validator>
+          </isDate>
+        </validators>
+        <label>Date fixe</label>
+      </options>
+    </e_DateEmission>
+    <e_DateMin>
+      <type>customElement</type>
+      <options>
+        <validators>
+          <isDate>
+            <validator>Date</validator>
+          </isDate>
+        </validators>
+        <label>ou comprise entre</label>
+      </options>
+    </e_DateMin>
+    <e_DateMax>
+      <type>customElement</type>
+      <options>
+        <validators>
+          <isDate>
+            <validator>Date</validator>
+          </isDate>
+        </validators>
+        <label>et</label>
+      </options>
+    </e_DateMax>
+    
+  <!-- Critères sur le ou les éléments facturés -->
+		<e_AnneePrestation>
+			<type>Text</type>
+			<options>
+				<label>Année</label>
+			</options>
+		</e_AnneePrestation>
+		<e_PerPrestMoisDebInc>
+			<type>Text</type>
+			<options>
+				<label>Début (inclus)</label>
+			</options>
+		</e_PerPrestMoisDebInc>
+		<e_PerPrestMoisFinInc>
+			<type>Text</type>
+			<options>
+				<label>Fin (inclus)</label>
+			</options>
+		</e_PerPrestMoisFinInc>
+    
+    <e_Montant>
+      <type>text</type>
+      <options>
+        <label>Montant fixe</label>
+        <validators>
+          <nomdufiltre>
+            <validator>Float</validator>
+            <options>
+              <locale>en_US</locale>
+            </options>
+          </nomdufiltre>
+        </validators>
+      </options>
+    </e_Montant>
+    <e_MontantMin>
+      <type>text</type>
+      <options>
+        <label>ou compris entre</label>
+        <validators>
+          <nomdufiltre>
+            <validator>Float</validator>
+            <options>
+              <locale>en_US</locale>
+            </options>
+          </nomdufiltre>
+        </validators>
+      </options>
+    </e_MontantMin>
+    <e_MontantMax>
+      <type>text</type>
+      <options>
+        <label>et</label>
+        <validators>
+          <nomdufiltre>
+            <validator>Float</validator>
+            <options>
+              <locale>en_US</locale>
+            </options>
+          </nomdufiltre>
+        </validators>
+      </options>
+    </e_MontantMax>
+
+    <e_xStatut>
+      <type>Text</type>
+      <options>
+        <label>Statut</label>
+      </options>
+    </e_xStatut>
+
+
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Filtrer</label>
+      </options>
+    </submitSauver>
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Annuler</label>
+      </options>
+    </submitAnnuler>
+
+  </elements>
+</formConfig>
+
+<!-- ______________________________________________________________________
+    Configuration "métier" spécifique du formulaire
+____________________________________________________________________________ -->
+
+<formConfigSql>
+  <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+  <defaultValues>
+    <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+          SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+                      , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+                      , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+                      , ' ; ctxAssTrFactAssietteListFiltre=',IFNULL('%SESSION_ctxAssTrFactAssietteListFiltre%','null')
+                      ) AS variables_session;
+        </sql>
+      </defautValue>
+      <!-- Dans le cadre d'une liste, le tag "for" indiquant la zone où écrire est indispensable,
+       et le tag liste contenant "liste" permet d'indiquer qu'il s'agit d'une liste à afficher  -->
+      
+      <defautValue>
+        <sql>
+          SELECT  ExtractString('%SESSION_ctxAssTrFactAssietteListFiltre%', '|', 1) AS e_fkEntite
+                , ExtractString('%SESSION_ctxAssTrFactAssietteListFiltre%', '|', 2) AS e_fkUser
+                , ExtractString('%SESSION_ctxAssTrFactAssietteListFiltre%', '|', 3) AS DATECONVERT_e_DateEmission
+                , ExtractString('%SESSION_ctxAssTrFactAssietteListFiltre%', '|', 4) AS DATECONVERT_e_DateMin
+                , ExtractString('%SESSION_ctxAssTrFactAssietteListFiltre%', '|', 5) AS DATECONVERT_e_DateMax
+                , ExtractString('%SESSION_ctxAssTrFactAssietteListFiltre%', '|', 6) AS e_Numero
+                , ExtractString('%SESSION_ctxAssTrFactAssietteListFiltre%', '|', 7) AS e_NumeroMin
+                , ExtractString('%SESSION_ctxAssTrFactAssietteListFiltre%', '|', 8) AS e_NumeroMax
+                , ExtractString('%SESSION_ctxAssTrFactAssietteListFiltre%', '|', 9) AS e_AnneePrestation
+                , ExtractString('%SESSION_ctxAssTrFactAssietteListFiltre%', '|', 10) AS e_PerPrestMoisDebInc
+                , ExtractString('%SESSION_ctxAssTrFactAssietteListFiltre%', '|', 11) AS e_PerPrestMoisFinInc
+                , ExtractString('%SESSION_ctxAssTrFactAssietteListFiltre%', '|', 12) AS e_xStatut
+                ;
+        </sql>
+      </defautValue>
+      
+      <defautValue for="e_fkUser" liste="liste" execution="noExecution">
+        <sql>
+          SELECT usr.jos_users_id AS id
+              , usr.denomination_NP AS Name
+              , usr.fon_libelle AS Fonction
+            FROM peusers usr
+            WHERE usr.fkClient=%SESSION_ClientId%
+            ORDER BY usr.fon_id,usr.name;
+        </sql>
+        <valueCol>id</valueCol>
+        <labelCol>Name</labelCol>
+        <group>Fonction</group>
+        <pHolderLabel>TOUS</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+
+      <defautValue for="e_fkEntite" liste="liste" execution="noExecution">
+        <sql>
+          SELECT en.Id AS id, en.LibelleCourt AS Libelle
+            FROM do_entite en
+            WHERE en.fkClient=%SESSION_ClientId%;
+        </sql>
+        <valueCol>id</valueCol>
+        <labelCol>Libelle</labelCol>
+        <pHolderLabel>TOUTES</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+
+      <defautValue for="e_xStatut" liste="liste" execution="noExecution">
+        <sql>
+          SELECT Name, LibelleLong 
+            FROM nmstatutinfo
+            ORDER BY Ordre, Name;
+        </sql>
+        <valueCol>Name</valueCol>
+        <labelCol>LibelleLong</labelCol>
+        <pHolderLabel>TOUS</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+
+      <defautValue for="e_AnneePrestation" liste="liste" execution="noExecution">
+        <sql>
+          SELECT Annee AS e_annee, Annee AS Libelle, Annee AS Ordre
+            FROM tr_cal_an
+            WHERE (Annee #sup# ValeurConstante_v2(%SESSION_ClientId%, 'AssConAnDebCalcInc')-1)
+              AND (Annee #inf# (YEAR(now())+2))
+          ORDER BY Ordre;
+        </sql>
+        <valueCol>e_annee</valueCol>
+        <labelCol>Libelle</labelCol>
+        <pHolderLabel>TOUTES</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+      <defautValue for="e_PerPrestMoisDebInc" liste="liste" execution="noExecution">
+        <sql>
+          SELECT RIGHT(Name,2) AS Mois, LibelleLong
+            FROM nmmois
+            ORDER BY Ordre;
+        </sql>
+        <valueCol>Mois</valueCol>
+        <labelCol>LibelleLong</labelCol>
+        <pHolderLabel>TOUS</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+      <defautValue for="e_PerPrestMoisFinInc" liste="liste" execution="noExecution">
+        <sql>
+          SELECT RIGHT(Name,2) AS Mois, LibelleLong
+            FROM nmmois
+            ORDER BY Ordre;
+        </sql>
+        <valueCol>Mois</valueCol>
+        <labelCol>LibelleLong</labelCol>
+        <pHolderLabel>TOUS</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+    </champsTexte>
+
+    <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+
+  <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+  <liens>
+  </liens>
+
+  <!-- _________________________________    SQL des actions     _____________________________________________ -->
+  <actions>
+    <submitSauver>
+      <validation>
+        <sql>	CALL PS_Charge_5_VariableSession_Val(@xml
+              						, 'ctxAssTrFactAssietteListFiltre', CONCAT_WS('|'
+                                              , IFNULL(%FIELD_e_fkEntite%,'')         -- 1, 2
+                                              , IFNULL(%FIELD_e_fkUser%,'')
+                                              , IFNULL(%FIELD_e_DateEmission%,'')     -- 3, 4, 5
+                                              , IFNULL(%FIELD_e_DateMin%,'')
+                                              , IFNULL(%FIELD_e_DateMax%,'')
+                                              , IFNULL(%FIELD_e_Numero%,'')           -- 6, 7, 8
+                                              , IFNULL(%FIELD_e_NumeroMin%,'')
+                                              , IFNULL(%FIELD_e_NumeroMax%,'')
+                                              , IFNULL(%FIELD_e_AnneePrestation%,'')  -- 9, 10, 11
+                                              , IFNULL(%FIELD_e_PerPrestMoisDebInc%,'')
+                                              , IFNULL(%FIELD_e_PerPrestMoisFinInc%,'')
+                                              , IFNULL(%FIELD_e_xStatut%,'')          -- 12
+										)
+									  , NULL, NULL
+									  , NULL, NULL
+									  , NULL, NULL
+									  , 'ctxAssTrFactAssietteListFiltre_sqlString', fn_Cpta_ExtractStringToSQL('frm_AssCon_Facture_List_filtre', CONCAT_WS('|'
+                                              , IFNULL(%FIELD_e_fkEntite%,'')         -- 1, 2
+                                              , IFNULL(%FIELD_e_fkUser%,'')
+                                              , IFNULL(%FIELD_e_DateEmission%,'')     -- 3, 4, 5
+                                              , IFNULL(%FIELD_e_DateMin%,'')
+                                              , IFNULL(%FIELD_e_DateMax%,'')
+                                              , IFNULL(%FIELD_e_Numero%,'')           -- 6, 7, 8
+                                              , IFNULL(%FIELD_e_NumeroMin%,'')
+                                              , IFNULL(%FIELD_e_NumeroMax%,'')
+                                              , IFNULL(%FIELD_e_AnneePrestation%,'')  -- 9, 10, 11
+                                              , IFNULL(%FIELD_e_PerPrestMoisDebInc%,'')
+                                              , IFNULL(%FIELD_e_PerPrestMoisFinInc%,'')
+                                              , IFNULL(%FIELD_e_xStatut%,'')          -- 12
+										))
+									  );
+									  SELECT @xml;
+        </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+<!-- ______________________________________________________________________
+
+        Mise en page du formulaire
+_________________________________________________________________________ -->
+<formConfigLayout>
+  <zone titre="Critères de filtre" id="zone1">
+<!--      <groupement>
+      <input id="variables_session" type="note" />
+    </groupement>  -->
+    <groupement libelle="Date émission" alignement="horizontal" position="top">
+      <input id="e_DateEmission" date="both" />
+      <input id="e_DateMin" date="both"/>
+      <input id="e_DateMax" date="both"/>
+    </groupement>
+    <groupement libelle="Facture n°" alignement="horizontal" position="top">
+      <input id="e_Numero"  taille="moyen" />
+      <input id="e_NumeroMin"  taille="moyen" />
+      <input id="e_NumeroMax"  taille="moyen" />
+    </groupement>
+    <groupement>
+      <input id="e_xStatut" taille="moyen" class="ListeAutoComplete"/>
+    </groupement>
+    <groupement libelle="Dossier(s)" alignement="horizontal" position="top">
+      <input id="e_fkEntite" taille="moyen" class="ListeAutoComplete"/>
+      <input id="e_fkUser" taille="moyen" class="ListeAutoComplete"/>
+    </groupement>
+		<groupement libelle="Période prestations" alignement="horizontal" position="top">
+			<input id="e_AnneePrestation" taille="moyen" class="ListeAutoComplete"/>
+			<input id="e_PerPrestMoisDebInc" taille="moyen" class="ListeAutoComplete" />
+			<input id="e_PerPrestMoisFinInc" taille="moyen" class="ListeAutoComplete" />
+		</groupement>
+<!--      <groupement>
+      <input id="e_xStatut" taille="moyen" class="ListeAutoComplete"/>
+    </groupement>  -->
+  </zone>
+</formConfigLayout>
+
+</user></localhost></form>

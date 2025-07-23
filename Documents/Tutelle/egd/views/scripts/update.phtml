@@ -1,0 +1,168 @@
+<?php
+include_once("php2js.php");
+echo $this->docType();
+/*include_once 'entete.phtml';
+include_once 'menu.phtml';*/
+$session=Zend_Registry::get('session');
+$db = Zend_Db_Table_Abstract::getDefaultAdapter();
+$legends['cour_Ref'] = "R&eacute;f&eacute;rences";
+$legends['cour_Objet'] = "Objet";
+$legends['cour_Destinataire'] = "Destinataire";
+$legends['cour_LieuDate'] = "Lieu et date";
+$legends['cour_Corps1'] = "Contenu du courrier";
+$legends['cour_Signataire'] = "Signataire";
+$legends['cour_Annexe'] = "Annexes";
+if ($session->dcType == "")
+	$session->dcType = 'DcCourrierEmis';
+if ($session->dcType === 'DcCourrierEmis')
+{
+	$query = 'SELECT
+					cour_Destinataire,
+					cour_LieuDate,
+					cour_Ref,
+					cour_Objet,
+					cour_Corps1,
+					cour_Signataire,
+					cour_Annexe
+				FROM dccourrieremis
+				WHERE fkClient='.$session->ClientId.' AND fkDossier='.$session->DossierId.' AND Id='.$session->DocumentId;
+}
+else
+{
+	$query = 'SELECT
+					DataDestinataire AS cour_Destinataire
+					, DataRef AS cour_Ref
+					, DataObjet AS cour_Objet
+					, DataLieuDate AS cour_LieuDate
+					, DataCorps1 AS cour_Corps1
+					, DataSignataire AS cour_Signataire
+					, DataAnnexe AS cour_Annexe
+				FROM cor_ct_variante
+				WHERE fkClient='.$session->ClientId.' AND Id='.$session->id2update;
+	$query2 = 'SELECT xModele, Intitule, Description FROM cor_ct_variante WHERE fkClient='.$session->ClientId.' AND Id='.$session->id2update;
+	$res = $db->fetchAll($query2);
+	$session->EditxModele = $res[0]['xModele'];
+	$EditIntitule = $res[0]['Intitule'];
+	$EditDescription = $res[0]['Description'];
+}
+	$logger = Zend_Registry::get('logger');
+	$logger->debug('Requete de creation de nouveau courrier : '.$query);
+$infos = $db->fetchAll($query);
+
+?>
+<script type="text/javascript">
+document.observe('keydown', getColspan(this))
+function setCodeSubmit(valeur)
+{
+	document.getElementById('actionSubmit').value = valeur;
+	if (valeur == "Enregistrer")
+	document.getElementById('saveButton').innerHTML = document.getElementById('Loading').innerHTML;
+	//alert(document.getElementById('cour_Destinataire').value);
+	document.forms[0].submit();
+}
+</script>
+<script type="text/javascript" src="<?php echo $this->baseUrl() ?>/js/tiny_mce/tiny_mce.js"></script>
+<script type="text/javascript">
+tinyMCE.init({
+		theme 							: "advanced",
+        mode 							: "textareas",
+		editor_selector 				: "mceEditor",
+		plugins 						: "autoresize, paste",
+		language 						: "fr",
+		extended_valid_elements 		: "taq",
+		gecko_spellcheck 				: true,
+		convert_newlines_to_brs 		: true,
+		forced_root_block 				: false,
+		force_p_newlines 				: false,
+		force_br_newlines				: true,
+		theme_advanced_toolbar_location : "top",
+		theme_advanced_buttons1 		: "bold, italic, underline, |, bullist , numlist, selectall, |, fontsizeselect, |, undo, redo",
+        theme_advanced_buttons2 		: "",
+        theme_advanced_buttons3 		: "",
+		paste_auto_cleanup_on_past		: true,
+        paste_remove_styles				: true,
+        paste_remove_styles_if_webkit	: true,
+        paste_strip_class_attributes	: true
+});
+tinyMCE.init({
+		theme 							: "advanced",
+        mode 							: "textareas",
+		editor_selector 				: "mceNoEditor",
+		plugins 						: "autoresize, paste",
+		language 						: "fr",
+		extended_valid_elements 		: "taq",
+		gecko_spellcheck 				: true,
+		convert_newlines_to_brs 		: true,
+		forced_root_block 				: false,
+		force_p_newlines 				: false,
+		force_br_newlines				: true,
+		theme_advanced_toolbar_location : "external",
+		theme_advanced_buttons1 		: "bold, italic, underline, selectall, |, fontsizeselect",
+        theme_advanced_buttons2 		: "",
+        theme_advanced_buttons3 		: "",
+		paste_auto_cleanup_on_past		: true,
+        paste_remove_styles				: true,
+        paste_remove_styles_if_webkit	: true,
+        paste_strip_class_attributes	: true
+});
+</script>
+
+<div id="corps" onload="javascript:test()">
+	<div id="colgauche">
+			<?php echo $this->render("gauche.phtml") ?>
+	</div>
+	<div id="colcentre" style="padding-bottom:20px;padding-left: 5px;padding-top:10px;">
+		<div class="zone">
+		<a href="#"><img class="bouton" alt="Réduire" src="<?php echo $this->baseUrl() ?>/img/bt_moins.gif"/></a>
+		<h3>modification du <?php echo ($session->dcType==='DcCourrierEmis') ? 'courrier' : 'modele';?></h3><div class="clear"></div>
+		 <form enctype="multipart/form-data"  method="post" action="">
+			<input type="hidden" name="actionSubmit" id='actionSubmit' value=''>
+			<input type='hidden' name='dcType', id='dcType' value=<?php echo "'".$session->dcType."'"?>>
+			<div class="header_legend">En-t&ecirc;te du courrier<br><span style="font-size:11px;font-style:italic;font-weight:normal">(sera ins&eacute;r&eacute;e dans le document final suivant les param&egrave;tres indiqu&eacute;s dans vos pr&eacute;f&eacute;rences courriers)</span></div>
+			<div class="clear"></div>
+		<?php
+		if($session->dcType!='DcCourrierEmis')
+		{
+			echo '<div class="EditIntitule update_courrier_div"><span class="textarea_legend">Intitul&eacute; du mod&egrave;le</span><br>';
+			echo '<textarea name="EditIntitule" id="EditIntitule" class="update_courrier_textarea mceNoEditor">'.$EditIntitule.'</textarea></div>';
+			echo '<div class="EditDescription update_courrier_div"><span class="textarea_legend">Description du mod&egrave;le</span><br>';
+			echo '<textarea name="EditDescription" id="EditDescription" class="update_courrier_textarea mceNoEditor">'.$EditDescription.'</textarea></div>';
+		}
+			foreach($infos[0] as $class => $value)
+			{
+				echo '<div class="'.$class.' update_courrier_div" ><span class="textarea_legend">'.$legends[$class].'</span><br>
+				<textarea name="'.$class.'" id="'.$class.'" class="update_courrier_textarea '
+				.(($class == 'cour_Corps1') ? 'mceEditor ' : '')
+				.(($class == 'cour_Destinataire') ? 'mceManualUpdate' : '')
+				.(($class != 'cour_Destinataire' && $class != 'cour_Corps1') ? 'mceNoEditor' : '')
+				.'" title="'.$legends[$class].'"'
+				.(($class == 'cour_Destinataire') ? '' : 'style="visibility:hidden"')
+				.'>'.$value.'</textarea>';
+				if ($class == 'cour_Signataire')
+					echo '<br><br><div  style="text-align:center;border:1px solid #998ca3;width:302px"><span style="font-size:13px;font-style:italic;font-weight:bold;color:#752e7b">Signature</span><br><span style="font-size:11px;font-style:italic;font-weight:normal;color:#752e7b">(sera ins&eacute;r&eacute;e dans le document final si vous l\'avez sp&eacute;cifi&eacute; dans vos pr&eacute;f&eacute;rences utilisateur)</span></div>';
+				echo '</div>';
+			}
+		?>
+		<div class="clear"></div><div class="header_legend" style="margin-top:20px">Pied-de-page du courrier<br><span style="font-size:11px;font-style:italic;font-weight:normal">(sera ins&eacute;r&eacute; dans le document final suivant les param&egrave;tres indiqu&eacute;s dans vos pr&eacute;f&eacute;rences courriers)</span></div>
+		 </form>
+		 </div>
+		 
+		 <div class="clear"></div>
+			<div class="boutonsCentre" style="float:right;margin-right:15px;">
+			<div class="boutonsCen" id="saveButton">
+					<a onClick='setCodeSubmit("Enregistrer");'>Enregistrer</a>
+				</div>
+				<div class="boutonsCen">
+					<a onClick='setCodeSubmit("Annuler");'>Annuler</a>
+				</div>
+			</div>
+	</div>
+	<div id="Loading" style="display:none"><a><img src="<?php echo $this->baseUrl()?>/img/loading.gif" style='margin-right:10px'/>Enregistrement</a></div>
+	
+</div>
+<!--<?php include_once('lienEtPiedPage.phtml');?>-->
+</body>
+</html>
+
+<!-- 
+-->

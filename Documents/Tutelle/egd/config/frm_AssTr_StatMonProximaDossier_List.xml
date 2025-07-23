@@ -1,0 +1,334 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+<!-- Le nom de la balise principale n'a pas d'impact -->
+<localhost>
+<!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+<user>
+<passageSession>
+</passageSession>
+<!-- _____________________	Configuration Zend du formulaire
+__________________________________________________________________ -->
+<formConfig>
+  <name>frm_AssTr_StatMonProximaDossier_List</name>
+  <!-- L'id html du formulaire : <form id="...  -->
+  <method>post</method>
+  <elements>
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols>
+        <rows>1</rows>
+      </options>
+    </variables_session>
+
+    <e_ModifFiltre>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>100</cols>
+        <rows>3</rows>
+      </options>
+    </e_ModifFiltre>
+    <!-- ______________________________   ZONE DE TABLEAU CLIQUABLE   ______________________________________ -->
+    <!-- ____	e_liste_tableau contiendra par la suite le tableau. Il faut toujours un type "textarea"	_____-->
+    <e_liste_tableau>
+      <type>textarea</type>
+    </e_liste_tableau>
+
+    <!-- <submitSauver> -->
+      <!-- <type>submit</type> -->
+      <!-- <options> -->
+        <!-- <label>Filtrer</label> -->
+      <!-- </options> -->
+    <!-- </submitSauver> -->
+
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Retour</label>
+      </options>
+    </submitAnnuler>
+
+  </elements>
+</formConfig>
+<!-- ______________________________________________________________________
+
+    Configuration "métier" spécifique du formulaire
+____________________________________________________________________________ -->
+<formConfigSql>
+  <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+  <defaultValues>
+    <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+  , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+  , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+  , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+  , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+          <!--	, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')	-->
+  ) AS variables_session;
+        </sql>
+      </defautValue>
+
+      <defautValue for="e_liste_tableau" liste="liste">
+        <sql>
+SELECT do.Id                                                                 AS donneeListe
+     , p.Denomination_NP                                                     AS Nom
+     , CONCAT(IFNULL(en.LibelleCourt,'-'), '|', IFNULL(gp.LibelleCourt,'-')) AS 'Entité|Équipe'
+     , c.denomination_NP_initiale                                            AS 'Mandataire'
+     , IF(do.topArchive=1,'Archivé','Actif')                                 AS 'État'
+     , IF (!ISNULL(j.jos_users_id) AND j.uti_si_actif=1, 'Oui', 'Non')       AS 'monProxima \nactivé'
+     , IF (ISNULL(j.jos_users_id), '-', IFNULL(j.jos_username,''))           AS 'Identifiant'
+     -- , IFNULL(DATE_FORMAT(MAX(l.date), '%d/%m/%Y %H:%i:%s'),'-')          AS 'Dernière \n connexion'
+     , IF (ISNULL(j.jos_users_id),'-',COUNT(DISTINCT acc.Id))                AS 'Nb comptes \n partagés'
+     , IF (ISNULL(j.jos_users_id),'-',COUNT(DISTINCT acd.Id))                AS 'Nb documents \n partagés'
+     , CONCAT( '{'
+             , IFNULL( CONCAT( '"globalAction":'
+                             , '"', IFNULL(CONCAT( 'DOWN:act_cfgUsrCanal_List?SESSION_DossierId=', do.Id), '')
+                             , '",')
+                     , '')
+             
+             , '"icon":['
+             , IFNULL( CONCAT( '{"type" : "READ"'
+                             , ', "action" : '
+                             , '"', IFNULL(CONCAT( 'DOWN:act_cfgUsrCanal_List?SESSION_DossierId=', do.Id), '')
+                             , '"'
+                             , ', "legend" : "Afficher monProxima"'
+                             , ', "mode" : "nopopup"}')
+                     , '{}')
+             ,']}'
+             )                                                               AS 'ICON_ACTION'
+	
+  FROM do_dossier do
+  JOIN hab_user_acces_c hab ON hab.fkClient=do.fkClient AND hab.fkUser=%SESSION_UserId% AND hab.xType='habUsrDosAcces' AND topListeTrans='1' AND hab.fkDossier=do.Id
+  LEFT JOIN do_entite en
+    ON en.fkClient = do.fkClient
+    AND en.Id = do.fkEntite
+  LEFT JOIN bp_groupe gp
+    ON gp.fkClient = do.fkClient
+    AND gp.Id = do.fkGrpEquipe
+  LEFT JOIN peusers_shortread c
+    ON c.fkClient = do.fkClient
+    AND c.jos_users_id = do.fkUserTuteur
+  LEFT JOIN peprotegee_shortread p
+    ON p.fkclient = do.fkclient
+    AND p.fkdossier = do.Id
+  LEFT JOIN ecommerce.utilisateur j
+      ON j.ccl_id = do.fkClient
+      AND j.fkPersonne = do.fkPersProtegee
+      AND j.xType = 'PeUserProtege'
+  LEFT JOIN hab_user_acces_config acmp
+    ON acmp.fkClient = j.ccl_id
+    AND acmp.fkUser = j.jos_users_id
+    AND acmp.xType = 'cfgUsrCanal'
+    AND acmp.xCanal = 'MonProxima'
+  /*LEFT JOIN log_connexion l
+    ON l.fkClient = j.ccl_id
+    AND l.fkUser = j.jos_users_id*/
+  LEFT JOIN hab_user_acces_config acd
+    ON acd.fkClient = do.fkClient
+    AND acd.fkDossier = do.Id
+    AND acd.xType = 'cfgUsrDoc_Directe'
+    AND acd.topAccueil = 1
+  LEFT JOIN hab_user_acces_config acc
+    ON acc.fkClient = do.fkClient
+    AND acc.fkDossier = do.Id
+    AND acc.xType = 'cfgUsrOblig_Directe'
+    AND acc.topAccueil = 1
+	
+  WHERE do.fkClient = %SESSION_ClientId%
+  <!-- Critere Entite (position 1) -->
+  AND (CASE
+        WHEN IFNULL(ExtractString('%SESSION_ctxActAssTrStatMonProximaDossierFiltre%', '|', 1),'')  NOT IN ('','-1')
+          THEN en.Id = ExtractString('%SESSION_ctxActAssTrStatMonProximaDossierFiltre%', '|', 1)
+        ELSE 1 = 1
+      END)
+  <!-- Critere fkEquipe (position 2) -->
+  AND (CASE
+        WHEN IFNULL(ExtractString('%SESSION_ctxActAssTrStatMonProximaDossierFiltre%', '|', 2),'')  NOT IN ('','-1')
+          THEN IF( IFNULL(ExtractString('%SESSION_ctxActAssTrStatMonProximaDossierFiltre%', '|', 2),'') = 0
+                 , gp.Id is Null
+                 , gp.Id = ExtractString('%SESSION_ctxActAssTrStatMonProximaDossierFiltre%', '|', 2)
+                 )
+        ELSE 1 = 1
+      END)
+  <!-- Critere fkDossier (position 3) -->
+  AND (CASE
+        WHEN IFNULL(ExtractString('%SESSION_ctxActAssTrStatMonProximaDossierFiltre%', '|', 3),'')  NOT IN ('','-1')
+          THEN do.Id = ExtractString('%SESSION_ctxActAssTrStatMonProximaDossierFiltre%', '|', 3)
+        ELSE 1 = 1
+       END)
+  <!-- Critere MJPM (position 4) -->
+  AND (CASE
+        WHEN IFNULL(ExtractString('%SESSION_ctxActAssTrStatMonProximaDossierFiltre%', '|', 4),'')  NOT IN ('','-1')
+          THEN do.fkUserTuteur = ExtractString('%SESSION_ctxActAssTrStatMonProximaDossierFiltre%', '|', 4)
+        ELSE 1 = 1
+      END)
+  <!-- Critere TopArchive (position 5) -->
+  AND (CASE
+      WHEN IFNULL(ExtractString('%SESSION_ctxActAssTrStatMonProximaDossierFiltre%', '|', 5),'')  NOT IN ('','-1')
+        THEN do.TopArchive = ExtractString('%SESSION_ctxActAssTrStatMonProximaDossierFiltre%', '|', 5)
+      ELSE 1 = 1
+   END)
+  <!-- Critere monProximaActivé (position 6) -->
+  AND (CASE
+        WHEN IFNULL(ExtractString('%SESSION_ctxActAssTrStatMonProximaDossierFiltre%', '|', 6),'') IN ('','-1')
+          THEN 1=1
+        WHEN IFNULL(ExtractString('%SESSION_ctxActAssTrStatMonProximaDossierFiltre%', '|', 6),'') = 0
+          THEN acmp.Id IS NULL
+        WHEN IFNULL(ExtractString('%SESSION_ctxActAssTrStatMonProximaDossierFiltre%', '|', 6),'') = 1
+          THEN acmp.Id IS NOT NULL
+        ELSE 1 = 1
+      END)
+  GROUP BY do.Id
+  ORDER BY p.Denomination_NP;
+        </sql>
+        <tri>
+          <champ libelle="Entité">
+            <champsql  ordre="croissant">IFNULL(en.LibelleCourt,'-') ASC</champsql>
+            <champsql  ordre="decroissant">IFNULL(en.LibelleCourt,'-') DESC</champsql>
+          </champ>
+          <champ libelle="Équipe">
+            <champsql  ordre="croissant">IFNULL(gp.LibelleCourt,'-') ASC</champsql>
+            <champsql  ordre="decroissant">IFNULL(gp.LibelleCourt,'-') DESC</champsql>
+          </champ>
+        </tri>
+        <liste>donneeListe</liste>
+        <!-- Indiquer la donnée que l'on veut passer en paramètre au formulaire
+       ET QUI NE SERA PAS AFFICHEE dans le tableau ( par exemple l'ID d'une personne) -->
+      </defautValue>
+    </champsTexte>
+    <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+    <listesReference/>
+  </defaultValues>
+  <defautValuesHtml>
+    <defautValue for="Filtre">
+      <sql>
+    SELECT IF( IFNULL(ExtractString('%SESSION_ctxActAssTrStatMonProximaDossierFiltre%', '|', 1),'') IN ('-1','')
+            , 'Toutes'
+            , (SELECT en.LibelleCourt
+                FROM do_entite en
+                WHERE en.fkClient= %SESSION_ClientId%
+                AND en.Id = ExtractString('%SESSION_ctxActAssTrStatMonProximaDossierFiltre%', '|', 1))
+          ) AS v_fkEntite
+         , IF( IFNULL(ExtractString('%SESSION_ctxActAssTrStatMonProximaDossierFiltre%', '|', 2),'') IN ('-1','')
+            , 'Toutes'
+            , (SELECT a.LibelleCourt
+                FROM ((SELECT 0 as Id, 'Aucune' AS LibelleCourt)
+                      UNION 
+                      (SELECT Id, LibelleCourt
+                        FROM bp_groupe bp
+                        WHERE bp.fkClient=%SESSION_ClientId%)
+                      ) a
+                WHERE a.Id = ExtractString('%SESSION_ctxActAssTrStatMonProximaDossierFiltre%', '|', 2))
+          ) AS v_fkEquipe
+         , IF( IFNULL(ExtractString('%SESSION_ctxActAssTrStatMonProximaDossierFiltre%', '|', 3),'') IN ('-1','')
+            , 'Tous'
+            , (SELECT IFNULL(Denomination_NP,'-')
+                 FROM peprotegee_shortread
+                 WHERE fkClient = %SESSION_ClientId% 
+                 AND fkDossier = ExtractString('%SESSION_ctxActAssTrStatMonProximaDossierFiltre%', '|', 3)
+                 ORDER BY 1 LIMIT 1)
+          ) AS v_fkDossier
+          , IF( IFNULL(ExtractString('%SESSION_ctxActAssTrStatMonProximaDossierFiltre%', '|', 4),'') IN ('-1','')
+            , 'Tous'
+            , (SELECT j.denomination_NP
+                 FROM peusers_shortread_profil j
+                 WHERE j.fkClient=%SESSION_ClientId%
+                 AND j.jos_users_id = ExtractString('%SESSION_ctxActAssTrStatMonProximaDossierFiltre%', '|', 4))
+          ) AS v_fkUser
+         , IF( IFNULL(ExtractString('%SESSION_ctxActAssTrStatMonProximaDossierFiltre%', '|', 5),'') IN ('-1','')
+            , 'Tous'
+            , (SELECT a.LibelleLong
+                FROM (SELECT 0 AS Name, 'Actif' AS LibelleLong
+                       UNION
+                      SELECT 1 AS Name, 'Archivé' AS LibelleLong) a
+                WHERE a.Name = ExtractString('%SESSION_ctxActAssTrStatMonProximaDossierFiltre%', '|', 5))
+          ) AS v_xStatut
+         , IF( IFNULL(ExtractString('%SESSION_ctxActAssTrStatMonProximaDossierFiltre%', '|', 6),'') IN ('-1','')
+            , 'Tous'
+            , (SELECT LibelleLong
+                 FROM nmouinonbooleen
+                 WHERE Name = ExtractString('%SESSION_ctxActAssTrStatMonProximaDossierFiltre%', '|', 6)
+               )
+          ) AS v_monProxima
+        ;
+      </sql>
+      <html>
+        <div class="font_default_color">
+          <table style="width:80%;border-collapse:collapse; border: 0px solid; margin:auto;">
+            <tr>
+              <td colspan="2" style="padding:5px;">Entité : 
+                <b><var>v_fkEntite</var></b>
+              </td>
+              <td style="padding:5px">Équipe : 
+                <b><var>v_fkEquipe</var></b>
+              </td>
+            </tr>
+            <tr>
+              <td colspan="2" style="padding:5px;">Dossier : 
+                <b><var>v_fkDossier</var></b>
+              </td>
+              <td style="padding:5px">Mandataire : 
+                <b><var>v_fkUser</var></b>
+              </td>
+            </tr>
+            <tr>
+              <td colspan="2" style="padding:5px;">État du dossier : 
+                <b><var>v_xStatut</var></b>
+              </td>
+              <td style="padding:5px;">monProxima activé : 
+                <b><var>v_monProxima</var></b>
+              </td>
+            </tr>
+          </table>
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+  <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+  <liens/>
+  <!-- _________________________________    SQL des actions     _____________________________________________ -->
+  <actions>
+  </actions>
+</formConfigSql>
+<!-- 	_____________________________________________________________________
+        Mise en page du formulaire
+_____________________________________________________________________ -->
+<formConfigLayout>
+  <gauche>
+    <nouvellesActions>
+    </nouvellesActions>
+    <dossiers>
+      <input libelle="Statistiques par MJPM" lien="TRANS:MonBureau/act_CliTableauBord/act_AssTr_StatMonProximaMJPM_List" />
+    </dossiers>
+    <archives>
+    </archives>
+  </gauche>
+  <zone titre="Critères de filtre appliqués" id="zone1">
+    <groupement>
+      <!-- <input id="variables_session" type="note" /> -->
+      <html id="Filtre" />
+    </groupement>
+    <groupement type="static">
+      <input id="e_ModifFiltre" bouton="bas">
+        <lienPopup libelle="Modifier le filtre" url="NOPOPUP" idForm="act_AssTr_StatMonProximaDossier_Filtre" />
+      </input>
+    </groupement>
+    <displayButtons>true</displayButtons>
+  </zone>
+  <zone titre="Statistiques d'usage monProxima par dossier" id="zone2">
+    <groupement>
+      <!--	<input id="variables_session" type="note" />
+ -->     <!-- Il faut indiquer que l'on traite une liste (par  liste="liste" )
+       et le nom du fichier vers lequel on va se rediriger grace au tag "lien" -->
+      <input id="e_liste_tableau" liste="liste"/>
+    </groupement>
+  </zone>
+</formConfigLayout>
+</user>
+</localhost>
+</form>

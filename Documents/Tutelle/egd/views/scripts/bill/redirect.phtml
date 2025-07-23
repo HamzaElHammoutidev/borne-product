@@ -1,0 +1,76 @@
+<div id="main">
+    <div id="content">
+        <div id="colcentre" class="zonePopup">
+            <form id="ajaxForm" class="ihmform">
+                <div class="zone">
+                    <h3>Porte-documents</h3>
+                    <div class="intzone">
+                        <div class="clear debutDeZone">&nbsp;</div>
+                        <p class="toggleOnLoad">
+                            Vérification de la synchronisation ...<br>
+                        </p>
+                        <p class="toggleOnLoad" style="display:none">
+                            Synchronisation OK !<br>
+                            Cette page se fermera automatiquement dans 5 secondes.
+                        </p>
+                        <div class="boutons">
+                            <div class="bouton" id="updateButton">
+                                <input type="button" name="Fermer" value="Fermer" onClick="reloadAndClose();" disabled>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script type="text/javascript">
+    //-- resize div conteneur (valable si on passe par popup.phtml)
+    resizeHtmlElement("conteneur", 'auto', 'auto');
+
+    //-- resize and center popup
+    resizePopup_v2(850, 250);
+
+    var timer = null;
+    refreshConnectors();
+
+    function reloadAndClose() {
+        if (timer)
+            clearTimeout(timer);
+        if (window.opener) {
+            window.opener.location.reload();
+            window.close();
+        }
+    }
+
+    function unlock() {
+        $('.toggleOnLoad').toggle();
+        $('#updateButton input').removeAttr('disabled');
+        timer = setTimeout(reloadAndClose, 5000);
+    }
+
+    function refreshConnectors() {
+
+        var token = "Bearer <?= $this->token ?>";
+        var baseUrl = "<?= $this->client_api_url ?>"
+
+        var headers = {
+            Authorization: token
+        }
+
+        $.ajax({
+            url: baseUrl + 'refresh_connections_bill',
+            type: "GET",
+            headers: headers
+        }).done(function(res, textStatus, xhr) {
+            console.debug('AJAX DONE', arguments);
+            res = JSON.parse(res);
+            if (res.status === 'success')
+                unlock();
+        }).fail(function(xhr, textStatus) {
+            console.debug('AJAX FAIL', arguments);
+            var res = JSON.parse(xhr.responseText);
+        });
+    }
+</script>

@@ -1,0 +1,195 @@
+<?xml version="1.0" encoding="utf-8"?>
+<form>
+  <localhost>
+    <user>
+      <formConfig>
+        <name>frm_AssTr_DcRpRapport_CreateTache</name>
+        <method>post</method>
+        <elements>
+          <variables_session>
+            <type>textarea</type>
+            <options>
+              <readonly />
+              <value>Var session = ?</value>
+              <cols>100</cols>
+              <rows>1</rows>
+            </options>
+          </variables_session>
+          <e_Descriptif>
+            <type>textarea</type>
+            <options>
+              <label>Descriptif</label>
+              <cols>80</cols>
+              <rows>4</rows>
+            </options>
+          </e_Descriptif>
+
+          <e_date>
+            <type>customElement</type>
+            <options>
+              <validators>
+                <isDate>
+                  <validator>Date</validator>
+                </isDate>
+              </validators>
+              <label>Date d'échéance</label>
+              <required>true</required>
+            </options>
+          </e_date>
+          <e_fkUserEnCharge>
+            <type>text</type>
+            <options>
+              <label>Affectée à</label>
+            </options>
+          </e_fkUserEnCharge>
+          <submitValider>
+            <type>submit</type>
+            <options>
+              <label>Valider</label>
+            </options>
+          </submitValider>
+          <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Annuler</label>
+            </options>
+          </submitAnnuler>
+        </elements>
+      </formConfig>
+
+      <formConfigSql>
+        <defaultValues>
+          <champsTexte>
+            <defautValue>
+              <sql>
+                SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+                            , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+                            , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+                            ) AS variables_session;
+              </sql>
+            </defautValue>
+
+            <defautValue>
+              <sql>
+                SELECT %SESSION_UserId% AS e_fkUserEnCharge
+                      ,IF(ExtractString('%POST_id2update%', '|', 2) = 'CRG'
+                          ,CONCAT('01',n.LibelleCourt,IF(DATE_FORMAT(NOW(),'%%m') &lt; n.LibelleCourt,DATE_FORMAT(NOW(),'%%Y'),DATE_FORMAT(NOW(),'%%Y')+1))
+                          ,DATE_FORMAT(NOW(),'%%d%%m%%Y')) AS e_date
+                FROM obmesureprotection_shortread o
+                LEFT JOIN nmmois n
+                  ON (n.Name = o.MoisRedditionCRG)
+                WHERE (o.fkClient=%SESSION_ClientId% AND o.fkDossier=ExtractString('%POST_id2update%', '|', 1) AND o.xType!='ObTpsa')
+                ORDER BY o.DateAudience DESC
+                LIMIT 1;
+              </sql>
+            </defautValue>
+
+            <defautValue for="e_fkUserEnCharge" liste="liste" execution="noExecution">
+              <sql>
+                SELECT j.jos_users_id AS id
+                    , CONCAT( j.denomination_NP
+                            , ' ('
+                            , j.trigramme
+                            , ')'
+                            ) AS Name
+                    , j.fon_libelle AS cadregroup
+                  FROM peusers_shortread_profil j
+                  WHERE j.fkClient=%SESSION_ClientId%
+                  AND j.uti_si_actif= 1
+                  ORDER BY j.fon_libelle, CONCAT(j.denomination_NP, ' (', j.trigramme, ')');
+              </sql>
+              <valueCol>id</valueCol>
+              <labelCol>Name</labelCol>
+              <group>cadregroup</group>
+            </defautValue>
+
+          </champsTexte>
+
+          <listesReference>
+          </listesReference>
+        </defaultValues>
+        <defautValuesHtml>
+          <defautValue for="note">
+            <sql>
+              SELECT Denomination_PN AS v_nom 
+                    , IF(ExtractString('%POST_id2update%', '|', 2) = 'CRG'
+                        ,'le compte-rendu de gestion'
+                        ,'l\'inventaire de patrimoine'
+                        ) AS v_Type
+              FROM peprotegee_shortread
+              WHERE fkClient = %SESSION_ClientId% AND fkDossier = ExtractString('%POST_id2update%', '|', 1);
+            </sql>
+            <html>
+              <div class="font_default_color" style="width:100%;border-collapse:collapse; border: 0px solid; margin-left:23px;">
+                <p>
+                  Une tâche de nature "Préparer <var>v_Type</var>" va être créée chez le majeur protégé "<b><var>v_nom</var></b>"
+                </p>
+              </div>
+            </html>
+          </defautValue>
+        </defautValuesHtml>
+
+        <actions>
+          <submitValider>
+            <validation>
+              <sql>
+                CALL PS_BpTacheV2_Create_Val_v2(  @xml
+                                                , %SESSION_UserId%
+                                                , %SESSION_ClientId%
+                                                , ExtractString('%POST_id2update%', '|', 1)
+                                                , 'BpTache'
+                                                , ExtractString('%POST_id2update%', '|', 2)
+                                                , NULL
+                                                , %SESSION_UserId%
+                                                , 'Manuelle'
+                                                , 'NonDebutee'
+                                                , %FIELD_e_fkUserEnCharge%
+                                                , NULL
+                                                , NULL
+                                                , %FIELD_e_date%
+                                                , NULL
+                                                , IF(ExtractString('%POST_id2update%', '|', 2) = 'CRG','Préparer le compte-rendu de gestion','Préparer l\'inventaire de patrimoine')
+                                                , %FIELD_e_Descriptif%
+                                                , '3-Forte'
+                                                , NULL
+                                                , NULL
+                                                , NULL
+                                                , NULL
+                                                , NOW()
+                                                , NULL
+                                                , 0
+                                                , 0
+                                                , NULL
+                                                , NULL
+                                                , NULL
+                                                , NULL
+                                                , 1
+                                                , 0
+                                                );
+                SELECT @xml;
+              </sql>
+            </validation>
+          </submitValider>
+        </actions>
+      </formConfigSql>
+
+      <formConfigLayout>
+        <zone titre="Création d'une tâche" id="zone1">
+          <groupement>
+            <html id="note" />
+          </groupement>
+          <groupement alignement="vertical">
+            <input id="e_date" date="both"/>
+          </groupement>
+          <groupement alignement="vertical">
+            <input id="e_fkUserEnCharge" taille="large" class="ListeAutoComplete"/>
+          </groupement>
+          <groupement>
+            <input id="e_Descriptif" taille="large" />
+          </groupement>
+        </zone>
+      </formConfigLayout>
+
+    </user>
+  </localhost>
+</form>

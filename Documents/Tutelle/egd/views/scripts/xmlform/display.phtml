@@ -1,0 +1,138 @@
+<?php
+// Base de l'url pour les images
+$session=Zend_Registry::get('session');
+$baseUrl = $this->baseUrl();
+$warning_message = StoredProcOutXmlContext::SESSION_KEY_NAME__WARNING_MESSAGE;
+$error_message = StoredProcOutXmlContext::SESSION_KEY_NAME__ERROR_MESSAGE;
+	if (isset($session->$warning_message)) {
+		$warnArray = $session->$warning_message;
+	}
+	if (isset($warnArray) && !empty($warnArray) && sizeof($warnArray) > 0) {
+		?>
+		<div class="mbox mboxWarning">
+			<img class="mboxIcon" src="<?php echo $baseUrl ?>/img/warning.gif" alt="Attention" height="32" width="32" />
+			<div class="mboxTitle">Attention</div>
+			<div class="mboxMsg">
+				<ul>
+				<?php
+				foreach($warnArray as $warnMsg) {
+					echo '<li>'.$warnMsg . '</li>';
+				}
+				unset($session->$warning_message);
+				unset($warnArray);
+				?>
+				</ul>
+			</div>
+		</div>
+		<?php
+	}
+
+	if (isset($session->$error_message)) {
+		$errorArray = $session->$error_message;
+	}
+	if (isset($errorArray) && !empty($errorArray) && sizeof($errorArray) > 0) {
+		?>
+		<div class="mbox mboxError">
+			<img class="mboxIcon" src="<?php echo $baseUrl ?>/img/exclamation.gif" alt="Erreur" height="32" width="32" />
+			<div class="mboxTitle">Erreur</div>
+			<div class="mboxMsg">
+				<ul>
+				<?php
+				foreach($errorArray[0] as $errorMsg)
+				{
+					$errorMsg = str_replace("\n","<br>",$errorMsg);
+					echo '<li>'.$errorMsg . '</li>';
+				}
+				unset($session->$error_message);
+				unset($errorArray);
+				?>
+				</ul>
+			</div>
+		</div>
+		<div class='clear'></div>
+		<?php
+	}
+	$form = $this->form;
+	echo $form?->render();
+	if (!$this->form?->isPopupEdition())
+	{
+		$nomFormulaire = $form->xmlConfig->user->formConfig->name;
+		$session->nomFormulaire = $nomFormulaire;
+	}
+	// Si edition de formulaire en popup, que la validation est ok, on rafraichit le parent en javascript, et on ferme la popup :
+	if ($this->form?->isPopupEdition())
+	{
+		if ($this->closePopupAndRefreshParent)
+		{
+		  /** Laurent supression de session->closepopup pour régler probléme popup chargement **/
+			// $session->closePopupAndRefreshParent = true;
+			// Si on est en mode suppression :
+			$modeSuppression = $this->modeSuppression;
+			ContextsManager::getInstance()->getRequest()->setParam(base64_encode('popupEdition'),'false');
+			if($modeSuppression)
+			{
+				$context = ContextsManager::getInstance()->getCurrentContext();
+				if(!empty($session->nomFormulaire))
+				{
+					$nomFormulaire = $session->nomFormulaire;
+					unset($session->nomFormulaire);
+				}
+				else
+					$nomFormulaire = ContextsManager::getInstance()->getRequest()->getParam('nomFormulaireOuvrant');
+				/*$popupAgain = ContextsManager::getInstance()->getRequest()->getParam(base64_encode('popupAgain'));
+				if(empty($popupAgain))
+				{
+
+					$lastIndex = $context->lastIndex()-1;
+				}
+				else
+				{
+					$lastIndex = $context->lastIndex()-1;
+				}*/
+				$retour = 0 ;
+				if(isset($session->HierarchiqueRetourN)){
+						$retour = $session->HierarchiqueRetourN ;
+						unset($session->HierarchiqueRetourN) ;
+				}
+				$lastIndex = $context->lastIndex() - $retour;
+				$adresse = $this->breadcrumb()->getUrl($lastIndex,true);
+				if($retour != 0){
+					echo '<script type="text/javascript">';
+					echo 'window.opener.location=("'.$adresse.'");';
+					echo 'window.opener.location.reload();';
+					echo 'window.close();';
+					echo '</script>';
+				}
+				else
+				{
+					echo '<script type="text/javascript">';
+					echo 'window.opener.document.getElementById("'.$nomFormulaire.'").submit();';
+					echo 'window.opener.location.reload();';
+					echo 'window.close();';
+					echo '</script>';
+				}
+			}
+            elseif ($this->specific) {
+                echo '<script type="text/javascript">window.opener.location.reload();window.close();</script>';
+                unset($this->specific);
+            }
+			else
+			{
+				if(!empty($session->nomFormulaire))
+				{
+					$nomFormulaire = $session->nomFormulaire;
+					unset($session->nomFormulaire);
+				}
+				else
+					$nomFormulaire = ContextsManager::getInstance()->getRequest()->getParam('nomFormulaireOuvrant');
+				echo '<script type="text/javascript">';
+				echo 'window.opener.document.getElementById("'.$nomFormulaire.'").submit();';
+				echo 'window.opener.location.reload(false);';
+				echo 'window.close();';
+				echo '</script>';
+			}
+
+		}
+
+	}
+?>

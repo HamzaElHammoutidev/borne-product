@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+			<passageSession>
+				<nom>PersonneId,ObligationId,BienId,CompteBancaireId</nom>
+				<valeur>null,null,null,null</valeur>
+			</passageSession>
+
+      <!-- ______________________________________________________
+						Configuration Zend du formulaire
+			______________________________________________________ -->
+      <formConfig>
+        <name>frm_CliGestionTiers</name>
+        <!-- L'id html du formulaire : <form id="...  -->
+        <method>post</method>
+        <elements>
+          <!-- Eléments de la zone ZONE1  -->
+		  		<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>145</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+		  
+		  <note_01>
+		  	<type>textarea</type>
+			<options>
+				<readonly/>
+				<value>Ce menu permet de gérer les correspondants de votre annuaire. Utilisez le menu de gauche pour naviguer dans les listes.</value>
+				<cols>145</cols>
+				<rows>2</rows>
+			</options>
+		  </note_01>
+		  <note_02>
+		  	<type>textarea</type>
+			<options>
+				<readonly/>
+				<value>Vous pouvez :
+
+- visualiser, créer ou modifier les correspondants de votre ANNUAIRE PRIVE
+- visualiser les correspondants de l'ANNUAIRE TUTELLE AU QUOTIDIEN
+- mettre un lien d'un correspondant de l'annuaire Tutelle Au Quotidien dans votre annuaire privé. Il sera alors visible dans votre annuaire privé en tant que favori.</value>
+				<cols>145</cols>
+				<rows>8</rows>
+			</options>
+		  </note_02>
+		  
+        </elements>
+      </formConfig>
+      <!-- ________________ Configuration "métier" spécifique du formulaire ________________________ -->
+      <formConfigSql>
+        <defaultValues>
+          <!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+          <champsTexte>
+          	<defautValue>
+				<sql>
+				<!-- ATTENTION Tous les champs rapportes par le SELECT doivent avoir un element de meme nom -->
+					SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+							, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+							, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+							, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+							, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+							, ' ; ObligationId=', IFNULL(%SESSION_ObligationId%,'null')
+							) AS variables_session;
+				</sql>
+			</defautValue>
+          </champsTexte>
+          <!-- _________________ SQL d'alimentation des listes de références _________________________ -->
+
+        </defaultValues>
+        <!-- ______________________	SQL d'alimentation des liens __________________________________ -->
+        <!--	<liens>
+				</liens>		-->
+        <!-- ______________________	SQL d'execution des actions ___________________________________ -->
+        <actions>
+          <submitValider>
+            <validation>
+            </validation>
+          </submitValider>
+        </actions>
+      </formConfigSql>
+      <!-- _________________________________________________________________________
+							Mise en page du formulaire
+			______________________________________________________________________________ -->
+      <formConfigLayout>
+
+      	<gauche>
+					<nouvellesActions>
+						<input libelle="Nouveau correspondant" lien="act_CatPe_Correspondant_Select" />
+					</nouvellesActions>
+					<dossiers>
+						<input libelle="-ANNUAIRE PRIVE-" lien="TRANS://act_TiersPriveParNom_List" />
+						<input libelle="Tous les correspondants" lien="TRANS://act_TiersPriveParNom_List" />
+						<input libelle="Filtrer par catégorie" lien="TRANS://act_TiersPriveFiltre_List" />
+						<input libelle="Rechercher" lien="TRANS://act_TiersPriveRecherche" />
+						<input libelle="-ANNUAIRE TUTELLE AU QUOT.-" lien="TRANS://act_TiersPublic_List"/>
+						<input libelle="Tous les correspondants" lien="TRANS://act_TiersPublic_List" />
+						<input libelle="Copier dans l'annuaire privé" lien="TRANS://act_TiersPublicMovePrive_List"/>
+					</dossiers>
+	 			</gauche>
+        <zone titre="Gestion des correspondants" id="zone1">
+          <groupement alignement="vertical">
+         <!-- 	<input id="variables_session" type="note" /> -->
+            <input id="note_01" type="note"/>
+            <input id="note_02" type="note"/>
+          </groupement>
+        </zone>
+        <!--<zone titre="Les adresses selon la personne">
+            <groupement alignement="vertical">
+                        <input id="personne" javascript="reference" action="changerAdresse"/>
+                        <input id="adresse" javascript="destination" jsBase='jsBase'/>
+                        
+            </groupement>
+            <groupement alignement="vertical">
+            	<input id="adresse_visu" type="note"/>
+            </groupement>
+				</zone> -->
+
+      </formConfigLayout>
+    </user>
+  </localhost>
+</form>

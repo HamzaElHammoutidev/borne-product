@@ -1,0 +1,318 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+<!-- Le nom de la balise principale n'a pas d'impact -->
+<localhost>
+<!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+<user>
+  <passageSession>
+    <nom>PersonneId,ObligationId,BienId,CompteBancaireId</nom>
+    <valeur>0,0,0,0</valeur>
+  </passageSession>
+      <!-- _____________________	Configuration Zend du formulaire
+  __________________________________________________________________ -->
+<formConfig>
+  <name>frm_PrPrefPreference_List</name>
+  <!-- L'id html du formulaire : <form id="...  -->
+  <method>post</method>
+  <elements>
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+    <e_ModifFiltre>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>100</cols>
+        <rows>3</rows>
+      </options>
+    </e_ModifFiltre>
+    <e_creerPref>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>100</cols>
+        <rows>3</rows>
+      </options>
+    </e_creerPref>
+    <e_listeTableau>
+      <type>textarea</type>
+    </e_listeTableau>
+  <!--    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Valider</label>
+      </options>
+    </submitSauver>   -->
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Retour</label>
+      </options>
+    </submitAnnuler>
+  </elements>
+</formConfig>
+      <!-- ______________________________________________________________________
+          Configuration "métier" spécifique du formulaire
+      ____________________________________________________________________________ -->
+<formConfigSql>
+  <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+  <defaultValues>
+    <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+  , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+  , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+  , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+  , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+<!--	, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')	-->
+  ) AS variables_session;
+        </sql>
+      </defautValue>
+      <!-- Pour une liste, le tag "for" indiquant la zone où écrire est indispensable,
+       et le tag "liste" contenant 'liste' permet d'indiquer qu'il s'agit d'une liste à afficher  -->
+      <defautValue for="e_listeTableau" liste="liste" >
+        <sql>
+  SELECT DISTINCT CONCAT(pr.fkClient,'|',pr.fkEntite,'|',pr.fkDossier,'|',pr.fkUser,'|',pr.fkProfil,'|',pr.xType,'|',pr.Validite_xType,'|',pr.Validite_xNature,'|',pr.Name) AS donneeListe
+       , (CASE
+            WHEN (pr.fkUser != 0) THEN
+              'User'
+            WHEN (pr.fkProfil != 0 AND pr.fkUser = 0) THEN
+              'Profil'
+            WHEN (pr.fkEntite != 0) THEN
+              'Entité'
+            WHEN (pr.fkClient = 0) THEN
+              'Global'
+            ELSE
+              'Client'
+          END) AS 'Niveau'
+       , (CASE 
+            WHEN !ISNULL(en.Id) THEN
+              en.LibelleCourt
+            WHEN (!ISNULL (h.Id) AND pr.fkUser = 0) THEN
+              h.Name
+            WHEN !ISNULL(u.jos_username) THEN
+              u.trigramme
+            ELSE
+              '-'
+          END) AS 'Nom Niveau'
+       , pr.xType AS 'Type'
+       , pr.Validite_xType AS 'Validité type'
+       , IF(ISNULL(i.Action), pr.Validite_xNature, i.DefaultLabel)  AS 'Validité nature'
+       , pr.Name AS 'Nom'
+       , (CASE 
+           WHEN (!ISNULL(pr.Valeur) AND pr.Valeur != '') THEN
+             If(length(pr.Valeur)>50, CONCAT(left(pr.Valeur,50), '...'), pr.Valeur)
+           WHEN (!ISNULL(pr.ValeurTxt) AND pr.ValeurTxt != '') THEN
+             If(length(pr.ValeurTxt)>50, CONCAT(left(pr.ValeurTxt,50), '...'), pr.ValeurTxt)
+           ELSE
+             '-'
+         END) AS 'Valeur'
+       , (CASE 
+           WHEN !ISNULL(pr.Commentaires)  THEN
+             If(length(pr.Commentaires)>50, CONCAT(left(pr.commentaires,50), '...'), pr.Commentaires)
+           ELSE
+             '-'
+         END) AS 'Commentaire'
+       , CONCAT( '{"Valeur" : "'
+               , IFNULL(pr.Valeur, IFNULL(pr.ValeurTxt,'')) 
+               , '"'
+               , ',"Commentaire" : "'
+               , IFNULL(pr.Commentaires, '')
+               , '"'
+               , ',"Nom Niveau" : "'
+               , (CASE 
+                   WHEN !ISNULL(en.Id) THEN
+                     en.LibelleLong
+                   WHEN !ISNULL(u.jos_username) THEN
+                     u.jos_username
+                   ELSE
+                     ''
+                 END)
+               , '"}'
+               ) AS 'INFO_BULLE' 
+       , IF ( pr.fkClient = 0   
+            , '{}'
+            , CONCAT( '{'
+                    , IFNULL(CONCAT( '"globalAction":"DOWN:act_PrPrefPreference_Update?SESSION_Id2Update=', CONCAT(pr.fkClient,'|',pr.fkEntite,'|',pr.fkDossier,'|',pr.fkUser,'|',pr.fkProfil,'|',pr.xType,'|',pr.Validite_xType,'|',pr.Validite_xNature,'|',pr.Name),'",')
+                    , '')
+                    , '"icon":['
+                    , IFNULL(CONCAT('{"type" : "UPDATE" , "action" : "DOWN:act_PrPrefPreference_Update?SESSION_Id2Update=', CONCAT(pr.fkClient,'|',pr.fkEntite,'|',pr.fkDossier,'|',pr.fkUser,'|',pr.fkProfil,'|',pr.xType,'|',pr.Validite_xType,'|',pr.Validite_xNature,'|',pr.Name),'", "class":"iconUpdate", "legend" : "Modifier" , "mode" : "nopopup"}'),'{}')
+             
+                   , IFNULL(CONCAT(',{"type" : "DELETE" , "action" : "DOWN:act_PrPrefPreference_Delete?SESSION_Id2Update=', CONCAT(pr.fkClient,'|',pr.fkEntite,'|',pr.fkDossier,'|',pr.fkUser,'|',pr.fkProfil,'|',pr.xType,'|',pr.Validite_xType,'|',pr.Validite_xNature,'|',pr.Name),'", "class":"iconDelete", "legend" : "&#160;Supprimer&#160;la&#160;préférence" , "mode" : "nopopup"}'),'{}')
+                    , ']}')
+            ) AS 'ICON_ACTION'
+    FROM egd.tr_preference pr 
+    LEFT JOIN egd.do_entite en
+      ON en.fkClient = pr.fkClient AND  en.Id = pr.fkEntite
+    LEFT JOIN egd.hab_profil h
+      ON h.fkClient = pr.fkClient AND h.Id = pr.fkProfil
+    LEFT JOIN ecommerce.utilisateur u 
+      ON u.ccl_id = pr.fkClient AND u.jos_users_id = pr.fkUser
+    LEFT JOIN egd.ihm_action_config i 
+      ON i.Action = CONCAT('act_',pr.Validite_xNature)
+    LEFT JOIN egd.tr_preference pr1 
+      ON pr1.fkClient = ExtractString('%SESSION_ctxActPrPrefPreferenceFiltre%', '|', 1) AND pr1.fkEntite = 0 AND pr1.fkDossier = 0 AND pr1.fkUser = 0 AND pr1.fkProfil = 0 
+      AND pr1.xType = pr.xType AND pr1.Validite_xType = pr.Validite_xType AND pr1.Validite_xNature = pr.Validite_xNature AND pr1.Name = pr.Name 
+    LEFT JOIN egd.tr_preference pr2 
+      ON (pr2.fkClient = 0 AND pr2.fkEntite = pr.fkEntite AND pr2.fkDossier = pr.fkDossier AND pr2.fkUser = pr.fkUser AND pr2.fkProfil = pr.fkProfil 
+      AND pr2.xType = pr.xType AND pr2.Validite_xType = pr.Validite_xType AND pr2.Validite_xNature = pr.Validite_xNature AND pr2.Name = pr.Name )
+    WHERE pr.fkClient IN (0, ExtractString('%SESSION_ctxActPrPrefPreferenceFiltre%', '|', 1))
+    AND pr.fkDossier= 0
+    AND pr.xType = 'PrPreference' 
+    AND pr.Name NOT IN('DossiersSansMRHACTIF', 'DossiersSansPNOACTIF','DossiersSansRCACTIF', 'DbleSignRpSignataire','DbleSignRp', 'FinMesureMineur') 
+    <!-- Critere Entité (position 2) -->
+    AND (CASE
+          WHEN ExtractString('%SESSION_ctxActPrPrefPreferenceFiltre%', '|', 2) NOT IN (-1, '') THEN
+            pr.fkEntite = ExtractString('%SESSION_ctxActPrPrefPreferenceFiltre%', '|', 2)
+          ELSE
+            1 = 1
+        END)
+    <!-- Critere Profil (position 3) -->
+    AND (CASE
+           WHEN ExtractString('%SESSION_ctxActPrPrefPreferenceFiltre%', '|', 3) NOT IN (-1, '') THEN
+            pr.fkProfil = ExtractString('%SESSION_ctxActPrPrefPreferenceFiltre%', '|', 3)
+           ELSE
+            1 = 1
+        END)
+    <!-- Critere User (position 4) -->
+    AND (CASE
+           WHEN ExtractString('%SESSION_ctxActPrPrefPreferenceFiltre%', '|', 4) NOT IN (-1, '') THEN
+            pr.fkUser = ExtractString('%SESSION_ctxActPrPrefPreferenceFiltre%', '|', 4)
+           ELSE
+            1 = 1
+        END)
+    AND (CASE
+          WHEN (pr1.fkClient is NOT NULL AND pr2.fkClient = 0 AND pr.fkClient = 0) THEN
+            pr.fkClient = pr1.fkClient
+          ELSE
+           1 = 1
+        END)
+    ORDER BY (CASE
+            WHEN (pr.fkUser != 0) THEN
+              '4'
+            WHEN (pr.fkProfil != 0 AND pr.fkUser = 0) THEN
+              '3'
+            WHEN (pr.fkEntite != 0) THEN
+              '2'
+            WHEN (pr.fkClient = 0) THEN
+              '0'
+            ELSE
+              '1'
+          END)
+    ;
+        </sql>
+        <liste>donneeListe</liste> <!-- modifié -->
+        <tri>
+        </tri>
+      </defautValue>
+    </champsTexte>
+    <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+    <listesReference>
+      <!-- Liste des champs devant faire l'objet d'une requête SQL pour alimentation -->
+    </listesReference>
+  </defaultValues>
+  
+ <defautValuesHtml>
+    <defautValue for="Filtre">
+      <sql>
+  SELECT IF( %SESSION_ClientId% IN (54, 10000054)
+           , CONCAT(c.ccl_raison_sociale, ' (', ExtractString('%SESSION_ctxActPrPrefPreferenceFiltre%', '|', 1),')')
+           , c.ccl_raison_sociale
+           ) AS v_idclient
+       , IF( ExtractString('%SESSION_ctxActPrPrefPreferenceFiltre%', '|', 2) IN (-1, '') 
+           , 'Toutes'
+           , (SELECT en.LibelleCourt 
+                FROM egd.do_entite en
+                WHERE en.fkclient =  ExtractString('%SESSION_ctxActPrPrefPreferenceFiltre%', '|', 1)
+                AND en.id = ExtractString('%SESSION_ctxActPrPrefPreferenceFiltre%', '|', 2))
+           ) AS v_Entite
+       , IF( ExtractString('%SESSION_ctxActPrPrefPreferenceFiltre%', '|', 4) IN (-1, '') 
+           , 'Tous'
+           , (SELECT u.jos_username 
+               FROM ecommerce.utilisateur u
+               WHERE u.ccl_id =  ExtractString('%SESSION_ctxActPrPrefPreferenceFiltre%', '|', 1)
+               AND u.jos_users_id = ExtractString('%SESSION_ctxActPrPrefPreferenceFiltre%', '|', 4))
+           ) AS v_User
+       , IF( ExtractString('%SESSION_ctxActPrPrefPreferenceFiltre%', '|', 3) IN (-1, '') 
+           , 'Tous'
+           , (SELECT h.Name
+               FROM egd.hab_profil h
+               WHERE h.fkClient =  ExtractString('%SESSION_ctxActPrPrefPreferenceFiltre%', '|', 1)
+               AND h.Id = ExtractString('%SESSION_ctxActPrPrefPreferenceFiltre%', '|', 3))
+           ) AS v_Profil
+    FROM peclient c
+    WHERE c.ccl_Id = ExtractString('%SESSION_ctxActPrPrefPreferenceFiltre%', '|', 1) ;
+      </sql>
+      <html>
+        <div class="font_default_color">
+          <table style="width:80%;border-collapse:collapse; border: 0px solid; margin:auto;">
+            <tr>
+              <td style="width:40%;padding:5px;">Client : <b><var>v_idclient</var></b></td>
+              <td style="width:30%;padding:5px;">Entité : <b><var>v_Entite</var></b></td>
+            </tr>
+            <td style="width:30%;padding:5px;">User : <b><var>v_User</var></b></td>
+            <td style="width:30%;padding:5px;">Profil : <b><var>v_Profil</var></b></td>
+          </table>
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+  <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+  <liens></liens>
+  <!-- _________________________________    SQL des actions     _____________________________________________ -->
+  <actions>
+  </actions>
+</formConfigSql>
+<!-- ___________   Mise en page du formulaire  ______________________ -->
+<formConfigLayout>
+  <gauche>
+    <sql>
+  SELECT 'Configuration Client'                       AS groupement
+       , 'Liste des options'                            AS libelle
+       , 'TRANS:/act_CliPreferences/act_PrPrefInfoClient_List?SESSION_FiltreName=%SESSION_ClientId%'   AS lien
+       , ''                                     AS infoBulle
+       ,  0                                     AS popup
+     FROM (SELECT 1) a
+     WHERE %SESSION_AfficheEcranConfigClient% = 1
+UNION
+  SELECT  'Configuration Client'                       AS groupement
+        , 'Liste des constantes'                            AS libelle
+        , 'TRANS:/act_CliPreferences/act_PrPrefConstantesClient_List?SESSION_ctxActPrPrefConstanceFiltre=%SESSION_ClientId%'   AS lien
+        , ''                                     AS infoBulle
+        ,  0                                     AS popup
+    FROM (SELECT 1) a
+    WHERE %SESSION_AfficheEcranConfigClient% = 1
+    ;
+    </sql>
+  </gauche>
+  <zone titre="CRITÈRES DE FILTRE APPLIQUÉS" id="zone1">
+    <groupement>
+      <html id="Filtre" />
+    </groupement>	
+    <groupement type="static">
+      <input id="e_ModifFiltre" bouton="bas">
+        <lienPopup libelle="Modifier les filtres" url="NOPOPUP" idForm="DOWN:/act_PrPrefPreference_Filtre" />
+      </input>
+    </groupement>
+  </zone>
+  <zone titre="Liste des Préférences" id="zone2">
+    <groupement>
+     <input id="e_listeTableau" liste="liste" espace="0" popup="false" espaceColonne="0" iconeSelection="true" autoPagination="toutes"/>
+    </groupement>
+    <groupement type="static">
+      <input id="e_creerPref" bouton="bas">
+        <lienPopup libelle="Créer une préference" url="NOPOPUP" idForm="DOWN:/act_PrPrefPreference_Create" />
+      </input>
+    </groupement>
+  </zone>
+</formConfigLayout>
+</user>
+</localhost>
+</form>

@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+  <localhost>
+    <user>
+
+<!-- ****************************************************
+*********  Configuration Zend du formulaire  ************
+********************************************************* -->
+<formConfig>
+  <name>frm_McMotCle_DocList</name>
+  <method>post</method>
+  <elements>
+
+    <e_ListeDocuments>
+      <type>textarea</type>
+    </e_ListeDocuments>
+
+    <!-- Boutons action -->
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Valider</label>
+      </options>
+    </submitSauver>
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Annuler</label>
+      </options>
+    </submitAnnuler>
+
+  </elements>
+</formConfig>
+
+
+<!-- **************************************************
+*******  Comportement "métier" du formulaire    *******
+******************************************************* -->
+<formConfigSql>
+
+  <defaultValues>
+    <!-- ______  SQL de lecture de l'objet affiche  ___________ -->
+    <champsTexte>
+
+      <defautValue for="e_ListeDocuments" liste="liste">
+        <sql>
+          SELECT d.Id AS donneeListe
+               , CONCAT(IFNULL(d.Intitule,''),'|', IFNULL(CONCAT('(',d.ChronoClientType,')'),'')) AS 'Intitulé'
+               , CONCAT( IF(d.fkDossier=0,'*** GLOBAL ***',p.Denomination_Courante_NP), '|', mjpm.trigramme  ) AS 'Personne protégée|Mjpm'
+               , CONCAT('{'
+                    ,IFNULL(CONCAT('"globalAction":"DOWN:act_',d.xType,'_Update?POST_id2update=', d.Id, '&amp;SESSION_DocumentId=', d.Id, '&amp;SESSION_BpId=', IFNULL(ta.Id,'NULL'), '",'), '')
+                    ,'"icon":['
+                    ,IFNULL(CONCAT('{"type" : "UPDATE" , "action" : "DOWN:act_',d.xType,'_Update?POST_id2update=', d.Id, '&amp;SESSION_DocumentId=', d.Id, '&amp;SESSION_BpId=', IFNULL(ta.Id,'NULL'), '", "legend" : "Modifier les caractéristiques du document" , "mode" : "popup"}'),',{}')
+                    ,IFNULL(CONCAT(',{"type" : "DOWNLOAD" , "action" : "NONE:act_DownloadFile?SESSION_id2download=', d.Id, '", "legend" : "Télécharger le document" , "mode" : "nopopup"}'),',{}')
+
+
+
+                    ,']}'		) AS 'ICON_ACTION'
+          FROM dcgenerique d 
+          JOIN tr_relation re 
+            ON d.fkClient = re.fkClient 
+            AND d.fkDossier = re.fkDossier 
+            AND d.id = re.Obj1_Id 
+            AND re.xType = 'RlDocMotCle'
+          LEFT JOIN bp_tache ta ON (ta.fkClient=d.fkClient AND ta.xType='BpTacheDoc' AND ta.fkDocument=d.Id)
+          LEFT JOIN peprotegee_shortread p ON (d.fkclient = p.fkclient AND d.fkdossier = p.fkdossier)
+          LEFT JOIN do_dossier do
+            ON  do.fkclient = d.fkclient
+            AND do.Id = d.fkDossier
+          LEFT JOIN peusers mjpm
+            ON  mjpm.fkClient = do.fkClient
+            AND mjpm.jos_users_id = do.fkUserTuteur
+          WHERE re.Obj2_Id = '%POST_donneeListe%';
+        </sql>
+        <liste>donneeListe</liste>
+      </defautValue>
+      </champsTexte>
+
+  </defaultValues>
+  <defautValuesHtml>
+     <defautValue for="infoMotCle">
+      <sql> 
+        SELECT Libelle AS v_Libelle
+             , Explication AS v_Desc
+             , IFNULL(DATE_FORMAT(Crea_Date, '%%d%/%%m%/%%Y'), '-') AS v_Date
+        FROM tr_motcle WHERE fkClient = %SESSION_ClientId% AND id = '%POST_donneeListe%' AND xType = 'McMotCle';
+      </sql>
+      <html>
+        <div class="font_default_color">
+          <fieldset>
+            <strong>Mot-clé : </strong><var>v_Libelle</var><br/>
+            <strong>Description : </strong><var>v_Desc</var><br/>
+            <strong>Date création : </strong><var>v_Date</var><br/>
+          </fieldset>
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+  <!-- ________  SQL de definition des listes de liens  _____ -->
+
+  <!-- ________   SQL des actions   _________ -->
+  <actions>
+    <submitSauver>
+      <validation>
+        <sql>CALL PS_FcGenerique_ChgtStatut_Val(@xml, %SESSION_UserId%, %SESSION_ClientId%
+                            , %SESSION_FactureId%, %FIELD_e_xStatut%, Null);
+          SELECT @xml;
+        </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+
+</formConfigSql>
+
+
+<!-- ****************************************************
+*************  Mise en page du formulaire  **************
+********************************************************* -->
+<formConfigLayout update="DOWN:act_McMotCle_Update?POST_Id2Update=%POST_donneeListe%">
+   <gauche>
+    <nouvellesActions>
+      <input libelle="Créer un mot-clé" lien="TRANS://act_McMotCle_Create" />
+    </nouvellesActions>
+    <dossiers>
+    </dossiers>
+   </gauche>
+  <zone titre="Caractéristiques du mot-clé" id="zone1">
+    <groupement type="static">
+      <html id="infoMotCle" />
+    </groupement>
+  </zone>
+  <zone titre="Documents associés" id="zone2">
+    <groupement>
+      <input id="e_ListeDocuments" liste="liste"/>
+    </groupement>
+  </zone>
+
+</formConfigLayout>
+
+
+    </user>
+  </localhost>
+</form>

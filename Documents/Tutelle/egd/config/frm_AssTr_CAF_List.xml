@@ -1,0 +1,301 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+  <!-- Le nom de la balise principale n'a pas d'impact -->
+  <localhost>
+    <!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+    <user>
+      <passageSession>
+      </passageSession>
+      <!-- _____________________	Configuration Zend du formulaire
+  __________________________________________________________________ -->
+      <formConfig>
+        <name>frm_AssTr_CAF_List</name>
+        <!-- L'id html du formulaire : <form id="...  -->
+        <method>post</method>
+        <elements>
+          <variables_session>
+            <type>textarea</type>
+            <options>
+              <readonly/>
+              <value>Var session = ?</value>
+              <cols>100</cols>
+              <rows>1</rows>
+            </options>
+          </variables_session>
+          
+          <e_fkEntite>
+            <type>Text</type>
+            <options>
+              <label>Entité</label>
+            </options>
+          </e_fkEntite>
+          
+          <e_fkUserTuteur>
+            <type>Text</type>
+            <options>
+              <label>Mjpm</label>
+            </options>
+          </e_fkUserTuteur>
+          
+          <!-- ______________________________   ZONE DE TABLEAU CLIQUABLE   ______________________________________ -->
+          <!-- ____	liste_tableau contiendra par la suite le tableau. Il faut toujours un type "textarea"	_____-->
+          <liste_tableau>
+            <type>textarea</type>
+          </liste_tableau>
+          
+          <submitSauver>
+            <type>submit</type>
+            <options>
+              <label>Filtrer</label>
+            </options>
+          </submitSauver>
+          <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Effacer le filtre</label>
+            </options>
+          </submitAnnuler>
+        </elements>
+      </formConfig>
+      <!-- ______________________________________________________________________
+
+          Configuration "métier" spécifique du formulaire
+      ____________________________________________________________________________ -->
+      <formConfigSql>
+        <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+        <defaultValues>
+          <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+          <champsTexte>
+            <defautValue>
+              <sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+        , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+        , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+        , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+        , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+                <!--	, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')	-->
+        ) AS variables_session;
+              </sql>
+            </defautValue>
+            
+            <defautValue>
+              <sql>
+                SELECT ExtractString('%SESSION_FiltreName%', '|', 1) AS e_fkEntite
+                  , ExtractString('%SESSION_FiltreName%', '|', 2) AS e_fkUserTuteur;
+              </sql>
+            </defautValue>
+            
+            <defautValue for="e_fkUserTuteur" liste="liste" execution="noExecution">
+              <sql>
+              (SELECT j.jos_users_id AS id
+              , j.denomination_NP AS Name
+              , j.fon_libelle AS cadregroup
+                FROM peusers j
+                WHERE j.fkClient=%SESSION_ClientId% order by j.fon_id,j.name);</sql>
+              <valueCol>id</valueCol>
+              <labelCol>Name</labelCol>
+              <group>cadregroup</group>
+              <pHolderLabel>TOUS</pHolderLabel>
+              <pHolderValue>null</pHolderValue>
+            </defautValue>
+            
+            <defautValue for="e_fkEntite" liste="liste" execution="noExecution">
+              <sql>
+                SELECT en.Id AS id, en.LibelleCourt AS Libelle
+                FROM do_entite en
+                WHERE en.fkClient= %SESSION_ClientId%;
+              </sql>
+              <valueCol>id</valueCol>
+              <labelCol>Libelle</labelCol>
+              <pHolderLabel>TOUS</pHolderLabel>
+              <pHolderValue>null</pHolderValue>
+            </defautValue>
+            
+            <defautValue for="liste_tableau" liste="liste" execution="noExecution">
+              <sql>
+SELECT tmp.d_Id AS donneeListe
+    , CONCAT( tmp.trigramme
+            , '|', IFNULL(tmp.en_LibelleCourt,'')
+            ) AS 'MJPM|Entité'
+    , tmp.Denomination_Courante_NP AS 'Personne protégée'
+    , tmp.HistoMesures AS Historique
+    , tmp.xAllocPrincipale AS 'Financement'
+    , IF(tmp.NbObCaf>0,tmp.NbObCaf,'') AS 'Nb contrats'
+    , tmp.HistoCaf AS 'Contrat(s)'
+    , tmp.TiersCaf AS 'Caisse(s)'
+    , tmp.RefCaf AS 'Référence(s)'
+--    , GROUP_CONCAT(DISTINCT ec.xCleComptable SEPARATOR '\n') AS 'Alloc 2014'
+--    , SUM(ec.MontantCredit - ec.MontantDebit) AS 'Total 2014'
+FROM (
+      SELECT d.fkClient AS fkClient
+          , d.Id AS d_Id
+          , p.Denomination_Courante_NP
+          , en.LibelleCourt AS en_LibelleCourt
+          , j.trigramme
+          , sit.xAllocPrincipale
+          , COUNT(DISTINCT ob.Id) AS NbObCaf
+          , IF(COUNT(DISTINCT ob.Id)=0
+              , ''
+              , GROUP_CONCAT(DISTINCT IFNULL(ob.Reference,'réf inconnue'), ' - ', IFNULL(ob.Intitule,"pas d'intitulé"), ' : '
+                                    , IFNULL(DATE_FORMAT(ob.DateDebut,'%%d/%%m/%%y'),'début non précisé'), ' - '
+                                    , IFNULL(DATE_FORMAT(ob.DateFin,'%%d/%%m/%%y'),'en cours')
+                             ORDER BY ob.DateDebut
+                             SEPARATOR '\n')
+              ) AS HistoCaf
+          , GROUP_CONCAT(DISTINCT ob.Reference SEPARATOR '\n') AS RefCaf
+          , GROUP_CONCAT(DISTINCT ob.Contractant SEPARATOR '\n') AS TiersCaf
+          , GROUP_CONCAT(DISTINCT mp.xType_LibelleCourt, ' : '
+                                , IFNULL(DATE_FORMAT(mp.DateAudience,'%%d/%%m/%%y'),''), ' - '
+                                , IFNULL(DATE_FORMAT(mp.DateLevee,'%%d/%%m/%%y'),'en cours')
+                         ORDER BY mp.DateAudience
+                         SEPARATOR '\n') AS HistoMesures
+      FROM do_dossier d
+        LEFT JOIN peusers_shortread j ON (j.jos_users_id=d.fkUserTuteur)
+        LEFT JOIN do_entite en ON (en.fkClient = d.fkClient AND en.Id = d.fkEntite)
+        LEFT JOIN peprotegee_shortread p ON (d.fkclient = p.fkclient AND d.Id = p.fkdossier)
+        LEFT JOIN asscon_situation sit
+            ON sit.fkClient = d.fkClient AND sit.fkDossier = d.Id
+            AND sit.xType='SitFinanceur'
+            AND sit.xAllocPrincipale IN ('AAH-CAF','ALSAPL-CAF','API-CAF','PCH-CAF','RSA-CAF')
+            AND (sit.DDebIncluse #inf# NOW() OR sit.DDebIncluse IS NULL)
+            AND (sit.DFinExcluse IS NULL OR sit.DFinExcluse #sup# now())
+        LEFT JOIN obgenerique ob
+            ON ob.fkClient=d.fkClient AND ob.fkDossier=d.Id
+            AND ob.xType='ObGenerique' AND ob.xNature ='ObAllocCAF'
+        LEFT JOIN obmesureprotection mp
+            ON mp.fkClient=d.fkClient AND mp.fkDossier=d.Id
+            AND mp.xEnCharge='actuel'
+      WHERE d.fkClient=%SESSION_ClientId%
+        <!--AND (d.fkUserTuteur = %SESSION_UserId% OR d.fkUserAdmin = %SESSION_UserId% OR d.fkUserCompta = %SESSION_UserId%)-->
+        AND d.topArchive=0
+                <!-- ABA 26-07-024 : [Optim] Écran Allocataires CAF -->
+                %SESSION_ctxAssTrCAFList_sqlString%
+                <!-- Fin ABA -->
+      GROUP BY d.Id
+      ) tmp
+--  LEFT JOIN cpta_ecriturecomptable ec
+--      ON ec.fkClient=tmp.fkClient
+--      AND ec.fkDossier=tmp.d_Id
+--      AND ec.xCleComptable IN ('74100', '74101', '74102', '74103', '74104', '74105', '74106', '74107', '74108', '74200', '74300', '74400', '74500', '74600', '74601', '74700', '74701', '74702', '74703', '74704', '74705', '74706', '74707', '74708', '74709', '74800', '74900', '74901', '74902', '74903', '74904', '74905', '74909')
+--      AND ec.DateComptable BETWEEN '2014-01-01' AND '2014-12-31'
+  GROUP BY tmp.d_Id
+      ORDER BY tmp.Denomination_Courante_NP
+            </sql>
+            <sqlcount>
+            SELECT COUNT(*) AS `nb_ligne`
+              FROM do_dossier d
+                JOIN peusers_shortread j ON (j.jos_users_id=d.fkUserTuteur)
+                JOIN do_entite en ON (en.fkClient = d.fkClient AND en.Id = d.fkEntite)
+              WHERE d.fkClient=%SESSION_ClientId%
+                <!--AND (d.fkUserTuteur = %SESSION_UserId% OR d.fkUserAdmin = %SESSION_UserId% OR d.fkUserCompta = %SESSION_UserId%)-->
+                AND d.topArchive=0
+                <!-- ABA 26-07-024 : [Optim] Écran Allocataires CAF -->
+                %SESSION_ctxAssTrCAFList_sqlString%
+                <!-- Fin ABA -->
+                
+            </sqlcount>
+            <tabEntry>
+              <champ libelle="MJPM|Entité" />
+              <champ libelle="Personne protégée" />
+              <champ libelle="Historique" />
+              <champ libelle="Financement" />
+              <champ libelle="Nb contrats" />
+              <champ libelle="Contrat(s)" />
+              <champ libelle="Caisse(s)" />
+              <champ libelle="Référence(s)" />
+              <!-- <champ libelle="Alloc 2014" />
+              <champ libelle="Total 2014" />
+        -->
+            </tabEntry>
+            <liste>donneeListe</liste>
+            <!-- Indiquer la donnée que l'on veut passer en paramètre au formulaire
+             ET QUI NE SERA PAS AFFICHEE dans le tableau ( par exemple l'ID d'une personne) -->
+          </defautValue>
+        </champsTexte>
+        <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+        <listesReference/>
+      </defaultValues>
+      
+      <defautValuesHtml>
+        <defautValue for="Filtre">
+          <sql>SELECT IF('%SESSION_FiltreName%'!='','Filtre activé','') AS Filtre
+          </sql>
+          <html>
+            <div class="font_warning_color" style="text-align:center; font-weight:bold">
+            <span id="Filtre">
+              <var>Filtre</var>
+            </span>
+            </div>
+          </html>
+        </defautValue>
+      </defautValuesHtml>
+      <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+      
+      <liens/>
+      <!-- _________________________________    SQL des actions     _____________________________________________ -->
+      <actions>
+        <submitSauver>
+          <validation>
+            <sql>
+              CALL PS_Charge_5_VariableSession_Val(@xml
+                      , 'FiltreName', CONCAT_WS('|'
+                                  , IFNULL(%FIELD_e_fkEntite%,'')
+                                  , IFNULL(%FIELD_e_fkUserTuteur%,'')
+                              )
+                      , NULL, NULL
+                      , NULL, NULL
+                      , NULL, NULL
+                      , 'ctxAssTrCAFList_sqlString', fn_Misc_ExtractStringToSQL (
+                            'frm_AssTr_CAF_List'
+                            , CONCAT_WS('|'
+                                  , IFNULL(%FIELD_e_fkEntite%,'')
+                                  , IFNULL(%FIELD_e_fkUserTuteur%,'')
+                              )
+                      )
+                  );
+              SELECT @xml;
+            </sql>
+          </validation>
+        </submitSauver>
+      </actions>
+    </formConfigSql>
+    <!-- 	_____________________________________________________________________
+              Mise en page du formulaire
+      _____________________________________________________________________ -->
+    <formConfigLayout>
+      <gauche>
+        <nouvellesActions>
+        </nouvellesActions>
+        <dossiers>
+          <input libelle="--------  STATISTIQUES  --------" lien="TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_CliTableauBord" />
+          <input libelle="Synthèse des mesures" lien="TRANS://..//act_AssTr_TableauDDCS01_List?SESSION_FiltreName=||||" />
+          <input libelle="Toutes les mesures actives" lien="TRANS:/../act_CliObMesureProtection_List?SESSION_ctxActCliObMesureProtection=|||1#et#SESSION_ctxActCliObMesureProtection_sqlString=%SESSION_ctxActCliObMesureProtection_sqlStringInit%" />
+          <input libelle="Anomalies mesures" lien="frm_AssTr_DossMesAno_List" />
+          <input libelle="Statistiques DDETS" lien="TRANS:/../act_CliStatDDCS_List" />
+          <input libelle="Répartition par MJPM" lien="TRANS:/../act_AssTr_DossParMjpmSynt_List?SESSION_FiltreName=" />
+          <input libelle="Suivi d'activité" lien="TRANS:/../act_CliSuivActivAASynt_List" />
+          <input libelle="Allocataires CAF" lien="TRANS:/../act_AssTr_CAF_List?SESSION_FiltreName=#et#SESSION_ctxAssTrCAFList_sqlString=" />
+          <input libelle="Suivi des visites" lien="frm_AssTr_VisitesMajeur_List" />
+        </dossiers>
+        <archives>
+        </archives>
+      </gauche>
+      <zone titre="Filtrer" id="zone2">
+        <groupement>
+          <input id="e_fkEntite" taille="moyen" class="ListeAutoComplete"/>
+          <input id="e_fkUserTuteur" taille="moyen" class="ListeAutoComplete"/>
+        </groupement>
+      </zone>
+      <zone titre="Allocataires CAF" id="zone1">
+        <groupement>
+          <!--	<input id="variables_session" type="note" />
+       -->     <!-- Il faut indiquer que l'on traite une liste (par  liste="liste" )
+             et le nom du fichier vers lequel on va se rediriger grace au tag "lien" -->
+          <html id="Filtre" />
+          <input id="liste_tableau" liste="liste" />
+        </groupement>
+      </zone>
+
+    </formConfigLayout>
+  </user>
+</localhost>
+</form>

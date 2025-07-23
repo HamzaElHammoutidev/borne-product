@@ -1,0 +1,225 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><!-- Le nom de la balise principale n'a pas d'impact -->
+	<localhost><!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+		<user><!-- On pourra réduire d'un niveau ici -->
+		
+			<!-- ______________________________________________________
+
+						Configuration Zend du formulaire
+			______________________________________________________ -->
+			
+			<formConfig>
+				<name>frm_DcMoCorEmisVariante_Update</name><!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method>
+				<elements>
+
+				<!-- Eléments de la zone IDENTITE -->
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+					
+					<note_01>
+						<type>textarea</type>
+						<options>
+						  <readonly />
+						  <value>Pour connaître la liste complète des balises ainsi qu'un exemple de valeur, nous vous invitons à générer un courrier dans un dossier en sélectionnant le modèle "Liste des balises". Vous aurez alors produit un courrier dans lequel toutes les balises sont indiquées ainsi que leur valeur (correspondant aux données que vous avez choisies pour générer le courrier).
+
+Toutes les balises doivent être précédées de &lt;taq&gt; et suivies de &lt;/taq&gt;.
+						  </value>
+						  <cols>150</cols>
+						  <rows>5</rows>
+						</options>
+					</note_01>
+					<xModele>
+						<type>select</type>
+						<options>
+							<label>Modèle associé</label>
+							<required>true</required>
+						</options>
+					</xModele>
+					<Intitule>
+						<type>text</type>
+						<options>
+							<label>Intitulé</label>
+						</options>
+					</Intitule>
+					<Description>
+						<type>text</type>
+						<options>
+							<label>Description</label>
+						</options>
+					</Description>
+					<DataDestinataire>
+						<type>textarea</type>
+						<options>
+							<label>Destinataire</label>
+							<cols>75</cols>
+							<rows>4</rows>
+						</options>
+					</DataDestinataire>
+					<DataRef>
+						<type>textarea</type>
+						<options>
+							<label>Références</label>
+							<cols>75</cols>
+							<rows>3</rows>
+						</options>
+					</DataRef>
+					<DataObjet>
+						<type>textarea</type>
+						<options>
+							<label>Objet</label>
+							<cols>75</cols>
+							<rows>2</rows>
+						</options>
+					</DataObjet>
+					<DataLieuDate>
+						<type>textarea</type>
+						<options>
+							<label>Lieu et date</label>
+							<cols>75</cols>
+							<rows>1</rows>
+						</options>
+					</DataLieuDate>
+					<DataCorps1>
+						<type>textarea</type>
+						<options>
+							<label>Corps du courrier</label>
+							<cols>75</cols>
+							<rows>20</rows>
+						</options>
+					</DataCorps1>
+					<DataSignataire>
+						<type>textarea</type>
+						<options>
+							<label>Signataire</label>
+							<cols>75</cols>
+							<rows>2</rows>
+						</options>
+					</DataSignataire>
+					<DataAnnexe>
+						<type>textarea</type>
+						<options>
+							<label>Annexes</label>
+							<cols>75</cols>
+							<rows>1</rows>
+						</options>
+					</DataAnnexe>
+				<!-- Les boutons de niveau formulaire -->
+					<submitValider>
+						<type>submit</type>
+						<options>
+							<label>Valider</label>
+						</options>
+					</submitValider>
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>
+				</elements>
+			</formConfig>
+			
+			<!-- ________________ Configuration "métier" spécifique du formulaire ______________________ -->
+			<formConfigSql>
+				<defaultValues>
+					<!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+					<champsTexte>
+						<defautValue>
+							<sql>SELECT xModele
+							, Intitule
+							, Description
+							, DataDestinataire
+							, DataRef
+							, DataObjet
+							, DataLieuDate
+							, DataCorps1
+							, DataSignataire
+							, DataAnnexe
+							FROM cor_ct_variante
+							WHERE fkClient=%SESSION_ClientId% AND Id=%SESSION_DocumentId%;
+							</sql>					
+						</defautValue>
+						<defautValue>
+							<sql>
+							SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+								, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+								, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+								, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+								, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+								, ' ; SESSION_DocumentId=',IFNULL(%SESSION_DocumentId%,'null')
+							) AS variables_session ;
+							</sql>
+						</defautValue>
+					</champsTexte>
+					<!-- _________________ SQL d'alimentation des listes de références _________________________ -->
+					<listesReference>
+						<xModele>
+							<sql>SELECT m.Name,m.Intitule,n.LibelleCourt AS Categorie
+							FROM cor_ct_modele m
+							LEFT JOIN nmcorctmodelenature n ON (n.Name=m.xNature)
+							WHERE m.fkClient IN (0,%SESSION_ClientId%) ORDER BY Categorie,Intitule;</sql>
+							<valueCol>Name</valueCol>		<!-- indique la colonne dont les valeurs seront enregistrées -->
+							<labelCol>Intitule</labelCol>	<!-- indique la colonne dont les valeurs seront affichées -->
+							<group>Categorie</group>
+						</xModele>
+					</listesReference>
+				</defaultValues>
+
+				<!-- ______________________	SQL d'alimentation des liens __________________________________ -->
+			<!--	<liens>
+				</liens>		-->
+
+				<!-- ______________________	SQL d'execution des actions ___________________________________ -->
+				<actions>
+					<submitValider>
+						<validation>
+              				<sql>CALL PS_DcMoCorEmisVariante_Update_Val(@xml
+									, %SESSION_UserId%, %SESSION_ClientId%
+									, %SESSION_DocumentId%
+									, %FIELD_xModele%, null, %FIELD_Intitule%, %FIELD_Description%
+									, 'Courrier', null
+									, null, %FIELD_DataDestinataire%, %FIELD_DataRef%, %FIELD_DataObjet%, %FIELD_DataLieuDate%, %FIELD_DataCorps1%, %FIELD_DataSignataire%, %FIELD_DataAnnexe%); 
+                				SELECT @xml;
+							</sql>
+						</validation>
+					</submitValider>
+				</actions>
+			</formConfigSql>
+			
+			<!-- _________________________________________________________________________
+							Mise en page du formulaire
+			______________________________________________________________________________ -->
+			<formConfigLayout>
+				<zone titre="Modfication d'une variante" id="zone1">
+					<groupement alignement="vertical">
+						<input id="xModele"/>
+						<input id="Intitule" taille ="xl"/>
+						<input id="Description" taille ="xl"/>
+					</groupement>
+				</zone>
+				<zone titre="Texte de la variante" id="zone2">
+					<groupement>
+						<input id="note_01" type="note" />
+					</groupement>
+					<groupement alignement="vertical">
+						<input id="DataDestinataire"/>
+						<input id="DataRef"/>
+						<input id="DataObjet"/>
+						<input id="DataLieuDate"/>
+						<input id="DataCorps1"/>
+						<input id="DataSignataire"/>
+						<input id="DataAnnexe"/>						
+					</groupement>
+				</zone>
+			</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

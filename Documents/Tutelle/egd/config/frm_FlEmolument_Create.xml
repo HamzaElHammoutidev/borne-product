@@ -1,0 +1,179 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+  <localhost>
+    <user>
+
+	<passageSession>
+		<nom></nom>
+		<valeur></valeur>
+	</passageSession>
+
+<!-- ****************************************************
+*********  Configuration Zend du formulaire  ************
+********************************************************* -->
+<formConfig>
+	<name>frm_FlEmolument_Create</name>
+	<method>post</method>
+	<elements>
+		<!-- Elements -->
+		
+		<e_note1>
+			<type>textarea</type>
+            <options>
+              <readonly/>
+              <value>Choisissez le mois que vous voulez facturer et indiquer la nature de la facturation.
+L'assistant calculera automatiquement le montant, l'intitulé et la description de la ligne produite.
+				</value>
+              <cols>100</cols><rows>3</rows>
+            </options>
+		</e_note1>		
+		<e_AnneePrestation>
+			<type>select</type>
+			<options>
+				<label>Année</label>
+				<required>true</required>
+			</options>
+		</e_AnneePrestation>
+		<e_MoisPrestation>
+			<type>select</type>
+			<options>
+				<label>Mois</label>
+				<required>true</required>
+			</options>
+		</e_MoisPrestation>
+
+		<e_xNature>
+			<type>select</type>
+			<options>
+				<label>Nature</label>
+				<required>true</required>
+			</options>
+		</e_xNature>
+		<e_Commentaires>
+			<type>text</type>
+			<options>
+				<label>Commentaires</label>
+			</options>
+		</e_Commentaires>
+		<e_note3>
+			<type>textarea</type>
+            <options>
+                <readonly/>
+                <value>Vous pouvez noter ici un commentaire qui ne sera pas imprimé sur la facture.
+				</value>
+                <cols>100</cols><rows>2</rows>
+            </options>
+		</e_note3>		
+
+		<!-- Boutons action -->
+		<submitSauver>
+			<type>submit</type>
+			<options>
+				<label>Sauver</label>
+			</options>
+		</submitSauver>
+		<submitAnnuler>
+			<type>submit</type>
+			<options>
+				<label>Annuler</label>
+			</options>
+		</submitAnnuler>
+
+	</elements>
+</formConfig>
+
+
+<!-- **************************************************
+*******  Comportement "métier" du formulaire    *******
+******************************************************* -->
+<formConfigSql>
+
+	<defaultValues>
+		<!-- ______  SQL de lecture de l'objet affiche  ___________ -->
+		<champsTexte>
+            <defautValue>
+				<sql>	SELECT MAX(AnneePrestation) AS e_AnneePrestation
+						<!-- MAN_202005006_Optimisation_Fcpe_flemolument mjpm_factligne au lieu de fmemolument -->
+						FROM mjpm_factligne 
+						WHERE fkClient=%SESSION_ClientId% AND fkFacture=%SESSION_FactureId%;
+				</sql>
+			</defautValue>
+      	</champsTexte>
+
+          	<!-- _______  SQL d'alimentation des listes deroulantes  ________ -->
+       	<listesReference>
+			<e_xNature>
+				<sql>	SELECT Name AS Name1, LibelleLong AS Libelle1 
+					FROM nmflnature 
+					ORDER BY Groupe, Ordre;
+				</sql>
+              <valueCol>Name1</valueCol>
+              <labelCol>Libelle1</labelCol>
+            </e_xNature>
+			<e_AnneePrestation>
+				<sql>	SELECT Annee AS e_annee, Annee AS Libelle
+						FROM tr_cal_an
+						WHERE 	(Annee #sup# (YEAR(now())-2))
+								AND (Annee #inf# (YEAR(now())+3))
+					ORDER BY Libelle;
+				</sql>
+				<valueCol>e_annee</valueCol>
+				<labelCol>Libelle</labelCol>
+			</e_AnneePrestation>
+			<e_MoisPrestation>
+              <sql>SELECT RIGHT(Name,2) AS Mois2, LibelleLong AS Libelle2 FROM nmmois ORDER BY Ordre;</sql>
+              <valueCol>Mois2</valueCol>
+              <labelCol>Libelle2</labelCol>
+            </e_MoisPrestation>
+		</listesReference>
+	</defaultValues>
+
+	<!-- ________  SQL de definition des listes de liens  _____ -->
+	<liens>
+	</liens>
+
+	<!-- ________   SQL des actions   _________ -->
+	<actions>
+		<submitSauver>
+			<validation>
+				<sql>CALL PS_FlEmolument_Create_Val(@xml, %SESSION_UserId%, %SESSION_ClientId%, %SESSION_FactureId%
+                                                    , %FIELD_e_xNature%, %SESSION_DossierId%, %FIELD_e_AnneePrestation%
+                                                    , %FIELD_e_MoisPrestation%, %FIELD_e_MoisPrestation%
+                                                    , 'Validee'); SELECT @xml;
+				</sql>
+			</validation>
+		</submitSauver>
+	</actions>
+
+</formConfigSql>
+
+
+<!-- ****************************************************
+*************  Mise en page du formulaire  **************
+********************************************************* -->
+<formConfigLayout>
+	 <gauche>
+		<nouvellesActions>
+		</nouvellesActions>
+	 </gauche>
+	<zone titre="Ajouter une ligne de facture avec l'assistant" id="zone2">
+		<groupement>
+            <input id="e_note1" type="note" />
+        </groupement>
+		<groupement libelle="Mois de prestation" alignement="horizontal" position="top">
+			<input id="e_MoisPrestation" taille="petit" />
+			<input id="e_AnneePrestation" taille="petit" />
+		</groupement>
+		<groupement>
+			<input id="e_xNature" taille="large" />
+		</groupement>
+		<groupement  alignement="vertical">
+			<input id="e_Commentaires" taille="xl" />
+            <input id="e_note3" type="note" />
+		</groupement>
+	</zone>
+</formConfigLayout>
+
+    </user>
+  </localhost>
+</form>

@@ -1,0 +1,344 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+<!-- Le nom de la balise principale n'a pas d'impact -->
+<localhost>
+  <!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+<user>
+<passageSession>
+</passageSession>
+<!-- _____________________	Configuration Zend du formulaire
+__________________________________________________________________ -->
+<formConfig>
+  <name>frm_AssTr_DossParMjpmDet_List</name>
+  <!-- L'id html du formulaire : <form id="...  -->
+  <method>post</method>
+  <elements>
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols>
+        <rows>1</rows>
+      </options>
+    </variables_session>
+
+    <!-- ______________________________   ZONE DE TABLEAU CLIQUABLE   ______________________________________ -->
+    <!-- ____	liste_tableau contiendra par la suite le tableau. Il faut toujours un type "textarea"	_____-->
+    <liste_tableau>
+      <type>textarea</type>
+    </liste_tableau>
+    <e_fkUser>
+      <type>Text</type>
+      <options>
+        <label>En charge</label>
+      </options>
+    </e_fkUser>
+    <e_Role>
+      <type>Text</type>
+      <options>
+        <label>Rôle</label>
+      </options>
+    </e_Role>
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Filtrer</label>
+      </options>
+    </submitSauver>
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Retour</label>
+      </options>
+    </submitAnnuler>
+    
+  </elements>
+</formConfig>
+<!-- ___________  Configuration "métier" spécifique du formulaire  ______________________ -->
+<formConfigSql>
+  <!-- ______________________   Alimentation des champs   _______________________________ -->
+  <defaultValues>
+    <!-- ______________________  SQL de lecture de l'objet affiche  _____________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+            , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+            , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+            , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+            , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+            ) AS variables_session;
+        </sql>
+      </defautValue>
+      
+      <defautValue>
+        <sql>
+SELECT ExtractString('%SESSION_FiltreName%', '|', 2) AS e_Role
+     , ExtractString('%SESSION_FiltreName%', '|', 3) AS e_fkUser
+;
+        </sql>
+      </defautValue>
+      <defautValue for="e_fkUser" liste="liste" execution="noExecution">
+        <sql>
+  SELECT j.jos_users_id AS id
+       , CONCAT(j.denomination_NP, ' (',j.trigramme,')') AS Name
+       , j.fon_libelle AS cadregroup
+    FROM peusers_shortread_profil j
+    WHERE j.fkClient=%SESSION_ClientId%
+    ORDER BY j.fon_id,j.name;
+        </sql>
+        <valueCol>id</valueCol>
+        <labelCol>Name</labelCol>
+        <group>cadregroup</group>
+        <pHolderLabel>TOUS</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+      <defautValue for="e_Role" liste="liste" execution="noExecution">
+        <sql>
+  SELECT 1 AS id
+       , 'MJPM' AS Name
+       , 1 AS Ordre
+UNION
+  SELECT 2 AS id
+       , 'Administratif' AS Name
+       , 2 AS Ordre
+UNION
+  SELECT 3 AS id
+        , 'Comptable' AS Name
+        , 3 AS Ordre
+UNION
+  SELECT 4 AS id
+       , 'Patrimoine' AS Name
+       , 4 AS Ordre
+UNION
+  SELECT 5 AS id
+       , 'Juridique' AS Name
+       , 5 AS Ordre
+ORDER BY Ordre;
+        </sql>
+        <valueCol>id</valueCol>
+        <labelCol>Name</labelCol>
+      </defautValue>
+      <defautValue for="liste_tableau" liste="liste">
+        <sql>
+  SELECT  d.Id AS donneeListe
+        , j.trigramme AS Trigramme
+        , p.Denomination_NP AS `Pers. protégée`
+        , CONCAT(IFNULL(DATE_FORMAT(dc.Miss_DebDate,'%%d/%%m/%%Y'), '')
+                , '|', IFNULL(mes.MotifDebut, '')
+                ) AS `Date début|Motif début`
+        , CONCAT( IFNULL(IF(dc.Miss_FinDate #sup# DATE_ADD(IF( IFNULL(ExtractString('%SESSION_FiltreName%', '|', 4),'') = '', NOW(), ExtractString('%SESSION_FiltreName%', '|', 4)), INTERVAL 10 YEAR), '', DATE_FORMAT(dc.Miss_FinDate,'%%d/%%m/%%Y')), '')
+                , '|', IFNULL(mes.MotifFin,'')
+                ) AS `Date fin|Motif fin`
+        , CONCAT( CONCAT(IFNULL(mes.xTypeLibCourt, ''), ' ', IFNULL(mes.Couverture,''))
+                , '|', IFNULL(heb.xValeur, 'Non rens.')
+                , '|', IFNULL(IF(dc.Miss_DebDate #inf# DATE_SUB(IF( IFNULL(ExtractString('%SESSION_FiltreName%', '|', 4),'') = '', NOW(), ExtractString('%SESSION_FiltreName%', '|', 4)),INTERVAL 3 MONTH), '', '-3 mois'), '')) AS `Mesure|Héberg.|Ancien.`
+        , (CASE
+          WHEN (dc.Miss_DebDate #sup# DATE_SUB(IF( IFNULL(ExtractString('%SESSION_FiltreName%', '|', 4),'') = '', NOW(), ExtractString('%SESSION_FiltreName%', '|', 4)),INTERVAL 3 MONTH)) THEN
+            CONCAT(IFNULL(r.Taux,''),' + ', IFNULL(rd.Taux-r.Taux,''))
+          WHEN (dc.Miss_FinDate BETWEEN DATE_SUB(IF( IFNULL(ExtractString('%SESSION_FiltreName%', '|', 4),'') = '', NOW(), ExtractString('%SESSION_FiltreName%', '|', 4)),INTERVAL 3 MONTH) AND IF( IFNULL(ExtractString('%SESSION_FiltreName%', '|', 4),'') = '', NOW(), ExtractString('%SESSION_FiltreName%', '|', 4))) THEN
+            CONCAT('0.00 + ', IFNULL(rf.Taux*ROUND(rbf.Taux),''))
+          ELSE
+            IFNULL(r.Taux,'')
+          END)       AS `Pts /mois`
+    FROM do_dossier d
+      LEFT JOIN do_dossier_c dc
+        ON (dc.fkclient = d.fkclient AND dc.Id=d.Id)
+      LEFT JOIN peusers_shortread j
+        ON (j.fkclient = d.fkclient
+        AND j.jos_users_id=(CASE ExtractString('%SESSION_FiltreName%', '|', 2)
+                              WHEN 1 THEN d.fkUserTuteur
+                              WHEN 2 THEN d.fkUserAdmin
+                              WHEN 3 THEN d.fkUserCompta
+                              WHEN 4 THEN d.fkUserPatrim
+                              WHEN 5 THEN d.fkUserJuridi
+                              ELSE 0
+                             END))
+      LEFT JOIN peprotegee_shortread p
+        ON (p.fkclient=d.fkclient AND p.fkdossier=d.Id)
+      LEFT JOIN sithebergement heb
+        ON (    heb.fkClient=d.fkClient AND heb.fkDossier=d.Id
+            AND IFNULL(heb.DDebIncluse,'1000-01-01') #inf# IF( IFNULL(ExtractString('%SESSION_FiltreName%', '|', 4),'') = '', NOW(), ExtractString('%SESSION_FiltreName%', '|', 4)) AND IFNULL(heb.DFinExcluse,'9999-12-31') #sup# IF( IFNULL(ExtractString('%SESSION_FiltreName%', '|', 4),'') = '', NOW(), ExtractString('%SESSION_FiltreName%', '|', 4)) )
+      LEFT JOIN obmesureprotection_completeread mes
+        ON (mes.fkClient=d.fkClient AND mes.fkDossier=d.Id AND mes.Id=dc.Miss_FinObId)
+      LEFT JOIN asscon_regle r
+          ON    r.xType='RegDgfPoints'
+            AND r.xVersion='DGF2012'
+            AND r.xCritere1=CASE
+                            WHEN mes.xType='ObTutelle' THEN
+                              IF( mes.Couverture='Bien' OR mes.Couverture='Personne', 'TutBien',  mes.xType)
+                            WHEN mes.xType='ObCurRenforcee' THEN
+                              IF( mes.Couverture='Bien' OR mes.Couverture='Personne', 'CurBien',  mes.xType)
+                            ELSE
+                              mes.xType
+                            END
+            AND r.xCritere2=IF(heb.xValeur='ETDOM' OR heb.xValeur IS NULL, 'ET', heb.xValeur)
+            AND r.xCritere3='STD'
+      LEFT JOIN asscon_regle rd
+          ON    rd.xType='RegDgfPoints'
+            AND rd.xVersion='DGF2012'
+            AND rd.xCritere1=CASE
+                            WHEN mes.xType='ObTutelle' THEN
+                              IF( mes.Couverture='Bien' OR mes.Couverture='Personne', 'TutBien',  mes.xType)
+                            WHEN mes.xType='ObCurRenforcee' THEN
+                              IF( mes.Couverture='Bien' OR mes.Couverture='Personne', 'CurBien',  mes.xType)
+                            ELSE
+                              mes.xType
+                            END
+            AND rd.xCritere2=IF(heb.xValeur='ETDOM' OR heb.xValeur IS NULL, 'ET', heb.xValeur)
+            AND rd.xCritere3='OUV'
+      LEFT JOIN asscon_regle rf
+          ON    rf.xType='RegDgfPoints'
+            AND rf.xVersion='DGF2012'
+            AND rf.xCritere1=CASE
+                            WHEN mes.xType='ObTutelle' THEN
+                              IF( mes.Couverture='Bien' OR mes.Couverture='Personne', 'TutBien',  mes.xType)
+                            WHEN mes.xType='ObCurRenforcee' THEN
+                              IF( mes.Couverture='Bien' OR mes.Couverture='Personne', 'CurBien',  mes.xType)
+                            ELSE
+                              mes.xType
+                            END
+            AND rf.xCritere2=IF(heb.xValeur='ETDOM' OR heb.xValeur IS NULL, 'ET', heb.xValeur)
+            AND rf.xCritere3='FIN'
+      LEFT JOIN asscon_regle rbf
+          ON    rbf.xType='RegDgfBonusFin'
+            AND rbf.xVersion='DGF2012'
+            AND rbf.xCritere1='MotifFin'
+            AND rbf.xCritere2=mes.MotifFin
+
+    WHERE d.fkClient=%SESSION_ClientId%
+      AND d.topArchive=0
+      AND dc.Miss_DebDate #inf# IF( IFNULL(ExtractString('%SESSION_FiltreName%', '|', 4),'') = '', NOW(), ExtractString('%SESSION_FiltreName%', '|', 4))
+      AND dc.Miss_FinDate #sup# DATE_SUB(IF( IFNULL(ExtractString('%SESSION_FiltreName%', '|', 4),'') = '', NOW(), ExtractString('%SESSION_FiltreName%', '|', 4)), INTERVAL 3 MONTH)
+      <!-- Critere fkUser (position 3) -->
+      AND CASE
+            WHEN ExtractString('%SESSION_FiltreName%', '|', 3) != ''
+              THEN (CASE ExtractString('%SESSION_FiltreName%', '|', 2)
+                      WHEN 1 THEN d.fkUserTuteur
+                      WHEN 2 THEN d.fkUserAdmin
+                      WHEN 3 THEN d.fkUserCompta
+                      WHEN 4 THEN d.fkUserPatrim
+                      WHEN 5 THEN d.fkUserJuridi
+                      ELSE 0
+                     END) = ExtractString('%SESSION_FiltreName%', '|', 3)
+            ELSE
+              1 = 1
+          END
+
+    ORDER BY p.Denomination_NP;
+        </sql>
+        <liste>donneeListe</liste>
+      </defautValue>
+    </champsTexte>
+    <!-- ________________________  SQL d'alimentation des listes deroulantes ___________________________ -->
+    <listesReference/>
+  </defaultValues>
+  <defautValuesHtml>
+    <defautValue for="html_Introduction">
+      <sql>SELECT '' AS v_Intro
+                , (CASE ExtractString('%SESSION_FiltreName%', '|', 2)
+                    WHEN 1 THEN 'MJPM'
+                    WHEN 2 THEN 'Administratif'
+                    WHEN 3 THEN 'Comptable'
+                    WHEN 4 THEN 'Patrimoine'
+                    WHEN 5 THEN 'Juridique'
+                    ELSE 0
+                   END) AS v_Role
+                , j.denomination_NP AS cadregroup
+  FROM peusers_shortread_profil j
+      </sql>
+      <html>
+        <div>
+          Rôle sur le dossier concerné : <b> <var>v_Role</var></b>
+          <br/>
+        </div>
+      </html>
+    </defautValue>
+
+    <defautValue for="Filtre">
+      <sql>SELECT IF('%SESSION_FiltreName%'!='','Filtre activé','') AS Filtre
+      </sql>
+      <html>
+        <div class="font_warning_color" style="text-align:center; font-weight:bold">
+        <span id="Filtre">
+          <var>Filtre</var>
+        </span>
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+  <!-- ________________________  SQL de definition des listes de liens ______________________________ -->
+  <liens/>
+  <!-- _________________________    SQL des actions     _____________________________________________ -->
+  <actions>
+    <submitSauver>
+      <validation>
+        <sql>
+    CALL PS_Charge_4_VariableSession_Val( @xml
+                                        , 'FiltreName'
+                                        , CONCAT_WS( '|'
+                                                   , ExtractString('%SESSION_FiltreName%', '|', 1)
+                                                   , IFNULL(%FIELD_e_Role%,'')
+                                                   , IFNULL(%FIELD_e_fkUser%,'')
+                                                   )
+                                        , NULL, NULL
+                                        , NULL, NULL
+                                        , NULL, NULL);
+    SELECT @xml;
+        </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+<!-- _______________________  Mise en page du formulaire  ________________________ -->
+<formConfigLayout>
+  <gauche>
+    <nouvellesActions>
+    </nouvellesActions>
+    <dossiers>
+      <input libelle="Tous les dossiers" lien="TRANS://..//act_AssTr_PeProtegee_List?SESSION_FiltreName=|%SESSION_UserId%|0|" />
+      <input libelle="--------------------------------------" lien="TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_CliTableauBord" />
+      <input libelle="Contrôle CRG" lien="TRANS:/../act_AssTr_DcRpCRGA_List?SESSION_FiltreName=#et#SESSION_ctxActAssTrDcRpCRGAList_sqlString=" />
+      <input libelle="Contrôle IP" lien="TRANS:/../act_AssTr_DcRpIP_List?SESSION_FiltreName=#et#SESSION_ctxAssTrDcRpIPList_sqlString=" />
+      <input libelle="--------------------------------------" lien="TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_CliTableauBord" />
+      <input libelle="Suivi analytique comptable" lien="TRANS://..//act_AssTr_CpSyntBalMens_List?SESSION_ProcessName=" />
+      <input libelle="--------------------------------------" lien="TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_CliTableauBord" />
+      <input libelle="Tous les proches"  lien="TRANS://..//act_PeProche_RechercheResult?SESSION_ctxActPeProcheRecherche=#et#SESSION_ctxActPeProcheRecherche_sqlString=" /> 
+      <input libelle="Tous les contrats" lien="TRANS:/../act_AssTr_ObGenerique_List?SESSION_ctxActAssTrObGenerique=|%SESSION_UserId%||||0|0#et#SESSION_ctxActAssTrObGenerique_sqlString=%SESSION_ctxActAssTrObGenerique_sqlStringInit%" />
+      <input libelle="Contrôle contrats" lien="TRANS:/../act_AssTr_ObGenerique_ListDossier?SESSION_FiltreName=|%SESSION_UserId%||ObSecuriteSociale||0|0#et#SESSION_ctxAssTrObGeneriqueListDossier1_sqlString=%SESSION_ctxAssTrObGeneriqueListDossier1_sqlStringInit%#et#SESSION_ctxAssTrObGeneriqueListDossier2_sqlString=%SESSION_ctxAssTrObGeneriqueListDossier2_sqlStringInit%" />
+      <input libelle="Contrôle ASH" lien="TRANS:/../act_AssTr_ObASH_List?SESSION_FiltreSql=#et#SESSION_TriSql=#et#SESSION_ctxActAssTrObASHFiltre=%SESSION_ctxActAssTrObASHFiltreInit%#et#SESSION_ctxActAssTrObASHFiltre_sqlString=%SESSION_ctxActAssTrObASHFiltre_sqlStringInit%" />
+      <input libelle="--------------------------------------" lien="TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_CliTableauBord" />
+      <input libelle="Toutes les tâches" lien="TRANS://..//act_AssTr_BpTache_List?SESSION_FiltreName=|%SESSION_UserId%||||||" />
+      <input libelle="Toutes les alertes" lien="TRANS:/../act_AssTr_BpAlerte_List?SESSION_FiltreName=|%SESSION_UserId%|#et#SESSION_ctxActAssTr_BpAlerteListeFiltre_sqlString=%SESSION_ctxActAssTr_BpAlerteListeFiltre_sqlStringInitLien%" />
+      <input libelle="Tous les doc. non-traités" lien="TRANS://..//act_AssTr_BpTacheDoc_List?SESSION_ProcessName=" />
+      <input libelle="--------------------------------------" lien="TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_CliTableauBord" />
+      <input libelle="Synthèse des mesures" lien="TRANS://..//act_AssTr_TableauDDCS01_List?SESSION_FiltreName=||||" />
+      <input libelle="Toutes les mesures actives" lien="TRANS:/../act_CliObMesureProtection_List?SESSION_ctxActCliObMesureProtection=|||1#et#SESSION_ctxActCliObMesureProtection_sqlString=%SESSION_ctxActCliObMesureProtection_sqlStringInit%" />
+      <input libelle="Répartition par Gestionnaire" lien="TRANS:/../act_AssTr_DossParMjpmSynt_List" />
+      <input libelle="Statistiques DDETS" lien="TRANS:/../act_CliStatDDCS_List" />
+      <input libelle="--------------------------------------" lien="TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_CliTableauBord" />
+      <input libelle="Synthèse émoluments" lien="TRANS:/../act_AssCon_Contribution_List" />
+      <input libelle="Fin. public - Etat nominatif" lien="TRANS:/../act_AssCon_EtatNominatif" />
+    </dossiers>
+    <archives>
+    </archives>
+  </gauche>
+  <zone titre="Liste des mesures par gestionnaire du dossier" id="zone1">
+    <groupement>
+      <html id="html_Introduction" />
+    </groupement>
+    <groupement>
+      <input id="liste_tableau" liste="liste" />
+    </groupement>
+  </zone>
+  <zone titre="Filtrer" id="zone2">
+    <groupement>
+      <input id="e_Role" taille="medium" class="ListeAutoComplete"/>
+      <input id="e_fkUser" taille="large" class="ListeAutoComplete"/>
+    </groupement>
+  </zone>
+</formConfigLayout>
+</user>
+</localhost>
+</form>

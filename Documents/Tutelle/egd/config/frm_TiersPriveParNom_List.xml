@@ -1,0 +1,230 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+			<passageSession>
+				<nom></nom>
+				<valeur></valeur>
+			</passageSession>
+
+			<!-- _______________	Configuration Zend du formulaire
+			__________________________________________________________________ -->
+
+			<formConfig>
+				<name>frm_TiersPriveParNom_List</name>		<!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method>
+				<elements>
+				<!-- ____________________________   ZONE DE TABLEAU CLIQUABLE   ___________________________________ -->
+
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+
+					<!-- listeTableau va contenir par la suite le tableau.
+					 Il faut toujours mettre une balise type, contenant l'information "textarea" -->
+					<listeTableau>
+						<type>textarea</type>
+					</listeTableau>
+
+					<e_FiltreActuel>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</e_FiltreActuel>
+
+			<!--<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>	-->
+				</elements>
+			</formConfig>
+
+			<!-- ______________________________________________________________________
+
+					Configuration "métier" spécifique du formulaire
+			____________________________________________________________________________ -->
+
+			<formConfigSql>
+				<!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+				<defaultValues>
+					<!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+					<champsTexte>
+						<defautValue>
+							<sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+								, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+								, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+								, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+								, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+						<!--		, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')	-->
+							) AS variables_session;
+							</sql>
+						</defautValue>
+
+						<defautValue>
+							<sql>SELECT CONCAT('Filtre actuel : ',cat.LibelleLong) AS e_FiltreActuel
+							FROM (SELECT * FROM nmcatfournastel nm
+								UNION SELECT 'AgenceBancaire','AgenceBancaire', 'Agence Bancaire', null, null
+								UNION SELECT '','Tous', 'Tous', null, null) cat
+							WHERE cat.Name='%SESSION_FiltreName%'
+
+							;
+							</sql>
+						</defautValue>
+
+						<defautValue for="listeTableau" liste="liste" execution="noExecution">
+
+						<sql>	SELECT p.ID AS donneeListe
+							     , IF((ISNULL(p.LibelleCourt) || p.LibelleCourt = 'Fournisseur'),IFNULL(p.Nature_LibelleCourt,''),p.LibelleCourt) AS 'Catégorie'
+							     , CONCAT(
+							     p.Denomination_NP,'\n',
+							     IF( NOT ISNULL(coord.Email),HtmlMailTo(coord.Email),''),
+							     IF(p.fkClient=0,'\n(Annuaire Tutelle Au Quotidien)','')
+							     ) AS 'Dénomination'
+							     , p.Adresse AS Adresse
+									 , IF(p.checkAdresse is null ,'',CONCAT( '&lt;FONT color="#fc7e1e"&gt;',' X','&lt;/FONT&gt;'))	AS 'NC'
+							     , CONCAT(
+									 'Tél fixe : ',IFNULL(coord.Tel_Fixe,IFNULL(ad.tel_fixe,'')),'\n',
+									 'Tél mobile : ',IFNULL(coord.Tel_Mobile,''),'\n',
+									 'Télécopie : ',IFNULL(coord.fax,'')
+									 )  AS 'Téléphone'
+	 								, IF(p.checkAdresse is null, '',
+	 										CONCAT('{"all":"", "NC" : "','  ADRESSE NON CONFORME POUR ENVOI POSTAL : \n',replace(check_adresse_explain(p.fkClient,p.fkAdrParDefaut),'"','_'),'"}')
+	 									 ) AS 'INFO_BULLE'
+								 , CONCAT('DOWN:act_',p.xType,'_CompleteRead?SESSION_ProcessName=#et#SESSION_PersonneId=', p.Id) AS 'META_NAVIGATION'
+								 , CONCAT('DOWN:act_',p.xType,'_Update?POST_id2update=', p.ID) AS 'META_NAVIGATION_UPDATE'
+								 , CONCAT('DOWN:act_',p.xType,'_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', p.ID) AS 'META_NAVIGATION_DELETE'
+								<!-- 202004014_00_Optimisation_XML_pe_coordonnees_UNION UTILISATION de UNION sur pe* à la place de OR  -->
+								FROM ( SELECT p.Id
+									   FROM pe_personne p
+									   WHERE (p.fkClient = %SESSION_ClientId% AND p.fkDossier = 0)
+									   UNION
+									   select p.Id
+									   FROM pe_personne p
+										LEFT JOIN pe_relationsociale rs
+																	ON (p.ID = rs.fkPE1)
+									   where rs.fkClient = %SESSION_ClientId% AND p.fkDossier = 0 AND rs.xType != 'RsLienProche'
+
+									  ) tmp
+  								<!-- MAN_202005001_Optimisation_XML_pegenerique UTILISATION de pegenerique_shortread_adresse_libelle à la place de pegenerique  -->
+								JOIN pegenerique_shortread_adresse_libelle p on p.Id = tmp.Id
+								<!-- 202103003_Denormalisation_pe_coordonnee_Tiers : table dénormaliée pe_coordonnee_c -->
+								<!-- 202103003_Denormalisation_pe_coordonnee_Tiers : permet d'eviter les produits cartésiens entre plusieurs tables pe_coordonnee -->
+								LEFT JOIN pe_coordonnee_c coord ON (coord.fkclient=p.fkclient AND coord.fkPers=p.Id)
+								<!-- MAN_202005005_Optimisation_Pegenerique_lot3 tr_adresse au lieu de adadresse -->
+								LEFT JOIN tr_adresse ad
+								ON (ad.fkPers=p.ID)
+							WHERE (CASE '%SESSION_FiltreName%'
+										WHEN 'AgenceBancaire' THEN p.xType='PeAgenceBancaire'
+										WHEN '' THEN 1=1
+										ELSE p.xNature='%SESSION_FiltreName%'
+										END)
+							GROUP BY p.ID
+							ORDER BY p.Denomination;
+						</sql>
+						<sqlcount> SELECT COUNT(DISTINCT p.Id) as `nb_ligne`
+								<!-- FROM pegenerique p -->
+								<!-- 202004014_00_Optimisation_XML_pe_coordonnees_UNION UTILISATION de UNION sur pe* à la place de OR  -->
+							FROM ( SELECT p.Id
+								   FROM pe_personne p
+								   WHERE (p.fkClient = %SESSION_ClientId% AND p.fkDossier = 0)
+								   UNION
+								   select p.Id
+								   FROM pe_personne p
+									LEFT JOIN pe_relationsociale rs ON (p.ID = rs.fkPE1)
+								   where rs.fkClient = %SESSION_ClientId% AND p.fkDossier = 0 AND rs.xType != 'RsLienProche'
+									  ) tmp
+  							<!-- MAN_202005001_Optimisation_XML_pegenerique UTILISATION de pegenerique_shortread à la place de pegenerique  -->
+							JOIN pegenerique_shortread p on p.Id = tmp.Id
+							<!-- 202103003_Denormalisation_pe_coordonnee_Tiers : table dénormaliée pe_coordonnee_c -->
+							<!-- 202103003_Denormalisation_pe_coordonnee_Tiers : permet d'eviter les produits cartésiens entre plusieurs tables pe_coordonnee -->
+							LEFT JOIN pe_coordonnee_c coord ON (coord.fkclient=p.fkclient AND coord.fkPers=p.Id)
+							<!-- MAN_202005005_Optimisation_Pegenerique_lot3 tr_adresse au lieu de adadresse -->
+							LEFT JOIN tr_adresse ad
+							ON (ad.fkPers=p.ID)
+							WHERE (CASE '%SESSION_FiltreName%'
+										WHEN 'AgenceBancaire' THEN p.xType='PeAgenceBancaire'
+										WHEN '' THEN 1=1
+										ELSE p.xNature='%SESSION_FiltreName%'
+										END);
+
+						</sqlcount>
+						<tabEntry>
+							<champ libelle="Catégorie" />
+							<champ libelle="Dénomination" />
+							<champ libelle="Adresse" />
+							<champ libelle="NC" />
+							<champ libelle="Téléphone" />
+						</tabEntry>
+						<tri>
+							<champ libelle="Catégorie" >
+								<champsql  ordre="croissant">IF((ISNULL(p.LibelleCourt) || p.LibelleCourt = 'Fournisseur'),IFNULL(p.Nature_LibelleCourt,''),p.LibelleCourt) ASC</champsql>
+								<champsql ordre="decroissant">IF((ISNULL(p.LibelleCourt) || p.LibelleCourt = 'Fournisseur'),IFNULL(p.Nature_LibelleCourt,''),p.LibelleCourt) DESC</champsql>
+							</champ>
+						</tri>
+						<!-- Il faut mettre encore deux balises "liste" la donnée que l'on veut passer en paramètre pour plus tard
+						 ET QUI NE SERA PAS AFFICHEE dans le tableau ( par exemple l'ID d'une personne)
+						Cette donnée servira dans le fichier XML indiqué dans la mise en page du formulaire sous le tag 'lien' (cf plus bas),
+						 et sera récupérée sous la forme %POST_donneeListe% -->
+						<liste>donneeListe</liste>
+						</defautValue>
+					</champsTexte>
+
+					<!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+					<listesReference>
+					</listesReference>
+				</defaultValues>
+
+				<!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+				<liens>
+				</liens>
+
+				<!-- _________________________________    SQL des actions     _____________________________________________ -->
+				<actions>
+					<submitSauver>
+						<validation>
+						</validation>
+					</submitSauver>
+				</actions>
+			</formConfigSql>
+
+			<!-- ______________________________________________________________________
+
+							Mise en page du formulaire
+			_________________________________________________________________________ -->
+			<formConfigLayout>
+				<gauche>
+					<nouvellesActions>
+						<input libelle="Nouveau correspondant" lien="act_PeFournisseur_Create" />
+						<input libelle="Nouvelle agence bancaire" lien="act_PeAgenceBancaire_Create" />
+					</nouvellesActions>
+					<dossiers>
+						<input libelle="- MON ANNUAIRE -" lien="TRANS://act_TiersPriveParNom_List?SESSION_ProcessName=#et#SESSION_FiltreName=" />
+						<input libelle="Tous les correspondants" lien="TRANS://act_TiersPriveParNom_List??SESSION_ProcessName=#et#SESSION_FiltreName=" />
+						<input libelle="Toutes les agences" lien="TRANS://act_PeAgenceBancaire_List?SESSION_ProcessName=" />
+						<input libelle="Filtrer par catégorie" lien="TRANS://act_TiersPriveFiltre_List?SESSION_ProcessName=" />
+						<input libelle="Rechercher" lien="TRANS://act_TiersPriveRecherche?SESSION_ProcessName=" />
+						<input libelle="- ANNUAIRE PROXIMA -" lien="TRANS://act_TiersPublic_List?SESSION_ProcessName="/>
+						<!--<input libelle="Tous les correspondants" lien="TRANS://act_TiersPublic_List" />
+						<input libelle="Copier dans l'annuaire privé" lien="TRANS://act_TiersPublicMovePrive_List"/>-->
+					</dossiers>
+	 			</gauche>
+				<zone titre="Annuaire privé" id="zone5">
+					<groupement>
+		<!--				<input id="variables_session" type="note" />
+		-->				<input id="e_FiltreActuel"  type="note" />
+						<input id="listeTableau" liste="liste" />
+					</groupement>
+				</zone>
+			</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

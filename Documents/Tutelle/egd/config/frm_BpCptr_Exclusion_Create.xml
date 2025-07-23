@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+			<!-- ______________________________________________________
+
+						Configuration Zend du formulaire
+			______________________________________________________ -->
+
+			<formConfig>
+				<name>frm_BpCptr_Exclusion_Create</name><!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method>
+				<elements>
+
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+
+					<e_ReportListe>
+						<type>Select</type>
+						<options>
+							<infoBulle>"définitivement" signifie que vous ne serez plus averti(e) pour ce chek-list sur l'élément concerné (contrat, compte...)</infoBulle>
+							<label>Réactiver l'élément dans</label>
+						</options>
+					</e_ReportListe>
+					<e_ReportDate>
+						<type>customElement</type>
+						<options>
+							<validators>
+								<isDate>
+									<validator>Date</validator>
+								</isDate>
+							</validators>
+							<label>le</label>
+						</options>
+					</e_ReportDate>
+					<commentaires>
+						<type>textarea</type>
+						<options>
+							<label>Commentaires</label>
+							<cols>47</cols> <rows>5</rows>
+						</options>
+					</commentaires>
+
+				<!-- Les boutons de niveau formulaire -->
+					<submitValider>
+						<type>submit</type>
+						<options>
+							<label>Valider</label>
+						</options>
+					</submitValider>
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>
+				</elements>
+			</formConfig>
+
+			<!-- ________________ Configuration "métier" spécifique du formulaire ______________________ -->
+			<formConfigSql>
+				<defaultValues>
+					<!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+					<champsTexte>
+						<defautValue>
+							<sql>
+							SELECT
+							DATE_FORMAT(DATE_ADD(CURDATE(), INTERVAL 1 DAY), '%%d%%m%%Y') AS e_ReportDate,
+							'1D' as e_ReportListe; -- ,
+							-- %SESSION_UserId% AS e_fkUserEnCharge;
+							</sql>
+						</defautValue>
+					</champsTexte>
+					<!-- _________________ SQL d'alimentation des listes de références _________________________ -->
+					<listesReference>
+						<e_ReportListe>
+							<sql>SELECT Name, LibelleCourt, Name AS JsBase_Compare, DATE_FORMAT(dateReport, '%%d/%%m/%%Y') AS e_ReportDate_input FROM nmbpalertereport
+								 -- where name !='definitif'
+								 ;</sql>
+							<valueCol>Name</valueCol>
+							<labelCol>LibelleCourt</labelCol>
+							<jsBase>e_ReportListe</jsBase>
+						</e_ReportListe>
+					</listesReference>
+				</defaultValues>
+
+				<!-- ______________________	SQL d'alimentation des liens __________________________________ -->
+			<!--	<liens>
+				</liens>		-->
+
+				<!-- ______________________	SQL d'execution des actions ___________________________________ -->
+				<actions>
+					<submitValider>
+						<validation>
+              					<sql>CALL PS_BpCptrExclusion_Create_Val(@xml,
+																%SESSION_UserId%,
+												        %SESSION_ClientId%,
+																%SESSION_DossierId%,
+																%POST_nature%,
+																%POST_sousNature%,
+																%POST_id2exclusion%,
+																%FIELD_e_ReportDate%,
+																%FIELD_commentaires%);
+                					SELECT @xml;
+							</sql>
+						</validation>
+					</submitValider>
+				</actions>
+			</formConfigSql>
+
+			<!-- _________________________________________________________________________
+							Mise en page du formulaire
+			______________________________________________________________________________ -->
+			<formConfigLayout>
+				<jsRemplissage>Remplissage</jsRemplissage>
+				<zone titre="Exclure un élément de check-list" id="zone1">
+					<groupement>
+						<input id="e_ReportListe" taille="large" jsBase='jsBase' />
+						<input id="e_ReportDate" date="both" />
+          </groupement>
+					<groupement>
+						<input id="commentaires" taille="xl"/>
+					</groupement>
+				</zone>
+			</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

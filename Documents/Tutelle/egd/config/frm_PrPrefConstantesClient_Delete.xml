@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+<!-- ______________________________________________________
+
+      Configuration Zend du formulaire
+______________________________________________________ -->
+
+<formConfig>
+  <name>frm_PrPrefConstantesClient_Delete</name><!-- L'id html du formulaire : <form id="...  -->
+  <method>post</method>
+  <elements>
+
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+    <xType>
+      <type>hidden</type>
+    </xType>
+  <!-- Les boutons de niveau formulaire -->
+    <submitValider>
+      <type>submit</type>
+      <options>
+        <label>Confirmer</label>
+      </options>
+    </submitValider>
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Annuler</label>
+      </options>
+    </submitAnnuler>
+  </elements>
+</formConfig>
+<!-- ________________ Configuration "métier" spécifique du formulaire ______________________ -->
+<formConfigSql>
+  <defaultValues>
+    <!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+    <champsTexte>
+        <defautValue>
+          <sql>
+  SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+          , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+          , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+          , ' ; Id2Update=',IFNULL('%SESSION_Id2Update%','null')
+              ) AS variables_session;
+          </sql>
+        </defautValue>
+    </champsTexte>
+    <!-- _________________ SQL d'alimentation des listes de références _________________________ -->
+
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+  <defautValuesHtml>
+    <defautValue for="Denomination">
+      <sql>
+  SELECT CONCAT('Vous êtes sur le point de supprimer la valeur personnalisée de la constante &lt;b&gt;"'
+       , IFNULL(co.LibelleLong,''), '"&lt;/b&gt; ?') AS v_Denomination
+       , IFNULL(c.Valeur,'-') AS v_valeur
+       , IFNULL(cp.Valeur,'-') AS v_valeurdef
+    FROM tr_constante c
+    LEFT JOIN nmconstanteclient co
+      ON (c.Name = co.Name)
+    LEFT JOIN tr_constante cp
+      ON (cp.Name = '%SESSION_Id2Update%' and cp.fkClient = 0)
+    WHERE c.Name = '%SESSION_Id2Update%'
+    AND c.fkClient = IFNULL(ExtractString('%SESSION_ctxActPrPrefConstanceFiltre%', '|', 1),'-1');
+      </sql>
+      <html>
+        <div class="font_default_color">
+          <var>v_Denomination</var>
+          <br/><br/>
+          <b>Valeur actuelle :</b> <var>v_valeur</var>
+          <br/><br/>
+          <b>Valeur par défaut restaurée :</b>  <var>v_valeurdef</var>
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+  <!-- ______________________	SQL d'alimentation des liens __________________________________ -->
+<!--	<liens>
+  </liens>		-->
+  <!-- ______________________	SQL d'execution des actions ___________________________________ -->
+  <actions>
+    <submitValider>
+      <validation>
+        <sql>
+  CALL PS_PrPrefConstante_Delete_val( @xml
+                                    , %SESSION_UserId% 
+                                    , IFNULL(ExtractString('%SESSION_ctxActPrPrefConstanceFiltre%', '|', 1),'-1')
+                                    , '%SESSION_Id2Update%'
+                                    );
+  SELECT @xml;
+        </sql>
+      </validation>
+    </submitValider>
+  </actions>
+</formConfigSql>
+
+<!-- _________________________________________________________________________
+        Mise en page du formulaire
+______________________________________________________________________________ -->
+<formConfigLayout>
+  <zone titre="Suppression" id="zone1">
+  <!-- Pour voir les variables_session en mode debug: -->
+  <!--<groupement alignement="vertical"><input id="variables_session" /></groupement>-->
+    <groupement type="static">
+      <html id="Denomination" />
+    </groupement>
+  </zone>
+</formConfigLayout>
+</user>
+</localhost>
+</form>
+

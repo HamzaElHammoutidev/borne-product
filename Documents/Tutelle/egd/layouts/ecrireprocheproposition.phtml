@@ -1,0 +1,196 @@
+<?php 
+include_once("php2js.php");
+echo $this->docType();
+// Base de l'url pour les images
+$baseUrl = $this->baseUrl();
+$typeExplorer = "FIREFOX";
+if (ereg("MSIE", $_SERVER["HTTP_USER_AGENT"]))
+{
+	$typeExplorer="MSIE";
+}
+?>
+<script type="text/javascript">
+function remplirAdresse(typeExplorer)
+{
+	<?php echo php2js($session->selectAdresse,'adresses');?>
+	var numeroPersonne = document.getElementById('destinataireId').value;
+	document.getElementById('adresseId').disabled=false;
+	var select_adresse = "";
+	
+	
+	if(typeExplorer=="MSIE")
+	{
+		select_adresse = "<select name=\"adresse\" id=\"adresseId\" >";
+	}
+
+	if(numeroPersonne=="0")
+	{
+		select_adresse += "<option value=\"0\" label=\"adressechoix\">Choisissez un destinataire...</option>";
+	}
+	else
+	{
+		var flag = 0;
+		
+		for (var i =0; i< adresses.length; i++)
+		{
+			if(adresses[i]['fkPers']==numeroPersonne)
+			{
+				select_adresse += "<option value='" +  adresses[i]['Id'] +"'>"+adresses[i]['Intitule']+"</option>";
+				flag=1;
+			}
+		}
+		
+		if(flag==0)
+		{
+			select_adresse += "<option value='0'><?php echo "Aucune adresse à afficher" ?></option>";
+		}
+	}
+	if(typeExplorer=="MSIE")
+	{
+		select_adresse += "</select>";
+	    DivAdresse.innerHTML = select_adresse; 
+	}			            
+
+	else
+	{
+	    seladresse=document.getElementById("adresseId");
+	    seladresse.innerHTML = select_adresse;
+	}
+
+	if(numeroPersonne=="0" || flag==0)
+	{
+		document.getElementById('adresseId').disabled=true;
+	}				
+}
+</script>
+<?php 
+include_once 'entete.phtml';
+include_once 'menu.phtml';
+?>
+
+	<div id="corps">
+		<div id="colgauche">
+			<?php echo $this->render("gauche.phtml") ?>
+		</div>
+		<div id="colcentre">
+			<h3 class="vert">Ecrire &agrave; un proche un courrier de proposition de RV</h3>
+			<form id="dossier_caracteristiques" action="<?php echo $this->baseUrl(); ?>/ecrire/sqlproposition/" method="post" enctype="application/x-www-form-urlencoded">
+				<div class="zone">
+					<div class="intzone">
+						<div class="clear debutDeZone">
+						</div>
+						<label class="required" for="destinataire">Destinataire</label>
+						<div class="verticalAlignement">							
+						<select name="destinataire" id="destinataireId" onClick="remplirAdresse('<?php echo $typeExplorer?>');">
+    					<option value="0" label="Choisir">Choisir le destinataire</option>
+						<?php
+						$pregroup = '';
+						$group = '';
+						$libelle = '';
+    					foreach ($session->selectPersonne AS $tableau) {
+    						$group = $tableau['Libelle'];
+    						if(empty($tableau['Libelle']) || ($tableau['Libelle'] == 'NULL')){
+    							$id = $tableau['fkPE1'];
+    							if(!empty($tableau['pe_Prenom'])&& $tableau['pe_Prenom'] != '{null}'){
+    								$libelle .= $tableau['pe_Prenom'];
+    							}
+    							if(!empty($tableau['pe_NomUsage']) && $tableau['pe_NomUsage'] != '{null}') {
+    									$libelle .= ' '.$tableau['pe_NomUsage'];
+    							} elseif(!empty($tableau['pe_Nom']) && $tableau['pe_Nom'] != '{null}'){
+    									$libelle .= ' '.$tableau['pe_Nom'];
+    							}
+    							if (empty($libelle) && !empty($tableau['pe_RaisonSociale'])) {
+    								$libelle = $tableau['pe_RaisonSociale'];
+    							} else {
+    								continue;
+    							}
+    							echo "<option value='$id'>$libelle</option>";
+    						}
+    						if(!empty($group) && ($group != $pregroup)){
+	    						echo '<OPTGROUP label="'.$group.'">';
+	    						$id = $tableau['fkPE1'];
+    						    if(!empty($tableau['pe_Prenom'])&& $tableau['pe_Prenom'] != '{null}'){
+    								if(!empty($tableau['NomUsage']) && $tableau['NomUsage'] != '{null}') {
+    									$libelle = $tableau['pe_Prenom'].' '.$tableau['pe_NomUsage'];
+    								} elseif(!empty($tableau['pe_Prenom']) && $tableau['pe_Prenom'] != '{null}'){
+    									$libelle = $tableau['pe_Prenom'].' '.$tableau['pe_Nom'];
+    								}
+    							} elseif (!empty($tableau['pe_RaisonSociale'])) {
+    								$libelle = $tableau['pe_RaisonSociale'];
+    							} else {
+    								continue;
+    							}
+    							echo "<option value='$id'>$libelle</option>";
+	    						foreach ($session->selectPersonne AS $val){
+	    							if(($group == $val['Libelle']) && ($tableau['fkPE1'] != $val['fkPE1'])){
+			    						$id = $val['fkPE1'];
+			    						if(!empty($val['pe_Prenom'])&& $val['pe_Prenom'] != '{null}'){
+			    							if(!empty($val['NomUsage']) && $val['NomUsage'] != '{null}') {
+			    								$libelle = $val['pe_Prenom'].' '.$val['pe_NomUsage'];
+			    							} elseif(!empty($val['pe_Prenom']) && $val['pe_Prenom'] != '{null}'){
+			    								$libelle = $val['pe_Prenom'].' '.$val['pe_Nom'];
+			    							}
+			    						} elseif (!empty($val['pe_RaisonSociale'])) {
+			    							$libelle = $val['pe_RaisonSociale'];
+			    						} else {
+			    							continue;
+			    						}
+			    						echo "<option value='$id'>$libelle</option>";
+	    							}
+	    						}
+	    						echo '</OPTGROUP>';
+    						}
+    						$pregroup = $group;
+    					}
+    					unset($session->selectPersonne);
+    					?>
+						</select>
+						<br>							
+						</div>
+						<br>
+						<label class="required" for="adresse">Adresse &agrave; utiliser</label>
+						<div class="verticalAlignement" >		
+						<div id="DivAdresse">			
+						<select name="adresse" id="adresseId" disabled>
+    					<option value="0">Choisissez un destinataire...</option>
+						</select>
+						</div>
+						<br>							
+						</div>
+						<br>
+						<label class="required" for="courrier">Variante du mod&egrave;le de courrier &agrave; utiliser</label>
+						<div class="verticalAlignement">							
+						<select name="courrier" id="courrier">
+    					<option value="0">Choisir la variante du mod&egrave;le &agrave; utiliser</option>
+    					<option value="1">Lettre premier contact</option>
+						</select>
+						<br>							
+						</div>
+						<br>
+						<br>
+						<label class="optional" for="date">Dates propos&eacute;es</label>
+						<div class="verticalAlignement">	
+						<input name="date1" id="date1"  class="moyen" type="text">							
+						
+						<input name="date2" id="date2"  class="moyen" type="text">							
+						<br>
+						<input name="date3" id="date3"  class="moyen" type="text">							
+						
+						<input name="date4" id="date4"  class="moyen" type="text">							
+						<br>								
+						</div>
+						<br>
+						<div class="boutons">
+							<div class="bouton">
+								<input type="submit" name="submitformulaire" id="submitformulaire" value="Préparer le courrier" />
+							</div>
+						</div>	
+					</div>
+				</div>
+			</form>
+			
+		</div>
+		<?php include_once('lienEtPiedPage.phtml');?>
+</div>
+</body>
+</html>

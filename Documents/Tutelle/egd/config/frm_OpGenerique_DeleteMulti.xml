@@ -1,0 +1,236 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><!-- Le nom de la balise principale n'a pas d'impact -->
+	<localhost><!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+		<user><!-- On pourra réduire d'un niveau ici -->
+			
+			<!-- ****** Preambule : variables de session, etc. ****** -->
+			<passageSession>
+				<nom></nom>
+				<valeur></valeur>
+			</passageSession>
+	
+			<!-- ______________________________________________________
+						Configuration Zend du formulaire
+			___________________________________________________________ -->
+			<formConfig>
+				<name>frm_OpGenerique_DeleteMulti</name><!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method>
+				<elements>
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+					<selection>
+						<type>hidden</type>
+					</selection>
+					<listeEcritures>
+						<type>textarea</type>
+					</listeEcritures>
+
+					<submitValider>
+						<type>submit</type>
+						<options>
+							<label>Supprimer les opérations sélectionnées</label>
+						</options>
+					</submitValider>
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Retour</label>
+						</options>
+					</submitAnnuler>
+				</elements>
+			</formConfig>
+			
+			<!-- **************************************************************************
+			____________   Configuration "métier" spécifique du formulaire    ___________
+			_______________________________________________________________________________ -->
+
+			<formConfigSql>
+				<defaultValues>
+					<!-- Lecture de l'objet présenté par le formulaire  -->
+					<champsTexte>
+						<defautValue>
+							<sql>
+							<!-- ATTENTION Tous les champs rapportes par le SELECT doivent avoir un element de meme nom -->
+							SELECT
+							CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+								, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+								, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+								, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+								, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+								, ' ; ObligationId=', IFNULL(%SESSION_ObligationId%,'null')
+								, ' ; CompteBancaireId=', IFNULL(%SESSION_CompteBancaireId%,'null')
+							) AS variables_session;
+							</sql>
+				 		</defautValue>
+
+						<defautValue for="listeEcritures" liste="liste" execution="noExecution">
+							<sql>
+SELECT ec.fkEcriturePrincipale AS donneeListe
+	, DATE_FORMAT(ec.DateComptable,'%%d%/%%m%/%%y') AS 'Date'
+	, CONCAT( IFNULL(ec.Libelle,''), '\n'
+					, IFNULL(ecc.cRestit_Commentaires,'')) AS 'Libellés'
+	, IF(ec.MontantCredit=0,'-',ec.MontantCredit) AS 'Débit'
+	, IF(ec.MontantDebit=0,'-',ec.MontantDebit) AS 'Crédit'
+	, sum((ec2.MontantDebit - ec2.MontantCredit)) AS `Solde`
+	, op.xStatut AS 'Statut'
+	, CONCAT(IFNULL(ecc.cRestit_xModePaiement,''),'|', IFNULL(ecc.cRestit_NumPiece,'')) AS 'Paiement|N° pièce'
+	, ecc.cRestit_Categorie AS 'Imputation'			
+	FROM (((((cpta_ecriturecomptable ec
+		LEFT JOIN cpta_ecriturecomptable_c ecc ON (ecc.fkClient=ec.fkClient AND ecc.fkDossier=ec.fkDossier AND ecc.Id=ec.Id))
+		LEFT JOIN cpta_ecriture op ON (op.fkClient=ec.fkClient AND op.fkDossier=ec.fkDossier AND op.Id=ec.fkEcriturePrincipale))
+		LEFT JOIN cpta_operation_c opc ON (opc.fkClient=ec.fkClient AND opc.fkDossier=ec.fkDossier AND opc.Id=ec.fkEcriturePrincipale))
+       LEFT JOIN cpta_ecriturecomptable ec2
+       ON (    (ec2.fkClient = ec.fkClient)
+           AND (ec2.fkDossier = ec.fkDossier)
+           AND (ec2.fkPerimetre = ec.fkPerimetre)
+           AND (ec2.fkExercice = ec.fkExercice)
+           AND (ec2.xCleComptable = ec.xCleComptable)
+           AND (SIGN(DATEDIFF(ec.DateComptable, ec2.DateComptable))=1
+               OR ((ec2.DateComptable = ec.DateComptable) AND (ec2.Id &lt;= ec.Id)))
+					)	)
+		LEFT JOIN nav_cpta_actions nca ON (		nca.fkClient=0 
+																			AND nca.xType='McxCptaMacro' 
+																			AND nca.e_xType=ecc.cAct_e_xType
+																			AND (nca.e_xStatut IS NULL OR nca.e_xStatut=ecc.cAct_e_xStatut)
+																			AND nca.e_TopLettre=ecc.cAct_e_TopLet
+																			AND nca.e_TopRappro=ecc.cAct_e_TopRap))
+	WHERE ec.fkClient=%SESSION_ClientId% AND ec.fkDossier=%SESSION_DossierId% 
+		AND ec.xCleComptable=%SESSION_CompteBancaireCle%
+		AND (nca.act_Delete = 'act_EcGenerique_Delete' OR ISNULL(nca.act_Delete))
+	GROUP BY ec.Id
+	ORDER BY ec.DateComptable DESC
+       , ec.Id DESC;
+							</sql>
+
+							<sqlcount>	SELECT COUNT(*) AS `nb_ligne`
+													FROM cpta_ecriturecomptable ec
+													LEFT JOIN cpta_ecriturecomptable_c ecc ON (ecc.fkClient=ec.fkClient AND ecc.fkDossier=ec.fkDossier AND ecc.Id=ec.Id)
+													LEFT JOIN nav_cpta_actions nca ON (		nca.fkClient=0 
+																			AND nca.xType='McxCptaMacro' 
+																			AND nca.e_xType=ecc.cAct_e_xType
+																			AND (nca.e_xStatut IS NULL OR nca.e_xStatut=ecc.cAct_e_xStatut)
+																			AND nca.e_TopLettre=ecc.cAct_e_TopLet
+																			AND nca.e_TopRappro=ecc.cAct_e_TopRap)
+													WHERE ec.fkClient=%SESSION_ClientId% AND ec.fkDossier=%SESSION_DossierId% 
+														AND ec.xCleComptable=%SESSION_CompteBancaireCle%
+														AND (nca.act_Delete = 'act_EcGenerique_Delete' OR ISNULL(nca.act_Delete));
+							</sqlcount>
+							<tabEntry>
+								<champ libelle="Date" />
+								<champ libelle="Libellés" />
+								<champ libelle="Débit" />
+								<champ libelle="Crédit" />
+								<champ libelle="Solde" />
+								<champ libelle="Statut" />
+								<champ libelle="Paiement|N° pièce" />
+								<champ libelle="Imputation" />
+							</tabEntry>
+
+							<!-- PAV : Il faudra faire apparaître les infos liées à ces écritures comptables : ventilation des contreparties, nature de l'opération associée par lettrage, etc. -->
+							<liste>donneeListe</liste>
+							<tri>
+								<champ  libelle="Date">
+									<champsql  ordre="croissant">ec.DateComptable ASC</champsql>
+									<champsql  ordre="decroissant">ec.DateComptable DESC</champsql>
+								</champ>
+								<champ  libelle="Libellés">
+									<champsql  ordre="croissant">ec.Libelle ASC</champsql>
+									<champsql  ordre="decroissant">ec.Libelle DESC</champsql>
+								</champ>
+								<champ  libelle="Débit">
+									<champsql  ordre="croissant">ec.MontantDebit ASC</champsql>
+									<champsql  ordre="decroissant">ec.MontantDebit DESC</champsql>
+								</champ>
+								<champ  libelle="Crédit">
+									<champsql  ordre="croissant">ec.MontantCredit ASC</champsql>
+									<champsql  ordre="decroissant">ec.MontantCredit DESC</champsql>
+								</champ>
+								<champ  libelle="Paiement">
+									<champsql  ordre="croissant">opc.xModePaiement ASC</champsql>
+									<champsql  ordre="decroissant">opc.xModePaiement DESC</champsql>
+								</champ>
+								<champ  libelle="N° pièce">
+									<champsql  ordre="croissant">op.NumPiece ASC</champsql>
+									<champsql  ordre="decroissant">op.NumPiece DESC</champsql>
+								</champ>
+								<champ  libelle="Imputation">
+									<champsql  ordre="croissant">ecc.cRestit_Categorie ASC</champsql>
+									<champsql  ordre="decroissant">ecc.cRestit_Categorie DESC</champsql>
+								</champ>
+							</tri>
+							<checktable id="unIdObligatoire" post="selection" libelle="Sél." />
+						</defautValue>
+					
+					</champsTexte>
+
+					<!-- _______  Liste de références  _____________ -->
+					<listesReference><!-- Liste des champs devant faire l'objet d'une requête SQL pour alimentation -->
+					</listesReference>
+					
+				</defaultValues>
+				<defautValuesHtml>
+				  <defautValue for="note">
+						<html>
+						  <div class="font_default_color" style="text-align:center">
+							<span id="note">
+								<strong>Seules les opérations "supprimables" sont présentées.</strong><br/>
+								<i>(exemple : une opération lettrée ne sera pas affichée dans cette liste)</i><br/>
+							</span>
+						  </div>
+						</html>
+					</defautValue>
+					<defautValue for="attention">
+						<html>
+						  <div class="font_warning_color" style="text-align:center">
+							<span id="attention">
+								<br/><strong>Attention ! Si vous cliquez sur le bouton "Supprimer", toutes les opérations sélectionnées sur les différentes pages (le cas échéant, les sélections sont conservées en mémoire d'une page à l'autre) seront définitivement supprimées.<br/><br/>Si vous êtes certain de vouloir supprimer ces opérations cliquez sur le bouton "Supprimer" sinon cliquez sur "Retour".</strong><br/>
+							</span>
+						  </div>
+						</html>
+					</defautValue>
+				  
+				</defautValuesHtml>
+
+
+				<!-- ________	SQL des actions  ______________ -->
+				<actions>
+					<submitValider>
+						<validation>
+							<sql>CALL PS_OpGenerique_DeleteMulti(@xml, %SESSION_UserId%, %SESSION_ClientId%, %FIELD_selection%);
+										SELECT @xml;</sql>
+						</validation>
+					</submitValider>
+				</actions>
+			</formConfigSql>
+			
+			<!-- ______________________________________________________
+					Mise en page du formulaire
+			______________________________________________________ -->
+			<formConfigLayout>
+				<gauche>
+					<nouvellesActions>
+					</nouvellesActions>
+					<dossiers>
+					</dossiers>
+	 			</gauche>
+				<zone titre="Sélectionner les opérations à supprimer" id="zone1">
+					<groupement>
+						<html id="note" />
+						<input id="selection" />
+						<input id="listeEcritures" liste="liste" popup="false" />
+					</groupement>
+					<groupement>
+						<html id="attention" />
+					</groupement>
+				</zone>
+			</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

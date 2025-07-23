@@ -1,0 +1,255 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+	<passageSession>
+		<nom></nom>
+		<valeur></valeur>
+	</passageSession>
+
+		<!-- ****** Preambule : variables de session, etc. ****** -->
+			
+			<!-- ______________________________________________________
+						Configuration Zend du formulaire
+			___________________________________________________________ -->
+			<formConfig>
+				<name>frm_Adhesion_Rc_CompleteRead</name><!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method>
+				<elements>
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+					<titre>
+ 			<type>textarea</type>
+				<options>
+					<readonly/>
+					<value>FORMULAIRE D’ADHESION AU CONTRAT
+ASSURANCE DES RESPONSABILITES CIVILES DES TUTEURS FAMILIAUX - 9 303 161- S001</value>
+					<cols>100</cols>
+					<rows>2</rows>
+				</options>
+  		</titre>
+					<tout_sur_adhesion>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<cols>100</cols> <rows>40</rows>
+						</options>
+					</tout_sur_adhesion>
+					<note_01>
+ 			<type>textarea</type>
+				<options>
+					<readonly/>
+					<value>Vous déclarez sincères et, à votre connaissance, exacts les renseignements fournis ci-dessus et certifiez qu'ils ne comportent aucune restriction de nature à induire la Mutuelle en erreur dans l'appréciation du risque proposé,
+
+Vous acceptez, en conséquence, que le présent formulaire serve de base à votre adhésion au contrat  ASSURANCE DES RESPONSABILITES CIVILES DES TUTEURS FAMILIAUX - 9 303 161- S001 souscrit auprès de notre Mutuelle par Tutelle Au Quotidien et dont vous reconnaissez savoir qu’une notice d’information est à votre disposition à l’adresse suivante : http://www.tutelleauquotidien.fr/
+
+Vous reconnaissez avoir été informé :
+</value>
+					<cols>100</cols>
+					<rows>10</rows>
+				</options>
+  		</note_01>
+  		<validation01_texte>
+ 			<type>textarea</type>
+				<options>
+					<readonly/>
+					<value>- que toute réticence, fausse déclaration ou inexactitude dans les réponses aux questions qui précèdent, entraîne les sanctions prévues aux articles L 113-8 (nullité du contrat) et L 113-9 (réduction des indemnités ou résiliation du contrat) du Code des Assurances.</value>
+					<cols>100</cols>
+					<rows>3</rows>
+				</options>
+  		</validation01_texte>
+  		<validation01>
+            <type>select</type>
+            <options>
+              <label>Je reconnais ce qui est indiqué ci-dessus</label>
+              <readonly/>
+            </options>
+          </validation01>
+  		<validation02_texte>
+ 			<type>textarea</type>
+				<options>
+					<readonly/>
+					<value>- que vous pouvez demander à la MACIF communication et rectification de toute information vous concernant qui figurerait sur tout fichier à usage de la Mutuelle. Ce droit, prévu par la Loi du 6 janvier 1978, peut être exercé auprès de la Direction Générale de la MACIF, 2 et 4 rue de Pied de Fond, 79037 NIORT CEDEX 9.</value>
+					<cols>100</cols>
+					<rows>3</rows>
+				</options>
+  		</validation02_texte>
+          <validation02>
+            <type>select</type>
+            <options>
+              <label>Je reconnais ce qui est indiqué ci-dessus</label>
+              <readonly/>
+            </options>
+          </validation02>
+        <note_02>
+ 			<type>textarea</type>
+				<options>
+					<readonly/>
+					<value>Votre adhésion au contrat ASSURANCE DES RESPONSABILITES CIVILES DES TUTEURS FAMILIAUX - 9 303 161- S001 souscrit auprès de notre Mutuelle par Tutelle Au Quotidien est effective à compter de la date de souscription au Service.</value>
+					<cols>100</cols>
+					<rows>3</rows>
+				</options>
+  		</note_02>
+					
+					
+					<!-- <submitSauver>
+						<type>submit</type>
+						<options>
+							<label>Sauver</label>
+						</options>
+					</submitSauver> -->
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>
+				</elements>
+			</formConfig>
+			
+			<!-- **************************************************************************
+			____________   Configuration "métier" spécifique du formulaire    ___________
+			_______________________________________________________________________________ -->
+
+			<formConfigSql>
+				<defaultValues>
+					<!-- Lecture de l'objet présenté par le formulaire  -->
+					<champsTexte>
+						<defautValue>
+							<sql>
+							<!-- ATTENTION Tous les champs rapportes par le SELECT doivent avoir un element de meme nom -->
+							SELECT
+							CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+								, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+								, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+								, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+								, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+								, ' ; ObligationId=', IFNULL(%SESSION_ObligationId%,'null')
+							) AS variables_session;
+							</sql>
+				 		</defautValue>
+
+						<defautValue>
+							<sql>
+SELECT if(COUNT(*)=0,'Vous n''avez pas encore renseigné le formulaire d''adhésion. Merci de cliquer sur le bouton ci-dessus "Renseigner le formulaire" ',
+CONCAT('Voici les informations que vous avez saisies le ', IFNULL(DATE_FORMAT(a.DCreation,'%%d%/%%m%/%%Y'),'?'), ' :\n\n'
+, 'Souscripteur : ', a.souscripteur_nom, '\n'
+, 'Adresse : ', a.souscripteur_adresse, '\n'
+, 'Email : ', a.souscripteur_email, '\n\n'
+, 'Adhérent : ', a.adherent_nom, '\n'
+, 'Adresse : ', a.adherent_adresse, '\n'
+, 'Téléphone : ', a.adherent_tel, '\n'
+, 'Email : ', a.adherent_email, '\n\n'
+, 'Identité du majeur protégé : ', a.protege_nom, '\n'
+, 'Lien unissant l’adhérent au majeur protégé : ', a.lien_protege_adherent, '\n\n'
+, 'Vous déclarez sincères et, à votre connaissance, exacts les renseignements fournis ci-dessus et certifiez qu''ils ne comportent aucune restriction de nature à induire la Mutuelle en erreur dans l''appréciation du risque proposé,\n\nVous acceptez, en conséquence, que le présent formulaire serve de base à votre adhésion au contrat  ASSURANCE DES RESPONSABILITES CIVILES DES TUTEURS FAMILIAUX - 9 303 161- S001 souscrit auprès de notre Mutuelle par Tutelle Au Quotidien et dont vous reconnaissez savoir qu''une notice d’information est à votre disposition à l''adresse suivante : http://www.tutelleauquotidien.fr/\n\nVous reconnaissez avoir été informé :\n\n'
+, '- que toute réticence, fausse déclaration ou inexactitude dans les réponses aux questions qui précèdent, entraîne les sanctions prévues aux articles L 113-8 (nullité du contrat) et L 113-9 (réduction des indemnités ou résiliation du contrat) du Code des Assurances.\n\n'
+, 'Je reconnais ce qui est indiqué ci-dessus : ',a.validation01,'\n\n'
+, '- que vous pouvez demander à la MACIF communication et rectification de toute information vous concernant qui figurerait sur tout fichier à usage de la Mutuelle. Ce droit, prévu par la Loi du 6 janvier 1978, peut être exercé auprès de la Direction Générale de la MACIF, 2 et 4 rue de Pied de Fond, 79037 NIORT CEDEX 9.\n\n'
+, 'Je reconnais ce qui est indiqué ci-dessus : ',a.validation02,'\n\n'
+, 'Votre adhésion au contrat ASSURANCE DES RESPONSABILITES CIVILES DES TUTEURS FAMILIAUX - 9 303 161- S001 souscrit auprès de notre Mutuelle par Tutelle Au Quotidien est effective à compter de la date de souscription au Service.'
+))
+          AS tout_sur_adhesion
+FROM adhesion_rc a
+WHERE a.fkclient=%SESSION_ClientId% ORDER BY a.DCreation LIMIT 1;
+  							</sql>
+						</defautValue>
+						<defautValue>
+							<sql>
+SELECT a.validation01 AS validation01
+, a.validation02 AS validation02
+FROM adhesion_rc a
+WHERE a.fkclient=%SESSION_ClientId% ORDER BY a.DCreation LIMIT 1;
+  							</sql>
+						</defautValue>
+					</champsTexte>
+
+					<listesReference>
+            <validation01>
+              <sql>(SELECT 'OUI' AS Name,'oui' AS LibelleLong);</sql>
+              <valueCol>Name</valueCol>		<!-- indique la colonne dont les valeurs seront enregistrées -->
+              <labelCol>LibelleLong</labelCol>	<!-- indique la colonne dont les valeurs seront affichées -->
+            </validation01>
+            <validation02>
+              <sql>(SELECT 'OUI' AS Name,'oui' AS LibelleLong);</sql>
+              <valueCol>Name</valueCol>		<!-- indique la colonne dont les valeurs seront enregistrées -->
+              <labelCol>LibelleLong</labelCol>	<!-- indique la colonne dont les valeurs seront affichées -->
+            </validation02>
+          </listesReference>
+					
+				</defaultValues>
+
+				<liens>
+					<lien id="LienURL1">
+						<sql>SELECT 'Conditions générales de vente' as nom, 'https://www.tutelleauquotidien.fr/cgv.pdf' as adresse ;</sql>
+        	</lien>
+        	<lien id="LienURL2">
+						<sql>SELECT 'Notice d''Information Assurance des responsabilités civiles des tuteurs familiaux' as nom, 'http://www.tutelleauquotidien.fr/ext-divers/Tableaux_Abonnements/Notice_9_303_161_S001.pdf' as adresse ;</sql>
+        	</lien>
+        	<lien id="LienURL3">
+						<sql>SELECT 'Fiche de déclaration de sinistre' as nom, 'http://www.tutelleauquotidien.fr/ext-divers/Tableaux_Abonnements/Declaration_Sinistre_9_303_161_S001.pdf' as adresse ;</sql>
+        	</lien>
+				</liens>
+
+	
+				<!-- ________	SQL des actions  ______________ -->
+				<actions>
+					<submitSauver>
+						<validation>
+							<sql></sql>
+						</validation>
+					</submitSauver>
+				</actions>
+			</formConfigSql>
+			
+			<!-- ______________________________________________________
+					Mise en page du formulaire
+			______________________________________________________ -->
+			<formConfigLayout>
+			
+				<zone titre="Assurance RC" id="zone1">
+					<groupement type="static">
+            <input id="titre" bouton="zone">
+							<lienPopup libelle="Renseigner le formulaire" url="NOPOPUP" idForm="act_Adhesion_Rc_Create">
+								<params>
+									<param>
+										<paramName>client_id</paramName>
+										<paramValue>%SESSION_ClientId%</paramValue>
+									</param>
+								</params>
+							</lienPopup>
+						</input>
+						<input id="tout_sur_adhesion"/>
+					</groupement>
+				</zone>
+				<!--<zone titre="Déclaration">
+          <groupement alignement="vertical">
+            <input id="note_01" type="note"/>
+            <input id="validation01_texte"  type="note"/>
+            <input id="validation01"/>
+          </groupement>
+          <groupement alignement="vertical">
+            <input id="validation02_texte"  type="note"/>
+            <input id="validation02"/>
+          </groupement>
+          <groupement alignement="vertical">
+            <input id="note_02" type="note"/>
+          </groupement>
+        </zone>-->
+        <zone titre="Documents utiles">
+        	<groupement type="static">
+          	<liens libelle=">>> " id="LienURL2" typeLien='rapport'/>
+          	<liens libelle=">>> " id="LienURL3" typeLien='rapport'/>
+          	<liens libelle=">>> " id="LienURL1" typeLien='rapport'/>
+          </groupement>
+        </zone>
+			</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

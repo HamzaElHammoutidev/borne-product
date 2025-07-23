@@ -1,0 +1,641 @@
+<?php 
+
+$session=Zend_Registry::get('session');
+
+function is_utf8($str)
+{
+    $c=0; $b=0;
+    $bits=0;
+    $len=strlen($str);
+    for($i=0; $i<$len; $i++){
+        $c=ord($str[$i]);
+        if($c > 128){
+            if(($c >= 254)) return false;
+            elseif($c >= 252) $bits=6;
+            elseif($c >= 248) $bits=5;
+            elseif($c >= 240) $bits=4;
+            elseif($c >= 224) $bits=3;
+            elseif($c >= 192) $bits=2;
+            else return false;
+            if(($i+$bits) > $len) return false;
+            while($bits > 1){
+                $i++;
+                $b=ord($str[$i]);
+                if($b < 128 || $b > 191) return false;
+                $bits--;
+            }
+        }
+    }
+    return true;
+}
+
+function format_francais($date)
+{
+	$pos = strpos($date, " ");
+	$heure = "";
+	$dateAConvertir = $date;
+	if ($pos !== false) 
+	{
+		$array = explode(" ",$date);
+		$heure = $array[1];
+		$dateAConvertir = $array[0];
+	}
+	
+	$arrayDate = explode("-",$dateAConvertir);
+	$dateFinale = $arrayDate[2]."/".$arrayDate[1]."/".$arrayDate[0];
+	if(!empty($heure))
+		$dateFinale .= " ".$heure;
+	return $dateFinale;
+}
+
+echo $this->docType();
+// Base de l'url pour les images
+$baseUrl = $this->baseUrl();
+include_once 'entete.phtml';
+$infoPersonneProtegee = $session->infoPersonneProtegee;
+
+$listeTache = $session->tache;
+unset($session->tache);
+$parametre64 = base64_encode("idMenu");
+
+// Initialisation du tableau contenant l'action et le controller à utiliser pour les fichiers XML
+$arrayLien = array('action'=>'index','controller'=>'index');
+
+$photoPersonne = $this->baseUrl()."/img/exemple_photo.gif";
+ 
+$db = Zend_Db_Table_Abstract::getDefaultAdapter();
+$requete = "SELECT Stock_doc_id FROM tr_document WHERE fkClient=".$session->ClientId." AND fkDossier = ".$session->DossierId." AND xType = 'DcMedia' AND xNature = 'Photo' AND TopSuppr != 1 AND xFormatFichier IN('jpg', 'jpeg', 'gif', 'png') ORDER BY DCreation DESC LIMIT 1 ";
+$resultat = $db->fetchAll($requete);
+$tmpPhotoPersonne = root_lien_image_client.$session->ClientId.DIRECTORY_SEPARATOR.$resultat[0][Stock_doc_id];
+if(is_file(root_doc_client.$session->ClientId.DIRECTORY_SEPARATOR.$resultat[0][Stock_doc_id]))
+{
+	list($width, $height, $type, $attr) = getimagesize($tmpPhotoPersonne);
+	if($height!=0 && $width!=0)
+	{
+		$photoPersonne = $tmpPhotoPersonne;
+		$width = $width * 55 / $height;
+		if ($width > 43)
+			$width = 43;
+	}
+}
+
+?>
+
+	<div id="corps">
+	<div id="pgsynthese">
+	<!-- ** ICI CHANGEMENT ** -->
+	
+		<div id="colgauche">
+			<div class="bloc proteg">
+				<div class="debut"></div>
+				<h3 class="vert"><?php //$identite64 = $infoPersonneProtegee['Identite'];
+				if(!is_utf8($infoPersonneProtegee['Identite']))
+					$infoPersonneProtegee['Identite'] = $infoPersonneProtegee['Identite'];
+				$identite = $infoPersonneProtegee['Identite'];
+				
+				echo $identite;?></h3>
+				<div class="photo">
+					<img src="<?php echo $photoPersonne; ?>" width="<?php echo $width ?>px" height="55px" alt=""/>
+					<h4><?php echo $identite64?></h4>
+					<p>
+            <?php 
+              $mesure = str_replace("\n","<br>",$infoPersonneProtegee['Mesure']);
+              $afficheAlerteMineur = $this->afficheAlerteMineur;
+              echo $mesure;
+              echo $afficheAlerteMineur;
+            ?>
+          </p>
+				</div>
+				<div class="clear"></div>
+				<div class="adresse">
+					<img src="<?php echo $this->baseUrl(); ?>/img/picto_adresse.gif" alt="" />
+					<p><?php if($infoPersonneProtegee["Adresse"]=="")
+						echo "Adresse inconnue";
+					else
+					{
+
+						$str = str_replace("\n", "<br>", $infoPersonneProtegee["Adresse"], $count);
+						for($i=0;$i<$count;$i++)
+						{
+							$pos = strpos($str, "<br>");
+							$posDoublon = strpos($str, "<br><br>");
+							if($posDoublon !== FALSE)
+								$str= str_replace("<br><br>","<br>",$str);
+							elseif($pos !== FALSE && $pos==0)
+								$str= substr_replace($str, '', 0,4) ;
+						}
+						echo $str ;
+					}
+					?>
+					</p>
+				</div>
+				<div class="clear"></div>
+				<div>
+					<p style="font-weight:bold">
+					<span title="Numéro d'Inscription au Répertoire des Personnes Physiques (numéro de sécurité sociale, numéro INSEE...)">NIR&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span><?php 
+					if($infoPersonneProtegee["NIR"]=="")
+						{
+						$xml = base64_encode(urlencode("TRANS:DossierMP/act_ObSecuriteSociale_Create"));
+						echo '<a title="Ajouter une assurance maladie" href="'.$this->url(array('action'=>'index', 'controller'=>'index', 'xml'=>$xml),null,true).'">inconnu</a>';
+						}
+					else
+					{
+						echo $infoPersonneProtegee["NIR"];
+					}
+					?>
+					</p>
+				</div>
+				<div class="clear"></div>
+			</div>
+			<!-- GBA 2011-10-12 : On masque le bloc car non utilise pour le moment
+			<div class="bloc">
+				<h3 class="gris">CHECK-LIST</h3>
+				<?php 
+				$resultatCheck = $this->resultatCheck;
+				if(!empty($resultatCheck))
+				{
+					foreach ($resultatCheck AS $donnees)
+					{
+						$Libelle = $donnees['Libelle'];
+						$typeImage = $donnees['Symbole'];
+						$infobulleImage= $donnees['Symbole_Infobulle'];
+						if($typeImage == 'NS')
+							$option = 'ns';
+						elseif($typeImage == 'R')
+							$option = 'careful';
+						elseif($typeImage == 'O')
+							$option = 'waiting';
+						elseif($typeImage == 'V')
+							$option = 'ok';
+						$image = '<img title="'.$infobulleImage.'" src="'.$this->baseUrl().'/img/picto_'.$option.'.gif" alt="" />';
+						$infobulleLibelle = $donnees['Libelle_Infobulle'];
+						
+						$Action = array('action'=>'index','controller'=>'index','xml'=>base64_encode($donnees['Action']),base64_encode('id2update')=>base64_encode('1'));							
+						echo '<div class="tache">'.$image.'<a href="'.$this->url($Action).'" title="'.$infobulleLibelle.'">'.$Libelle.'</a></div>';
+					} 
+				}
+				?>
+				<div class="clear"></div>
+			</div> -->
+			<!-- ALERTES et TACHES -->
+			<div class="bloc">
+				<?php
+				
+				// ALERTES
+				$xml = base64_encode(urlencode("TRANS:DossierMP?SESSION_ProcessName=/act_BpAlerte_List"));
+				echo '<h3 class="violet"><img src="'.$this->baseUrl().'/img/alerte_16.png"><a title="Voir toutes les alertes" href="'.$this->url(array('action'=>'index', 'controller'=>'index', 'xml'=>$xml),null,true).'">Alertes</a></h3>';
+
+				$alertes = $this->alertes;
+				if(!empty($alertes))
+				{
+					echo '<ul>';
+					foreach ($alertes AS $donnees)
+					{
+						$arrayLien = array('controller'=>'index','action'=>'index','xml'=>base64_encode(urlencode($donnees['META_NAVIGATION'])));
+						$arrayDelete = array('controller'=>'index','action'=>'index','xml'=>base64_encode(urlencode($donnees['META_NAVIGATION_DELETE'])), base64_encode('popupEdition') => base64_encode('true'), base64_encode('popupAgain') => base64_encode('true'));
+						$Libelle = $donnees['Info'].' ('.$donnees['Date'].')';
+						$option = 'careful';
+						$dateAlerte= $donnees['Date'];
+						$infobulleImage= "Acquitter l'alerte";
+						$image = '<a href="#" onclick="javascript:popup=window.open(\''.$this->url($arrayDelete).'\',\'Popup\',\'width=600,height=200,location=no,resizable=no,scrollbar=no,directories=no,menubar=no,status=no,toolbar=no\');"><img src="'.$this->baseUrl().'/img/validate_nb_12.png" alt="" title="'.$infobulleImage.'"></a>';
+						$infobulleLibelle = $Libelle;
+						
+						echo '<li>'.$image.'<a href="'.$this->url($arrayLien).'" title="'.$infobulleLibelle.'">'.$Libelle.' ('.$dateAlerte.')</a></li>';
+					}
+					echo '</ul>';
+				}
+				else
+					echo "<li>Aucune alerte</li>";
+				
+				// DOCUMENTS NON TRAITÉS
+				$xml = base64_encode(urlencode("TRANS:DossierMP?SESSION_ProcessName=/act_BpTacheDoc_List?SESSION_FiltreName=NonTraite"));
+				$listeDoc = 0;
+				$doctodo = $this->doctodo;
+				$doc_count = count($doctodo);
+				echo '<h3 class="violet"><img src="'.$this->baseUrl().'/img/document_red_16.png"><a title="Voir tous les documents non-traités" href="'.$this->url(array('action'=>'index', 'controller'=>'index', 'xml'=>$xml),null,true).'">DOCS. NON TRAITÉS</a></h3>';
+				echo '<ul>';
+					foreach($doctodo as $donnees)
+						{
+						$arrayLien = array('controller'=>'index','action'=>'index','xml'=>base64_encode(urlencode($donnees['META_NAVIGATION'])));
+						$arrayLienDownload = array('controller'=>'index','action'=>'index','xml'=>base64_encode(urlencode($donnees['META_NAVIGATION_DOWNLOAD'])));
+						$libelle = $donnees['Libelle'];
+						$infobulleLibelle = $donnees['InfoBulle'];
+						echo '<li><a title="Télécharger" href="'.$this->url($arrayLienDownload).'"><img src="'.$this->baseUrl().'/img/download_12.png"></a><a href="'.$this->url($arrayLien).'" title="'.$infobulleLibelle.'">'.$libelle.'</a></li>';
+						$listeDoc = 1;
+						}
+				echo '</ul>';
+			
+				// TACHES EN COURS
+				$xml = base64_encode(urlencode("TRANS:DossierMP?SESSION_ProcessName=/act_BpTache_List"));
+				$xml2 = base64_encode(urlencode("TRANS:DossierMP/act_BpTache_Create"));
+				echo '<h3 class="violet"><img src="'.$this->baseUrl().'/img/tache_16.png"><a title="Voir toutes les tâches" href="'.$this->url(array('action'=>'index', 'controller'=>'index', 'xml'=>$xml),null,true).'">Tâches en cours</a><a style="float:right;" title="Ajouter une tâche" href="'.$this->url(array('action'=>'index', 'controller'=>'index', 'xml'=>$xml2),null,true).'"><img class="imgdroite" src="'.$this->baseUrl().'/img/plus_gris_12.png"></a></h3>';
+					echo '<ul>';
+          $listeTache = 0;
+          $taches = $this->taches;
+					foreach($taches as $donnees)
+					{
+/*						$tacheType = $donnees['Tache'];
+						$dateEch = $donnees['Date'];
+						$libelle = $donnees['Libelle'];
+						$libelleComplet = $donnees['LibelleComplet'];
+						$annotation = $donnees['Annotation'];
+						$importance = $donnees['Importance'];
+						$id = $donnees['Id'];
+						//if($dateEch == NULL)
+						//{
+						$bpTache_update = array('action'=>'index','controller'=>'index','xml'=>base64_encode('act_BpTache_Update'),base64_encode('id2update')=>base64_encode($id));
+						echo '<li><a href="'.$this->url($bpTache_update).'" title="'.$libelleComplet.'">'.$libelle.'</a></li>';
+						$listeTache = 1;
+						//}
+*/
+						$arrayLien = array('controller'=>'index','action'=>'index','xml'=>base64_encode(urlencode($donnees['META_NAVIGATION'])));
+						$libelle = $donnees['Libelle'];
+						$infobulleLibelle = $donnees['LibelleComplet'];
+						echo '<li><a href="'.$this->url($arrayLien).'" title="'.$infobulleLibelle.'">'.$libelle.'</a>';
+						$listeTache = 1;
+					}
+					if($listeTache == 0)
+						echo "<li>Aucune tâche en cours</li>";
+					echo '</ul>';
+				?>
+			</div>
+		</div>
+		<div id="colcentre" class="autres">
+			<form name="" method="" action="">
+				<div class="left">
+					<!-- SITUATION PERSONNELLE ET SITUATION MEDICALE -->
+					<div class="blocbi">
+						<?php
+						$xml = base64_encode(urlencode("TRANS:DossierMP?SESSION_ProcessName=/act_PeSituation_Update"));
+						echo '<h3><img src="'.$this->baseUrl().'/img/buste_16.png"><a title="Modifier la situation" href="'.$this->url(array('action'=>'index', 'controller'=>'index', 'xml'=>$xml),null,true).'">Situation personnelle</a></h3>';
+
+						$situationPersonnelle = $infoPersonneProtegee["SituationPersonnelle"];
+						$situationPersonnelle = str_replace("\n", "<br>", $situationPersonnelle);
+						echo $situationPersonnelle;
+						
+						$xml = base64_encode(urlencode("TRANS:DossierMP?SESSION_ProcessName=/act_ObMedicoSocial_List"));
+						echo '<br/><br/><h3><img src="'.$this->baseUrl().'/img/medical_16_1.png"><a title="Voir tous les contrats médico-sociaux" href="'.$this->url(array('action'=>'index', 'controller'=>'index', 'xml'=>$xml),null,true).'">Situation médico-sociale</a></h3>';
+						// assurance maladie
+						$listeAssMaladie = 0;
+						$assmaladie = $this->assmaladie;
+						echo'<ul>';
+						foreach($assmaladie as $donnees)
+							{
+							$arrayLien = array('controller'=>'index','action'=>'index','xml'=>base64_encode(urlencode($donnees['META_NAVIGATION'])));
+							$libelle = 'Assurance maladie';
+							$reference = $donnees['Reference'];
+							$infobulleLibelle = $reference;
+							echo '<li><a href="'.$this->url($arrayLien).'" title="'.$infobulleLibelle.'">'.$libelle.$reference.'</a></li>';
+							$listeAssMaladie = 1;
+							}
+						if($listeAssMaladie == 0)
+								{
+								$xml = base64_encode(urlencode("TRANS:DossierMP/act_ObSecuriteSociale_Create"));
+								echo '<li><a title="Ajouter une assurance maladie "href="'.$this->url(array('action'=>'index', 'controller'=>'index', 'xml'=>$xml),null,true).'">Assurance maladie - aucune</a></li>';
+								}
+						// complémentaire santé
+						$listeComplSante = 0;
+						$complsante = $this->complsante;
+						foreach($complsante as $donnees)
+							{
+							$arrayLien = array('controller'=>'index','action'=>'index','xml'=>base64_encode(urlencode($donnees['META_NAVIGATION'])));
+							$libelle = 'Complémentaire santé';
+							$reference = $donnees['Reference'];
+							$infobulleLibelle = $reference;
+							echo '<li><a href="'.$this->url($arrayLien).'" title="'.$infobulleLibelle.'">'.$libelle.$reference.'</a></li>';
+							$listeComplSante = 1;
+							}
+						if($listeComplSante == 0)
+								{
+								$xml = base64_encode(urlencode("TRANS:DossierMP/act_ObComplSante_Create"));
+								echo '<li><a title="Ajouter une complémentaire santé "href="'.$this->url(array('action'=>'index', 'controller'=>'index', 'xml'=>$xml),null,true).'">Complémentaire santé - aucune</a></li>';
+								}
+						// médecin traitant
+						$listeMedecin = 0;
+						$medecin = $this->medecin;
+						foreach($medecin as $donnees)
+							{
+							$arrayLien = array('controller'=>'index','action'=>'index','xml'=>base64_encode(urlencode($donnees['META_NAVIGATION'])));
+							$libelle = 'Médecin traitant';
+							$reference = $donnees['Reference'];
+							$infobulleLibelle = $reference;
+							echo '<li><a href="'.$this->url($arrayLien).'" title="'.$infobulleLibelle.'">'.$libelle.$reference.'</a></li>';
+							$listeMedecin = 1;
+							}
+						if($listeMedecin == 0)
+								{
+								$xml = base64_encode(urlencode("TRANS:DossierMP/act_ObMedecinTraitant_Create"));
+								echo '<li><a title="Ajouter un médecin traitant "href="'.$this->url(array('action'=>'index', 'controller'=>'index', 'xml'=>$xml),null,true).'">Médecin traitant - aucun</a></li>';
+								}
+						echo'</ul>';
+						?>
+					</div>
+					<!-- CORRESPONDANTS ET CONTRATS -->
+					<div class="blocbi">
+						<?php
+						// CORRESPONDANTS
+						$xml = base64_encode(urlencode("TRANS:DossierMP?SESSION_ProcessName=/act_PeGenerique_List"));
+						echo '<h3><img src="'.$this->baseUrl().'/img/correspondant_16.png"><a title="Voir tous les correspondants" href="'.$this->url(array('action'=>'index', 'controller'=>'index', 'xml'=>$xml),null,true).'">Correspondants favoris</a></h3>';
+						echo'<ul>';
+							$listeCorrespondant = 0;
+							$correspondant = $this->correspondant;
+							foreach($correspondant as $donnees)
+							{
+								$arrayLien = array('controller'=>'index','action'=>'index','xml'=>base64_encode(urlencode($donnees['META_NAVIGATION'])));
+								$libelle = $donnees['Libelle'];
+								$infobulleLibelle = $donnees['InfoBulle'];
+								$adresse = $donnees['Adresse'];
+								$tel = $donnees['Téléphone'];
+								$mail = $donnees['Mail'];
+								echo '<li><a href="'.$this->url($arrayLien).'" title="'.$infobulleLibelle.'">'.$libelle.'</a><i>';
+								if($mail != '')
+									echo '<p><img src="'.$this->baseUrl().'/img/mail_12.png">'.$mail.'</p>';
+								if($tel != '')
+									echo '<p><img src="'.$this->baseUrl().'/img/telfixe_12.png">'.$tel.'</p>';
+								echo '</i></li>';
+								$listeCorrespondant = 1;
+							}
+							if($listeCorrespondant == 0)
+								echo "Aucun correspondant favori";
+						// CONTRATS
+						$xml = base64_encode(urlencode("TRANS:DossierMP?SESSION_ProcessName=/act_ObGenerique_List"));
+						echo '<h3><img src="'.$this->baseUrl().'/img/contrat.png"><a title="Voir tous les contrats" href="'.$this->url(array('action'=>'index', 'controller'=>'index', 'xml'=>$xml),null,true).'">Contrats favoris</a></h3>';
+
+						$listeContrat = 0;
+							$contrat = $this->contrat;
+							foreach($contrat as $donnees)
+							{
+								$arrayLien = array('controller'=>'index','action'=>'index','xml'=>base64_encode(urlencode($donnees['META_NAVIGATION'])));
+								$libelle = $donnees['Libelle'];
+								$infobulleLibelle = $donnees['InfoBulle'];
+								echo '<li><a href="'.$this->url($arrayLien).'" title="'.$infobulleLibelle.'">'.$libelle.'</a></li>';
+								$listeContrat = 1;
+							}
+							if($listeContrat == 0)
+								echo "Aucun contrat favori";
+						echo'<ul>';
+						?>
+					</div>
+				</div>
+				<div class="right">
+					<div class="blocbi">
+						<?php
+						$xml = base64_encode(urlencode("TRANS:DossierMP?SESSION_ProcessName=/act_GesBanque_List"));
+						echo '<h3><img src="'.$this->baseUrl().'/img/graphique_16.png"><a title="Voir tous les comptes" href="'.$this->url(array('action'=>'index', 'controller'=>'index', 'xml'=>$xml),null,true).'">Situation financière</a></h3>';
+ 
+							$resultatSituation = $this->resultatSituation;
+							if(!empty($resultatSituation))
+							{
+								$budgetMontant = $resultatSituation[0]['Budget_montant'];
+								if($budgetMontant == '0' || $budgetMontant == '' || empty($budgetMontant) || $budgetMontant == 'NC')
+									$budgetMontant = 'Non renseigné';
+								else
+									$budgetMontant .= " €";
+								$budgetInfobulle = $resultatSituation[0]['Budget_infobulle'];
+								//$budgetLien = ;
+								$budgetLien = array_merge($arrayLien,array('xml'=>base64_encode($resultatSituation[0]['Budget_action'])));
+								$patrimoineMontant = $resultatSituation[0]['Patrimoine_montant'];
+								if($patrimoineMontant == '0' || $patrimoineMontant == '' || empty($patrimoineMontant) || $patrimoineMontant == 'NC')
+									$patrimoineMontant = 'Non renseigné';
+								else
+									$patrimoineMontant .= " €";
+								$patrimoineInfobulle = $resultatSituation[0]['Patrimoine_infobulle'];
+								//$patrimoineLien = $resultatSituation[0]['Patrimoine_action'];
+								$patrimoineLien = array_merge($arrayLien,array('xml'=>base64_encode($resultatSituation[0]['Patrimoine_action'])));
+								
+								$ressourcesMontant = $resultatSituation[0]['Ressources_montant'];
+								if($ressourcesMontant == '0' || $ressourcesMontant == '' || empty($ressourcesMontant) || $ressourcesMontant == 'NC')
+									$ressourcesMontant = 'Non renseigné';
+								else
+									$ressourcesMontant .= " €";
+								$ressourcesInfobulle = $resultatSituation[0]['Ressources_infobulle'];
+								//$ressourcesLien = ;
+								$ressourcesLien = array_merge($arrayLien,array('xml'=>base64_encode($resultatSituation[0]['Ressources_action'])));
+								
+								$contributionMontant = $resultatSituation[0]['Contribution_montant'];
+								if($contributionMontant == '' || empty($contributionMontant) || $contributionMontant == 'NC')
+									$contributionMontant = 'Non renseigné';
+								else
+									$contributionMontant .= " €";
+								$contributionInfobulle = $resultatSituation[0]['Contribution_infobulle'];
+								//$contributionLien =;
+								$contributionLien = array_merge($arrayLien,array('xml'=>base64_encode( $resultatSituation[0]['Contribution_action'])));
+
+							}
+														?>
+							<span class="droite">Budget :</span> <?php echo '<a title="'.$budgetInfobulle.'" href="'.$this->url($budgetLien).'">'.$budgetMontant.'</a>'?><br/>
+							<span class="droite">Patrimoine :</span> <?php echo '<a title="'.$patrimoineInfobulle.'" href="'.$this->url($patrimoineLien).'">'.$patrimoineMontant.'</a>'?><br/>
+							<!--<span class="imgdroite">Ressources :</span> <?php echo '<a title="'.$ressourcesInfobulle.'" href="'.$this->url($ressourcesLien).'">'.$ressourcesMontant.'</a>'?><br/>-->
+							<span class="droite">Contribution :</span> <?php echo '<a title="'.$contributionInfobulle.'" href="'.$this->url($contributionLien).'">'.$contributionMontant.'</a>'?><br/>
+							<!--IMPRESSION SYNTHESE CPTA-->
+							<?php
+							$URLPrintCpta=$this->resultatURLPrintCpta;
+							$url = $URLPrintCpta[0]['url'];
+							?>
+							<span class="droite">Synthèse comptable :</span> <?php echo '<a title="Télécharger la synthèse comptable des 12 derniers mois" href="'.$url.'">12 derniers mois</a>'?><br/>
+																		  
+							<br/>
+							
+						<!-- SOLDES BANCAIRES -->
+						<?php
+						$xml = base64_encode(urlencode("TRANS:DossierMP?SESSION_ProcessName=/act_GesBanque_List"));
+						echo '<h3><img src="'.$this->baseUrl().'/img/euro_16.png"><a title="Voir tous les comptes" href="'.$this->url(array('action'=>'index', 'controller'=>'index', 'xml'=>$xml),null,true).'">Soldes bancaires</a></h3>';
+
+							if(!empty($this->compte))
+							{
+								$listeCompte = $this->compte;
+								foreach($listeCompte AS $compte)
+								{
+									$xml = base64_encode(urlencode($compte['action']));
+									$xml2 = base64_encode(urlencode($compte['action'].'/act_EcGenerique_Create'));
+									$nom = $compte['nom'];
+									$solde = $compte['solde'];
+									$compteInfobulle = $compte['info'];
+									//if(!empty($solde) && $solde != "NC")
+									//	$solde .= " €";
+									if(empty($solde))
+										$solde = "NC";
+									echo '<div><span class="droite_large">'.$nom.'</span> : <a title="'.$compteInfobulle.'" href="'.$this->url(array('action'=>'index', 'controller'=>'index', 'xml'=>$xml),null,true).'">'.$solde.'</a><a title="Ajouter une écriture" href="'.$this->url(array('action'=>'index', 'controller'=>'index', 'xml'=>$xml2),null,true).'"><img class="imgdroite" src="'.$this->baseUrl().'/img/plus_gris_12.png"></a></div>';
+								}
+							}
+							else
+								echo '<span>Aucun compte favori</span>';
+							?>
+					</div>
+					<!--GBA 2011-10-12 : On masque le bloc car non utilise pour le moment
+					<div class="blocbi">
+						<h3>Soldes prévisionnels</h3>
+						<div class="h10"></div>
+						<?php if(!empty($this->graphique))
+						{?>
+						<img src="<?php echo $this->graphique?>" alt="" />
+						<?php } else { echo "Vous n'avez pas encore saisi de données";}?>
+						<div class="h10"></div>
+						<h3 class="alerte">Alerte(s) banque</h3>
+						<p> Pas d'alerte </p>
+					</div>-->
+					<!-- NOTES -->
+					<div class="blocbi">
+						<?php
+						$xml = base64_encode(urlencode("TRANS:DossierMP?SESSION_ProcessName=/act_BpNote_List"));
+						$xml2 = base64_encode(urlencode("TRANS:DossierMP/act_BpNote_Create"));
+						echo '<h3><img src="'.$this->baseUrl().'/img/pencil.png"><a title="Voir toutes les notes" href="'.$this->url(array('action'=>'index', 'controller'=>'index', 'xml'=>$xml),null,true).'">Notes</a><a style="float:right;" title="Ajouter une note" href="'.$this->url(array('action'=>'index', 'controller'=>'index', 'xml'=>$xml2),null,true).'"><img class="imgdroite" src="'.$this->baseUrl().'/img/plus_gris_12.png"></a></h3>';
+						echo '<ul>';
+						$listeNote = 0;
+							$note = $this->note;
+							foreach($note as $donnees)
+							{
+								$arrayLien = array('controller'=>'index','action'=>'index','xml'=>base64_encode(urlencode($donnees['META_NAVIGATION'])));
+								$libelle = $donnees['Libelle'];
+								$Detail = str_replace("\n","<br>",$donnees['Detail']);
+								$infobulleLibelle = '';
+								echo '<li><a href="'.$this->url($arrayLien).'" title="'.$infobulleLibelle.'">'.$libelle.'</a>';
+								if($Detail != '')
+									echo '<p><i>'.$Detail.'</i></p>';
+								echo '</li>';
+								$listeNote = 1;
+							}
+							if($listeNote == 0)
+								echo "Aucune note favorite";
+						echo '</ul>';
+						?>
+					</div>
+				</div>
+			</form>
+		<!-- DOCUMENTS -->
+		<div class="cartouchedroit">
+			<?php
+			$xml = base64_encode(urlencode('TRANS:DossierMP?SESSION_ProcessName=/act_PeProtegee_SyntheseRefresh'));
+            echo "<a style='float:right;margin:0;zoom:90%;' href='{$this->url(array('action'=>'index', 'controller'=>'index', 'xml'=>$xml),null,true)}' title='actualiser les données de la page de synthèse'><img src={$baseUrl}/img/update.png></img></a>";                            
+			//IMPRESSION SYNTHESE
+			$URLPrint=$this->resultatURLPrint;
+			$url = $URLPrint[0]['url'];
+            echo "<a style='float:right;margin:0;zoom:90%;' href='".$url."' title='imprimer la page de synthèse'><img src={$baseUrl}/img/imprimer.gif></img></a>";                            
+			// DOCUMENTS FAVORIS
+      $nbdoc = $this->nbdoc;
+			$xml = base64_encode(urlencode("TRANS:DossierMP?SESSION_ProcessName=/act_DcGenerique_List"));
+			$xml2 = base64_encode(urlencode("TRANS:DossierMP/act_DcDocRecus_Chargement?SESSION_UploadDcDocType=DcDocRecus#et#SESSION_UploadDcDocNature=null#et#POST_Popup=true"));
+			echo '<h3><img src="'.$this->baseUrl().'/img/document_16.png"><a title="Voir tous les documents" href="'.$this->url(array('action'=>'index', 'controller'=>'index', 'xml'=>$xml),null,true).'">DOCS. FAVORIS ('.$nbdoc[0]["nbdoc"].')</a><a style="float:right;" title="Charger des documents" href="'.$this->url(array('action'=>'index', 'controller'=>'index', 'xml'=>$xml2),null,true).'"><img class="imgdroite" src="'.$this->baseUrl().'/img/plus_gris_12.png"></a></h3>';
+			echo '<ul>';
+			$listeDoc = 0;
+			$doc = $this->doc;
+			foreach($doc as $donnees)
+				{
+				$arrayLien = array('controller'=>'index','action'=>'index','xml'=>base64_encode(urlencode($donnees['META_NAVIGATION'])));
+				$arrayLienDownload = array('controller'=>'index','action'=>'index','xml'=>base64_encode(urlencode($donnees['META_NAVIGATION_DOWNLOAD'])));
+				$libelle = $donnees['Libelle'];
+				$infobulleLibelle = $donnees['InfoBulle'];
+				echo '<li><a title="Télécharger" href="'.$this->url($arrayLienDownload).'"><img src="'.$this->baseUrl().'/img/download_12.png"></a><a href="'.$this->url($arrayLien).'" title="'.$infobulleLibelle.'">'.$libelle.'</a></li>';
+				$listeDoc = 1;
+				}
+      if($nbdoc[0]["nbdoc"] > 20)
+        echo '<li><b>...</b></li>';
+			echo '</ul>';
+			// DERNIERS COURRIERS
+			$xml = base64_encode(urlencode("TRANS:DossierMP?SESSION_ProcessName=/act_DcCourrierEmis_List?SESSION_FiltreName=&SESSION_TriName="));
+			$xml2 = base64_encode(urlencode("TRANS:DossierMP/act_AssCourrierPreparation_Create?SESSION_ProcessName=prc_CourrierPreparation#et#SESSION_dcType=DcCourrierEmis#et#SESSION_PersonneId=0#et#SESSION_AdresseId=0#et#SESSION_ObligationId=0"));
+			echo '<h3><img src="'.$this->baseUrl().'/img/courrier_16.png"><a title="Voir tous les courriers" href="'.$this->url(array('action'=>'index', 'controller'=>'index', 'xml'=>$xml),null,true).'">Derniers courriers</a><a style="float:right;" title="Nouveau courrier" href="'.$this->url(array('action'=>'index', 'controller'=>'index', 'xml'=>$xml2),null,true).'"><img class="imgdroite" src="'.$this->baseUrl().'/img/plus_gris_12.png"></a></h3>';
+			echo '<ul>';
+			$listeCourrier = 0;
+				$courrier = $this->courrier;
+				foreach($courrier as $donnees)
+				{
+					$arrayLien = array('controller'=>'index','action'=>'index','xml'=>base64_encode(urlencode($donnees['META_NAVIGATION'])));
+					$arrayLienDownload = array('controller'=>'index','action'=>'index','xml'=>base64_encode(urlencode($donnees['META_NAVIGATION_DOWNLOAD'])));
+					$libelle = $donnees['Libelle'];
+					$infobulleLibelle = $donnees['InfoBulle'];
+					echo '<li><a title="Télécharger" href="'.$this->url($arrayLienDownload).'"><img src="'.$this->baseUrl().'/img/download_12.png"></a><a href="'.$this->url($arrayLien).'" title="'.$infobulleLibelle.'"><span>'.$libelle.'</span></a></li>';
+					$listeCourrier = 1;
+				}
+				if($listeCourrier == 0)
+					echo "<li>Aucun courrier</li>";
+			echo '</ul>';
+			// INVENTAIRE
+			$xml = base64_encode(urlencode("TRANS:DossierMP?SESSION_ProcessName=/act_DcRpIP_List"));
+			$xml2 = base64_encode(urlencode("TRANS:DossierMP/act_DcRapport_ChoixModele?POST_donneeListe='DcRpIP'"));
+			echo '<h3><img src="'.$this->baseUrl().'/img/inventaire_16.png"><a title="Voir tous les inventaires" href="'.$this->url(array('action'=>'index', 'controller'=>'index', 'xml'=>$xml),null,true).'">Inventaires</a><a style="float:right;" title="Créer un inventaire" href="'.$this->url(array('action'=>'index', 'controller'=>'index', 'xml'=>$xml2),null,true).'"><img class="imgdroite" src="'.$this->baseUrl().'/img/plus_gris_12.png"></a></h3>';			
+			echo '<ul>';
+			$listeIP = 0;
+				$ip = $this->ip;
+				foreach($ip as $donnees)
+				{
+					$arrayLien = array('controller'=>'index','action'=>'index','xml'=>base64_encode(urlencode($donnees['META_NAVIGATION'])));
+					$arrayLienDownload = array('controller'=>'index','action'=>'index','xml'=>base64_encode(urlencode($donnees['META_NAVIGATION_DOWNLOAD'])));
+					$libelle = $donnees['Libelle'];
+					$infobulleLibelle = $donnees['InfoBulle'];
+					echo '<li><a title="Télécharger" href="'.$this->url($arrayLienDownload).'"><img src="'.$this->baseUrl().'/img/download_12.png"></a><a href="'.$this->url($arrayLien).'" title="'.$infobulleLibelle.'">'.$libelle.'</a></li>';
+					$listeIP = 1;
+				}
+				if($listeIP == 0)
+					echo "<li>Aucun inventaire</li>";
+			echo '</ul>';
+			// COMPTE DE GESTION
+			$xml = base64_encode(urlencode("TRANS:DossierMP?SESSION_ProcessName=/act_DcRpCRGA_List"));
+			$xml2 = base64_encode(urlencode("TRANS:DossierMP/act_DcRapport_ChoixModele?POST_donneeListe='DcRpCRGAnnuel'"));
+			echo '<h3><img src="'.$this->baseUrl().'/img/crg_ip_16.png"><a title="Voir tous les comptes de gestion" href="'.$this->url(array('action'=>'index', 'controller'=>'index', 'xml'=>$xml),null,true).'">Comptes de gestion</a><a title="Créer un compte de gestion" href="'.$this->url(array('action'=>'index', 'controller'=>'index', 'xml'=>$xml2),null,true).'"><img class="imgdroite" src="'.$this->baseUrl().'/img/plus_gris_12.png"></a></h3>';			
+			echo '<ul>';
+			$listeCRG = 0;
+				$crg = $this->crg;
+				foreach($crg as $donnees)
+				{
+					$arrayLien = array('controller'=>'index','action'=>'index','xml'=>base64_encode(urlencode($donnees['META_NAVIGATION'])));
+					$arrayLienDownload = array('controller'=>'index','action'=>'index','xml'=>base64_encode(urlencode($donnees['META_NAVIGATION_DOWNLOAD'])));
+					$libelle = $donnees['Libelle'];
+					$infobulleLibelle = $donnees['InfoBulle'];
+					echo '<li><a title="Télécharger" href="'.$this->url($arrayLienDownload).'"><img src="'.$this->baseUrl().'/img/download_12.png"></a><a href="'.$this->url($arrayLien).'" title="'.$infobulleLibelle.'">'.$libelle.'</a></li>';
+					$listeCRG = 1;
+				}
+				if($listeCRG == 0)
+					echo "<li>Aucun compte de gestion</li>";
+			echo '</ul>';
+			?>
+		</div>
+		
+		
+		
+		<?php
+						function executeRequete3($table)
+						{
+							$session = Zend_Registry::get('session');
+							$db = Zend_Db_Table_Abstract::getDefaultAdapter();
+							$logger = Zend_Registry::get('logger');
+							$requete = "SELECT Libelle, InfoBulle, Url FROM $table WHERE xAction='".$session->ActionName."' AND xProfil='".$session->Profil."' ORDER BY Poids ASC";
+							if($table == 'liassistance')
+								$requete.=" LIMIT 3";
+							$logger->debug('Liens utiles et assistance : Execution de la requête : '.$requete);
+							// Récupération de la liste des éléments (liens utiles ou assistance) :
+							$resultat = $db->fetchAll($requete);
+							foreach($resultat AS $infos)
+							{
+								$libelle = $infos['Libelle'];
+								
+								$infobulle = $infos['InfoBulle'];
+								// Traitement des quotes :
+								$infobulle = str_replace("'","’",$infobulle);
+								
+								$url = $infos['Url'];
+								// Traitement du remplacement des mots clés dans l'url
+								$url = str_replace('$aide$',aide_lienUtile,$url);
+								$url = str_replace('$espace_gestion$',espace_gestion_lienUtile,$url);
+								$url = str_replace('$espace_editorial$',espace_editorial_lienUtile,$url);
+								$url = str_replace('$espace_solution$',espace_solution_lienUtile,$url);
+								// Fin traitement
+								
+								echo "<li><a href='$url' title='$infobulle' target='_blank'>$libelle</a></li>";
+							}
+								
+						}?>
+		<div class="liensutiles">
+					<div>
+					<h3>Liens utiles</h3>
+					<ul>
+					<?php 
+					executeRequete3('liutile');	
+					?>
+					</ul>
+					</div>
+	    </div>
+		</div>
+<?php include_once('lienEtPiedPage.phtml');?>
+</div> <!-- pgsynthese -->
+</div> <!-- corps -->

@@ -1,0 +1,358 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+      <passageSession>
+        <nom></nom>
+        <valeur></valeur>
+      </passageSession>
+      
+    <!--*****************************************************************************
+      *********  Partie 1 (formConfig): Configuration Zend du formulaire  *********-->
+      <formConfig>
+        <name>frm_PeUser_Create</name>
+        <method>post</method>
+        <elements>
+
+          <variables_session>
+            <type>textarea</type>
+            <options>
+              <readonly/>
+              <value>Var session = ?</value>
+              <cols>100</cols> <rows>1</rows>
+            </options>
+          </variables_session>
+
+          <note_01>
+            <type>textarea</type>
+            <options>
+              <readonly/>
+              <value>Les champs signalés par une astérisque (*) sont obligatoires.</value>
+              <cols>140</cols>
+              <rows>2</rows>
+            </options>
+          </note_01>
+
+          <identifiant_de_connexion>
+            <type>Text</type>
+            <options>
+              <label>Identifiant</label>
+              <required>true</required>
+            </options>
+          </identifiant_de_connexion>
+
+          <motdepasse>
+            <type>Password</type>
+            <options>
+              <label>mot de passe</label>
+              <infoBulle>Le mot de passe doit comporter 8 caractères minimum avec au moins un chiffre, une lettre minuscule et une lettre majuscule.</infoBulle>
+              <required>true</required>
+              <validators>
+                <isRequired>
+                  <validator>RequiredDependent</validator>
+                  <options>
+                    <token>confirmer_mot_de_passe</token>
+                  </options>
+                </isRequired>
+                <isIdentical>
+                  <validator>Identical</validator>
+                  <options>
+                    <token>confirmer_mot_de_passe</token>
+                  </options>
+                </isIdentical>
+                <isPasswordValid>
+                  <validator>Password</validator>
+                </isPasswordValid>
+              </validators>
+            </options>
+          </motdepasse>
+          
+          <confirmer_mot_de_passe>
+            <type>Password</type>
+            <options>
+              <label>Confirmer mot de passe</label>
+              <infoBulle>Le mot de passe doit comporter 8 caractères minimum avec au moins un chiffre, une lettre minuscule et une lettre majuscule.</infoBulle>
+              <required>true</required>
+              <validators>
+                <isRequired>
+                  <validator>RequiredDependent</validator>
+                  <options>
+                    <token>motdepasse</token>
+                  </options>
+                </isRequired>
+              </validators>
+            </options>
+          </confirmer_mot_de_passe>
+
+          <peuser_initiales>
+            <type>Text</type>
+            <options>
+              <label>Initiales</label>
+              <infoBulle>Les initiales (ou un code utilisateur de 2 à 10 caractères) permet d'identifier certains éléments dans le logiciel (personne en charge d'un dossier, d'une tâche...)</infoBulle>
+              <required>true</required>
+              <validators>
+                <Lenght>
+                  <validator>StringLength</validator>
+                  <options>
+                    <min>2</min>
+                    <max>10</max>
+                  </options>
+                </Lenght>
+              </validators>
+            </options>
+          </peuser_initiales>
+          <civilite>
+            <type>select</type>
+            <options>
+              <label>Civilité</label>
+              <required>true</required>
+            </options>
+          </civilite>
+
+          <nom>
+            <type>Text</type>
+            <options>
+              <label>Nom</label>
+              <required>true</required>
+            </options>
+          </nom>
+
+          <prenom>
+            <type>Text</type>
+            <options>
+              <label>Prénom</label>
+              <required>true</required>
+            </options>
+          </prenom>
+
+          <adresse_email>
+            <type>Text</type>
+            <options>
+              <label>Adresse e-mail</label>
+              <required>true</required>
+            </options>
+          </adresse_email>
+
+          <telephone>
+            <type>Text</type>
+            <options>
+              <label>Téléphone</label>
+            </options>
+          </telephone>
+
+          <portable>
+            <type>Text</type>
+            <options>
+              <label>Portable</label>
+            </options>
+          </portable>
+
+          <fax>
+            <type>Text</type>
+            <options>
+              <label>Fax</label>
+            </options>
+          </fax>
+
+          <fonction>
+            <type>select</type>
+            <options>
+              <label>Fonction</label>
+            </options>
+          </fonction>
+
+          <e_DoubleAuthentification>
+            <type>select</type>
+            <options>
+              <label>Double authentification</label>
+            </options>
+          </e_DoubleAuthentification>
+
+          <e_tempsTravail>
+            <type>Text</type>
+            <options>
+              <label>Temps de travail</label>
+              <required>oui</required>
+              <infoBulle>Permet de renseigner le temps de travail de l'utilisateur. 
+                         Par exemple, si l'utilisateur est à temps plein écrire 100,
+                         si il est à 80% écrire 80 et si il est à mi-temps, écrire 50.
+              </infoBulle>
+              <validators>
+                <typeInteger>
+                  <validator>Int</validator>
+                </typeInteger>
+                <isBetween>
+                  <validator>Between</validator>
+                  <options>
+                    <min>0</min>
+                    <max>100</max>
+                  </options>
+                </isBetween>
+              </validators>
+            </options>
+          </e_tempsTravail>
+        <!-- Les boutons de niveau formulaire -->
+          <submitSauver>
+            <type>submit</type>
+            <options>
+              <label>Valider</label>
+            </options>
+          </submitSauver>
+          
+          <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Annuler</label>
+            </options>
+          </submitAnnuler>
+
+        </elements>
+      </formConfig>
+      
+    <!--*******************************************************************************************
+      *******  Partie 2 (formConfigSql): Configuration "métier" spécifique du formulaire  *******-->
+      <formConfigSql><!-- Exemple d'architecture pour les requêtes SQL -->
+      <!--******** Si aiguillage statique **********-->
+      <!--****** SQL d'alimentation des champs *****-->
+        <defaultValues>
+          <!-- Lecture de l'objet présenté par le formulaire  -->
+          <champsTexte>
+            <defautValue>
+              <sql>
+              SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+                , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+                , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+                , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+                , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+              ) AS variables_session ;
+              </sql>
+            </defautValue>
+            <defautValue>
+              <sql>
+              SELECT 100 AS e_tempsTravail;
+              </sql>
+            </defautValue>
+          </champsTexte>
+
+          <!-- 	Contenu des listes de références -->
+          <listesReference>
+            <civilite>
+              <sql>
+                SELECT Name, LibelleLong
+                FROM nmcivilite WHERE Groupe='Simple'
+                ORDER BY LibelleLong ASC;
+              </sql>
+              <valueCol>Name</valueCol>
+              <labelCol>LibelleLong</labelCol>
+            </civilite>
+
+            <e_DoubleAuthentification>
+              <sql>
+                SELECT 0 As Id, 'Aucune' AS Name
+                UNION
+                SELECT 1 As Id, 'Par mail' AS Name
+              </sql>
+              <valueCol>Id</valueCol>
+              <labelCol>Name</labelCol>
+            </e_DoubleAuthentification>
+
+            <fonction>
+              <sql>
+                SELECT Id AS Id, Name AS Libelle
+                FROM egd.hab_profil
+                WHERE fkClient = IF(FIND_IN_SET('HAB','%SESSION_Options%') > 0, %SESSION_ClientId%, 0);
+              </sql>
+              <valueCol>Id</valueCol>
+              <labelCol>Libelle</labelCol>
+            </fonction>
+            <!-- Liste des champs devant faire l'objet d'une requête SQL pour alimentation -->
+          </listesReference>
+        </defaultValues>
+
+      <!--********** SQL des actions **********-->
+        <actions>
+          <submitSauver>
+            <prevalidation>
+            </prevalidation>
+            <validation>
+              <sql>
+  CALL PS_PeUser_Create_v4( @xml
+                          , %SESSION_UserId%
+                          , 'frm_PeUser_Create'
+                          , 'act_PeUser_Create'
+                          , %SESSION_ClientId%
+                          , %FIELD_identifiant_de_connexion%
+                          , %FIELD_motdepasse%
+                          , %FIELD_civilite%
+                          , %FIELD_nom%
+                          , %FIELD_prenom%
+                          , %FIELD_peuser_initiales%
+                          , %FIELD_adresse_email%
+                          , %FIELD_telephone%
+                          , %FIELD_portable%
+                          , %FIELD_fax%
+                          , %FIELD_fonction%
+                          , %FIELD_e_DoubleAuthentification%
+                          , %FIELD_e_tempsTravail%
+                          );
+  SELECT @xml;
+              </sql>
+            </validation>
+          </submitSauver>
+        </actions>
+      </formConfigSql>
+
+    <!--*****************************************************************************
+      *********  Partie 3 (formConfigLayout): Mise en page du formulaire  *********-->
+      <formConfigLayout>
+        <zone titre="Nouvel intervenant">
+          <groupement>
+            <input id="identifiant_de_connexion" taille="xl"/>
+          </groupement>
+          <groupement>
+            <input id="motdepasse" taille="xl"/>
+          </groupement>
+          <groupement>
+            <input id="confirmer_mot_de_passe" taille="xl"/>
+          </groupement>
+          <groupement>
+            <input id="civilite" taille="xl"/>
+          </groupement>
+          <groupement>
+            <input id="nom" taille="xl"/>
+          </groupement>
+          <groupement>
+            <input id="prenom" taille="xl"/>
+          </groupement>
+          <groupement>
+            <input id="peuser_initiales" taille="xl"/>
+          </groupement>
+          <groupement>
+            <input id="adresse_email" taille="xl"/>
+          </groupement>
+          <groupement>
+            <input id="telephone" taille="xl"/>
+          </groupement>
+          <groupement>
+            <input id="portable" taille="xl"/>
+          </groupement>
+          <groupement>	
+            <input id="fax" taille="xl"/>
+          </groupement>
+          <groupement>
+            <input id="fonction" taille="xl"/>
+          </groupement>
+          <groupement>
+            <input id="e_tempsTravail" taille="petit"/>
+          </groupement>
+          <groupement>
+            <input id="e_DoubleAuthentification" taille="xl"/>
+          </groupement>
+          <groupement>
+            <input id="note_01" type="note"/>
+          </groupement>
+        </zone>
+      </formConfigLayout>
+      
+    </user>
+  </localhost>
+</form>

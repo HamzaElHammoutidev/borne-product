@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+		
+			<!-- ______________________________________________________
+
+						Configuration Zend du formulaire
+			______________________________________________________ -->
+			
+			<formConfig>
+				<name>frm_DoDossier_Delete</name><!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method>
+				<elements>
+
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+
+					<e_Denomination>
+            <type>textarea</type>
+            <options>
+              <readonly/>
+              <cols>100</cols><!-- KLEE: A ne pas changer -->
+							<rows>6</rows>
+            </options>
+          </e_Denomination>
+
+					<xType>
+						<type>hidden</type>
+					</xType>
+
+				<!-- Les boutons de niveau formulaire -->
+					<submitValider>
+						<type>submit</type>
+						<options>
+							<label>Oui</label>
+						</options>
+					</submitValider>
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Non</label>
+						</options>
+					</submitAnnuler>
+				</elements>
+			</formConfig>
+			
+			<!-- ________________ Configuration "métier" spécifique du formulaire ______________________ -->
+			<formConfigSql>
+				<defaultValues>
+					<!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+					<champsTexte>
+
+					</champsTexte>
+					<!-- _________________ SQL d'alimentation des listes de références _________________________ -->
+					<listesReference>
+					</listesReference>
+				</defaultValues>
+
+				<defautValuesHtml>
+				  <defautValue for="SuppressionDossier">
+				    <sql> SELECT IFNULL(p.Denomination,'-Dénomination inconnue-') AS e_Denomination
+				      FROM peprotegee_completeread p 
+				      WHERE p.fkClient = %SESSION_ClientId% AND p.fkDossier=%SESSION_DossierId%;
+				    </sql>
+				    
+					<html>
+				    <!--
+					<div class="font_warning_color">
+					<fieldset>
+					  <legend><strong>ATTENTION</strong></legend>
+					  <br />
+					  Vous êtes sur le point de <h1>SUPPRIMER DEFINITIVEMENT</h1> le dossier de <h1><var>e_Denomination</var></h1> ainsi que <strong>TOUS</strong> les éléments qui y sont rattachés.<br/><br/>
+					  Êtes-vous certain(e) de vouloir effectuer cette opération ?
+					</fieldset>
+				      </div>-->
+						<div class="font_warning_color warning">
+							<fieldset>
+								<legend><b>ATTENTION</b></legend>
+								<p>Vous êtes sur le point de <u><b>SUPPRIMER DEFINITIVEMENT</b></u> le dossier de <br/><br/><b><var>e_Denomination</var></b> 
+									ainsi que <u>TOUS</u> les éléments qui y sont rattachés.</p><br/>
+									<p>Êtes-vous certain(e) de vouloir <b>SUPPRIMER</b> ce dossier ? </p>
+							</fieldset>
+						</div>
+				    </html>					
+				  </defautValue>
+				</defautValuesHtml>
+
+				<!-- ______________________	SQL d'alimentation des liens __________________________________ -->
+			<!--	<liens>
+				</liens>		-->
+
+				<!-- ______________________	SQL d'execution des actions ___________________________________ -->
+				<actions>
+					<submitValider>
+						<validation>
+              					<sql>CALL PS_DoDossier_Delete_Val(@xml, %SESSION_UserId%, %SESSION_ClientId%,
+              %SESSION_DossierId%); 
+                					SELECT @xml;
+							</sql>
+						</validation>
+					</submitValider>
+				</actions>
+			</formConfigSql>
+			
+			<!-- _________________________________________________________________________
+							Mise en page du formulaire
+			______________________________________________________________________________ -->
+			<formConfigLayout>
+				<zone titre="Suppression du dossier" id="zone1">
+					<groupement type="static">
+					  <html id="SuppressionDossier" />
+						<!-- <input id="e_Denomination"/> -->
+						<!-- <input id="xType"/> -->
+					</groupement>
+				</zone>
+			</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

@@ -1,0 +1,361 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+<!-- ______________________________________________________
+
+      Configuration Zend du formulaire
+______________________________________________________ -->
+
+<formConfig>
+  <name>frm_BpTacheDocFacWkf_Traite</name><!-- L'id html du formulaire : <form id="...  -->
+  <method>post</method>
+  <elements>
+
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+
+    <e_Denomination>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>100</cols><!-- KLEE: A ne pas changer -->
+        <rows>2</rows>
+      </options>
+    </e_Denomination>
+
+    <e_xDecision>
+      <type>text</type>
+      <options>
+        <label>Votre décision :</label>
+        <required>true</required>
+      </options>
+    </e_xDecision>
+
+  <!-- Les boutons de niveau formulaire -->
+    <submitValider>
+      <type>submit</type>
+      <options>
+        <label>Confirmer</label>
+      </options>
+    </submitValider>
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Annuler</label>
+      </options>
+    </submitAnnuler>
+  </elements>
+</formConfig>
+
+<!-- ________________ Configuration "métier" spécifique du formulaire ______________________ -->
+<formConfigSql>
+  <defaultValues>
+    <!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+SELECT CONCAT('Voulez-vous vraiment valider cette instruction de paiement ? "'
+              , IF( bp.xStatut='NonTraite'
+                  , 'Traité'
+                  , 'Non traité')
+              , '" ?'
+              )                         AS e_Denomination
+      , IF( act.fkDefPrcActivite = 12
+          , 'DocFacWkfValidation'
+          , Null)                       AS e_xDecision
+  FROM bp_tache bp
+    LEFT JOIN nmbptachedocstatut nm
+        ON nm.Name = bp.xStatut
+    LEFT JOIN bp_wkf_run_contexte ctx
+        ON  ctx.fkClient = bp.fkClient
+        AND ctx.xType = 'WkfLienActTache'
+        AND ctx.fkBpTache = bp.Id
+    LEFT JOIN bp_wkf_run_activite act
+        ON  act.fkClient = ctx.fkClient
+        AND act.Id = ctx.fkActivite
+  WHERE bp.fkclient = %SESSION_ClientId%
+    AND bp.Id = %SESSION_BpId%;
+        </sql>
+      </defautValue>
+
+      <defautValue for="e_xDecision" liste="liste" execution="noExecution">
+        <sql>
+SELECT Name, LibelleLong 
+  FROM nmbptachewkfdecision
+  WHERE FIND_IN_SET('*', Filtre)
+      OR FIND_IN_SET('BpTacheDocFacWkf_Traite', Filtre)
+  ORDER BY Ordre
+        ;</sql>
+        <valueCol>Name</valueCol>
+        <labelCol>LibelleLong</labelCol>
+        <pHolderLabel></pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+    </champsTexte>
+    <!-- _________________ SQL d'alimentation des listes de références _________________________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+
+  <defautValuesHtml>
+    <defautValue for="DocRecus">
+      <sql>
+SELECT CONCAT(IFNULL(doc.Intitule,''), IFNULL(CONCAT(' (',doc.ChronoClientType,')'),'')) AS d_Intitule
+      , IFNULL(doc.xNature_LibelleLong,' - ')                                     AS d_Nature
+      , IFNULL(DATE_FORMAT(doc.DateReelle, '%%d%/%%m%/%%Y'),' - ')                AS d_DateReelle
+      , REPLACE(doc.Commentaires,'\n','&lt;br/&gt;')                              AS d_Commentaires
+      , IF(doc.Favori=0,'','&lt;img class="FavoriDocIcon" src="/img/favoridel.png" alt="Document favori" title="Document favori" /&gt;')    AS d_Favori
+      , IFNULL(ob.Intitule,' - ')                                                 AS ob_Intitule
+      , IFNULL(ob.Reference,' - ')                                                AS ob_Ref
+      , IF(pe.Denomination='inconnu',' - ',pe.Denomination)                       AS pe_Denomination
+      , IFNULL(bi.Intitule,' - ')                                                 AS bi_Denomination
+      , IF(doc.fkDossier=0,'',mp.Denomination_Courante_NP)                        AS mp_Nom
+      , CONCAT('Trace : ', 'bp.fkclient=', IFNULL(bp.fkclient,'Null')
+              , ' ; bp.fkdossier=', IFNULL(bp.fkdossier,'Null')
+              , ' ; bp.fkDocument=', IFNULL(bp.fkDocument,'Null')
+              , ' ; do.Id=', IFNULL(do.Id,'Null')
+              , ' ; doc.Id=', IFNULL(doc.Id,'Null')
+              , ' ; doc.fkdossier=', IFNULL(doc.fkdossier,'Null')
+              )                       AS trace
+
+      , ( SELECT LEFT(GROUP_CONCAT('&lt;strong&gt;', DATE_FORMAT(msg.DTCreat,'%%d%/%%m%/%%y %%H:%%i')
+                                  , ' - ', IFNULL(usr.trigramme,''), ' : '
+                                  , '&lt;/strong&gt;'
+                                  , ' : ', IFNULL(msg.Message,'')
+                                  ORDER BY msg.Id DESC
+                                  SEPARATOR '&lt;br/&gt;')
+                      , 1000)
+            FROM bp_message msg
+                LEFT JOIN peusers usr 
+                  ON  usr.fkClient = msg.fkClient
+                  AND usr.jos_users_id = msg.fkUserAuteur
+            WHERE msg.fkclient = doc.fkClient
+              AND msg.xType = 'BpMsgTchatDoc'
+              AND msg.fkDoc = doc.Id
+            GROUP BY msg.fkDoc
+        )                                                                         AS v_tchat
+
+      , CASE
+        WHEN vir.Id IS NOT NULL THEN 'Virement unique'
+        WHEN pat.Id IS NOT NULL AND pat.Rec_xActionEcheance = 'PaiementASuivre' THEN 'Virement périodique'
+        WHEN chq.Id IS NOT NULL THEN 'Chèque'
+        ELSE "En attente d'instruction"
+        END                                                                       AS v_pmt_nature
+      
+      , ( SELECT CONCAT('&lt;strong&gt;Cpte émetteur : &lt;/strong&gt;'
+                      , IFNULL(CONCAT(s1_vir.xCleComptableSource, ' : ', s1_pc.LibelleLong), '')      , '&lt;br/&gt;'
+                      , '&lt;strong&gt;Bénéficiaire : &lt;/strong&gt;'
+                      , IFNULL(s1_pe.Denomination_NP, ''), ' '
+                      , IFNULL(CONCAT(     s1_vir.RibBeneficiaireBanque
+                                    , '-', s1_vir.RibBeneficiaireGuichet
+                                    , '-', s1_vir.RibBeneficiaireCompte
+                                    , '-', s1_vir.RibBeneficiaireCle
+                                    , ' ', IFNULL(s1_vir.RibBeneficiaireNomBanque, '')), '')          , '&lt;br/&gt;'
+                      , '&lt;strong&gt;Libelle : &lt;/strong&gt;', IFNULL(s1_vir.LibelleEmetteur, '') , '&lt;br/&gt;'
+                      , '&lt;strong&gt;Montant : &lt;/strong&gt;', IFNULL(s1_vir.Montant, '')         , '&lt;br/&gt;'
+                      )
+          FROM virement_completeread s1_vir
+            LEFT JOIN cpta_plancomptable_c s1_pc
+                ON  s1_pc.fkClient = s1_vir.fkClient
+                AND s1_pc.fkDossier = s1_vir.fkDossier
+                AND s1_pc.CleComptable = s1_vir.xCleComptableSource
+            LEFT JOIN pegenerique_shortread s1_pe
+                ON  (s1_pe.fkClient = s1_vir.fkClient OR s1_pe.fkClient=0)
+                AND (s1_pe.fkDossier = s1_vir.fkDossier OR s1_pe.fkDossier=0)
+                AND s1_pe.ID = s1_vir.fkTiersPeId
+          WHERE s1_vir.fkClient = vir.fkClient
+            AND s1_vir.Id = vir.Id
+        )                                                                                             AS v_vir_detail
+      
+      , ( SELECT CONCAT('&lt;strong&gt;Récurrence : &lt;/strong&gt;'
+                      , IF(  s2_pat.TopRecurrence = 1
+                          , CONCAT('Ts les ', IFNULL(s2_pat.Rec_PerNb,0), ' ', IFNULL( s2_pat.Rec_PerUnite,''))
+                          , 'NON RECURRENT')                                                                , '&lt;br/&gt;'
+                      , '&lt;strong&gt;Dates : &lt;/strong&gt;'
+                      , IF( IFNULL(s2_pat.Rec_DateFin,1)=1
+                          , CONCAT('A partir du ', IFNULL(DATE_FORMAT(s2_pat.Rec_DateDeb,'%%d/%%m/%%Y'), ''))
+                          , CONCAT('Du ', IFNULL(DATE_FORMAT(s2_pat.Rec_DateDeb,'%%d/%%m/%%Y'),'')
+                                , ' au ', IFNULL(DATE_FORMAT(s2_pat.Rec_DateFin,'%%d/%%m/%%Y'),'-indéterminé-'))
+                          )                                                                                 , '&lt;br/&gt;'
+                      , '&lt;strong&gt;Action : &lt;/strong&gt;', IFNULL(s2_pat.Rec_xActionEcheance,'')     , '&lt;br/&gt;'
+      
+                      , '&lt;strong&gt;Cpte émetteur : &lt;/strong&gt;', IFNULL(s2_patc.Restit_De, '')      , '&lt;br/&gt;'
+                      , '&lt;strong&gt;Bénéficiaire : &lt;/strong&gt;', IFNULL(s2_patc.Restit_Vers, '')     , '&lt;br/&gt;'
+                      , '&lt;strong&gt;Montant : &lt;/strong&gt;'     , IFNULL(s2_patc.PatOpeMontant, '')   , '&lt;br/&gt;'
+                      , '&lt;strong&gt;Catégorie : &lt;/strong&gt;'   , IFNULL(s2_patc.Restit_Categorie, ''), '&lt;br/&gt;'
+                      , '&lt;strong&gt;Tiers : &lt;/strong&gt;'       , IFNULL(s2_patc.Restit_Tiers, '')    , '&lt;br/&gt;'
+                      , '&lt;strong&gt;Contrat : &lt;/strong&gt;'     , IFNULL(s2_patc.Restit_Contrat, '')  , '&lt;br/&gt;'
+                      , '&lt;strong&gt;Bien : &lt;/strong&gt;'        , IFNULL(s2_patc.Restit_Bien, '')     , '&lt;br/&gt;'
+                      )
+          FROM cpta_pattern s2_pat
+            LEFT JOIN cpta_pattern_c s2_patc
+              ON  s2_patc.fkClient = s2_pat.fkClient
+              AND s2_patc.fkDossier = s2_pat.fkDossier
+              AND s2_patc.Id = s2_pat.Id
+          WHERE s2_pat.fkClient = pat.fkClient
+            AND s2_pat.Id = pat.Id
+        )                                                                                     AS v_pat_detail
+      
+      , ''                                                                                    AS v_prel_detail
+
+      , ''                                                                                    AS v_tip_detail
+      
+      , ( SELECT CONCAT('&lt;strong&gt;Cpte émetteur : &lt;/strong&gt;'
+                      , IFNULL(CONCAT(s5_pc.CleComptable, ' : ', s5_pc.LibelleLong), '')          , '&lt;br/&gt;'
+                      , '&lt;strong&gt;Bénéficiaire : &lt;/strong&gt;'
+                      , IFNULL(s5_chq.BeneficiaireDenomination, IFNULL(s5_chq.Beneficiaire, ''))  , '&lt;br/&gt;'
+                      , '&lt;strong&gt;Montant : &lt;/strong&gt;', IFNULL(s5_chq.Montant, '')     , '&lt;br/&gt;'
+                      )
+          FROM picheque s5_chq
+            LEFT JOIN cpta_plancomptable_c s5_pc
+                ON  s5_pc.fkClient = s5_chq.fkClient
+                AND s5_pc.fkDossier = s5_chq.fkDossier
+                AND s5_pc.fkCompteBancaire = s5_chq.fkCompteBancaire
+          WHERE s5_chq.fkClient = chq.fkClient
+            AND s5_chq.Id = chq.Id
+        )                                                                                     AS v_chq_detail
+
+  FROM bp_tache bp
+    LEFT JOIN dcdocrecus doc
+        ON doc.fkClient = bp.fkClient AND doc.Id = bp.fkDocument AND doc.TopSuppr = 0
+--  ATTENTION : bp.fkDossier souvent pas à jour (anomalie) donc pour l'instant jointure impérativement sur doc.fkDossier !!!
+    LEFT JOIN do_dossier do
+        ON do.fkclient = bp.fkclient AND do.Id = doc.fkdossier
+-- MAN_202005005_Optimisation_Pegenerique_lot3 peprotegee_shortread au lieu de peprotegee_completeread
+    LEFT JOIN peprotegee_shortread mp
+        ON mp.fkClient = do.fkClient AND mp.fkDossier = do.Id
+    LEFT JOIN ob_obligation ob
+        ON ob.fkClient = doc.fkClient AND ob.fkDossier = doc.fkDossier AND ob.Id  = doc.fkOblig
+-- MAN_202005005_Optimisation_Pegenerique_lot3 pegenerique_shortread au lieu de pegenerique
+    LEFT JOIN pegenerique_shortread pe
+        ON pe.fkClient IN (0, doc.fkClient) AND pe.Id = doc.fkPersonne
+    LEFT JOIN bi_bien bi
+        ON bi.fkClient = doc.fkClient AND bi.fkDossier = doc.fkDossier AND bi.Id = doc.fkBien
+    
+    LEFT JOIN bp_wkf_run_contexte ctx
+        ON  ctx.fkClient = bp.fkClient
+        AND ctx.xType = 'WkfLienActTache'
+        AND ctx.fkBpTache = bp.Id
+    LEFT JOIN bp_wkf_run_activite act
+        ON  act.fkClient = ctx.fkClient
+        AND act.Id = ctx.fkActivite
+        
+    LEFT JOIN cpta_virement vir
+        ON  vir.fkClient = act.fkClient
+        AND vir.xType = 'Virement'
+        AND vir.fkWkfPrc = act.fkProcess
+    LEFT JOIN cpta_pattern pat
+        ON  pat.fkClient = act.fkClient
+        AND pat.xType = 'CpPattern'
+        AND pat.fkWkfPrc = act.fkProcess
+    LEFT JOIN cpta_pattern prel
+        ON  prel.fkClient = act.fkClient
+        AND prel.xType = 'CpPattern'
+        AND prel.fkWkfPrc = act.fkProcess
+    LEFT JOIN cpta_virement tip
+        ON  tip.fkClient = act.fkClient
+        AND tip.xType = 'PiTIP'
+        AND tip.fkWkfPrc = act.fkProcess
+    LEFT JOIN cpta_virement chq
+        ON  chq.fkClient = act.fkClient
+        AND chq.xType = 'PiCheque'
+        AND chq.fkWkfPrc = act.fkProcess
+
+  WHERE bp.fkclient = %SESSION_ClientId%
+    AND bp.Id = %SESSION_BpId%
+    ;
+      </sql>
+      <html>
+        <div class="font_default_color">
+          <fieldset style="width:60% ; height:100% ; float:left ;">
+            <legend><strong><var>d_Intitule</var> - <var>mp_Nom</var></strong></legend>
+            <var>d_Favori</var>
+            <table style="width:100%">
+              <tr>
+                <td style="padding-right:10px ; width:50%"><strong>Date Réelle :</strong> <var>d_DateReelle</var></td>
+                <td style="padding-right:10px ; width:50%"><strong>Nature :</strong> <var>d_Nature</var></td>
+              </tr>
+              <tr>
+                <td style="padding-right:10px"><strong>Contrat :</strong> <var>ob_Intitule</var> - <var>ob_Ref</var></td>
+                <td style="padding-right:10px"><strong>Correspondant :</strong> <var>pe_Denomination</var></td>
+              </tr>
+              <tr>
+                <td style="padding-right:10px"><strong>Bien :</strong> <var>bi_Denomination</var></td>
+              </tr>
+              <tr>
+                <td  colspan="2" style="padding-right:10px"><strong>Commentaires :</strong> <var>d_Commentaires</var></td>
+              </tr>
+              <tr>
+                <td  colspan="2" style="padding-right:10px"></td>
+              </tr>
+              <tr>
+                <td style="padding-right:10px"><strong style="text-decoration: underline;">Modalités de règlement :</strong></td>
+                <td><strong><var>v_pmt_nature</var></strong></td>
+              </tr>
+              <tr>
+                <td  colspan="2" style="padding-right:10px">
+                  <var>v_vir_detail</var>
+                  <var>v_pat_detail</var>
+                  <var>v_prel_detail</var>
+                  <var>v_tip_detail</var>
+                  <var>v_chq_detail</var>
+                </td>
+              </tr>
+            </table>
+             <!--                <var>trace</var>    -->
+          </fieldset>
+
+          <fieldset style="width:34%; height:100%; float:right;">
+            <legend><strong>Tchat</strong></legend>
+            <var>v_tchat</var>
+          </fieldset>
+        </div>
+
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+  <!-- ______________________	SQL d'alimentation des liens __________________________________ -->
+  <!--  <liens>
+  </liens>    -->
+
+  <!-- ______________________	SQL d'execution des actions ___________________________________ -->
+  <actions>
+    <submitValider>
+      <validation>
+        <sql>
+CALL PS_BpTacheDocFacWkf_Traite_Val(@Xml, %SESSION_UserId%, %SESSION_ClientId%, %SESSION_BpId%, %FIELD_e_xDecision%);
+SELECT @xml;
+        </sql>
+      </validation>
+    </submitValider>
+  </actions>
+</formConfigSql>
+
+<!-- _________________________________________________________________________
+        Mise en page du formulaire
+______________________________________________________________________________ -->
+<formConfigLayout>
+  <zone titre="Synthèse facture et instruction de paiement" id="zone1">
+    <groupement type="static">
+<!--      <input id="variables_session" type="note" />
+-->
+      <html id="DocRecus" />
+    </groupement>
+  </zone>
+  <zone titre="Votre décision" id="zone2">
+<!--    <groupement type="static">
+      <input id="e_Denomination"/>
+    </groupement>
+-->    <groupement>
+      <input id="e_xDecision" taille="large" class="ListeAutoComplete"/>
+    </groupement>
+  </zone>
+</formConfigLayout>
+
+</user> </localhost> </form>

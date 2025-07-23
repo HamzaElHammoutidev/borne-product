@@ -1,0 +1,280 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><!-- Le nom de la balise principale n'a pas d'impact -->
+	<localhost><!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+		<user><!-- On pourra réduire d'un niveau ici -->
+		<!--*****************************************************************************
+			*********  Partie 1 (formConfig): Configuration Zend du formulaire  *********-->
+			<formConfig>
+				<name>frm_BuScenario_Create</name><!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method>
+				<elements>
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+
+					<e_introduction>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Anomalie sur introduction à la création d'une assiette</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</e_introduction>
+
+					<e_Annee>
+						<type>Select</type>
+						<options>
+							<label>Année</label>
+							<required>True</required>
+						</options>
+					</e_Annee>
+          <e_TypeModeleBudget>
+            <type>Select</type>
+            <options>
+              <label>Méthode de création</label>
+             </options>
+          </e_TypeModeleBudget>
+          <e_ModeleBudget>
+            <type>Select</type>
+            <options>
+              <label>à partir de</label>
+             </options>
+          </e_ModeleBudget>
+					<e_NoteModeleDescription>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<cols>100</cols> <rows>2</rows>
+						</options>
+					</e_NoteModeleDescription>
+
+          <e_Intitule>
+            <type>text</type>
+            <options>
+              <label>Intitule</label>
+              <required>True</required>
+            </options>
+          </e_Intitule>
+          <e_Commentaires>
+            <type>textarea</type>
+            <options>
+              <label>Commentaires</label>
+			  <cols>50</cols> <rows>1</rows>
+            </options>
+          </e_Commentaires>
+
+          <e_xStatut>
+            <type>Select</type>
+            <options>
+              <label>Statut</label>
+             </options>
+          </e_xStatut>
+
+				<!-- Les boutons de niveau formulaire -->
+					<submitSauver>
+						<type>submit</type>
+						<options>
+							<label>Valider</label>
+						</options>
+					</submitSauver>
+					
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>
+
+				</elements>
+			</formConfig>
+			
+		<!--*******************************************************************************************
+			*******  Partie 2 (formConfigSql): Configuration "métier" spécifique du formulaire  *******-->
+			<formConfigSql><!-- Exemple d'architecture pour les requêtes SQL -->
+			<!--******** Si aiguillage statique **********-->
+			<!--****** SQL d'alimentation des champs *****-->
+				<defaultValues>
+					<!-- Lecture de l'objet présenté par le formulaire  -->
+					<champsTexte>
+						<defautValue>
+							<sql>
+							SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+								, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+								, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+								, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+								, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+							) AS variables_session
+								, '0BuScenario' AS e_TypeModeleBudget;
+							</sql>
+						</defautValue>
+					</champsTexte>
+						<!-- Rien puisqu'il s'agit d'un formulaire pour une création -->
+					<!-- 	Contenu des listes de références -->
+					<listesReference>
+						<!-- Liste des champs devant faire l'objet d'une requête SQL pour alimentation -->
+						<e_Annee>
+							<sql>
+								(	SELECT Null AS e_Annee, "-- Choisir l'année du budget à créer --" AS Libelle, 0 AS Ordre
+								)
+							UNION
+								(	SELECT Annee AS e_Annee, Annee AS Libelle, Annee AS Ordre
+									FROM tr_cal_an
+									WHERE 	(Annee #sup# (YEAR(now())-3))
+										AND (Annee #inf# (YEAR(now())+3))
+								)
+							ORDER BY Ordre;
+							</sql>
+							<valueCol>e_Annee</valueCol>
+							<labelCol>Libelle</labelCol>
+						</e_Annee>
+						<e_TypeModeleBudget>
+							<sql>
+								(	SELECT '0BuScenario' AS e_TypeModeleBudget
+											, "1-Budget vierge" AS Libelle
+								)
+							UNION
+								(	SELECT '1BuScenario' AS e_TypeModeleBudget
+											, "2-Recopier un budget du protégé" AS Libelle
+								)
+							<!--UNION
+								(	SELECT '2ModBudget' AS e_TypeModeleBudget
+											, "2-Utiliser un modèle de budget" AS Libelle
+							)-->
+							UNION
+								(	SELECT '3BuScenario' AS e_TypeModeleBudget
+											, "3-Reprendre la structure du budget d'un autre protégé" AS Libelle
+								)
+							UNION
+								(	SELECT '4AnneeCompta' AS e_TypeModeleBudget
+											, "4-Déduire le budget d'un exercice comptable du protégé" AS Libelle
+								)
+							ORDER BY Libelle;
+							</sql>
+							<valueCol>e_TypeModeleBudget</valueCol>
+							<labelCol>Libelle</labelCol>
+							<jsBase>e_TypeModeleBudget</jsBase>
+						</e_TypeModeleBudget>
+					</listesReference>
+					<sessionJavascript nombre="1">
+						<nomSession nom="liste_Modeles">
+							<sql>
+								(	SELECT Null AS ID
+											, '--  Choisir un modèle de budget  --' AS LIBELLE
+											, Null AS IDCOMPARAISON
+											, Null AS JsBase_Compare
+											, '' AS e_NoteModeleDescription_input
+											, '--' AS Groupe
+								)
+							UNION
+								(	SELECT Id AS ID
+											, Intitule  AS LIBELLE
+											, CONCAT('1', xType) AS IDCOMPARAISON
+											, CONCAT('1', xType, Id) AS JsBase_Compare
+											, 'test' AS e_NoteModeleDescription_input
+											, "1-Recopier un budget du protégé" AS Groupe
+										FROM cpta_budget_scenario
+										WHERE fkClient=%SESSION_ClientId% AND fkDossier=%SESSION_DossierId%
+								)
+							UNION
+								(	SELECT Id AS ID
+											, Intitule  AS LIBELLE
+											, CONCAT('2', xType) AS IDCOMPARAISON
+											, CONCAT('2', xType, Id) AS JsBase_Compare
+											, 'test' AS e_NoteModeleDescription_input
+											, "2-Utiliser un modèle de budget" AS Groupe
+										FROM tr_modele
+										WHERE (fkClient=0 OR fkClient=%SESSION_ClientId%)
+											AND xType='ModBudget'
+								)
+							UNION
+								(	SELECT b.Id AS ID
+											, CONCAT(pe.Denomination_NP, ' : ', IFNULL(b.Intitule,' Aucun budget défini')) AS LIBELLE
+											, CONCAT('3', b.xType) AS IDCOMPARAISON
+											, CONCAT('3', b.xType, b.Id) AS JsBase_Compare
+											, 'test' AS e_NoteModeleDescription_input
+											, "3-Reprendre la structure du budget d'un autre protégé" AS Groupe
+									FROM peprotegee_completeread pe
+										LEFT JOIN do_dossier d ON (d.fkClient=pe.fkClient AND d.Id=pe.fkDossier)
+										LEFT JOIN cpta_budget_scenario b ON (b.fkClient=pe.fkClient AND b.fkDossier=pe.fkDossier)
+									WHERE pe.fkClient=%SESSION_ClientId% AND d.TopArchive=0
+								)
+							UNION
+								(	SELECT Annee AS ID
+										, CONCAT('Exercice comptable de l''année ', Annee) AS LIBELLE
+										, CONCAT('4AnneeCompta') AS IDCOMPARAISON
+										, CONCAT('4AnneeCompta',Annee) AS JsBase_Compare
+										, 'test' AS e_NoteModeleDescription_input
+										, "4-Déduire le budget d'un exercie comptable du protégé" AS Groupe
+									FROM tr_cal_an
+									WHERE 	(Annee #sup# (YEAR(now())-3))
+										AND (Annee #inf# (YEAR(now())+1))
+								)
+							ORDER BY Groupe, LIBELLE;
+							</sql>
+							<group>Groupe</group>
+							<valueCol>ID</valueCol>
+							<labelCol>LIBELLE</labelCol>
+							<jsBase>e_ModeleBudget</jsBase>
+						</nomSession>
+					</sessionJavascript>
+				</defaultValues>
+				
+			<!--********** SQL des actions **********-->
+				<actions>
+					<submitSauver>
+						<prevalidation>
+							<!-- KLEE : NE PAS METTRE LES TAGS SQL QUAND IL N'Y A PAS DE REQUETE !!!!   -->
+							<!--<sql>-->
+				                <!-- PAV : Inclure ici l'appel à la PS -->
+							<!--</sql>-->
+						</prevalidation>
+						<validation>
+							<sql> CALL PS_BuScenario_Create_Val(@Xml, %SESSION_UserId%, %SESSION_ClientId%, %SESSION_DossierId%
+																	, 'BuScenario', Null, IF(%FIELD_e_TypeModeleBudget%='0BuScenario',NULL,%FIELD_e_TypeModeleBudget%), %FIELD_e_ModeleBudget%
+																	, %FIELD_e_Annee%, %FIELD_e_Intitule%
+																	, %FIELD_e_Commentaires%, 'Provisoire'
+																	, Null);
+							 SELECT @xml;
+							</sql>
+						</validation>
+					</submitSauver>
+				</actions>
+			</formConfigSql>
+
+		<!--*****************************************************************************
+			*********  Partie 3 (formConfigLayout): Mise en page du formulaire  *********-->
+			<formConfigLayout>
+        <jsRemplissage>Remplissage</jsRemplissage>
+				<javascript nombre="1">
+					 <titreFonctionJS>changer_TypeModele</titreFonctionJS>
+					 <tableauInformation>%SESSION_liste_Modeles%</tableauInformation>
+					 <nomInputReference>e_TypeModeleBudget</nomInputReference>
+					 <nomInputDestination>e_ModeleBudget</nomInputDestination>
+					 <messageInputReferenceZero>-- Choisir la méthode de création que vous voulez utiliser (facultatif) --</messageInputReferenceZero>
+					 <messageInputDestinationZero></messageInputDestinationZero>
+				</javascript>
+				<zone titre="Définir un nouveau budget">
+					<groupement alignement="vertical">
+						<input id="e_TypeModeleBudget" taille="xl" javascript="reference"  action="changer_TypeModele" jsBase='e_TypeModeleBudget' />
+						<input id="e_ModeleBudget" taille="xl" javascript="destination" jsBase='e_ModeleBudget' />
+						<input id="e_NoteModeleDescription" type="note" />
+					</groupement>
+					<groupement alignement="vertical">
+<!--						<input id="variables_session" type="note" /> -->
+						<input id="e_Annee" />
+					</groupement>
+					<groupement alignement="vertical">
+						<input id="e_Intitule" taille="xl" />
+						<input id="e_Commentaires" taille="xl" />
+					</groupement>
+				</zone>
+			</formConfigLayout>
+			
+		</user>
+	</localhost>
+</form>

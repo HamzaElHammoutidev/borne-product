@@ -1,0 +1,213 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+	<!-- <passageSession>
+		<nom>DocumentId,ECRAN_RETOUR</nom>
+		<valeur>%POST_donneeListeDoc%,frm_DcRapport_List</valeur>
+	</passageSession> -->
+
+		<!-- ****** Preambule : variables de session, etc. ****** -->
+
+			<!-- ______________________________________________________
+						Configuration Zend du formulaire
+			___________________________________________________________ -->
+			<formConfig>
+				<name>frm_DcRapport_CompleteRead_Restore</name><!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method>
+				<elements>
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+					<note_01>
+ 			<type>textarea</type>
+				<options>
+					<readonly/>
+					<value>Si vous souhaitez modifier les paramètres du rapport, cliquez sur "Mettre à jour le rapport"</value>
+					<cols>100</cols>
+					<rows>1</rows>
+				</options>
+  		</note_01>
+					<!-- ______________________________________________________
+								DESCRIPTION DU COURRIER
+					___________________________________________________________ -->
+					<tout_sur_dcrapport>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<cols>100</cols> <rows>11</rows>
+						</options>
+					</tout_sur_dcrapport>
+					<!-- ______________________________________________________
+								ZONE RELEVES DE COMPTE
+					___________________________________________________________ -->
+
+					<!-- <submitSauver>
+						<type>submit</type>
+						<options>
+							<label>Sauver</label>
+						</options>
+					</submitSauver> -->
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Retour</label>
+						</options>
+					</submitAnnuler>
+				</elements>
+			</formConfig>
+
+			<!-- **************************************************************************
+			____________   Configuration "métier" spécifique du formulaire    ___________
+			_______________________________________________________________________________ -->
+
+			<formConfigSql>
+				<defaultValues>
+					<!-- Lecture de l'objet présenté par le formulaire  -->
+					<champsTexte>
+						<defautValue>
+							<sql>
+							<!-- ATTENTION Tous les champs rapportes par le SELECT doivent avoir un element de meme nom -->
+							SELECT
+							CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+								, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+								, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+								, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+								, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+								, ' ; ObligationId=', IFNULL(%SESSION_ObligationId%,'null')
+								, ' ; POST_donneeListe=', IFNULL(%POST_donneeListeDoc%,'null')
+							) AS variables_session;
+							</sql>
+				 		</defautValue>
+
+						<defautValue>
+							<sql> SELECT CONCAT('Maj le '
+									, IFNULL(DATE_FORMAT(c.DMaj, '%%d%/%%m%/%%Y'), '?')
+									, '\n\n'
+									, 'Basé sur : Modele "'
+									, IFNULL(c.rm_NomVisuel, ' ? ')
+									, '"'
+									, '\n\n'
+									'Intitulé : ',IFNULL(c.Intitule,' ? ')
+									,'\n\n'
+									,'Date réelle : ',IFNULL(DATE_FORMAT(c.DateReelle, '%%d%/%%m%/%%Y'),' ? ')
+									, '\n\n'
+									,'Contrat associé : ',IFNULL(ob.Intitule,' ? '),' - ',IFNULL(ob.Reference,' ? ')
+									,'\n'
+									,'Correspondant associé : ',IF(pe.Denomination='inconnu',' ? ',pe.Denomination)
+									,'\n'
+									,'Bien associé : ',IFNULL(bi.Intitule,' ? '))
+				       			   	AS tout_sur_dcrapport
+								FROM    dcrapport c
+									LEFT JOIN ob_obligation ob ON (c.fkOblig=ob.Id)
+									<!-- MAN_202005005_Optimisation_Pegenerique_lot3 pegenerique_shortread au lieu de pegenerique -->
+									LEFT JOIN pegenerique_shortread pe ON (c.fkPersonne=pe.Id)
+									LEFT JOIN bi_bien bi ON (c.fkBien=bi.Id)
+								WHERE c.fkClient=%SESSION_ClientId% AND c.Id=%POST_donneeListeDoc%;
+  							</sql>
+						</defautValue>
+					</champsTexte>
+
+					<!-- _______  Liste de références  _____________ -->
+					<listesReference><!-- Liste des champs devant faire l'objet d'une requête SQL pour alimentation -->
+					</listesReference>
+
+				</defaultValues>
+				<defautValuesHtml>
+				  <defautValue for="dcrapport">
+				    <sql> SELECT IFNULL(DATE_FORMAT(c.DMaj, '%%d%/%%m%/%%Y'), '-') AS c_Maj
+				      , IFNULL(c.rm_NomVisuel, '-') AS c_Visuel
+				      , IFNULL(c.Intitule,'-') AS c_Intitule
+				      , IFNULL(DATE_FORMAT(c.DateReelle, '%%d%/%%m%/%%Y'),'-') AS c_Date
+				      , IFNULL(ob.Intitule,'') AS ob_Intitule
+				      , IFNULL(ob.Reference,'') AS ob_Ref
+				      , IF(pe.Denomination='inconnu','-',pe.Denomination) AS pe_Corres
+				      , IFNULL(bi.Intitule,'-') AS bi_Intitule
+					  , IFNULL(REPLACE(c.Commentaires,'\n','&lt;br/&gt;'),'-') AS d_Commentaires
+					  , IF(c.Favori=0,'','&lt;img class="FavoriDocIcon" src="/img/favoridel.png" alt="Document favori" title="Document favori" /&gt;') As d_Favori
+				      FROM    dcrapport c
+				      LEFT JOIN ob_obligation ob ON (c.fkOblig=ob.Id)
+						<!-- MAN_202005005_Optimisation_Pegenerique_lot3 pegenerique_shortread au lieu de pegenerique -->
+				      LEFT JOIN pegenerique_shortread pe ON (c.fkPersonne=pe.Id)
+				      LEFT JOIN bi_bien bi ON (c.fkBien=bi.Id)
+				      WHERE c.fkClient=%SESSION_ClientId% AND c.Id=%POST_donneeListeDoc%;
+				    </sql>
+				    <html>
+					         <div style="width:60%; height:100%; float:left;" class="font_default_color">
+          <!-- <div class="font_default_color"> -->
+          <fieldset style="min-height:100px;">
+          <legend><strong>Informations générales</strong></legend>
+            <table>
+			<var>d_Favori</var>
+              <tr><td valign="top" style="text-align:left;font-weight:bold;width:81px;">Intitulé : </td><td><var>c_Intitule</var></td></tr>
+              <tr><td valign="top" style="text-align:left;font-weight:bold;">Modèle : </td><td><var>c_Visuel</var></td></tr>
+              <tr><td valign="top" style="text-align:left;font-weight:bold;">Commentaire : </td><td><var>d_Commentaires</var></td></tr>
+            </table>
+          </fieldset>
+        </div>
+        <div style="width:40%; height:100%; float:right;" class="font_default_color encadre">
+          <fieldset style="min-height:100px;">
+          <legend><strong>Suivi du traitement</strong></legend>
+          <table>
+            <tr><td valign="top" style="text-align:left;font-weight:bold;width:80px;">Date Réelle : </td><td><var>c_Date</var></td></tr>
+            <tr><td valign="top" style="text-align:left;font-weight:bold;">Dernière maj : </td><td><var>c_Maj</var></td></tr>
+            <tr><td valign="top" style="height:8px;" colspan="2"></td></tr>
+          </table>
+          </fieldset>
+        </div>
+        <div style="width:100%;clear:both;" class="font_default_color">
+          <br/>
+          <fieldset>
+          <legend><strong>Rattachement</strong></legend>
+          <table style="margin-bottom:0px;">
+            <tr><td valign="top" style="text-align:left;font-weight:bold;width:120px;">Contrat : </td><td><var>ob_Intitule</var> - <var>ob_Ref</var></td></tr>
+            <tr><td valign="top" style="text-align:left;font-weight:bold;">Correspondant : </td><td><var>pe_Corres</var></td></tr>
+            <tr><td valign="top" style="text-align:left;font-weight:bold;">Bien : </td><td><var>bi_Intitule</var></td></tr>
+          </table>
+          </fieldset>
+        </div>
+				    </html>
+				  </defautValue>
+				</defautValuesHtml>
+
+				<liens>
+					<lien id="Download">
+						<sql>	SELECT doc.Doc_nom as nom, doc.URL_acces_doc as adresse, doc.xStockage, doc.TailleFichier, doc.Id FROM dcrapport doc
+							WHERE doc.fkclient=%SESSION_ClientId% AND doc.Id=%SESSION_DocumentId%;</sql>
+					</lien>
+				</liens>
+
+				<!-- ________	SQL des actions  ______________ -->
+				<actions>
+					<submitSauver>
+						<validation>
+							<sql></sql>
+						</validation>
+					</submitSauver>
+				</actions>
+			</formConfigSql>
+
+			<!-- ______________________________________________________
+					Mise en page du formulaire
+			______________________________________________________ -->
+			<formConfigLayout>
+
+				<zone titre="Caractéristiques du rapport" id="zone1">
+					<groupement type="static">
+						<html id="dcrapport" />
+					</groupement>
+				</zone>
+				<zone titre="Téléchargement" id="zone2">
+					<groupement>
+						<liens libelle="Cliquez ici >>> " id="Download" />
+					</groupement>
+				</zone>
+			</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

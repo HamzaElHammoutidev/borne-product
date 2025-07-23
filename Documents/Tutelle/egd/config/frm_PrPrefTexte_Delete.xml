@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+			<passageSession>
+				<nom></nom>
+				<valeur></valeur>
+			</passageSession>
+			
+		<!--*****************************************************************************
+			*********  Partie 1 (formConfig): Configuration Zend du formulaire  *********-->
+			<formConfig>
+				<name>frm_PrPrefTexte_Delete</name>
+				<method>post</method>
+				<elements>
+
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+
+					<e_Denomination>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<cols>100</cols>
+							<rows>6</rows>
+						</options>
+					</e_Denomination>
+
+					<Valeur>
+						<type>textarea</type>
+						<options>
+							<label>Valeur</label>
+							<cols>75</cols> <rows>5</rows>
+						</options>
+					</Valeur>
+					
+				<!-- Les boutons de niveau formulaire -->
+					<submitSauver>
+						<type>submit</type>
+						<options>
+							<label>Supprimer</label>
+						</options>
+					</submitSauver>
+					
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>
+
+				</elements>
+			</formConfig>
+			
+		<!--*******************************************************************************************
+			*******  Partie 2 (formConfigSql): Configuration "métier" spécifique du formulaire  *******-->
+			<formConfigSql><!-- Exemple d'architecture pour les requêtes SQL -->
+			<!--******** Si aiguillage statique **********-->
+			<!--****** SQL d'alimentation des champs *****-->
+				<defaultValues>
+					<!-- Lecture de l'objet présenté par le formulaire  -->
+					<champsTexte>
+						<defautValue>
+							<sql>
+							SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+								, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+								, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+								, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+								, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+								, ' ; POST_IdClient=',IFNULL(%POST_IdClient%,'null')
+								, ' ; POST_IdDossier=',IFNULL(%POST_IdDossier%,'null')
+								, ' ; POST_IdEntite=',IFNULL(%POST_IdEntite%,'null')
+								, ' ; POST_IdUser=',IFNULL(%POST_IdUser%,'null')
+								, ' ; POST_prefName=',IFNULL(%POST_prefName%,'null')
+							) AS variables_session ;
+							</sql>
+						</defautValue>
+						<defautValue>
+							<sql>	SELECT CONCAT(
+													'Voulez-vous vraiment réinitialiser et mettre la valeur standard de Proxima pour cette préférence ?\n\n Préférence : '
+													, nm.LibelleLong
+											) AS e_Denomination
+									FROM tr_nomenclatures nm
+									WHERE nm.Name=%POST_prefName%
+									  AND nm.xType='NmPrefName';
+							</sql>
+						</defautValue>
+					</champsTexte>
+
+					<!-- 	Contenu des listes de références -->
+					<listesReference>
+						<!-- Liste des champs devant faire l'objet d'une requête SQL pour alimentation -->
+					</listesReference>
+				</defaultValues>
+
+			<!--********** SQL des actions **********-->
+				<actions>
+					<submitSauver>
+						<prevalidation>
+						</prevalidation>
+						<validation>
+							<sql>
+								CALL PS_PrPrefTexte_Delete_Val(@xml
+															  , %SESSION_UserId%
+															  , %POST_IdClient%
+															  , %POST_IdDossier%
+															  , %POST_IdEntite%
+															  , %POST_IdUser%
+															  , %POST_prefName%
+								);
+							 	SELECT @xml;
+							</sql>
+						</validation>
+					</submitSauver>
+				</actions>
+			</formConfigSql>
+
+		<!--*****************************************************************************
+			*********  Partie 3 (formConfigLayout): Mise en page du formulaire  *********-->
+			<formConfigLayout>
+				<zone titre="Suppression" id="zone1">
+					<groupement type="static">
+						<input id="e_Denomination"/>
+					</groupement>
+				</zone>
+			</formConfigLayout>
+			
+		</user>
+	</localhost>
+</form>

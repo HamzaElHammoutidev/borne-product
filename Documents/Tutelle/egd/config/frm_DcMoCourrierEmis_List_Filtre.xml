@@ -1,0 +1,300 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><localhost><user>
+
+<!-- ****************************************************
+*********  Configuration Zend du formulaire  ************
+********************************************************* -->
+<formConfig>
+  <name>frm_DcMoCourrierEmis_List_Filtre</name>
+  <method>post</method>
+  <elements>
+    <!-- Elements -->
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+
+    <e_Categorie>
+      <type>Text</type>
+      <options>
+        <label>Catégorie</label>
+      </options>
+    </e_Categorie>
+
+    <e_DoubleSign>
+      <type>Text</type>
+      <options>
+      <label>Double Signature</label>
+      </options>
+    </e_DoubleSign>
+    <e_Statut>
+      <type>Text</type>
+      <options>
+        <label>Statut</label>
+      </options>
+    </e_Statut>
+    <!--
+    <e_Actif>
+      <type>Text</type>
+      <options>
+        <label>Actif</label>
+      </options>
+    </e_Actif>
+
+    <e_Archive>
+      <type>Text</type>
+      <options>
+        <label>Archivé</label>
+      </options>
+    </e_Archive>
+    -->
+    <e_Migre>
+      <type>Text</type>
+      <options>
+        <label>Modèles migrés</label>
+      </options>
+    </e_Migre>
+
+    <e_AJour>
+      <type>Text</type>
+      <options>
+        <label>Modèles à jour</label>
+      </options>
+    </e_AJour>
+
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Filtrer</label>
+      </options>
+    </submitSauver>
+
+    <e_MotCle>
+      <type>Text</type>
+      <options>
+        <label>Mot clé de recherche</label>
+      </options>
+    </e_MotCle>
+
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Effacer le filtre</label>
+      </options>
+    </submitAnnuler>
+
+  </elements>
+</formConfig>
+
+
+<!-- **************************************************
+*******  Comportement "metier" du formulaire    *******
+******************************************************* -->
+
+<formConfigSql>
+  <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+  <defaultValues>
+    <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+          SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+                    , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+                    , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+          ) AS variables_session;
+        </sql>
+      </defautValue>
+      <defautValue>
+        <sql>
+    SELECT 	ExtractString('%SESSION_ctxActDcMoCourrierEmisFiltre%', '|', 1) AS e_Categorie
+          , ExtractString('%SESSION_ctxActDcMoCourrierEmisFiltre%', '|', 2) AS e_DoubleSign
+          , ExtractString('%SESSION_ctxActDcMoCourrierEmisFiltre%', '|', 3) AS e_Statut
+          -- , ExtractString('%SESSION_ctxActDcMoCourrierEmisFiltre%', '|', 3) AS e_Actif
+          -- , ExtractString('%SESSION_ctxActDcMoCourrierEmisFiltre%', '|', 4) AS e_Archive
+          , ExtractString('%SESSION_ctxActDcMoCourrierEmisFiltre%', '|', 4) AS e_Migre
+          , ExtractString('%SESSION_ctxActDcMoCourrierEmisFiltre%', '|', 5) AS e_AJour
+          , ExtractString('%SESSION_ctxActDcMoCourrierEmisFiltre%', '|', 6) AS e_MotCle
+          ;
+        </sql>
+      </defautValue>
+      
+      <defautValue for="e_Categorie" liste="liste" execution="noexecution">
+        <sql>
+          SELECT DISTINCT n.Name AS id, n.LibelleLong AS Libelle
+          FROM nmcorctmodelenature n
+          JOIN cor_ct_modele m
+            ON m.xNature = n.Name
+            AND m.fkClient= %SESSION_ClientId%
+            AND m.Name != 'Master'
+          ORDER BY n.LibelleLong ASC;
+        </sql>
+        <valueCol>id</valueCol>
+        <labelCol>Libelle</labelCol>
+        <pHolderLabel>TOUS</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+
+      <defautValue for="e_DoubleSign" liste="liste" execution="noexecution">
+        <sql>
+          SELECT n.Name , n.LibelleLong AS Intitule
+          FROM nmouinonbooleen n
+          ORDER BY n.Name DESC;
+        </sql>
+        <valueCol>Name</valueCol>
+        <labelCol>Intitule</labelCol>
+        <pHolderLabel>TOUS</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+      <!--
+      <defautValue for="e_Actif" liste="liste">
+        <sql>
+          SELECT t.Name, t.Intitule, t.Ordre
+          FROM
+          (
+            SELECT null AS Name , 'TOUS' AS Intitule, -1 AS Ordre
+            UNION
+            SELECT n.Name , n.LibelleLong AS Intitule, n.Ordre
+            FROM nmouinonbooleen n
+          ) AS t
+          WHERE IF( '@refList' = 1, 0 , Name!=0)
+          ORDER BY t.Ordre DESC;
+        </sql>
+        <valueCol>Name</valueCol>
+        <labelCol>Intitule</labelCol>
+        <pHolderLabel>Non</pHolderLabel>
+        <pHolderValue>0</pHolderValue>
+      </defautValue>
+
+      <defautValue for="e_Archive" liste="liste">
+        <sql>
+          SELECT t.Name, t.Intitule, t.Ordre
+          FROM
+          (
+            SELECT null AS Name , 'TOUS' AS Intitule, -1 AS Ordre
+            UNION
+            SELECT n.Name , n.LibelleLong AS Intitule, n.Ordre
+            FROM nmouinonbooleen n
+          ) AS t
+          ORDER BY t.Ordre DESC;
+        </sql>
+        <valueCol>Name</valueCol>
+        <labelCol>Intitule</labelCol>
+      </defautValue>
+      -->
+      <defautValue for="e_Statut" liste="liste" execution="noexecution">
+        <sql>
+          SELECT t.Name, t.Intitule
+          FROM
+          (
+            SELECT 1 AS Name, 'Archivé' AS Intitule
+            UNION
+            SELECT 2 AS Name, 'Inactif' AS Intitule
+            UNION
+            SELECT 3 AS Name, 'Actif' AS Intitule
+            ) AS t
+          ORDER BY t.Name DESC;
+        </sql>
+        <valueCol>Name</valueCol>
+        <labelCol>Intitule</labelCol>
+        <pHolderLabel>TOUS</pHolderLabel>
+        <pHolderValue>-1</pHolderValue>
+      </defautValue>
+      
+      <defautValue for="e_Migre" liste="liste" execution="noexecution">
+        <sql>
+          SELECT n.Name , n.LibelleLong AS Intitule
+          FROM nmouinonbooleen n
+          ORDER BY n.Name DESC;
+        </sql>
+        <valueCol>Name</valueCol>
+        <labelCol>Intitule</labelCol>
+        <pHolderLabel>TOUS</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+
+      <defautValue for="e_AJour" liste="liste" execution="noexecution">
+        <sql>
+          SELECT n.Name , n.LibelleLong AS Intitule
+          FROM nmouinonbooleen n
+          ORDER BY n.Name DESC;
+        </sql>
+        <valueCol>Name</valueCol>
+        <labelCol>Intitule</labelCol>
+        <pHolderLabel>TOUS</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+    </champsTexte>
+
+    <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+
+  <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+  <liens>
+  </liens>
+
+  <!-- _________________________________    SQL des actions     _____________________________________________ -->
+  <actions>
+    <submitSauver>
+      <validation>
+        <sql>
+          CALL PS_Charge_4_VariableSession_Val(@xml
+                , 'ctxActDcMoCourrierEmisFiltre'
+                , CONCAT_WS('|'
+                        , IFNULL(%FIELD_e_Categorie%,'')
+                        , IFNULL(%FIELD_e_DoubleSign%,'')
+                        , IFNULL(%FIELD_e_Statut%,'')
+                        -- , IFNULL(%FIELD_e_Actif%,'')
+                        -- , IFNULL(%FIELD_e_Archive%,'')
+                        , IFNULL(%FIELD_e_Migre%,'')
+                        , IFNULL(%FIELD_e_AJour%,'')
+                        , IFNULL(%FIELD_e_MotCle%,'')
+                        )
+                , NULL, NULL
+                , NULL, NULL
+                , NULL, NULL
+              );
+          SELECT @xml;
+        </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+<!-- ****************************************************
+*************  Mise en page du formulaire  **************
+********************************************************* -->
+<formConfigLayout>
+  <zone titre="Modification des critères de filtre" id="zone1">
+    <groupement>
+      <input id="e_Categorie" taille="large" class="ListeAutoComplete"/>
+      <input id="e_DoubleSign" taille="medium" class="ListeAutoComplete"/>
+    </groupement>
+    <groupement>
+    <input id="e_Statut" taille="medium" class="ListeAutoComplete"/>
+      <input id="e_Migre" taille="medium" class="ListeAutoComplete"/>
+      <input id="e_AJour" taille="medium" class="ListeAutoComplete"/>
+    </groupement>
+    <groupement>
+      <!--
+      <input id="e_Actif" reference="e_Archive" taille="medium" class="ListeAutoComplete"/>
+      <input id="e_Archive" taille="medium" class="ListeAutoComplete"/>
+      -->
+    </groupement>
+    <!-- <groupement> -->
+      <!-- <input id="e_Archive" taille="medium" class="ListeAutoComplete"/> -->
+    <!-- </groupement> -->
+    <groupement>
+        <input id="e_MotCle" taille="xl" />
+    </groupement>
+    <!-- <groupement> -->
+      <!-- <input id="e_AJour" taille="medium" class="ListeAutoComplete"/> -->
+    <!-- </groupement> -->
+  </zone>
+</formConfigLayout>
+</user></localhost></form>

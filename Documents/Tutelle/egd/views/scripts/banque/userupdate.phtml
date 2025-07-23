@@ -1,0 +1,287 @@
+<?php
+function _autoVer($url) {
+	$path = pathinfo($url);
+	$ver = '.'.filemtime($_SERVER['DOCUMENT_ROOT'].$url);
+	return $path['dirname'].'/'.preg_replace('#(\.(css|js))$#', $ver.'$1', $path['basename']);
+}
+?>
+
+<div id="colcentre">
+	<form id="ajaxForm" class="ihmform" method="post" autocomplete="off">
+
+		<?php // INPUTS A CONSERVER POUR EMPECHER L'AUTOCOMPLETION DE MOT DE PASSE ?>
+		<input type="text" style="display:none">
+		<input type="password" style="display:none">
+
+		<div class="zone zone-loading hidden">
+			<h3>Modifier un connecteur bancaire</h3>
+            <div class="intzone">
+                <div class="clear debutDeZone"></div>
+                <p>Chargement...</p>
+            </div>
+		</div>
+
+        <div class="zone zone-insert-credentials hidden">
+            <h3>Authentification</h3>
+            <div class="intzone">
+                <div class="clear debutDeZone"></div>
+                <div id="credentials-fields"></div>
+            </div>
+        </div>
+
+        <div class="zone zone-two-step-auth hidden">
+            <h3>Authentification en deux étapes</h3>
+            <div class="intzone">
+                <div class="clear debutDeZone"></div>
+                <p>Des informations supplémentaires sont nécessaires pour la création de ce connecteur</p>
+                <div id="two-step-auth-fields"></div>
+            </div>
+        </div>
+
+        <div class="zone zone-error hidden">
+            <h3>Erreur</h3>
+            <div class="intzone">
+                <div class="clear debutDeZone"></div>
+                <div id="error"></div>
+            </div>
+        </div>
+
+        <div class="zone zone-processing hidden">
+            <h3>Enregistrement</h3>
+            <div class="intzone">
+                <div class="clear debutDeZone"></div>
+                <p>Enregistrement en cours...</p>
+            </div>
+        </div>
+
+        <div class="zone zone-connecting hidden">
+            <h3>Enregistrement</h3>
+            <div class="intzone">
+                <div class="clear debutDeZone"></div>
+                <p>Connexion à la banque en cours...</p>
+            </div>
+        </div>
+
+        <div class="zone zone-success hidden">
+            <h3>Opération effectuée avec succès</h3>
+            <div class="intzone">
+                <div class="clear debutDeZone"></div>
+								<p>Les identifiants de connexion à la banque ont été modifiés.</p>
+            </div>
+        </div>
+
+		<div class="boutons">
+				<div class="bouton" id="updateButton"><input type="submit" name="update" value="Terminer et mettre à jour mon porte-clés"></div>
+				<div class="bouton" id="submitButton"><input type="submit" name="valider" value="Valider"></div>
+        <div class="bouton" id="cancelButton"><input type="submit" name="annuler" value='Annuler'></div>
+        <div class="bouton" id="closeButton"><input type="submit" name="close" value='Terminer'></div>
+        <div class="bouton" id="backButton"><input type="submit" name="retour" value='Retour'></div>
+		</div>
+
+		<div class="clear"></div>
+
+	</form>
+
+
+</div>
+
+<script type="text/javascript" >
+	var budgea_base_url = "<?=$this->budgea_base_url?>";
+    
+    //-- resize and center popup
+    resizePopup_v2(700,900);
+</script>
+<script type="text/javascript" src="<?=_autoVer('/js/banque.js')?>"></script>
+<script type="text/javascript">
+
+(function() {
+
+    var STEPS = [
+        "loading",
+        "insert-credentials",
+        "error",
+        "connecting",
+        "processing",
+        "two-step-auth",
+				"success"
+    ]
+
+    var state = {
+    	connection : <?=json_encode($this->connection)?>,
+        credentials : {},
+        connector : {},
+        step : _('loading'),
+        banks : [],
+        bank : null,
+				redirect : null
+    };
+
+    var banque = null;
+
+		var randomPrefix = Math.floor(Date.now() / 1000)+"-";
+
+    $(function() {
+
+        render();
+
+        var bankList = [];
+        banque = new Banque("<?=$this->budgeaToken?>");
+        banque.onReady(function() {
+            banque.getBanksList(function(banks) {
+            	console.debug("BANKS", banks);
+            	state.banks = banks;
+            	state.bank = state.banks.find(function(elem) {
+	                return elem.id == state.connection.id_bank;
+	            });
+            	createForm($('#credentials-fields'), state.bank.fields);
+                render('next');
+            })
+        });
+
+        $('#ajaxForm input[name=valider]').click(function(e) {
+            e.preventDefault();
+            handleSubmit();
+        });
+
+        $('#ajaxForm input[name=update]').click(function(e) {
+            e.preventDefault();
+						window.location.href = state.redirect;
+        });
+
+        $('#ajaxForm input[name=annuler]').click(function(e) {
+            e.preventDefault();
+            window.close();
+        });
+
+        $('#ajaxForm input[name=close]').click(function(e) {
+            e.preventDefault();
+            window.close();
+        });
+
+        $('#ajaxForm input[name=retour]').click(function(e) {
+            e.preventDefault();
+            render('previous');
+        });
+
+    });
+
+    function handleSubmit() {
+        if (state.step == STEPS.indexOf('insert-credentials') || state.step == STEPS.indexOf('two-step-auth')) {
+            render(_('connecting'));
+            $('#ajaxForm').serializeArray().map(function(input) {
+              state.credentials[input.name.replace(randomPrefix, '')] = input.value;
+            });
+            banque.updateConnector(state.connection.id, state.credentials, function(err, res) {
+                console.debug('err : ', err);
+                console.debug('res : ', res);
+                if (err) {
+                    state.error = err.description || err.message || "erreur unconnue";
+                    $('#error').html(state.error);
+                    render(_("error"));
+                }
+                else {
+                    console.debug('no error', res);
+                    if (res.error == "additionalInformationNeeded") {
+                        createForm($('#two-step-auth-fields'), res.fields);
+                        render(_('two-step-auth'));
+                        return;
+                    }
+                    state.connector = res.connection || res;
+                    render(_('processing'));
+                    handleSubmit();
+                }
+
+            });
+        }
+         else if (state.step == STEPS.indexOf('processing')) {
+            var data = {
+                connection_data : state.credentials,
+                budgeaConnector : state.connector
+            };
+            $.ajax({
+                    url:window.location.href,
+                    type:'POST',
+                    data:data,
+                }).done(function(res, textStatus, xhr) {
+                    console.debug('AJAX DONE', arguments);
+                    if (res.status == 'OK') {
+											state.redirect = res.keychain_url || null;
+											render(_('success'));
+                    }
+                    else {
+											 console.log(res);
+                       state.error = "Erreur interne";
+											 $('#error').html(state.error);
+                       render(_("error"));
+                    }
+
+                }).fail(function(xhr, textStatus) {
+                    state.error = "Erreur lors de l'enregistrement proxima";
+										$('#error').html(state.error);
+                    render(_("error"));
+            });
+
+        }
+    }
+
+    function render(navigation) {
+        if (typeof navigation !== "undefined") {
+            if (navigation == "next")
+                state.step++;
+            else if (navigation == "previous")
+                state.step--;
+            else
+                state.step = navigation;
+        }
+
+        console.debug('__RENDER__', state);
+
+        $('.zone').addClass('hidden');
+        $('.zone-'+STEPS[state.step]).removeClass('hidden');
+
+
+        $('.bouton').hide();
+        if ([_("loading"), _("pick-bank")].indexOf(state.step) !== -1)
+            $('#cancelButton').show();
+        if ([_("insert-credentials"), _("error")].indexOf(state.step) !== -1)
+            $('#backButton').show();
+        if ([_("pick-bank"), _("insert-credentials"), _("two-step-auth")].indexOf(state.step) !== -1)
+            $('#submitButton').show();
+        if ([_("success")].indexOf(state.step) !== -1 && state.redirect !== null)
+            $('#updateButton').show();
+        if ([_("success")].indexOf(state.step) !== -1)
+            $('#closeButton').show();
+    }
+
+    function _(step) {
+        return STEPS.indexOf(step);
+    }
+
+    function createForm(elem, fields) {
+        elem.html("");
+        if (!fields)
+            return elem.html("");
+        fields.map(createInput).map(function(input) {
+            elem.append(input);
+        });
+    }
+
+    function createInput(field) {
+        var html = '<div> <label for="'+randomPrefix+field.name+'">'+field.label+' : </label>';
+        if (field.type === "list") {
+            html += '<select id="'+randomPrefix+field.name+'" name="'+randomPrefix+field.name+'" >';
+            field.values.map(function(value) {
+                html += '<option value="'+value.value+'">'+value.label+'</option>';
+            });
+            html += "</select>";
+        }
+        else {
+            html += '<input id="'+randomPrefix+field.name+'" name="'+randomPrefix+field.name+'" type="'+field.type+'">';
+        }
+
+        html += "</div>";
+        return html;
+    }
+})();
+
+</script>

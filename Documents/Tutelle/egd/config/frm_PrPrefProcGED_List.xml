@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+<!-- Le nom de la balise principale n'a pas d'impact -->
+<localhost>
+<!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+<user>
+  <passageSession>
+    <nom>PersonneId,ObligationId,BienId,CompteBancaireId</nom>
+    <valeur>0,0,0,0</valeur>
+  </passageSession>
+      <!-- _____________________	Configuration Zend du formulaire
+  __________________________________________________________________ -->
+<formConfig>
+  <name>frm_PrPrefProcGED_List</name>
+  <!-- L'id html du formulaire : <form id="...  -->
+  <method>post</method>
+  <elements>
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+
+    <e_listeTableau>
+      <type>textarea</type>
+    </e_listeTableau>
+  <!--    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Valider</label>
+      </options>
+    </submitSauver>   -->
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Retour</label>
+      </options>
+    </submitAnnuler>
+  </elements>
+</formConfig>
+      <!-- ______________________________________________________________________
+          Configuration "métier" spécifique du formulaire
+      ____________________________________________________________________________ -->
+<formConfigSql>
+  <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+  <defaultValues>
+    <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+  , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+  , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+  , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+  , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+<!--	, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')	-->
+  ) AS variables_session;
+        </sql>
+      </defautValue>
+      <!-- Pour une liste, le tag "for" indiquant la zone où écrire est indispensable,
+       et le tag "liste" contenant 'liste' permet d'indiquer qu'il s'agit d'une liste à afficher  -->
+      <defautValue for="e_listeTableau" liste="liste" >
+        <sql>
+         SELECT nm.name AS donneeListe 
+              , nm.LibelleLong AS 'Processus GED'
+              , nm.Filtre AS Email
+              , IFNULL(nmm.LibelleLong, 'Aucune - saisie manuelle') AS 'Règle de nommage'
+              , IF(ISNULL(cd.Deduction)
+                  , '-'
+                  , CASE 
+                      WHEN cd.Deduction = 'UserTuteur' THEN 'Mandataire'
+                      WHEN cd.Deduction = 'UserAdmin' THEN 'Administratif'
+                      WHEN cd.Deduction = 'UserCompta' THEN 'Comptabilité'
+                      WHEN cd.Deduction = 'UserPatrim' THEN 'Patrimoine'
+                      WHEN cd.Deduction = 'UserJuridi' THEN 'Juridique'
+                      ELSE j.denomination_NP
+                    END
+                  ) AS 'Cible de diffusion'
+              , CONCAT( '{'
+              , '"icon":['
+                        , IF(u.isSuperAdmin, IFNULL(CONCAT('{"type" : "READ"'
+												  , ', "action" : "DOWN:act_PrPrefProcGED_UpdateSA?POST_id2update=', nm.name, '"'
+												  , ', "legend" : "Modifier", "mode" : "popup"}')
+												, '{}')
+											,IFNULL(CONCAT('{"type" : "READ"'
+												  , ', "action" : "DOWN:act_PrPrefProcGED_Update?POST_id2update=', nm.name, '"'
+												  , ', "legend" : "Modifier", "mode" : "popup"}')
+												, '{}'))
+                        , ','
+                        , IFNULL(CONCAT('{"type" : "UPDATE"'
+                                      , ', "action" : "DOWN:act_PrPrefProcGED_RegNommage_Update?POST_id2update=', nm.name, '"'
+                                      , ', "legend" : "Modifier la cible de diffusion", "mode" : "popup"}')
+                                , '{}')
+                        , ','
+                        , IF(IF(FIND_IN_SET('GED_WF',cc.Options)> 0, 0,1) AND u.isSuperAdmin,
+                             IFNULL(CONCAT('{"type" : "DELETE"'
+                                      , ', "action" : "DOWN:act_PrPrefProcGED_Delete?POST_id2update=', nm.name, '"'
+                                      , ', "legend" : "Supprimer le processus", "mode" : "popup"}')
+                                , '{}'),'{}')
+                    , ']'
+              , '}'
+              ) AS 'ICON_ACTION'
+              FROM tr_nomenclatures nm 
+              LEFT JOIN facturier_regle rn ON rn.fkClient = nm.fkClient AND nm.name = rn.rCondition AND rn.xType='EfRcDcProcessNommage'
+              LEFT JOIN nmdocintitulemodele nmm ON nmm.ParamNum = rn.Deduction
+              LEFT JOIN facturier_regle cd ON cd.fkclient = nm.fkclient AND cd.rCondition = nm.name AND cd.xType = 'EfRcDcProcessUser'
+              LEFT JOIN peusers_shortread_profil j ON cd.fkclient = j.fkClient AND j.jos_users_id = REPLACE(cd.Deduction, 'jos_', '')
+              LEFT JOIN ecommerce.utilisateur u ON (nm.fkClient = u.ccl_id AND u.jos_users_id = %SESSION_UserId%)
+              LEFT JOIN ecommerce.compte_client cc ON (cc.ccl_id = nm.fkClient)
+              WHERE nm.fkclient=%SESSION_ClientId%
+              AND nm.xType IN ('NmDcProcessType')
+              ORDER BY nm.name;
+        </sql>
+        <liste>donneeListe</liste> <!-- modifié -->
+        <tri>
+        </tri>
+      </defautValue>
+    </champsTexte>
+    <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+    <listesReference>
+      <!-- Liste des champs devant faire l'objet d'une requête SQL pour alimentation -->
+    </listesReference>
+  </defaultValues>
+  <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+  <liens></liens>
+  <!-- _________________________________    SQL des actions     _____________________________________________ -->
+  <actions>
+  </actions>
+</formConfigSql>
+<!-- ___________   Mise en page du formulaire  ______________________ -->
+<formConfigLayout>
+  <gauche>
+  </gauche>
+  <zone titre="Liste des processus GED" id="zone2">
+    <groupement>
+     <input id="e_listeTableau" liste="liste" espace="0" popup="false" espaceColonne="0" iconeSelection="true" autoPagination="toutes"/>
+    </groupement>
+  </zone>
+</formConfigLayout>
+</user>
+</localhost>
+</form>

@@ -1,0 +1,399 @@
+<?xml version="1.0" encoding="utf-8"?>
+<form>
+  <localhost>
+    <user>
+      <!-- *********** XML genere le 2009-04-19 02:12:26 avec la version 1 de tools_ConstruireXml ******** -->
+      <!-- ****** Preambule : variables de session, etc. ****** -->
+      <!-- Pas de preambule requis pour ce formulaire -->
+
+      <!-- ****** Configuration Zend du formulaire ******* -->
+      <formConfig>
+        <name>frm_EcGenerique_Copy</name>
+        <method>post</method>
+        <elements>
+          <e_xCleComptaSource>
+            <type>text</type>
+            <options>
+              <label>Compte bancaire</label>
+              <required>True</required>
+            </options>
+          </e_xCleComptaSource>
+          <e_DateOperation>
+            <type>customElement</type>
+            <options>
+              <validators>
+                <isDate>
+                  <validator>Date</validator>
+                </isDate>
+              </validators>
+              <label>Date d'opération</label>
+              <required>True</required>
+            </options>
+          </e_DateOperation>
+          <e_Libelle>
+            <type>text</type>
+            <options>
+              <label>Libellé de l'opération</label>
+            </options>
+          </e_Libelle>
+          <e_MontantCredit>
+            <type>text</type>
+            <options>
+              <label>Crédit</label>
+              <infoBulle>Si l'opération est un crédit, indiquez le montant ci-dessous (sans le sigle "€" et avec séparateur décimal ".") ; sinon laissez vide.</infoBulle>
+              <validators>
+                <nomdufiltre>
+                  <validator>Float</validator>
+                  <options>
+                    <locale>en_US</locale>
+                  </options>
+                </nomdufiltre>
+              </validators>
+            </options>
+          </e_MontantCredit>
+          <e_MontantDebit>
+            <type>text</type>
+            <options>
+              <label>Débit</label>
+              <infoBulle>Si l'opération est un débit, indiquez le montant ci-dessous (sans le sigle "€" ni le signe négatif "-" et avec séparateur décimal ".") ; sinon laissez vide.</infoBulle>
+              <validators>
+                <nomdufiltre>
+                  <validator>Float</validator>
+                  <options>
+                    <locale>en_US</locale>
+                  </options>
+                </nomdufiltre>
+              </validators>
+            </options>
+          </e_MontantDebit>
+          <e_fkCompteBancaire>
+            <type>select</type>
+            <options>
+              <label>Compte</label>
+            </options>
+          </e_fkCompteBancaire>
+          <e_xCleCompta>
+            <type>text</type>
+            <options>
+              <label>Catégorie</label>
+              <infoBulle>Pour filtrer la liste déroulante, saisissez votre recherche directement dans la zone de texte</infoBulle>
+              <required>True</required>
+            </options>
+          </e_xCleCompta>
+          <e_xModePaiement>
+            <type>text</type>
+            <options>
+              <label>Mode de paiement</label>
+              <!--<required>True</required>-->
+            </options>
+          </e_xModePaiement>
+          <e_NumPiece>
+            <type>text</type>
+            <options>
+              <label>N° de pièce</label>
+            </options>
+          </e_NumPiece>
+          <e_fkObligation>
+            <type>text</type>
+            <options>
+              <label>Contrat associé</label>
+              <infoBulle>Vous pouvez rattacher l'opération à un contrat.&lt;br&gt;Recommandé pour les opérations régulières ou nécessitant un suivi particulier</infoBulle>
+            </options>
+          </e_fkObligation>
+          <e_fkPeTiersId>
+            <type>text</type>
+            <options>
+              <label>Correspondant</label>
+            </options>
+          </e_fkPeTiersId>
+          <e_fkBien>
+            <type>text</type>
+            <options>
+              <label>Bien concerné</label>
+              <infoBulle>Vous pouvez rattacher l'opération à un bien si vous souhaitez la voir apparaître dans le détail du bien</infoBulle>
+            </options>
+          </e_fkBien>
+          <e_Commentaires>
+            <type>textarea</type>
+            <options>
+              <label>Commentaires</label>
+              <cols>75</cols> <rows>5</rows>
+            </options>
+          </e_Commentaires>
+          <e_xStatut>
+            <type>text</type>
+            <options>
+              <label>Statut</label>
+              <required>True</required>
+            </options>
+          </e_xStatut>
+          <e_fkDocument>
+            <type>text</type>
+            <options>
+              <label>Document associé</label>
+              <infoBulle>Sélectionnez le document de référence (facture, avoir, demande de remboursement...) associé à ce paiement</infoBulle>
+            </options>
+          </e_fkDocument>
+          <submitSauver>
+            <type>submit</type>
+            <options>
+              <label>Valider</label>
+            </options>
+          </submitSauver>
+          <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Annuler</label>
+            </options>
+          </submitAnnuler>
+        </elements>
+      </formConfig>
+      <!-- ****** Configuration metier du formulaire ******* -->
+      <formConfigSql>
+        <defaultValues>
+          <!-- SQL de lecture du (ou des) objet(s) existant -->
+          <champsTexte>
+            <defautValue>
+              <sql>SELECT
+        -- DateComptable AS DATECONVERT_e_DateOperation, 
+        xCleComptableSource AS e_xCleComptaSource, xCleComptable AS e_xCleCompta
+        , Libelle AS e_Libelle, MontantCredit AS e_MontantCredit, MontantDebit AS e_MontantDebit
+        , fkCompteBancaire AS e_fkCompteBancaire
+        , xModePaiement AS e_xModePaiement
+        -- , Numpiece AS e_NumPiece
+        , fkObligation AS e_fkObligation
+        , fkTiers AS e_fkPeTiersId, fkBien AS e_fkBien, Commentaires AS e_Commentaires, xStatut AS e_xStatut 
+        -- , fkDocument AS e_fkDocument
+      FROM cpta_ecriture WHERE Id=%POST_donneeListe%;</sql>
+            </defautValue>	
+
+            <defautValue for="e_xCleComptaSource" liste="liste" execution="noExecution">
+              <sql>
+SELECT c.CleComptable AS Val
+      , CONCAT(IFNULL(p.Denomination_NP,'')
+              , ' - ', IFNULL(c.CleComptable,'')
+              , ' - ', IFNULL(c.LibelleLong,'')) AS LibelleLong
+      , CONCAT(c.N2_Code, ' - ', c.N2_LibelleLong) AS cadregroup
+  FROM cpta_plancomptable_completeread c
+    LEFT JOIN peprotegee_shortread p ON (p.fkClient=c.fkClient AND p.fkDossier=c.fkDossier)
+  WHERE  c.fkClient = %SESSION_ClientId%
+     AND c.fkDossier = %SESSION_DossierId%
+     AND c.fkCompteBancaire > 0
+  ORDER BY c.N1_Code DESC, c.CleComptable ASC;
+            </sql>
+            <valueCol>Val</valueCol>
+            <labelCol>LibelleLong</labelCol>
+            <group>cadregroup</group>
+          </defautValue>
+
+          <defautValue for="e_xCleCompta" liste="liste" execution="noExecution">
+            <sql>
+(SELECT DISTINCT CONCAT('CATEGORIES UTILISEES DANS LE DOSSIER - ', p.N1_Code, ' - ', p.N1_LibelleLong) AS cadre1
+      , CONCAT(p.N2_Code, ' - ', p.N2_LibelleLong) AS cadre2
+      , p.CleComptable AS Cle
+      , CONCAT(p.CleComptable, ' - ', p.LibelleLong) AS Libelle
+      , p.CleComptable AS JsBase_Compare
+      , p.LibelleLong AS e_Libelle_input  
+  FROM cpta_ecriturecomptable u
+    JOIN cpta_plancomptable_completeread p ON (p.fkClient=u.fkClient AND p.fkdossier=u.fkdossier AND u.xCleComptable=p.CleComptable AND p.Visible=1)
+  WHERE u.fkClient=%SESSION_ClientId% AND u.fkdossier=%SESSION_DossierId%
+)
+UNION
+(SELECT CONCAT('TOUTES LES CATEGORIES - ', N1_Code, ' - ', N1_LibelleLong) AS cadre1
+      , CONCAT(N2_Code, ' - ', N2_LibelleLong) AS cadre2
+      , CleComptable AS Cle
+      , CONCAT(CleComptable, ' - ', LibelleLong) AS Libelle
+      , CleComptable AS JsBase_Compare
+      , LibelleLong AS e_Libelle_input  
+  FROM cpta_plancomptable_completeread
+  WHERE (fkClient = %SESSION_ClientId% AND fkDossier = %SESSION_DossierId% AND Visible=1)
+)
+ORDER BY cadre1, cadre2, Cle;
+            </sql>
+            <valueCol>Cle</valueCol>
+            <labelCol>Libelle</labelCol>
+            <groupList>
+              <group>cadre1</group>
+              <group>cadre2</group>
+            </groupList>
+          </defautValue>
+
+          <defautValue for="e_fkObligation" liste="liste" execution="noExecution">
+            <sql>
+SELECT  ob.Id AS Id
+      , CONCAT( IFNULL(ob.Intitule,'')
+              , ' - ',IFNULL(ob.Reference,'')
+              , ' - ', IFNULL(ob.TiersRelation,'')
+              )                                                                               AS Libelle
+      , IF((ISNULL(ob.DateFin) OR ob.DateFin #sup# NOW()),'Contrats actifs','Contrats clos')  AS ActifClot
+      , IFNULL(ob.xNature_LibelleLong, ob.Type_LibelleLong)                                   AS Categorie
+      , ob.Id AS JsBase_Compare
+      , ob.fkTiersRelation AS e_fkPeTiersId_input
+      , ob.fkBien AS e_fkBien_input
+  FROM obgenerique_completeread ob
+  WHERE ob.fkClient=%SESSION_ClientId%
+  AND ob.fkDossier=%SESSION_DossierId% 
+  ORDER BY ActifClot, Categorie, Libelle;
+            </sql>
+            <valueCol>Id</valueCol>
+            <labelCol>Libelle</labelCol>
+            <groupList>
+              <group>ActifClot</group>
+              <group>Categorie</group>
+            </groupList>
+            <pHolderLabel></pHolderLabel>
+            <pHolderValue>null</pHolderValue>
+          </defautValue>
+
+          <defautValue for="e_fkPeTiersId" liste="liste" execution="noExecution">
+            <sql>
+SELECT IF(p.xType = 'PeFournisseur', n.LibelleLong, m.Libelle) AS Categorie
+      , p.ID AS Id
+      , p.Denomination AS Denomination
+  FROM pe_relationsociale rs
+    LEFT JOIN pegenerique_shortread p ON (p.ID = rs.fkPE1 AND (p.fkClient = rs.fkClient OR p.fkClient = 0) AND (p.fkDossier = rs.fkDossier OR p.fkDossier = 0))
+    LEFT JOIN nmcatfournastel n ON (p.xCategorie = n.Name)
+    LEFT JOIN mm_entite m ON ( p.xType=m.Name )
+  WHERE (rs.fkClient=%SESSION_ClientId% OR rs.fkClient=0) AND rs.fkPE2=%SESSION_PersonneProtegeeId%
+  ORDER BY Categorie, Denomination;
+            </sql>
+            <group>Categorie</group>
+            <valueCol>Id</valueCol>
+            <labelCol>Denomination</labelCol>
+            <pHolderLabel></pHolderLabel>
+            <pHolderValue>null</pHolderValue>
+          </defautValue>
+
+          <defautValue for="e_xModePaiement" liste="liste" execution="noExecution">
+            <sql>	
+SELECT Name as Name, LibelleLong as LibelleLong 
+  FROM nmmodepaiement
+  ORDER BY LibelleLong;
+            </sql>
+            <valueCol>Name</valueCol>
+            <labelCol>LibelleLong</labelCol>
+            <pHolderLabel></pHolderLabel>
+            <pHolderValue>null</pHolderValue>
+          </defautValue>
+
+          <defautValue for="e_fkBien" liste="liste" execution="noExecution">
+            <sql>
+SELECT  b.Id AS Id
+      , CONCAT(IFNULL(n.LibelleLong,''),' - ',IFNULL(b.Intitule,'')) AS Libelle 
+  FROM bi_bien b
+    LEFT JOIN nmbiennature n ON (b.xNature=n.Name)
+  WHERE b.fkClient=%SESSION_ClientId% AND b.fkDossier=%SESSION_DossierId%;
+            </sql>
+            <valueCol>Id</valueCol>
+            <labelCol>Libelle</labelCol>
+            <pHolderLabel></pHolderLabel>
+            <pHolderValue>null</pHolderValue>
+          </defautValue>
+
+          <defautValue for="e_xStatut" liste="liste" execution="noExecution">
+            <sql>
+SELECT Name as Name, LibelleLong as LibelleLong 
+  FROM nmstatutecriture;
+            </sql>
+            <valueCol>Name</valueCol>
+            <labelCol>LibelleLong</labelCol>
+          </defautValue>
+          <defautValue for="e_fkDocument" liste="liste" execution="noExecution">
+            <sql>
+SELECT d.Id AS Id
+    , CONCAT(IFNULL(DATE_FORMAT(d.DateReelle, '%%d%/%%m%/%%y'), DATE_FORMAT(d.DCreation, '%%d%/%%m%/%%y'))
+            , IFNULL(CONCAT(' - ', ob.Intitule),'')
+            , IFNULL(CONCAT(' - ', ob.Reference),'')
+            , IF(ISNULL(pe.Denomination_NP) OR pe.Denomination_NP='','',' - ')
+            , IFNULL(pe.Denomination_NP,'')
+            , IFNULL(CONCAT(' - ', bi.Intitule),'')
+            , IFNULL(CONCAT(' - ', d.Intitule),'')
+            ) AS Libelle
+    , IFNULL(nat.Groupe,'') AS Categorie
+  FROM dcdocrecus_shortread d
+    LEFT JOIN nmdocnature nat ON (nat.Name=d.xNature)
+    LEFT JOIN ob_obligation ob ON (ob.fkClient=d.fkClient AND ob.fkDossier=d.fkDossier AND ob.Id=d.fkOblig)
+    LEFT JOIN pegenerique_shortread pe ON (pe.Id=d.fkPersonne)
+    LEFT JOIN bi_bien bi ON (bi.fkClient=d.fkClient AND bi.fkDossier=d.fkDossier AND bi.Id=d.fkBien)
+  WHERE d.fkClient=%SESSION_ClientId% AND d.fkDossier=%SESSION_DossierId%
+  ORDER BY nat.Groupe,d.DateReelle DESC;
+            </sql>
+            <valueCol>Id</valueCol>
+            <labelCol>Libelle</labelCol>
+            <group>Categorie</group>
+            <pHolderLabel></pHolderLabel>
+            <pHolderValue>null</pHolderValue>
+          </defautValue>
+        </champsTexte>
+        <!-- SQL d'alimentation des listes deroulantes  -->
+        <listesReference>
+        </listesReference>
+      </defaultValues>
+      <defautValuesHtml>
+        <defautValue for="e_NoteRecopie">
+          <html>
+            <div class="font_warning_color" align="center">
+              <p>Pour rappel vous êtes sur le point de créer une nouvelle opération à l'aide de la fonction de recopie.</p>
+            </div>
+          </html>
+        </defautValue>
+      </defautValuesHtml>
+      <!-- SQL d'execution des actions -->
+      <actions>
+        <submitSauver>
+          <validation>
+            <sql>
+CALL PS_EcGenerique_Create_Val(@xml, %SESSION_UserId%
+                              , %FIELD_e_DateOperation%, %SESSION_ClientId%
+                              , %FIELD_e_xCleComptaSource%, %FIELD_e_xCleCompta%
+                              , %SESSION_DossierId%, %FIELD_e_Libelle%, 'EcGenerique'
+                              , IFNULL(%FIELD_e_MontantCredit%,0), IFNULL(%FIELD_e_MontantDebit%,0)
+                              , %FIELD_e_xModePaiement%, %FIELD_e_NumPiece%, Null <!-- 29/03/10 LCH : Remplacement de %FIELD_e_fkCompteBancaire% par Null -->
+                              , %FIELD_e_fkObligation%, %FIELD_e_fkPeTiersId%, %FIELD_e_fkBien%
+                              , %FIELD_e_fkDocument%
+                              , %FIELD_e_Commentaires%, %FIELD_e_xStatut%);
+SELECT @xml;
+            </sql>            
+          </validation>
+        </submitSauver>
+      </actions>
+    </formConfigSql>
+    <!-- *********** Mise en page du formulaire *********** -->
+    <formConfigLayout>
+      <!-- Début de formConfigLayout -->
+      <zone titre="Copie d'une opération" id="zone1">
+        <groupement alignement="vertical">
+          <input id="e_DateOperation" date="both" />
+          <input id="e_xCleComptaSource" taille="xl" class="ListeAutoComplete" />
+          <input id="e_xCleCompta" taille="xl" class="ListeAutoComplete" />
+          <input id="e_Libelle"  taille="xl" />
+        </groupement>
+        <groupement libelle="Montant" alignement="horizontal" position="top">
+          <input id="e_MontantDebit" />
+          <input id="e_MontantCredit" />
+        </groupement>
+        <groupement>
+          <input id="e_xModePaiement"  taille="moyen" class="ListeAutoComplete" />
+          <input id="e_NumPiece"  />
+          <input id="e_fkDocument" taille="moyen" class="ListeAutoComplete" />
+        </groupement>
+        <groupement alignement="vertical">
+          <input id="e_xStatut" taille="large" class="ListeAutoComplete" />
+          <input id="e_Commentaires"  taille="xl" />
+        </groupement>
+      </zone>
+      <zone titre="Rattachement (recommandé pour les opérations régulières ou nécessitant un suivi particulier)" id="zone2">
+        <groupement alignement="vertical" >
+          <input id="e_fkObligation" taille="xl" class="ListeAutoComplete" />
+          <input id="e_fkPeTiersId" taille="xl" class="ListeAutoComplete" />
+          <input id="e_fkBien"  taille="xl" class="ListeAutoComplete" />
+        </groupement>
+        <groupement>
+      <html id="e_NoteRecopie" />
+    </groupement>
+      </zone>
+      <!-- Fin de formConfigLayout -->
+    </formConfigLayout>
+  </user>
+</localhost>
+</form>

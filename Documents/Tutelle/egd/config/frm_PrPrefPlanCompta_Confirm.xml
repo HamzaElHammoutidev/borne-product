@@ -1,0 +1,226 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><!-- Le nom de la balise principale n'a pas d'impact -->
+  <localhost><!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+    <user><!-- On pourra réduire d'un niveau ici -->
+
+      <!-- ****** Preambule : variables de session, etc. ****** -->
+      <passageSession>
+        <nom></nom>
+        <valeur></valeur>
+      </passageSession>
+
+      <!-- ______________________________________________________
+            Configuration Zend du formulaire
+      ___________________________________________________________ -->
+      <formConfig>
+        <name>frm_PrPrefPlanCompta_Confirm</name><!-- L'id html du formulaire : <form id="...  -->
+        <method>post</method>
+        <elements>
+          <variables_session>
+            <type>textarea</type>
+            <options>
+              <readonly/>
+              <value>Var session = ?</value>
+              <cols>100</cols> <rows>1</rows>
+            </options>
+          </variables_session>
+
+        <!-- Les boutons de niveau formulaire -->
+          <submitValider>
+            <type>submit</type>
+            <options>
+              <label>Valider</label>
+            </options>
+          </submitValider>
+          <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Annuler</label>
+            </options>
+          </submitAnnuler>
+        </elements>
+      </formConfig>
+
+      <!-- ________________ Configuration "métier" spécifique du formulaire ______________________ -->
+      <formConfigSql>
+        <defaultValues>
+          <!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+          <champsTexte></champsTexte>
+          <!-- _________________ SQL d'alimentation des listes de références _________________________ -->
+          <listesReference>
+          </listesReference>
+        </defaultValues>
+        <defautValuesHtml>
+          <defautValue for="MessageConfirmation">
+            <sql>
+              SELECT  IF((SELECT COUNT(*) FROM cpta_plancomptable_c WHERE fkClient=%SESSION_ClientId% 
+                                  AND fkDossier=0 
+                                  AND Visible != %SESSION_ctxPrPrefPlanComptable_SelectedAction%
+                                  AND FIND_IN_SET(CleComptable, '%SESSION_ctxPrPrefPlanComptable_selectedCodes%') > 0
+                                  AND FIND_IN_SET(CleComptable, '%SESSION_ctxPrPrefPlanComptable_CodeswithOp%') = 0
+                                  AND FIND_IN_SET(CleComptable, '%SESSION_ctxPrPrefPlanComptable_CodeswithModel%') = 0
+                                  AND FIND_IN_SET(CleComptable, '%SESSION_ctxPrPrefPlanComptable_CodeswithReglAff%') = 0
+                                  AND FIND_IN_SET(CleComptable, '%SESSION_ctxPrPrefPlanComptable_CodeswithOblig%') = 0) > 0
+                                , CONCAT('Vous êtes sur le point de ', IF('%SESSION_ctxPrPrefPlanComptable_SelectedAction%'=0,'masquer','démasquer'), ':')
+                                , CONCAT('Aucune catégorie comptable de la sélection n\'est valide pour être ', IF('%SESSION_ctxPrPrefPlanComptable_SelectedAction%'=0,'masquer','démasquer'))
+                        
+                      ) AS e_Note 
+                    , (SELECT GROUP_CONCAT('&lt;li&gt;', CONCAT(CleComptable, ' - ', LibelleLong) SEPARATOR '&lt;/li&gt;')
+                            FROM cpta_plancomptable_c 
+                            WHERE fkClient=%SESSION_ClientId% 
+                            AND fkDossier=0 
+                            AND Visible != %SESSION_ctxPrPrefPlanComptable_SelectedAction%
+                            AND FIND_IN_SET(CleComptable, '%SESSION_ctxPrPrefPlanComptable_selectedCodes%') > 0
+                            AND FIND_IN_SET(CleComptable, '%SESSION_ctxPrPrefPlanComptable_CodeswithOp%') = 0
+                            AND FIND_IN_SET(CleComptable, '%SESSION_ctxPrPrefPlanComptable_CodeswithModel%') = 0
+                            AND FIND_IN_SET(CleComptable, '%SESSION_ctxPrPrefPlanComptable_CodeswithReglAff%') = 0
+                            AND FIND_IN_SET(CleComptable, '%SESSION_ctxPrPrefPlanComptable_CodeswithOblig%') = 0) AS e_List
+                    <!-- Rejet suite à une visibilité identique à l'action choisie --> 
+                    , CONCAT('Catégories comptables sélectionnées exclues de l\'opération (Motif : Catégorie est déjà '
+                            , IF(%SESSION_ctxPrPrefPlanComptable_SelectedAction% = 1, 'affichée', 'masquée')
+                            , ') :'
+                            ) AS e_Note0 
+                    , (SELECT IFNULL(GROUP_CONCAT('&lt;li&gt;', CONCAT(CleComptable, ' - ', LibelleLong) SEPARATOR '&lt;/li&gt;'),'Aucun code comptable')
+                            FROM cpta_plancomptable_c 
+                            WHERE fkClient=%SESSION_ClientId% 
+                            AND fkDossier=0 
+                            AND Visible = %SESSION_ctxPrPrefPlanComptable_SelectedAction%
+                            AND FIND_IN_SET(CleComptable, '%SESSION_ctxPrPrefPlanComptable_selectedCodes%') > 0) AS e_List0
+                    <!-- Rejet suite à l'attachement à une opération-->        
+                    , 'Catégories comptables sélectionnées exclues de l\'opération (Motif : Catégorie attachée à une opération comptable) :' AS e_Note1 
+                    , (SELECT IFNULL(GROUP_CONCAT('&lt;li&gt;', CONCAT(CleComptable, ' - ', LibelleLong) SEPARATOR '&lt;/li&gt;'),'Aucun code comptable')
+                            FROM cpta_plancomptable_c 
+                            WHERE fkClient=%SESSION_ClientId% 
+                            AND fkDossier=0 
+                            AND FIND_IN_SET(CleComptable, '%SESSION_ctxPrPrefPlanComptable_CodeswithOp%') > 0) AS e_List1
+                    <!-- Rejet suite à l'attachement à un Model d'opération-->   
+                    , 'Catégories comptables sélectionnées exclues de l\'opération (Motif : Catégorie attachée à un modèle d\'opération) :' AS e_Note2
+                    , (SELECT IFNULL(GROUP_CONCAT('&lt;li&gt;', CONCAT(CleComptable, ' - ', LibelleLong) SEPARATOR '&lt;/li&gt;'),'Aucun code comptable')
+                            FROM cpta_plancomptable_c 
+                            WHERE fkClient=%SESSION_ClientId% 
+                            AND fkDossier=0 
+                            AND FIND_IN_SET(CleComptable, '%SESSION_ctxPrPrefPlanComptable_CodeswithModel%') > 0) AS e_List2
+                    <!-- Rejet suite à l'attachement à une règle d'affectation-->   
+                    , 'Catégories comptables sélectionnées exclues de l\'opération (Motif : Catégorie attachée à une règle d\'affectation) :' AS e_Note3
+                    , (SELECT IFNULL(GROUP_CONCAT('&lt;li&gt;', CONCAT(CleComptable, ' - ', LibelleLong) SEPARATOR '&lt;/li&gt;'),'Aucun code comptable')
+                                    FROM cpta_plancomptable_c 
+                                    WHERE fkClient=%SESSION_ClientId% 
+                                    AND fkDossier=0 
+                                    AND FIND_IN_SET(CleComptable, '%SESSION_ctxPrPrefPlanComptable_CodeswithReglAff%') > 0) AS e_List3
+                    <!-- Rejet suite à l'attachement à un contrat-->   
+                    , 'Catégories comptables sélectionnées exclues de l\'opération (Motif : Catégorie attachée à un contrat) :' AS e_Note4
+                    , (SELECT IFNULL(GROUP_CONCAT('&lt;li&gt;', CONCAT(CleComptable, ' - ', LibelleLong) SEPARATOR '&lt;/li&gt;'),'Aucun code comptable')
+                            FROM cpta_plancomptable_c 
+                            WHERE fkClient=%SESSION_ClientId% 
+                            AND fkDossier=0 
+                            AND FIND_IN_SET(CleComptable, '%SESSION_ctxPrPrefPlanComptable_CodeswithOblig%') > 0) AS e_List4 
+                    <!-- Rejet suite à l'attachement à une préférence de contrat-->   
+                    , 'Catégories comptables sélectionnées exclues de l\'opération (Motif : Catégorie attachée à une préférence contrat) :' AS e_Note5
+                    , (SELECT IFNULL(GROUP_CONCAT('&lt;li&gt;', CONCAT(CleComptable, ' - ', LibelleLong) SEPARATOR '&lt;/li&gt;'),'Aucun code comptable')
+                            FROM cpta_plancomptable_c 
+                            WHERE fkClient=%SESSION_ClientId% 
+                            AND fkDossier=0 
+                            AND FIND_IN_SET(CleComptable, '%SESSION_ctxPrPrefPlanComptable_CodeswithPrefOblig%') > 0) AS e_List5 
+            </sql>
+            <html>
+              <div class="font_warning_color warning">
+                <fieldset>
+                  <legend><b>RÉCAPITULATIF</b></legend>
+                  <p><b><var>e_Note</var></b></p>
+                  <ul class="font_default_color"><var>e_List</var></ul>
+                  <br/> 
+                  @###PRE_XML_IF condition ="SELECT IFNULL(COUNT(*),0)
+                                              FROM cpta_plancomptable_c 
+                                              WHERE fkClient=%SESSION_ClientId% 
+                                              AND fkDossier=0 
+                                              AND Visible = %SESSION_ctxPrPrefPlanComptable_SelectedAction%
+                                              AND FIND_IN_SET(CleComptable, '%SESSION_ctxPrPrefPlanComptable_selectedCodes%') > 0" ###@ 
+                  <p><var>e_Note0</var></p>
+                  <ul class="font_default_color"><var>e_List0</var></ul>
+                  <br/>
+                  @###PRE_XML_END_IF ###@
+                  @###PRE_XML_IF condition ="SELECT IFNULL('%SESSION_ctxPrPrefPlanComptable_CodeswithOp%','')!='';" ###@ 
+                  <p><var>e_Note1</var></p>
+                  <ul class="font_default_color"><var>e_List1</var></ul>
+                  <br/>
+                  @###PRE_XML_END_IF ###@
+                  @###PRE_XML_IF condition ="SELECT IFNULL('%SESSION_ctxPrPrefPlanComptable_CodeswithModel%','')!='';" ###@ 
+                  <p><var>e_Note2</var></p>
+                  <ul class="font_default_color"><var>e_List2</var></ul>
+                  <br/>
+                  @###PRE_XML_END_IF ###@
+                  @###PRE_XML_IF condition ="SELECT IFNULL('%SESSION_ctxPrPrefPlanComptable_CodeswithReglAff%','')!='';" ###@ 
+                  <p><var>e_Note3</var></p>
+                  <ul class="font_default_color"><var>e_List3</var></ul>
+                  <br/>
+                  @###PRE_XML_END_IF ###@
+                  @###PRE_XML_IF condition ="SELECT IFNULL('%SESSION_ctxPrPrefPlanComptable_CodeswithOblig%','')!='';" ###@ 
+                  <p><var>e_Note4</var></p>
+                  <ul class="font_default_color"><var>e_List4</var></ul>
+                  <br/>
+                  @###PRE_XML_END_IF ###@
+                  @###PRE_XML_IF condition ="SELECT IFNULL('%SESSION_ctxPrPrefPlanComptable_CodeswithPrefOblig%','')!='';" ###@ 
+                  <p><var>e_Note5</var></p>
+                  <ul class="font_default_color"><var>e_List5</var></ul>
+                  <br/>
+                  @###PRE_XML_END_IF ###@
+                  <p><b>Pour confirmer cette opération, cliquez sur le bouton "Valider", sinon "Annuler".</b></p>
+                  <br/>
+                  <b>Une fois votre action confirmée, vous pouvez suivre l'exécution du traitement depuis le Menu violet > Assistant > Traitements différés.</b>
+                  <br/>
+              </fieldset>
+              </div>
+            </html>
+            </defautValue>
+        </defautValuesHtml>
+        <!-- ______________________	SQL d'alimentation des liens __________________________________ -->
+        <!--	<liens>
+        </liens>		-->
+
+        <!-- ______________________	SQL d'execution des actions ___________________________________ -->
+        <actions>
+          <submitValider>
+            <validation>
+              <sql>
+                CALL PS_TTAExecuter_Create_v2(@Xml
+                                           , %SESSION_ClientId%                                     -- IN  in_fkClient 
+                                           , 0                                                      -- IN  in_fkDossier
+                                           , 'visibiliteCleCompta'                                  -- IN  in_xType 
+                                           , 'auto'                                                 -- IN  in_Mode
+                                           , CONCAT('%SESSION_ctxPrPrefPlanComptable_SelectedAction%'
+                                                    , '|'
+                                                    , (SELECT GROUP_CONCAT(CleComptable) FROM cpta_plancomptable_c WHERE fkClient=%SESSION_ClientId% 
+                                                          AND fkDossier=0 
+                                                          AND Visible != %SESSION_ctxPrPrefPlanComptable_SelectedAction%
+                                                          AND FIND_IN_SET(CleComptable, '%SESSION_ctxPrPrefPlanComptable_selectedCodes%') > 0
+                                                          AND FIND_IN_SET(CleComptable, '%SESSION_ctxPrPrefPlanComptable_CodeswithOp%') = 0
+                                                          AND FIND_IN_SET(CleComptable, '%SESSION_ctxPrPrefPlanComptable_CodeswithModel%') = 0
+                                                          AND FIND_IN_SET(CleComptable, '%SESSION_ctxPrPrefPlanComptable_CodeswithReglAff%') = 0
+                                                          AND FIND_IN_SET(CleComptable, '%SESSION_ctxPrPrefPlanComptable_CodeswithOblig%') = 0)
+                                                   )                                                -- IN  in_parametres
+                                           , NULL                                                   -- IN  in_DprochainLancement
+                                           , 0                                                      -- IN  in_Periode 
+                                           , NULL                                                   -- IN  in_DdernierAppel
+                                           , 0                                                      -- IN  in_topTraite
+                                           , %SESSION_UserId%                                       -- IN  in_fkUser
+                                );
+
+                                SELECT @xml;
+              </sql>
+            </validation>
+          </submitValider>
+        </actions>
+      </formConfigSql>
+      <!-- _________________________________________________________________________
+              Mise en page du formulaire
+      ______________________________________________________________________________ -->
+      <formConfigLayout>
+        <zone titre="Confirmation" id="zone1">
+          <groupement type="static">
+            <html id="MessageConfirmation" />
+          </groupement>
+        </zone>
+      </formConfigLayout>
+    </user>
+  </localhost>
+</form>

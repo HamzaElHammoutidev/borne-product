@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+		
+			<!-- ______________________________________________________
+
+						Configuration Zend du formulaire
+			______________________________________________________ -->
+			
+			<formConfig>
+				<name>frm_PrPrefMsgGrp_Update</name><!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method>
+				<elements>
+
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+          
+          <e_GrpLibelle>
+            <type>hidden</type>
+          </e_GrpLibelle>
+          <e_ListeDestId>
+            <type>textarea</type>
+          </e_ListeDestId>
+          <e_selection>
+            <type>hidden</type>
+          </e_selection>
+
+				<!-- Les boutons de niveau formulaire -->
+					<submitValider>
+						<type>submit</type>
+						<options>
+							<label>Envoyer</label>
+						</options>
+					</submitValider>
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>
+				</elements>
+			</formConfig>
+			
+			<!-- ________________ Configuration "métier" spécifique du formulaire ______________________ -->
+			<formConfigSql>
+				<defaultValues>
+					<!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+					<champsTexte>
+						<defautValue>
+							<sql>
+SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+              , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+              , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+              , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+              ) AS variables_session ;
+							</sql>
+						</defautValue>
+      <defautValue for="e_ListeDestId" liste="liste" >
+        <sql>
+SELECT j.jos_users_id AS donneeListe
+      , j.denomination_NP AS Utilisateur
+      , j.trigramme AS Trigramme
+      , j.fon_libelle  AS Fonction
+      , j.grp_LibelleLong AS Groupe
+  FROM peusers j
+  WHERE j.fkClient=%SESSION_ClientId%
+    AND j.uti_si_actif = 1
+      
+  ORDER BY j.denomination_NP;
+				</sql>
+				<liste>donneeListe</liste>
+        <checktable id="unIdObligatoire" post="e_selection" libelle="Sél." />
+      </defautValue>
+
+            <defautValue>
+              <sql>
+SELECT  pref.Valeur AS e_GrpLibelle
+      , pref.ValeurTxt AS e_selection
+  FROM tr_preference pref
+  WHERE pref.fkClient = %SESSION_ClientId%
+    AND pref.fkEntite = 0
+    AND pref.fkDossier = 0
+    AND pref.fkUser = 0
+    AND pref.xType = 'PrPrefMsgGrp'
+    AND pref.Name = '%POST_id2update%';
+              </sql>
+            </defautValue>
+
+					</champsTexte>
+					<!-- _________________ SQL d'alimentation des listes de références _________________________ -->
+					<listesReference>
+					</listesReference>
+				</defaultValues>
+
+				<defautValuesHtml>
+				  <defautValue for="e_Resume">
+				    <sql>
+SELECT pref.Name AS v_Alias
+    , pref.Valeur AS v_Description
+  FROM tr_preference pref
+  WHERE pref.fkClient = %SESSION_ClientId%
+    AND pref.fkEntite = 0
+    AND pref.fkDossier = 0
+    AND pref.fkUser = 0
+    AND pref.xType = 'PrPrefMsgGrp'
+    AND pref.Name = '%POST_id2update%';
+						</sql>
+				    <html>
+				      <div class="font_default_color">
+								<fieldset id="BpMsg">
+									<legend>Groupe de destinataires</legend>
+									<table style="width:500px;">
+										<tr>
+											<td>Alias</td><td colspan="3"><strong><var>v_Alias</var></strong></td>
+											</tr>
+										<tr>
+											<td>Description</td><td colspan="3"><strong><var>v_Description</var></strong></td>
+										</tr>
+									</table>
+								</fieldset>
+				      </div>
+				    </html>
+				  </defautValue>
+				</defautValuesHtml>
+
+				<!-- ______________________	SQL d'alimentation des liens __________________________________ -->
+			<!--	<liens>
+				</liens>		-->
+
+				<!-- ______________________	SQL d'execution des actions ___________________________________ -->
+				<actions>
+					<submitValider>
+						<validation>
+              <sql>
+CALL PS_PrPrefMsgGrp_Update_Val(@xml, %SESSION_UserId%, %SESSION_ClientId%
+                        , 0, 0
+                        , '%POST_id2update%'
+                        , %FIELD_e_GrpLibelle%
+                        , %FIELD_e_selection%
+                        ); 
+SELECT @xml;
+							</sql>
+						</validation>
+					</submitValider>
+				</actions>
+			</formConfigSql>
+			
+			<!-- _________________________________________________________________________
+							Mise en page du formulaire
+			______________________________________________________________________________ -->
+			<formConfigLayout>
+				<zone titre="Modification d'un groupe" id="zone1">
+          <groupement>
+<!--            <input id="variables_session" type="note" />    -->
+          </groupement>
+					<groupement>
+		        <html id="e_Resume" />  
+					</groupement>
+					<groupement>
+            <input id="e_selection" />
+						<input id="e_ListeDestId" liste="liste" autoPagination="toutes" />
+					</groupement>
+				</zone>
+			</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

@@ -1,0 +1,330 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+  <!-- Le nom de la balise principale n'a pas d'impact -->
+  <localhost>
+    <!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+    <user>
+      <passageSession>
+        <nom>PersonneId,ObligationId,BienId,CompteBancaireId</nom>
+        <valeur>0,0,0,0</valeur>
+      </passageSession>
+<!-- _____________________ Configuration Zend du formulaire ________________________________ -->
+<formConfig>
+  <name>frm_PrPrefArgentVieNonUtilise_Update</name>
+  <!-- L'id html du formulaire : <form id="...  -->
+  <method>post</method>
+  <elements>
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+
+    <note_01>
+      <type>textarea</type>
+    <options>
+      <readonly/>
+      <value>Utilisez le menu de gauche pour naviguer dans les différents écrans
+      </value>
+      <cols>100</cols>
+      <rows>1</rows>
+    </options>
+    </note_01>
+
+    <e_Coeff>
+      <type>Text</type>
+      <options>
+        <label>Délai principal (en multiple de la période constatée)</label>
+        <validators>
+          <nomdufiltre>
+            <validator>Float</validator>
+            <options>
+              <locale>en_US</locale>
+            </options>
+          </nomdufiltre>
+        </validators>
+      </options>
+    </e_Coeff>
+
+    <e_Cste>
+      <type>Text</type>
+      <options>
+        <label>Délai additionnel (en jours)</label>
+      </options>
+    </e_Cste>
+
+    <e_MargeMin>
+      <type>Text</type>
+      <options>
+        <label>Délai minimum (en jours)</label>
+      </options>
+    </e_MargeMin>
+
+    <e_PubCoeff>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Valeur par défaut = 1</value>
+        <cols>10</cols> <rows>1</rows>
+      </options>
+    </e_PubCoeff>
+    <e_PubCste>
+      <type>Text</type>
+      <options>
+        <readonly/>
+      </options>
+    </e_PubCste>
+    <e_PubMargeMin>
+      <type>Text</type>
+      <options>
+        <readonly/>
+        <value>Valeur par défaut = 7</value>
+      </options>
+    </e_PubMargeMin>
+
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Sauver</label>
+      </options>
+    </submitSauver>
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Annuler</label>
+      </options>
+    </submitAnnuler>
+
+  </elements>
+</formConfig>
+
+<!-- _____________________   Configuration "métier" spécifique du formulaire ____________________________________ -->
+<formConfigSql>
+  <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+  <defaultValues>
+    <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+            , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+            , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+            ) AS variables_session
+      , (SELECT Valeur
+          FROM tr_preference
+          WHERE fkClient          = %SESSION_ClientId%
+            AND fkEntite          = 0
+            AND fkDossier         = 0
+            AND fkUser            = 0
+            AND fkProfil          = 0
+            AND xType             = 'PrPreference'
+            AND Validite_xType    = '*'
+            AND Validite_xNature  = 'CCarte'
+            AND Name              = 'ArgtVieNUtilCoeff') AS e_Coeff
+      , (SELECT Valeur
+          FROM tr_preference
+          WHERE fkClient          = %SESSION_ClientId%
+            AND fkEntite          = 0
+            AND fkDossier         = 0
+            AND fkUser            = 0
+            AND fkProfil          = 0
+            AND xType             = 'PrPreference'
+            AND Validite_xType    = '*'
+            AND Validite_xNature  = 'CCarte'
+            AND Name              = 'ArgtVieNUtilCste') AS e_Cste
+      , (SELECT Valeur
+          FROM tr_preference
+          WHERE fkClient          = %SESSION_ClientId%
+            AND fkEntite          = 0
+            AND fkDossier         = 0
+            AND fkUser            = 0
+            AND fkProfil          = 0
+            AND xType             = 'PrPreference'
+            AND Validite_xType    = '*'
+            AND Validite_xNature  = 'CCarte'
+            AND Name              = 'ArgtVieNUtilMargeMin') AS e_MargeMin
+          ;
+        </sql>
+      </defautValue>
+
+      <!-- Pour une liste, le tag "for" indiquant la zone où écrire est indispensable,
+       et le tag "liste" contenant 'liste' permet d'indiquer qu'il s'agit d'une liste à afficher  -->
+
+    </champsTexte>
+    <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+    <listesReference>
+      <!-- Liste des champs devant faire l'objet d'une requête SQL pour alimentation -->
+    </listesReference>
+  </defaultValues>
+
+  <defautValuesHtml>
+    <defautValue for="note_01">
+      <sql>
+SELECT  tmp.v_PubCoeff
+      , tmp.v_PubCste
+      , tmp.v_PubMargeMin
+      , 4 + GREATEST(((4 * tmp.v_PubCoeff)+ tmp.v_PubCste),tmp.v_PubMargeMin)  AS v_DelaiExemple
+    FROM
+( SELECT  (SELECT Valeur
+          FROM tr_preference
+          WHERE fkClient          = 0
+            AND fkEntite          = 0
+            AND fkDossier         = 0
+            AND fkUser            = 0
+            AND fkProfil          = 0
+            AND xType             = 'PrPreference'
+            AND Validite_xType    = '*'
+            AND Validite_xNature  = 'CCarte'
+            AND Name              = 'ArgtVieNUtilCoeff') AS v_PubCoeff
+      , (SELECT Valeur
+          FROM tr_preference
+          WHERE fkClient          = 0
+            AND fkEntite          = 0
+            AND fkDossier         = 0
+            AND fkUser            = 0
+            AND fkProfil          = 0
+            AND xType             = 'PrPreference'
+            AND Validite_xType    = '*'
+            AND Validite_xNature  = 'CCarte'
+            AND Name              = 'ArgtVieNUtilCste') AS v_PubCste
+      , (SELECT Valeur
+          FROM tr_preference
+          WHERE fkClient          = 0%
+            AND fkEntite          = 0
+            AND fkDossier         = 0
+            AND fkUser            = 0
+            AND fkProfil          = 0
+            AND xType             = 'PrPreference'
+            AND Validite_xType    = '*'
+            AND Validite_xNature  = 'CCarte'
+            AND Name              = 'ArgtVieNUtilMargeMin') AS v_PubMargeMin
+) tmp
+;
+      </sql>
+      <html>
+        <div class="font_default_color">
+          <table style="width:90%;border-collapse:collapse; border: 0px solid; margin:auto;">
+            <tr>
+              <!--<td style="">Un compte carte sera mis en alerte pour non retrait d'argent de vie lorsqu'un certain délai d'alerte sera écoulé depuis le dernier retrait.</td>-->
+             <td style="">Un compte carte sera mis en alerte pour non retrait d'argent de vie lorsqu'un certain délai d'alerte sera écoulé une fois la périodicité habituelle constatée atteinte.<br/>
+La périodicité habituelle constatée correspond au nombre moyen de jours entre 2 débits au cours des 100 derniers jours.</td>
+            </tr>
+            <tr>
+              <td style="">Le délai d'alerte est la somme des éléments suivants : <br/>
+                           <!--- la périodicité habituelle constatée, c'est à dire le nombre moyen de jours entre 2 débits au cours des 100 derniers jours,<br/>-->
+                           - un délai principal qui correspond à un multiple de la période ci-dessus,<br/>
+                           - un délai supplémentaire qui correspond à un nb fixe de jours,<br/>
+                           <!--à laquelle est appliquée une valeur minimum en jours.</td>-->
+                           On applique une valeur minimum en jours à ce délai d'alerte.</td>
+            </tr>
+          </table>
+        <br/>
+          <table style="width:100%;border-collapse:collapse; border: 0px solid; margin:auto;">
+            <tr>
+              <td></td>
+            </tr>
+            <tr>
+              <td style="width:40%;"><b>Les valeurs par défaut de ces 3 paramètres sont : </b></td>
+            </tr>
+            <tr>
+              <td></td>
+              <td>Délai principal : </td>
+              <td><b><var>v_PubCoeff</var></b> fois la période constatée</td>
+            </tr>
+            <tr>
+              <td></td>
+              <td>Délai additionnel : </td>
+              <td><b><var>v_PubCste</var></b> jour(s)</td>
+            </tr>
+            <tr>
+              <td></td>
+              <td>Délai minimum : </td>
+              <td><b><var>v_PubMargeMin</var></b> jours</td>
+            </tr>
+          </table>
+          <table style="width:90%;border-collapse:collapse; border: 0px solid; margin:auto;">
+            <tr>
+              <td><b>Par défaut, le délai d'alerte est donc de la même valeur que la périodidité d'usage constatée à laquelle on ajoute 1 jour tout en ayant défini le délai d'alerte à une valeur minimum de 7 jours.<br/>
+              Ceci permet d'avoir un délai d'alerte qui s'adapte à la périodicité d'usage constatée.</b><br/><br/>
+                  Ainsi, par exemple, pour un compte dont les retraits ont généralement lieu tous les 4 jours, le délai sera de 4 + MAX( <var>v_PubMargeMin</var> ; 4 * <var>v_PubCoeff</var> + <var>v_PubCste</var>) = <var>v_DelaiExemple</var> jours après la dernière opération.</td>
+            </tr>
+            <tr>
+              <td><br/>Voici d'autre exemples possibles:<br/>
+                  => Délai d'alerte fixe quel que soit la valeur de la périodicité habituelle constatée :<br/>
+                  - Multiple de la période : 0<br/>
+                  - Délai additionnel : 0<br/>
+                  - Délai minimum : Valeur souhaitée en jours (2, 7, 30, ...)<br/><br/>
+                  => Délai d'alerte proportionnel à la valeur de la périodicité habituelle constatée sans jour additionnel et sans valeur minimum définie :<br/>
+                  - Multiple de la période : Valeur souhaitée<br/>
+                  - Délai additionnel : 0<br/>
+                  - Délai minimum : 0<br/>
+            </td>
+            </tr>
+          </table>
+        <br/>
+          <table style="width:100%;border-collapse:collapse; border: 0px solid; margin:auto;">
+            <tr>
+              <td><b>Vous pouvez personnaliser ces paramètres à l'aide des zones de saisie ci-dessous :</b><br/>
+              (Laissez une zone vide si vous voulez rester ou revenir à la valeur par défaut pour ce paramètre.)</td>
+            </tr>
+          </table>
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+  <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+  <liens></liens>
+  <!-- _________________________________    SQL des actions     _____________________________________________ -->
+  <actions>
+    <submitSauver>
+      <validation>
+        <sql>
+CALL PS_PrPrefArgentVieNonUtilise_Update_Val( @xml, %SESSION_UserId%, %SESSION_ClientId%, 0
+                                            , %FIELD_e_Coeff%
+                                            , %FIELD_e_Cste%
+                                            , %FIELD_e_MargeMin%);
+SELECT @xml;
+        </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+<!--   __________________________________  Mise en page du formulaire  ______________________________________ -->
+<formConfigLayout>
+  <gauche>
+    <nouvellesActions>
+    </nouvellesActions>
+    <dossiers>
+      <input libelle="Argent de vie non utilisé"        lien="TRANS:MonBureau/act_CliPreferences/act_PrPrefBpCptr_Select/act_PrPrefArgentVieNonUtilise_Update" />
+      <input libelle="Contrat ASH"                      lien="TRANS:MonBureau/act_CliPreferences/act_PrPrefBpCptr_Select/act_PrPrefContratASH_Update" />
+      <input libelle="Cptes inf seuil min"              lien="TRANS:MonBureau/act_CliPreferences/act_PrPrefBpCptr_Select/act_PrPrefDossCptesSoldeMin_List" />
+      <input libelle="Cptes sup seuil max"              lien="TRANS:MonBureau/act_CliPreferences/act_PrPrefBpCptr_Select/act_PrPrefDossCptesSoldeMax_List" />
+      <input libelle="CRG à envoyer"                    lien="TRANS:MonBureau/act_CliPreferences/act_PrPrefBpCptr_Select/act_PrPrefDossiersCRGAEnvoyer_List" />
+      <input libelle="Mesures terminées non arch."  lien="TRANS:MonBureau/act_CliPreferences/act_PrPrefBpCptr_Select/act_PrPrefDossMesTermNonArch_Update" />
+      <input libelle="Renouvellement mesure"            lien="TRANS:MonBureau/act_CliPreferences/act_PrPrefBpCptr_Select/act_PrPrefRenouvellementMesure_List" />
+      <input libelle="Renouvellement papier officiel"   lien="TRANS:MonBureau/act_CliPreferences/act_PrPrefBpCptr_Select/act_PrPrefDossPapIdentARenouv_Update" />
+    </dossiers>
+    <archives>
+    </archives>
+  </gauche>
+
+  <zone titre="Configuration de la check-list 'Non-retrait d'argent de vie'">
+    <groupement>
+      <html id="note_01" />
+    </groupement>
+    <groupement alignement = "vertical">
+      <input id="e_Coeff" taille="moyen" />
+      <input id="e_Cste" taille="moyen" />
+      <input id="e_MargeMin" taille="moyen" />
+    </groupement>
+  </zone>
+
+</formConfigLayout>
+
+    </user>
+  </localhost>
+</form>

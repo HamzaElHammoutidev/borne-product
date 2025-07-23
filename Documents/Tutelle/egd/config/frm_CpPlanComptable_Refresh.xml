@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+  <!-- Le nom de la balise principale n'a pas d'impact -->
+  <localhost>
+    <!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+    <user>
+      <formConfig>
+        <name>frm_CpPlanComptable_Refresh</name>
+        <!-- L'id html du formulaire : <form id="...  -->
+        <method>post</method>
+        <elements>
+          <variables_session>
+            <type>textarea</type>
+            <options>
+              <readonly/>
+              <value>Var session = ?</value>
+              <cols>100</cols> <rows>1</rows>
+            </options>
+          </variables_session>
+          <submitSauver>
+            <type>submit</type>
+            <options>
+              <label>Confirmer</label>
+            </options>
+          </submitSauver>
+          <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Annuler</label>
+            </options>
+          </submitAnnuler>
+        </elements>
+      </formConfig>
+      <!-- ______________________________________________________________________
+
+					Configuration "métier" spécifique du formulaire
+			____________________________________________________________________________ -->
+      <formConfigSql>
+        <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+        <defaultValues>
+          <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+          <champsTexte>
+		<defautValue>
+			<sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+				, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+				, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+				, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+				, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+			<!--	, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')	-->
+				) AS variables_session;
+			</sql>
+		</defautValue>
+            <!-- Pour une liste, le tag "for" indiquant la zone où écrire est indispensable,
+						 et le tag "liste" contenant 'liste' permet d'indiquer qu'il s'agit d'une liste à afficher  -->
+
+          </champsTexte>
+          <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+          <listesReference>
+            <!-- Liste des champs devant faire l'objet d'une requête SQL pour alimentation -->
+          </listesReference>
+        </defaultValues>
+				<defautValuesHtml>
+				  <defautValue for="Avertissement">
+				    <sql>SELECT 1 AS c_void;
+				    </sql>
+				    <html>
+				      <div class="font_default_color">
+                <fieldset id="Intitule_du_compte">
+                  <p>
+                  <strong>ATTENTION : </strong>
+                  </p>
+                  <p><strong>Êtes-vous certain de vouloir mettre à jour le plan comptable avec les nouveaux codes récemment ajoutés ?</strong></p>
+                </fieldset>
+				      </div>
+				    </html>
+				  </defautValue>
+				</defautValuesHtml>
+        <!-- _________________________________    SQL des actions     _____________________________________________ -->
+        <actions>
+          <submitSauver>
+            <prevalidation></prevalidation>
+            <validation>
+              <sql>
+CALL PS_CpPlanComptable_Refresh_v1(@xml, %SESSION_UserId%, %SESSION_ClientId%, %SESSION_DossierId%
+                                , 0 -- in_fkPerimetre INT
+                                , 0 -- in_fkExercice INT
+                                );
+SELECT @xml;
+              </sql>
+            </validation>
+          </submitSauver>
+        </actions>
+      </formConfigSql>
+      <!-- 	_____________________________________________________________________
+							Mise en page du formulaire
+			_____________________________________________________________________ -->
+      <formConfigLayout>
+        <gauche>
+          <nouvellesActions>
+          </nouvellesActions>
+          <dossiers>
+          </dossiers>
+          <archives>
+          </archives>
+        </gauche>
+        
+        <zone titre="Rafraichir le plan comptable ?" >
+          <groupement>
+            <html id="Avertissement" />
+          </groupement>
+        </zone>
+      </formConfigLayout>
+    </user>
+  </localhost>
+</form>

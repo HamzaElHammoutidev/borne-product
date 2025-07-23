@@ -1,0 +1,186 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+  <!-- Le nom de la balise principale n'a pas d'impact -->
+  <localhost>
+    <!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+    <user>
+	<passageSession>
+		<nom>CompteBancaireId</nom>
+		<valeur>0</valeur>
+	</passageSession>
+      <!-- ______________________________________________________
+						Configuration Zend du formulaire
+			______________________________________________________ -->
+      <formConfig>
+        <name>frm_EcJournauxDate_List</name>
+        <!-- L'id html du formulaire : <form id="...  -->
+        <method>post</method>
+        <elements>
+          <!-- Eléments de la zone ZONE1  -->
+
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+
+					<!-- listeTableau va contenir par la suite le tableau.
+					 Il faut toujours mettre une balise type, contenant l'information "textarea" -->
+					<listeTableau>
+						<type>textarea</type>
+					</listeTableau>
+
+          <!-- Les boutons de niveau formulaire -->
+          <!-- <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Annuler</label>
+            </options>
+          </submitAnnuler> -->
+        </elements>
+      </formConfig>
+      <!-- ________________ Configuration "métier" spécifique du formulaire ________________________ -->
+      <formConfigSql>
+        <defaultValues>
+          <!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+          <champsTexte>
+						<defautValue>
+							<sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+								, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+								, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+								, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+								, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+								, ' ; CompteBancaireId=',IFNULL(%SESSION_CompteBancaireId%,'null')	
+							) AS variables_session;
+							</sql>
+						</defautValue>
+						<!-- Dans le cadre d'une liste, le tag "for" indiquant la zone où écrire est indispensable,
+						 et le tag liste contenant "liste" permet d'indiquer qu'il s'agit d'une liste à afficher  -->
+
+						<defautValue for="listeTableau" liste="liste">
+						
+						<sql>
+<!-- Début ancien code - remplacé le 15/04/2010 LCH 
+						SELECT ec.Id AS donneeListe
+						     , DATE_FORMAT(ec.DateComptable,'%%d%/%%m%/%%Y') AS 'Date'
+						     , CONCAT(IFNULL(ob.Intitule,'-'),'\n',if(p.Denomination='inconnu','-',p.Denomination)) AS 'Contrat\nTiers'
+						     , CONCAT(IFNULL(ob.Intitule,'-'),'\n',if(p.Denomination='inconnu','-',p.Denomination),'\n',IFNULL(bi.Intitule,'-')) AS 'Contrat\nCorrespondant\nBien'
+						     , IFNULL(bi.Intitule,'-') AS Bien
+						     , CONCAT(IFNULL(ec.Libelle,''),'\n',IFNULL(ec.xCleComptable,''),' - ', IFNULL(ec.Cle_LibelleCourt,'')) AS 'Libellé\nCatégorie'
+						     , IF(ec.MontantDebit=0,'-',ec.MontantDebit) AS 'Débit'
+						     , IF(ec.MontantCredit=0,'-',ec.MontantCredit) AS 'Crédit'
+						     , ec.xStatut AS 'Statut'
+						     , CONCAT('act_', ec.xType, '_Update') AS 'ACTION_FORM'
+							  FROM ecbancaire ec
+							  LEFT JOIN ob_obligation ob ON (ob.fkClient=ec.fkClient AND ob.fkDossier=ec.fkDossier AND ob.Id=ec.fkObligation)
+							  LEFT JOIN pegenerique p ON ((p.fkClient=ec.fkClient OR p.fkClient=0) AND p.Id=ec.fkTiers)
+							  LEFT JOIN bi_bien bi ON (bi.fkClient=ec.fkClient AND bi.fkDossier=ec.fkDossier AND bi.Id=ec.fkBien)
+							WHERE (ec.fkClient=%SESSION_ClientId% OR ec.fkClient=0)
+							AND ec.fkDossier=%SESSION_DossierId%
+							AND ec.xType='EcGenerique'
+							ORDER BY ec.DateComptable DESC ;
+-->
+						SELECT ec.fkEcriturePrincipale AS donneeListe
+						     , CONCAT(IFNULL(DATE_FORMAT(ec.DateComptable,'%%d%/%%m%/%%y'),'-'),'|',ec.fkEcriturePrincipale) AS 'Date|#Opé'
+						     , CONCAT(IFNULL(ob.Intitule,'-'),'|',if(p.Denomination='inconnu','-',p.Denomination),'|',IFNULL(bi.Intitule,'-')) AS 'Contrat|Correspondant|Bien'
+						     , CONCAT(IFNULL(ec.xCleComptable,''),' - ', IFNULL(ec.Cle_LibelleCourt,''),'|',IFNULL(ec.Libelle,'')) AS 'Catégorie|Libellé'
+						     , IF(ec.MontantDebit=0,'-',ec.MontantDebit) AS 'Débit'
+						     , IF(ec.MontantCredit=0,'-',ec.MontantCredit) AS 'Crédit'
+						     , ec.xStatut AS 'Statut'
+							 , CONCAT('DOWN:act_', ec.op_xType, '_Update') AS 'META_NAVIGATION'
+						     , CONCAT('DOWN:act_', ec.op_xType, '_Update') AS 'META_NAVIGATION_UPDATE'
+							 , CONCAT('DOWN:act_', ec.op_xType, '_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', ec.fkEcriturePrincipale) AS 'META_NAVIGATION_DELETE'
+						FROM eccomptable ec
+							  LEFT JOIN ob_obligation ob ON (ob.fkClient=ec.fkClient AND ob.fkDossier=ec.fkDossier AND ob.Id=ec.fkObligation)
+							  LEFT JOIN pegenerique_shortread p ON ((p.fkClient=ec.fkClient OR p.fkClient=0) AND p.Id=ec.fkTiers)
+							  LEFT JOIN bi_bien bi ON (bi.fkClient=ec.fkClient AND bi.fkDossier=ec.fkDossier AND bi.Id=ec.fkBien)
+						WHERE (ec.fkClient=%SESSION_ClientId% OR ec.fkClient=0)
+							AND ec.fkDossier=%SESSION_DossierId%
+							AND ec.op_xType='EcGenerique'
+						ORDER BY ec.DateComptable DESC, ec.fkEcriturePrincipale DESC ;
+							</sql>
+							<tri>
+								<champ  libelle="Date">
+									<champsql  ordre="croissant">ec.DateComptable ASC</champsql>
+									<champsql  ordre="decroissant">ec.DateComptable DESC</champsql>
+								</champ>
+								<champ libelle="#Opé" >
+									<champsql  ordre="croissant">ec.fkEcriturePrincipale ASC</champsql>
+									<champsql ordre="decroissant">ec.fkEcriturePrincipale DESC</champsql>
+								</champ>
+								<champ libelle="Contrat" >
+									<champsql  ordre="croissant">ob.Intitule ASC</champsql>
+									<champsql ordre="decroissant">ob.Intitule DESC</champsql>
+								</champ>
+								<champ libelle="Correspondant" >
+									<champsql  ordre="croissant">p.Denomination ASC</champsql>
+									<champsql ordre="decroissant">p.Denomination DESC</champsql>
+								</champ>
+								<champ libelle="Bien" >
+									<champsql  ordre="croissant">bi.Intitule ASC</champsql>
+									<champsql ordre="decroissant">bi.Intitule DESC</champsql>
+								</champ>
+								<champ libelle="Catégorie" >
+									<champsql  ordre="croissant">ec.xCleComptable ASC</champsql>
+									<champsql ordre="decroissant">ec.xCleComptable DESC</champsql>
+								</champ>
+								<champ libelle="Libellé" >
+									<champsql  ordre="croissant">ec.Libelle ASC</champsql>
+									<champsql ordre="decroissant">ec.Libelle DESC</champsql>
+								</champ>
+							</tri>
+						<liste>donneeListe</liste>
+						</defautValue>
+	</champsTexte>
+          <!-- _________________ SQL d'alimentation des listes de références _________________________ -->
+          <listesReference>
+          </listesReference>
+        </defaultValues>
+        <!-- ______________________	SQL d'alimentation des liens __________________________________ -->
+        <!--	<liens>
+		</liens>		-->
+        <!-- ______________________	SQL d'execution des actions ___________________________________ -->
+		<actions>
+			<submitValider>
+				<validation>
+				</validation>
+			</submitValider>
+		</actions>
+      </formConfigSql>
+      <!-- _________________________________________________________________________
+							Mise en page du formulaire
+			______________________________________________________________________________ -->
+      <formConfigLayout>
+	 <gauche>
+		<nouvellesActions>
+			<input libelle="Saisir en continu" lien="act_EcGenerique_Create" />
+<!--			<input libelle="Saisir une charge" lien="act_EcCharge_Create" />
+			<input libelle="Saisir une ressource" lien="act_EcRecette_Create" />
+			<input libelle="Régler un montant" lien="act_EcDecaissement_Create" />
+			<input libelle="Encaisser un reglement" lien="act_EcEncaissement_Create" />		-->
+		</nouvellesActions>
+		<dossiers>
+			<input libelle="Journal par date V1" lien="TRANS:DossierMP//act_EcJournauxDate_List" />
+			<input libelle="Journal par contrat v2" lien="TRANS:DossierMP//act_EcGenerique_List?SESSION_Filtre=#et#SESSION_Tri=ORDER BY ob.Intitule ASC, e.DateComptable DESC" />
+			<input libelle="Journal par tiers v2" lien="TRANS:DossierMP//act_EcGenerique_List?SESSION_Filtre=#et#SESSION_Tri=ORDER BY p.Denomination ASC, e.DateComptable DESC, e.Id DESC" />
+			<input libelle="Grand Livre v2" lien="TRANS:DossierMP//act_EcComptable_List?SESSION_FiltreSql=#et#SESSION_TriSql=ORDER BY ec.xCleComptable ASC, ec.DateComptable DESC" />
+			<!-- PAV : Problème pour ajouter un critère de filtre - si on met [...]List?SESSION_Filtre=AND 1=1&SESSION_Tri=[...] on a une erreur -->
+		</dossiers>
+	 </gauche>
+        <zone titre="Journal des écritures classé par date" id="zone1">
+<!--		<groupement alignement="vertical">
+						<input id="variables_session" type="note" />
+		</groupement>		-->
+		<groupement>
+						<!-- Ici encore il faut indiquer que l'on traite une liste (par  liste="liste" )
+						 et il faut indiquer le fichier vers lequel on va se rediriger grace au tag "lien" -->
+						<input id="listeTableau" liste="liste" popup="true"/>
+          	</groupement>
+        </zone>
+      </formConfigLayout>
+    </user>
+  </localhost>
+</form>

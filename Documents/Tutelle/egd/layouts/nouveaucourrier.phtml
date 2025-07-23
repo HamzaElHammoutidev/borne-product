@@ -1,0 +1,379 @@
+<?php
+
+include_once("php2js.php");
+echo $this->docType();
+// Base de l'url pour les images
+$baseUrl = $this->baseUrl();
+$listeContrat = $this->listeContrat;
+$listeCorrespondant = $this->listeCorrespondant;
+$listeBien = $this->listeBien;
+include_once 'entete.phtml';
+include_once 'menu.phtml';
+
+function get_rowspan($line, $assoc, $tab, $i, $pattern)
+{
+  $j = 1;
+  while ($tab[$i + 1][$assoc] == $pattern) {
+    $i++;
+    $j++;
+  }
+  return $j;
+}
+ 
+function array_search_index($array, $is_value)
+{
+  foreach ($array as $key => $val) {
+    if ($is_value($val))
+      return $key;
+  }
+  return False;
+}
+function formatRequestToTree($req)
+{
+  /**
+   *  [
+   * 		administration => [
+   * 			[
+   * 				m_intitule => "naissance",
+   *        m_Descriptions => [String],
+   *        v_Intitule => [[libelle, m_xActionChoixSources,m_Name, v_Id ]]
+   * 			],
+   *  		[],
+   * 			[]
+   *    ],
+   *    divers => [...]
+   *  ]
+   *
+   */
+  return array_reduce($req, function ($acc, $curr) {
+    $section = $curr['m_xNatureLibelle'];
+    $modeleId = $curr['m_Name'];
+    $variante = [
+      'label' => $curr['var_Intitule'],
+      'm_xActionChoixSources' => $curr['m_xActionChoixSources'],
+      'm_Name' => $curr['m_Name'],
+      'v_Id' => $curr['v_Id'],
+      'v_fkClient' => $curr['v_fkClient']
+    ];
+    $modele = [
+      "isPublic" => $curr['m_fkClient'],
+      "label" => $curr['m_Intitule'],
+      "description" => $curr["m_Description"],
+      "variantes" => [$variante]
+    ];
+    if ($acc[$section]) {
+      if ($acc[$section][$modeleId]) {
+        $variantes = $acc[$section][$modeleId]['variantes'];
+        $acc[$section][$modeleId]['variantes'] = array_merge($variantes, [$variante]);
+      } else $acc[$section][$modeleId] = $modele;
+    } else $acc[$section] = [
+      $modeleId => $modele
+    ];
+    return $acc;
+  }, []);
+};
+
+function render_row($row, $baseUrl)
+{
+  $description = $row['description'];
+  $label = $row['label'];
+  $class = $row['isPublic'] == 0 ? 'public' : 'private';
+  $title = $row['isPublic'] == 0 ? 'Modèle public' : 'Modèle privé';
+  $img = $baseUrl;
+  $img .= ($row['isPublic'] == 0) ? '/img/taq_model_row.png' : "/img/star_row.png";
+  $variantes = array_reduce($row['variantes'], function ($acc, $curr) use ($baseUrl) {
+    $onClick = "javascript:setOptionVariante('{$curr['m_xActionChoixSources']}','{$curr['m_Name']}','{$curr['v_Id']}')";
+    $img = $baseUrl;
+    $img .= ($curr['v_fkClient'] == 0) ? '/img/taq_model.png' : "/img/star.png";
+    $class = ($curr['v_fkClient'] == 0) ? 'public' : 'private';
+    $label = $curr['label'];
+
+    return "
+      {$acc}
+      <li class='{$class}_variante'>
+       <span class='icon {$class}_variante'></span>
+        <a onClick={$onClick} class='icon_wrapper' href='#'>
+          <span class='searchable'>{$label}</span>
+        </a>
+      </li>
+    ";
+  }, '');
+
+  return "
+    <tr class='{$class}'>
+      <td>
+        <div  class='icon_wrapper'>
+          <span title='${title}' class='icon {$class}_modele'></span>
+          <span class='searchable'>{$label}</span>
+        </div>
+      </td>
+      <td class='searchable'>{$description}</td>
+      <td><ul>{$variantes}</ul></td>
+    </tr>
+  ";
+}
+
+function render_rows($rows, $baseUrl)
+{
+  $html = '';
+  array_walk($rows, function ($row) use (&$html, $baseUrl) {
+    $html .= render_row($row, $baseUrl);
+  });
+
+  return "
+    <table>
+      <tbody>
+        {$html}
+      </tbody>
+    </table>
+  ";
+}
+
+function render_table_from_tree($tree, $baseUrl)
+{
+		 uksort($tree, function($a, $b) {
+			if ($a == 'Favori') return -1;
+			if ($b == 'Favori') return 1;
+			return 0;
+		});
+
+		$html = '';
+		array_walk($tree, function ($val, $key) use (&$html, $baseUrl) {
+			$res = render_rows($val, $baseUrl);
+			$html .= "
+			  <h3 class='title title_s category'>{$key}</h3>
+			  {$res}
+			";
+		});
+  return $html;
+}
+?>
+<link type="text/css" rel="stylesheet" href="<?php echo $baseUrl; ?>/css/nouveaucourrier.css" media="screen">
+
+<script type="text/javascript">
+  function HideEmptyRows() {
+    document.querySelector("h3").classList.remove("filter_hidden");
+
+    setTimeout(function() {
+      var line = document.getElementsByTagName("tr"); // on loop sur les <tr> '(modèle)
+      for (var i = 0; i < line.length; i++) {
+        tr = line[i];
+        var displayedFound = 0;
+        var li = tr.getElementsByTagName("li"); // on loop sur les <li> (variante)
+        for (var j = 0; j < li.length; j++) {
+          if (!li[j].classList.contains("filter_hidden")) displayedFound = displayedFound + 1; // on incremente un compteur si au moins un li (variante) affiché
+        }
+        if (displayedFound == 0) tr.classList.add("filter_hidden"); // si aucune variante affichée, on masque la ligne complète (ajout de la classe css 'filter_hidden')
+        else tr.classList.remove("filter_hidden"); // sinon on supprime la classe 'filter_hidden'
+      }
+    }, 10);
+  }
+
+  function setOptionVariante(action, modele, variante) {
+    document.getElementById('actionSubmit').value = action;
+    document.getElementById('modele').value = modele;
+    document.getElementById('variante').value = variante;
+    document.forms[0].submit();
+  }
+function enableAccordion() {
+    $("#accordion").accordion({
+        heightStyle: 'content',
+        collapsible: true,
+        icons: { header: "closedfolder" },
+        active: false 
+    });
+
+    var favoriIndex = $("#accordion h3").filter(function() {
+		  
+
+        return $(this).text().trim() === "Favori";
+    }).index();
+
+
+    if (favoriIndex !== -1) {
+        $("#accordion").accordion("option", "active", favoriIndex);
+    }
+}
+
+$(document).ready(function() {
+    enableAccordion();
+    // Autres initialisations...
+});
+
+  function clearSearchHighlight() {
+    $('#accordion .found').replaceWith(function() {
+      return $(this).html();
+    });
+  }
+
+  function replaceCase(str, pattern, newStr) {
+    const rx = new RegExp(pattern, "ig");
+    const convert = (matched, i) => matched.match(/[A-Z]/) ? newStr[i].toUpperCase() : newStr[i];
+    return str.replace(rx, (oldStr) => oldStr.replace(/./g, convert));
+  }
+
+  function search(value) {
+    if (value) {
+      const normalizedValue = value.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+      $('#accordion tbody tr').addClass('hidden');
+      clearSearchHighlight();
+      $(`#accordion tbody .searchable`)
+        .filter(function() {
+          const text = $(this).text().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+          const regexp = new RegExp(normalizedValue, 'ig');
+          return regexp.test(text);
+        })
+        .each(function() {
+          const html = $(this).html();
+          const normalizedHtml = html.normalize('NFD').replace(/[\u0300-\u036f]/g, "");
+          const regExp = new RegExp(normalizedValue, 'ig');
+
+          const newHtml = normalizedHtml.replace(regExp, (match, offset) => {
+            const replacement = html.slice(offset, match.length + offset);
+            return `<span class='found'>${replacement}</span>`;
+          });
+          $(this).html(newHtml);
+        })
+        .parents('tr').removeClass('hidden');
+    }
+  }
+
+  function throttle(func, limit) {
+    let inThrottle
+    return (...args) => {
+      if (!inThrottle) {
+        func(...args);
+        inThrottle = true;
+        setTimeout(() => inThrottle = false, limit);
+      }
+    }
+  }
+
+  function debounce(func, delay) {
+    let inDebounce
+    return (...args) => {
+      clearTimeout(inDebounce);
+      inDebounce = setTimeout(() => {
+        func(...args);
+      }, delay);
+    }
+  }
+  // const throttledSearch = throttle(search, 300);
+  const debouncedSearch = debounce(search, 300);
+
+  function handleSearch() {
+    const currentVal = $('.input-search').val();
+    if (currentVal) $('#accordion').accordion("instance") && $('#accordion').accordion("destroy");
+    else {
+      enableAccordion();
+      clearSearchHighlight();
+      $('#accordion tr').removeClass('hidden');
+    };
+    debouncedSearch(currentVal);
+    event.preventDefault();
+  }
+
+  $().ready(() => {
+    $.expr[":"].contains = $.expr.createPseudo(function(arg) {
+      return function(elem) {
+        return $(elem).text().toUpperCase().indexOf(arg.toUpperCase()) >= 0;
+      };
+    });
+    $('.input-search').on('input', handleSearch);
+    $('.input-search').bind('keypress keydown keyup', function(e) {
+      if (e.keyCode == 13) {
+        e.preventDefault();
+      }
+    });
+    $('#filter-public').change(() => {
+      $('.public_variante').not('.icon').toggleClass('filter_hidden');
+    })
+    $('#filter-private').change(() => {
+      $('.private_variante').not('.icon').toggleClass('filter_hidden');
+    })
+  });
+</script>
+
+
+<!--  </div>-->
+<!-- a enlever si rajout menu.phtml-->
+<div id="corps">
+  <div id="colgauche">
+    <?php echo $this->render("gauche.phtml") ?>
+  </div>
+  <div id="colcentre" class="nouveau-courrier">
+    <form action='<?php echo adresseEgd ?>preparationcourrier/nouveau' method='post' onSubmit='setCode("##retourAction##");' style='background:none;'>
+      <input type="hidden" name="actionSubmit" id="actionSubmit" value="">
+      <input type="hidden" name="modele" id="modele" value="">
+      <input type="hidden" name="variante" id="variante" value="">
+      <?php if ($this->affiche) : ?>
+        <div class="header">
+          <div class="row formZone">
+            <div class="search">
+              <h3 class="title">Rechercher dans la liste</h3>
+              <input type="search" class="input-search" placeholder="recherche" />
+            </div>
+            <?php if ($this->mask) : ?>
+              <div class="legends">
+                <h3 class="title">Filtrer la liste</h3>
+                <div class="legend">
+                  <input type="checkbox" id="filter-public" checked onclick="HideEmptyRows();" />
+                  <!--<img src="<?php echo $this->baseUrl() ?>/img/taq_model.png" />-->
+                  <span class="icon public_variante"></span>
+                  <span class="label">Variantes publiques</span>
+                </div>
+                <div class="legend">
+                  <input type="checkbox" id="filter-private" checked onclick="HideEmptyRows();" />
+                  <!--<img src="<?php echo $this->baseUrl() ?>/img/star.png" />-->
+                  <span class="icon private_variante"></span>
+                  <span class="label">Variantes privées</span>
+                </div>
+              </div>
+            <?php endif; ?>
+          </div>
+          <div class="row titleZone">
+            <h3 class="title">Sélectionner une variante de modèle de courrier</h3>
+          </div>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Intitulé du modèle</th>
+              <th>Description du modèle</th>
+              <th>Variantes</th>
+            </tr>
+          </thead>
+        </table>
+        <div id="accordion" style="clear:both">
+          <?php
+          $requete = $this->requete;
+          $tree = formatRequestToTree($requete);
+          $close = false;
+          $i = 0;
+          $baseUrl = $this->baseUrl();
+          echo render_table_from_tree($tree, $baseUrl);
+          ?>
+        </div>
+      <?php else : ?>
+        <div class="font_default_color noteEncadre">
+            <p>
+              Avant de pouvoir utiliser la fonction courriers, vous devez initialiser votre modèle de référence. Pour ce faire, rendez-vous dans <strong>Mon bureau &gt; Modèles de courriers &gt; Gestion du modèle de référence</strong>.
+            </p>
+            <p>
+              Ce point est abordé dans le chapitre 6 de notre guide complet : <em><a href="https://assistance.tutelleauquotidien.fr/hc/fr/articles/10586678491420-Comment-utiliser-le-module-courriers-dans-Proxima-nouvel-%C3%A9diteur#h_01HBQPZBH2GV7QE5SBSDN4XS5N" target="_blank">"Comment utiliser le module courriers dans Proxima ? (nouvel éditeur)"</a></em> que nous vous encourageons vivement à consulter afin d'appréhender au mieux l'utilisation des courriers.
+            </p>
+        </div>
+      <?php endif; ?>
+      <div class="boutons">
+        <div class="bouton">
+          <input type="submit" name="annuler" id="annuler" value="Annuler" />
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<?php include_once('lienEtPiedPage.phtml'); ?>
+</body>
+
+</html>

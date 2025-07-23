@@ -1,0 +1,459 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+<!-- Le nom de la balise principale n'a pas d'impact -->
+<localhost>
+  <!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+  <user>
+    <passageSession>
+    </passageSession>
+    <!-- _____________________	Configuration Zend du formulaire
+__________________________________________________________________ -->
+    <formConfig>
+      <name>frm_AssTr_PeProtegee_List</name>
+      <!-- L'id html du formulaire : <form id="...  -->
+      <method>post</method>
+      <elements>
+        <variables_session>
+          <type>textarea</type>
+          <options>
+            <readonly/>
+            <value>Var session = ?</value>
+            <cols>100</cols>
+            <rows>1</rows>
+          </options>
+        </variables_session>
+
+        <e_fkEntite>
+          <type>Text</type>
+          <options>
+            <label>Entité</label>
+          </options>
+        </e_fkEntite>
+
+        <e_fkUser>
+          <type>Text</type>
+          <options>
+            <label>En charge</label>
+          </options>
+        </e_fkUser>
+
+        <e_xStatutDo>
+          <type>Text</type>
+          <options>
+            <label>Etat</label>
+          </options>
+        </e_xStatutDo>
+
+        <e_fkTribunal>
+          <type>Text</type>
+          <options>
+            <label>Tribunal</label>
+          </options>
+        </e_fkTribunal>
+
+        <e_xMesure>
+          <type>Text</type>
+          <options>
+            <label>Mesure</label>
+          </options>
+        </e_xMesure>
+
+        <e_Adresse>
+          <type>Text</type>
+          <options>
+            <label>Adresse</label>
+            <infoBulle>Permet de rechercher un protégé via son adresse (il suffit de ne saisir qu'une partie de l'adresse : rue, ville, code postal...)</infoBulle>
+          </options>
+        </e_Adresse>
+
+        <!-- ______________________________   ZONE DE TABLEAU CLIQUABLE   ______________________________________ -->
+        <!-- ____	liste_tableau contiendra par la suite le tableau. Il faut toujours un type "textarea"	_____-->
+        <liste_tableau>
+          <type>textarea</type>
+        </liste_tableau>
+
+        <submitSauver>
+          <type>submit</type>
+          <options>
+            <label>Filtrer</label>
+          </options>
+        </submitSauver>
+
+        <submitAnnuler>
+          <type>submit</type>
+          <options>
+            <label>Effacer le filtre</label>
+          </options>
+        </submitAnnuler>
+
+      </elements>
+    </formConfig>
+    <!-- ______________________________________________________________________
+
+        Configuration "métier" spécifique du formulaire
+    ____________________________________________________________________________ -->
+    <formConfigSql>
+      <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+      <defaultValues>
+        <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+        <champsTexte>
+          <defautValue>
+            <sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+      , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+      , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+      , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+      , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+              <!--	, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')	-->
+      ) AS variables_session;
+            </sql>
+          </defautValue>
+
+          <defautValue>
+            <sql>
+           SELECT ExtractString('%SESSION_FiltreName%', '|', 1) AS e_fkEntite
+                , ExtractString('%SESSION_FiltreName%', '|', 2) AS e_fkUser
+                , ExtractString('%SESSION_FiltreName%', '|', 3) AS e_xStatutDo
+                , ExtractString('%SESSION_FiltreName%', '|', 4) AS e_Adresse
+                , ExtractString('%SESSION_FiltreName%', '|', 5) AS e_fkTribunal
+                , ExtractString('%SESSION_FiltreName%', '|', 6) AS e_xMesure;
+            </sql>
+          </defautValue>
+
+          <defautValue for="e_fkUser" liste="liste" execution="noExecution">
+            <sql>
+            (SELECT j.jos_users_id AS id
+            , j.denomination_NP AS Name
+            , j.fon_libelle AS cadregroup
+              FROM peusers_shortread_profil j
+              WHERE j.fkClient=%SESSION_ClientId% order by j.fon_id,j.name);</sql>
+            <valueCol>id</valueCol>
+            <labelCol>Name</labelCol>
+            <group>cadregroup</group>
+            <pHolderLabel>TOUS</pHolderLabel>
+            <pHolderValue>null</pHolderValue>
+          </defautValue>
+
+          <defautValue for="e_fkEntite" liste="liste" execution="noExecution">
+            <sql>
+              SELECT en.Id AS id, en.LibelleCourt AS Libelle
+              FROM do_entite en
+              WHERE en.fkClient= %SESSION_ClientId%;
+            </sql>
+            <valueCol>id</valueCol>
+            <labelCol>Libelle</labelCol>
+            <pHolderLabel>TOUS</pHolderLabel>
+            <pHolderValue>null</pHolderValue>
+          </defautValue>
+
+          <defautValue for="e_xStatutDo" liste="liste" execution="noExecution">
+            <sql>
+              SELECT 0 AS Name, 'Actif' AS LibelleLong
+              UNION
+              SELECT 1 AS Name, 'Clôturé' AS LibelleLong;
+            </sql>
+            <valueCol>Name</valueCol>
+            <labelCol>LibelleLong</labelCol>
+            <pHolderLabel>TOUS</pHolderLabel>
+            <pHolderValue>null</pHolderValue>
+          </defautValue>
+
+          <defautValue for="e_fkTribunal" liste="liste" execution="noExecution">
+          <sql>
+      SELECT CONCAT('Tous : Dpt ',IFNULL(if(LEFT(a.CP,2)=97,LEFT(a.CP,3),LEFT(a.CP,2)),'00')) AS Dep
+        , p.ID AS Id
+        , CONCAT('Dpt ',IFNULL(if(LEFT(a.CP,2)=97,LEFT(a.CP,3),LEFT(a.CP,2)),'00'), ' : ', IFNULL(p.Denomination,'')) AS Denomination
+        , rs.Favori AS Favori
+      FROM petribunalinstance p
+        LEFT JOIN tr_adresse a ON (a.id=p.fkAdrParDefaut)
+        LEFT JOIN pe_relationsociale rs ON (p.ID = rs.fkPE1)
+      WHERE (p.fkClient = %SESSION_ClientId%
+        OR (rs.fkClient = %SESSION_ClientId% AND rs.xType = 'RsJustice'))
+      GROUP BY Denomination
+      ORDER BY Dep,Favori DESC,Denomination;
+          </sql>
+          <group>Dep</group>
+          <valueCol>Id</valueCol>
+          <labelCol>Denomination</labelCol>
+          <pHolderLabel>TOUS</pHolderLabel>
+          <pHolderValue>null</pHolderValue>
+        </defautValue>
+
+          <defautValue for="e_xMesure" liste="liste" execution="noExecution">
+            <sql>
+        SELECT ef.Name
+             , IFNULL(nm.LibelleLong, ef.Libelle) AS Libelle
+             , nm.Groupe
+          FROM mm_entite em
+          LEFT JOIN mm_entite ef
+            ON ef.NG BETWEEN em.NG+1 AND em.ND-1
+          LEFT JOIN nmobmesprottype nm
+            ON nm.Name = ef.Name
+          WHERE em.Name = 'ObMesureProtection' 
+          AND ef.TopObsolete = 0
+          ORDER BY nm.Ordre, nm.LibelleLong;
+            </sql>
+            <valueCol>Name</valueCol>
+            <labelCol>Libelle</labelCol>
+            <group>Groupe</group>
+            <pHolderLabel>TOUTES</pHolderLabel>
+            <pHolderValue>null</pHolderValue>
+          </defautValue>
+
+            <!-- Pour une liste, le tag "for" indiquant la zone où écrire est indispensable,
+             et le tag "liste" contenant 'liste' permet d'indiquer qu'il s'agit d'une liste à afficher  -->
+            <defautValue for="liste_tableau" liste="liste">
+              <sql>SELECT d.ID AS donneeListe
+        , en.LibelleCourt AS 'Entité'
+        , CONCAT(IFNULL(j.trigramme,'-'),'|',IFNULL(j2.trigramme,'-'),'|',IFNULL(j3.trigramme,'-')) AS 'Mjpm|Admin.|Compta.'
+        , CONCAT(IFNULL(j4.trigramme,'-'),'|',IFNULL(j5.trigramme,'-')) AS 'Patrim.|Juridi.'
+        , d.NumChrono AS 'Réf. chrono'
+        , d.Ref AS 'Réf. dossier'
+        <!-- MAN_202005008_Optimisation_AshComp_AssTr civ.LibelleCourt  au lieu de p.civ_LibelleCourt --> 
+        , civ.LibelleCourt AS 'Civilité'
+        , p.NomUsage AS 'Nom usage'
+        , p.Nom AS 'Nom'
+        , p.Prenom AS 'Prénom'
+        , p.Denomination_Courante_NP AS 'Nom-Prénom'
+        , p.xSexe AS 'Sexe'
+        , d.cSynt_NumSS AS 'NIR'
+        , DATE_FORMAT(p.DateNaissance,'%%d/%%m/%%Y') AS 'Date naiss.'
+        , Age(p.DateNaissance) AS 'Age'
+        , p.LieuNaissance AS 'Lieu naiss.'
+        , DATE_FORMAT(p.DateDeces,'%%d/%%m/%%Y') AS 'Date décès'
+        , p.xNationalite AS 'Nat.'
+        , d.numAllocataireCAF AS 'CAF'
+        , mail.valeur AS Mail
+        , GROUP_CONCAT( DISTINCT '---  ', mail2.NatureCourt, '  ---'
+                    , '\n'
+                    , mail2.Valeur
+                    SEPARATOR '\n'
+                    ) AS 'Mail autre'
+        , CONCAT ('---  ', ad.Intitule, '  ---', '|', ad.Adresse) AS '|Adresse par défaut'
+        , ad.CP AS 'CP'
+        , ad.Localite AS 'Ville'
+        , ad.tel_fixe AS 'Tél.'
+        , GROUP_CONCAT( DISTINCT '---  ', ad2.Intitule, '  ---'
+                    , '\n'
+                    , ad2.Adresse
+                    SEPARATOR '\n'
+                    ) AS 'Adresse(s) autre'
+        , GROUP_CONCAT( DISTINCT '---  ', tel.NatureCourt, '  ---'
+                    , '\n'
+                    , tel.Valeur
+                    SEPARATOR '\n'
+                    ) AS 'Tél. autre'
+        , nsp.LibelleCourt AS 'Sit. prof.'
+        , nsl.LibelleCourt AS 'Hébergement'
+        , nsm.LibelleCourt AS 'Sit. marit.'
+        <!-- MAN_202005008_Optimisation_AshComp_AssTr obmesureprotection_shortread_libelle.xTypeLibLong  au lieu de obmesureprotection.xType_LibelleLong -->
+        , CONCAT(me1.xTypeLibLong
+          , '|', DATE_FORMAT(me1.DateAudience,'%%d/%%m/%%Y')
+          , '|', IFNULL(DATE_FORMAT(me1.DateLevee,'%%d/%%m/%%Y'),'En cours')
+          ) AS 'Première mesure|Date début|Date fin'
+        , CONCAT(me2.xTypeLibLong
+          , '|', DATE_FORMAT(me2.DateAudience,'%%d/%%m/%%Y')
+          , '|', IFNULL(DATE_FORMAT(me2.DateLevee,'%%d/%%m/%%Y'),'En cours')
+          ) AS 'Dernière mesure|Date début |Date fin '
+        , me2.Tribunal AS 'Tribunal en charge'
+        , CONCAT('TRANS:DossierMP?SESSION_DossierId=', d.Id,'#et#SESSION_PersonneProtegeeId=', d.fkPersProtegee, '/act_PeProtegee_Synthese') AS META_NAVIGATION
+      FROM do_dossier d
+      LEFT JOIN do_dossier_c dc ON dc.fkClient=d.fkClient AND dc.Id=d.Id
+      JOIN hab_user_acces_c hab ON hab.fkClient=d.fkClient AND hab.fkUser=%SESSION_UserId% AND hab.xType='habUsrDosAcces' AND topListeTrans='1' AND hab.fkDossier=d.Id
+      <!-- MAN_202005008_Optimisation_AshComp_AssTr recuperer la civilité et utiliser la table peprotegee_shortread -->
+      LEFT JOIN peprotegee_shortread p ON (d.fkclient = p.fkclient AND d.Id = p.fkdossier)
+      LEFT JOIN `nmcivilite` `civ` ON `civ`.`Name` = `p`.`xCivilite`
+      LEFT JOIN do_entite en ON (en.fkClient = d.fkClient AND en.Id = d.fkEntite)
+      LEFT JOIN peusers_shortread j ON (j.jos_users_id=d.fkUserTuteur)
+      LEFT JOIN peusers_shortread j2 ON (j2.jos_users_id=d.fkUserAdmin)
+      LEFT JOIN peusers_shortread j3 ON (j3.jos_users_id=d.fkUserCompta)
+      LEFT JOIN peusers_shortread j4 ON (j4.jos_users_id=d.fkUserPatrim)
+      LEFT JOIN peusers_shortread j5 ON (j5.jos_users_id=d.fkUserJuridi)
+      <!-- MAN_202005008_Optimisation_AshComp_AssTr tr_adresse au lieu de adadresse -->
+      LEFT JOIN tr_adresse ad ON (d.fkclient = ad.fkclient AND d.Id = ad.fkdossier AND ad.fkPers=p.ID AND p.fkAdrParDefaut = ad.id)
+      LEFT JOIN tr_adresse ad2 ON (d.fkclient = ad2.fkclient AND d.Id = ad2.fkdossier AND ad2.fkPers=p.ID AND p.fkAdrParDefaut != ad2.id)
+      LEFT JOIN cocoordonnee tel ON (tel.fkclient=d.fkclient AND tel.fkdossier=d.Id AND tel.fkPers=p.Id AND tel.xNature NOT IN ('EmailGestion','EmailPerso','EmailPro'))
+      LEFT JOIN pe_coordonnee mail ON (mail.fkclient=d.fkclient AND mail.fkdossier=d.Id AND mail.fkPers=p.Id AND mail.xNature='EmailGestion')
+      LEFT JOIN cocoordonnee mail2 ON (mail2.fkclient=d.fkclient AND mail2.fkdossier=d.Id AND mail2.fkPers=p.Id AND mail2.xNature IN ('EmailPerso','EmailPro'))
+      LEFT JOIN nmsitprofession nsp ON (d.xSitProfession = nsp.Name)
+      LEFT JOIN nmsitlogement nsl ON (d.xSitLogement = nsl.Name)
+      LEFT JOIN nmsitmaritale nsm ON (d.xSitMaritale = nsm.Name)
+      LEFT JOIN obmesureprotection_shortread_entite me1 ON me1.fkClient=dc.fkClient AND me1.fkDossier=dc.Id AND me1.Id=dc.Miss_DebObId
+      LEFT JOIN obmesureprotection_shortread_Tribunal_entite me2 ON me2.fkClient=dc.fkClient AND me2.fkDossier=dc.Id AND me2.Id=dc.Miss_FinObId
+      WHERE d.fkClient=%SESSION_ClientId%
+      
+      <!-- ABA 30-05-2024 : fn_Pe_ExtractStringToSQL -->
+      %SESSION_ctxActAssTr_PeProtegeeList_sqlString%
+      <!-- Fin ABA -->
+      
+      GROUP BY p.ID
+      ORDER BY p.Denomination_NP;
+              </sql>
+              <tri>
+                <champ  libelle="Mjpm">
+                  <champsql  ordre="croissant">IFNULL(j.trigramme,'-') ASC</champsql>
+                  <champsql  ordre="decroissant">IFNULL(j.trigramme,'-') DESC</champsql>
+                </champ>
+                <champ  libelle="Admin.">
+                  <champsql  ordre="croissant">IFNULL(j2.trigramme,'-') ASC</champsql>
+                  <champsql  ordre="decroissant">IFNULL(j2.trigramme,'-') DESC</champsql>
+                </champ>
+                <champ  libelle="Compta.">
+                  <champsql  ordre="croissant">IFNULL(j3.trigramme,'-') ASC</champsql>
+                  <champsql  ordre="decroissant">IFNULL(j3.trigramme,'-') DESC</champsql>
+                </champ>
+                <champ  libelle="Patrim.">
+                  <champsql  ordre="croissant">IFNULL(j4.trigramme,'-') ASC</champsql>
+                  <champsql  ordre="decroissant">IFNULL(j4.trigramme,'-') DESC</champsql>
+                </champ>
+                <champ  libelle="Juridi.">
+                  <champsql  ordre="croissant">IFNULL(j5.trigramme,'-') ASC</champsql>
+                  <champsql  ordre="decroissant">IFNULL(j5.trigramme,'-') DESC</champsql>
+                </champ>
+                <champ  libelle="Date naiss.">
+                  <champsql  ordre="croissant">p.DateNaissance ASC</champsql>
+                  <champsql  ordre="decroissant">p.DateNaissance DESC</champsql>
+                </champ>
+                <champ  libelle="Première mesure">
+                  <champsql  ordre="croissant">IFNULL(me1.xTypeLibLong,'-') ASC</champsql>
+                  <champsql  ordre="decroissant">IFNULL(me1.xTypeLibLong,'-') DESC</champsql>
+                </champ>
+                  <champ  libelle="Date début">
+                  <champsql  ordre="croissant">IFNULL(me1.DateAudience,'-') ASC</champsql>
+                  <champsql  ordre="decroissant">IFNULL(me1.DateAudience,'-') DESC</champsql>
+                </champ>
+                <champ  libelle="Date fin">
+                  <champsql  ordre="croissant">IFNULL(me1.DateLevee,'-') ASC</champsql>
+                  <champsql  ordre="decroissant">IFNULL(me1.DateLevee,'-') DESC</champsql>
+                </champ>
+                <champ  libelle="Dernière mesure">
+                  <champsql  ordre="croissant">IFNULL(me2.xTypeLibLong,'-') ASC</champsql>
+                  <champsql  ordre="decroissant">IFNULL(me2.xTypeLibLong,'-') DESC</champsql>
+                </champ>
+                  <champ  libelle="Date début ">
+                  <champsql  ordre="croissant">IFNULL(me2.DateAudience,'-') ASC</champsql>
+                  <champsql  ordre="decroissant">IFNULL(me2.DateAudience,'-') DESC</champsql>
+                </champ>
+                <champ  libelle="Date fin ">
+                  <champsql  ordre="croissant">IFNULL(me2.DateLevee,'-') ASC</champsql>
+                  <champsql  ordre="decroissant">IFNULL(me2.DateLevee,'-') DESC</champsql>
+                </champ>
+                </tri>
+              <liste>donneeListe</liste>
+              <!-- Indiquer la donnée que l'on veut passer en paramètre au formulaire
+             ET QUI NE SERA PAS AFFICHEE dans le tableau ( par exemple l'ID d'une personne) -->
+            </defautValue>
+          </champsTexte>
+          <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+          <listesReference/>
+        </defaultValues>
+        <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+        <liens/>
+        <!-- _________________________________    SQL des actions     _____________________________________________ -->
+        <actions>
+          <submitSauver>
+            <validation>
+              <sql>
+                CALL PS_Charge_5_VariableSession_Val(@xml
+                                            , 'FiltreName' , CONCAT_WS('|'
+                                                                ,IFNULL(%FIELD_e_fkEntite%,'')
+                                                                ,IFNULL(%FIELD_e_fkUser%,'')
+                                                                ,IFNULL(%FIELD_e_xStatutDo%,'')
+                                                                ,IFNULL(%FIELD_e_Adresse%,'')
+                                                                ,IFNULL(%FIELD_e_fkTribunal%,'')
+                                                                ,IFNULL(%FIELD_e_xMesure%,'')
+                                                                )
+                                            , NULL, NULL
+                                            , NULL, NULL
+                                            , NULL, NULL 
+                                            , 'ctxActAssTr_PeProtegeeList_sqlString', fn_Pe_ExtractStringToSQL (
+                                                                    'frm_AssTr_PeProtegee_List'
+                                                                    , CONCAT_WS( '|'
+                                                                              , IFNULL(%FIELD_e_fkEntite%,'')
+                                                                              , IFNULL(%FIELD_e_fkUser%,'')
+                                                                              , IFNULL(%FIELD_e_xStatutDo%,'')
+                                                                              , IFNULL(%FIELD_e_Adresse%,'')
+                                                                              , IFNULL(%FIELD_e_fkTribunal%,'')
+                                                                              , IFNULL(%FIELD_e_xMesure%,'')
+                                                                              )
+                                                      )
+                                            );
+                SELECT @xml;
+              </sql>
+            </validation>
+          </submitSauver>
+        </actions>
+      </formConfigSql>
+      <!-- 	_____________________________________________________________________
+              Mise en page du formulaire
+      _____________________________________________________________________ -->
+      <formConfigLayout>
+        <gauche>
+          <nouvellesActions>
+          </nouvellesActions>
+          <dossiers>
+            <input libelle="Tous les dossiers" lien="TRANS://..//act_AssTr_PeProtegee_List?SESSION_FiltreName=|%SESSION_UserId%|0|" />
+            <input libelle="Historique mouvements admin." 
+              lien="TRANS:/../act_AssTr_DoDossier_Gestion?SESSION_ctxActAssTrHistoMvmtAdminFiltre=%SESSION_ctxActAssTrHistoMvmtAdminFiltre%#et#SESSION_ctxActAssTrHistoMvmtAdminFiltre_sqlString=%SESSION_ctxActAssTrHistoMvmtAdminFiltre_sqlString%" />
+            <input libelle="--------------------------------------" lien="TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_CliTableauBord" />
+            <input libelle="Contrôle CRG" lien="TRANS:/../act_AssTr_DcRpCRGA_List?SESSION_FiltreName=#et#SESSION_ctxActAssTrDcRpCRGAList_sqlString=" />
+            <input libelle="Contrôle IP" lien="TRANS:/../act_AssTr_DcRpIP_List?SESSION_FiltreName=#et#SESSION_ctxAssTrDcRpIPList_sqlString=" />
+            <input libelle="--------------------------------------" lien="TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_CliTableauBord" />
+            <input libelle="Suivi analytique comptable" lien="TRANS://..//act_AssTr_CpSyntBalMens_List?SESSION_ProcessName=" />
+            <input libelle="--------------------------------------" lien="TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_CliTableauBord" />
+            <input libelle="Tous les proches" lien="TRANS://..//act_PeProche_RechercheResult?SESSION_ctxActPeProcheRecherche=#et#SESSION_ctxActPeProcheRecherche_sqlString=" />
+            <input libelle="Tous les contrats" lien="TRANS:/../act_AssTr_ObGenerique_List?SESSION_ctxActAssTrObGenerique=|%SESSION_UserId%||||0|0#et#SESSION_ctxActAssTrObGenerique_sqlString=%SESSION_ctxActAssTrObGenerique_sqlStringInit%" />
+            <input libelle="Contrôle contrats" lien="TRANS:/../act_AssTr_ObGenerique_ListDossier?SESSION_FiltreName=|%SESSION_UserId%||ObSecuriteSociale||0|0#et#SESSION_ctxAssTrObGeneriqueListDossier1_sqlString=%SESSION_ctxAssTrObGeneriqueListDossier1_sqlStringInit%#et#SESSION_ctxAssTrObGeneriqueListDossier2_sqlString=%SESSION_ctxAssTrObGeneriqueListDossier2_sqlStringInit%" />
+            <input libelle="Contrôle ASH" lien="TRANS:/../act_AssTr_ObASH_List?SESSION_FiltreSql=#et#SESSION_TriSql=#et#SESSION_ctxActAssTrObASHFiltre=%SESSION_ctxActAssTrObASHFiltreInit%#et#SESSION_ctxActAssTrObASHFiltre_sqlString=%SESSION_ctxActAssTrObASHFiltre_sqlStringInit%" />
+            <input libelle="--------------------------------------" lien="TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_CliTableauBord" />
+            <input libelle="Toutes les tâches" lien="TRANS://..//act_AssTr_BpTache_List?SESSION_FiltreName=|%SESSION_UserId%||||||" />
+            <input libelle="Toutes les alertes" lien="TRANS:/../act_AssTr_BpAlerte_List?SESSION_FiltreName=|%SESSION_UserId%|#et#SESSION_ctxActAssTr_BpAlerteListeFiltre_sqlString=%SESSION_ctxActAssTr_BpAlerteListeFiltre_sqlStringInitLien%" />
+            <input libelle="Tous les doc. non-traités" lien="TRANS://..//act_AssTr_BpTacheDoc_List?SESSION_ProcessName=" />
+            <!--
+            <input libelle="Courriers à valider" lien="TRANS:MonBureau/act_CliTableauBord/act_AssTr_DcCourrierEmis_Cpt_ValidationMAIL?SESSION_ProcessName=prc_CourrierMailAValider_Via_Direct#et#SESSION_ctxActDcCourrierEmisListFiltre=%SESSION_GroupeId%|%SESSION_UserId%||-1"/>
+            <input libelle="Mails non lus" lien="TRANS:MonBureau/act_CliTableauBord/act_MsgMailIn_NonLus_ListMAIL_MP?SESSION_ProcessName=prc_MailMPNonLu_Via_Direct#et#SESSION_ctxActMsgMailInNonLusListFiltre=%SESSION_GroupeId%|%SESSION_UserId%||-1"/>
+            <input libelle="Comptes bancaires en anomalie" lien="TRANS:MonBureau/act_CliTableauBord/act_GesBanqueAnomalie_List?SESSION_ProcessName=prc_SoldeBancaireKO_Via_Direct#et#SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre=%SESSION_GroupeId%|%SESSION_UserId%||-1"/>
+            <input libelle="Protégés sans NIR" lien="TRANS:MonBureau/act_CliTableauBord/act_AssTr_DossAbsSecuriteSociale_List?SESSION_ProcessName=prc_DossiersSansNIR_Via_Direct#et#SESSION_ctxActDossiersSansNIRListFiltre=%SESSION_GroupeId%|%SESSION_UserId%|" />
+            <input libelle="Protégés sans MRH" lien="TRANS:MonBureau/act_CliTableauBord/act_AssTr_DossAbsAssurance_MRH_List?SESSION_ProcessName=prc_DossiersSansMRHACTIF_Via_Direct#et#SESSION_ctxActDossiersSansMRHListFiltre=%SESSION_GroupeId%|%SESSION_UserId%|" />
+            <input libelle="Protégés sans RC" lien="TRANS:MonBureau/act_CliTableauBord/act_AssTr_DossAbsAssurance_RC_List?SESSION_ProcessName=prc_DossiersSansRCACTIF_Via_Direct#et#SESSION_ctxActDossiersSansRCListFiltre=%SESSION_GroupeId%|%SESSION_UserId%|" />
+            <input libelle="Protégés avec CB solde min" lien="TRANS:MonBureau//act_CliTableauBord//act_AssTr_CpteBanqueSoldeMin_List?SESSION_ProcessName=prc_DossCptesSoldeMin_Via_Direct#et#SESSION_ctxActCpteBanqueSoldeMinListFiltre=%SESSION_GroupeId%|%SESSION_UserId%||-1"/>
+            <input libelle="Protégés avec CB solde max" lien="TRANS:MonBureau//act_CliTableauBord//act_AssTr_CpteBanqueSoldeMax_List?SESSION_ProcessName=prc_DossCptesSoldeMax_Via_Direct#et#SESSION_ctxActCpteBanqueSoldeMaxListFiltre=%SESSION_GroupeId%|%SESSION_UserId%||-1"/>
+            -->
+            <!--<input libelle="Cumul versements à des tiers" lien="TRANS://..//act_AssTr_CumulVersementTiers_List?SESSION_DossierId=0#et#SESSION_FiltreName=|%SESSION_UserId%|||"/>-->
+            <input libelle="--------------------------------------" lien="TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_CliTableauBord" />
+            <input libelle="Synthèse des mesures" lien="TRANS://..//act_AssTr_TableauDDCS01_List?SESSION_FiltreName=||||" />
+            <input libelle="Toutes les mesures actives" lien="TRANS:/../act_CliObMesureProtection_List?SESSION_ctxActCliObMesureProtection=|||1#et#SESSION_ctxActCliObMesureProtection_sqlString=%SESSION_ctxActCliObMesureProtection_sqlStringInit%" />
+            <input libelle="Statistiques DDETS" lien="TRANS:/../act_CliStatDDCS_List" />
+            <input libelle="--------------------------------------" lien="TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_CliTableauBord" />
+            <input libelle="Synthèse émoluments" lien="TRANS:/../act_AssCon_Contribution_List" />
+            <input libelle="Fin. public - Etat nominatif" lien="TRANS:/../act_AssCon_EtatNominatif" />
+          </dossiers>
+          <archives>
+          </archives>
+        </gauche>
+        <zone titre="Filtrer" id="zone2">
+          <groupement>
+            <input id="e_fkEntite" taille="large" class="ListeAutoComplete"/>
+            <input id="e_fkUser" taille="large" class="ListeAutoComplete"/>
+          </groupement>
+          <groupement>
+            <input id="e_fkTribunal" taille="large" class="ListeAutoComplete"/>
+            <input id="e_xMesure" taille="large" class="ListeAutoComplete"/>
+          </groupement>
+          <groupement>
+            <input id="e_xStatutDo" taille="large" class="ListeAutoComplete"/>
+            <input id="e_Adresse" taille="xlarge" />
+          </groupement>
+          <displayButtons>true</displayButtons>
+        </zone>
+        <zone titre="Tous les dossiers" id="zone1">
+          <groupement>
+            <!--	<input id="variables_session" type="note" />
+       -->     <!-- Il faut indiquer que l'on traite une liste (par  liste="liste" )
+             et le nom du fichier vers lequel on va se rediriger grace au tag "lien" -->
+            <input id="liste_tableau" liste="liste" />
+          </groupement>
+        </zone>
+      </formConfigLayout>
+    </user>
+  </localhost>
+</form>

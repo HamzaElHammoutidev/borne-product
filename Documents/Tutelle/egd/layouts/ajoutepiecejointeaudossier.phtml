@@ -1,0 +1,181 @@
+<?php
+include_once("php2js.php");
+echo $this->docType();
+// Base de l'url pour les images
+$baseUrl = $this->baseUrl();
+$listeContrat = $this->listeContrat;
+$listeCorrespondant = $this->listeCorrespondant;
+$listeBien = $this->listeBien;
+$session = Zend_Registry::get('session');
+
+include_once 'entete.phtml';
+?>
+<script type="text/javascript" src="<?php echo str_replace("/index/index", "", $baseUrl); ?>/dist/classementDoc.bundle.js"/>
+<?php
+if(!empty($session->DossierId) && strtolower($session->typeAction) != 'monbureau')
+{
+	include_once 'menu.phtml';
+}
+else
+{
+?>
+</div><!-- a enlever si rajout menu.phtml-->
+<?php
+}
+?>
+<script type="text/javascript">
+window.onload = Load;
+
+function Load()
+{
+
+    var dateClick = document.getElementById("dateClick");
+
+    if (dateClick)
+    {
+    	dateClick.onclick = changeOrdre;
+	}
+}
+
+function changeOrdre()
+{
+	document.getElementById('changeOrdre').value = "date";
+
+	document.forms[0].submit();
+	return true;
+}
+
+function cocher(numero)
+{
+	var checkAcocher='check'+numero;
+	document.getElementById(checkAcocher).checked = true;
+}
+function setEtat(etat, numero)
+{
+	document.getElementById('actionToDo').value = etat;
+
+
+	if(etat=="MAJ")
+	{
+		document.getElementById('changementToDo').value = numero;
+		cocher(numero);
+	}
+
+	if(etat == 'trier')
+	{
+		var valeur = document.getElementById('tri').value;
+		//alert(valeur);
+		if(valeur=='0')
+		{
+			return false;
+		}
+	}
+	var node = $("<div class='loading'><p>Loading</p></div>");
+	$('#corps')
+		.append(node);
+	document.forms[0].submit();
+	return true;
+}
+
+function submitEtRedirect(adresse)
+{
+	document.getElementById('adresseChangement').value = adresse;
+	document.forms[0].submit();
+}
+
+window.openDocLoader = function() {
+	const url = "<?php echo base64_encode(urlencode('TRANS:/act_DcDocRecus_Chargement')); ?>";
+	console.log(url);
+};
+
+</script>
+<?php
+
+$icone = $this->icone;
+$decroissant = $this->decroissant;
+$croissant = $this->croissant;
+$actif = $this->actif;
+
+?>
+
+	<div id="corps">
+	<div class="englobeFormulaire">
+
+
+
+
+
+
+
+	</div>
+
+
+		<!-- <div id="colcentre">-->
+		<div id="colcentregrand">
+		<h3 class="vert">Classement de documents</h3>
+			<div class="zone">
+				<div class="intzone">
+					<!--<div class="clear debutDeZone"/></div>-->
+					<?php
+					if(empty($this->messageretour))
+					{?>
+
+					<?php
+					}
+					else
+					{ ?>
+					<div id="messageged">
+						<?php
+							if(is_array($this->messageretour))
+							{
+						?>
+						Echec sur le classement des documents suivants :
+						<ul COMPACT TYPE=square>
+						<?php
+								foreach ($this->messageretour as $key => $val)
+								{
+									echo '<li>'.$val[0].'&nbsp;&nbsp;:&nbsp;&nbsp;'.$val[1];
+								}
+						?>
+						</ul>
+						<?php
+							}
+							else
+							{
+								echo '<p style="margin:0px;">'.$this->messageretour.'</p>';
+							}
+						?>
+						<br />
+						<a href="<?php echo $this->baseUrl()?>/classement" style="color:blue;" title="retour à la page de classement de documents">Retour...</a>
+					</div>
+					<?php
+					} ?>
+					<?php
+						// echo '<pre>'. print_r($_SESSION) . '</pre>';
+						// echo '<pre>' . print_r($this->tableauNom, true) . '</pre>';
+						// echo '<pre>' . print_r($this->listeContrat, true) . '</pre>';
+						// echo '<pre>' . print_r($this->listeNature, true) . '</pre>';
+						// echo '<pre>' . print_r($this->tableauNom, true) . '</pre>';
+						// echo '<pre>' . print_r($this->baseUrl(), true) . '</pre>';
+						$uploadLink = array('action' =>'index','controller' => 'index', 'xml' =>base64_encode(urlencode('TRANS:/act_DcDocRecus_Chargement')));
+						$uploadLink[base64_encode('popupEdition')]=base64_encode('true');
+						$uploadLink[base64_encode('popupAgain')]=base64_encode('true') ;
+					?>
+					<div
+						id="react-table-classement-doc"
+						url="<?php echo $this->baseUrl();?>/classement"
+						fetchAction="/ajax"
+						updateAction="/update"
+						chargementUrl="<?php echo $this->url($uploadLink);?>"
+					/>
+				</div>
+
+				<div class="clear h10"/></div>
+			</div>
+	</div>
+	<div class="clear"></div>
+</div>
+	<?php include_once('PiedPage.phtml');?>
+</div>
+</body>
+</html>

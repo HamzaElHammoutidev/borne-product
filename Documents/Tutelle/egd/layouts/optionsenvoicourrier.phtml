@@ -1,0 +1,242 @@
+<?php
+echo $this->docType(); 
+include_once 'entete.phtml';
+include_once 'menu.phtml';
+?>
+<script type="text/javascript">
+function setidAjout(id)
+{
+	document.getElementById('idAjout').value = id;
+	document.forms[0].submit();
+	return true;
+}
+function setidEnleve(id)
+{
+	document.getElementById('idEnleve').value = id;
+	document.forms[0].submit();
+	return true;
+}
+function setCodeSubmit(valeur)
+{
+	document.getElementById('actionSubmit').value = valeur;
+	document.forms[0].submit();
+	return true;
+}
+
+function verifieType()
+{
+	var donnee;
+	var first;
+	var seconde;
+	
+	donnee = document.getElementById('typeEnvoi').value;
+	if(donnee=='LRAR')
+	{
+		first = document.getElementById('firstTd');
+		second = document.getElementById('secondTd');
+		first.style.display = "block";
+		second.style.display = "block";
+		
+	}
+	else
+	{
+		first = document.getElementById('firstTd');
+		second = document.getElementById('secondTd');
+		first.style.display = "none";
+		second.style.display = "none";
+	}	
+	return true;
+}
+</script>
+	<div id="corps">
+		<div id="colgauche">
+			<?php echo $this->render("gauche.phtml") ?>
+		</div>
+		<div id="colcentre">
+		<h3 class='vert'>Choix des options d'envoi</h3>
+		<form enctype="application/x-www-form-urlencoded" method="post" action="" style="background:none;">
+		<input type='hidden' name='idAjout' id='idAjout' value=''>
+		<input type='hidden' name='idEnleve' id='idEnleve' value=''>
+		<input type="hidden" name="actionSubmit" id='actionSubmit' value=''>
+			<div class="zone">
+				<a href="#">
+					<img class="bouton" alt="Réduire" src="<?php echo $this->baseUrl() ?>/img/bt_moins.gif"/>
+				</a>
+				<h3>résumé du courrier</h3>
+				<div class="intzone">
+					<?php 
+					$tableauInfos = $this->elements;
+					?>
+					<div class="static">
+						<div class="zoneStatic">
+							<div style="font-family:arial;font-size:11px;width:500px;">
+								<?php echo $tableauInfos['courrier']['donnees']?>		
+							</div>
+						</div>
+					</div>
+					<div class="clear"></div>
+				</div>
+				</div>
+				<div id="zone1" class="zone">
+					<a href="#">
+					<img class="bouton" alt="Réduire" src="<?php echo $this->baseUrl() ?>/img/bt_moins.gif"/>
+					</a>
+					<h3>choix des options d'envoi</h3>
+					<div class="intzone">
+						<div class="static">
+						Pour chaque option d'envoi, sélectionnez une valeur:<div class="clear"></div><div class="clear"></div>
+						<table>
+							<tr style='font-family:arial;font-size:11px;'>
+								<td>Type d'envoi : 
+								<?php 
+								if($this->typeEnvoi_selected != 'LRAR')
+								{
+									$class = " class='optionLRARcache' ";
+								}
+								?>
+								<div <?php echo $class;?>id='firstTd'><div class='clear'></div><div class='clear'></div>Option : </div>
+								</td>
+								<td><select name='typeEnvoi' onChange='verifieType()' id='typeEnvoi'>
+								<?php 
+								$listeTypeEnvoi = $this->listeTypeEnvoi;
+								foreach($listeTypeEnvoi AS $donnees)
+								{
+									$selected = "";
+									if($donnees['id']==$this->typeEnvoi_selected)
+									{
+										$selected = " selected";
+									}
+									echo "<option value='".$donnees['id']."'$selected>".$donnees['libelle']."</option>";
+								}
+								?></select>
+								<div  <?php echo $class;?>id='secondTd'>
+									<div class='clear'></div>
+									<select name='formatAccuse'>
+									<?php 
+									$listeFormatRAR = $this->listeFormatRAR;
+									foreach($listeFormatRAR AS $donnees)
+									{
+										$selected = "";
+										if($donnees['id']==$this->formatRAR_selected)
+										{
+											$selected = " selected";
+										}
+										echo "<option value='".$donnees['id']."'$selected>".$donnees['libelle']."</option>";
+									}
+									?>
+									</select>
+								</div>
+								</td>	
+							</tr>
+		
+							
+							<tr style='font-family:arial;font-size:11px;'>
+								<td>Couleur : </td>
+								<td><select name='couleur'>
+								<?php 
+								$listeNBCouleur = $this->listeNBCouleur;
+								foreach($listeNBCouleur AS $donnees)
+								{
+									$selected = "";
+									if($donnees['id']==$this->nbCouleur_selected)
+									{
+										$selected = " selected";
+									}
+									echo "<option value='".$donnees['id']."'$selected>".$donnees['libelle']."</option>";
+								}
+								?></select></td>
+							</tr>
+							<tr style='font-family:arial;font-size:11px;'>
+								<td>Archivage légal: </td>
+								<td><select name='archleg'>
+								<?php 
+								$listeArchivageLegal = $this->listeArchivageLegal;
+								foreach($listeArchivageLegal as $elem)
+								{
+									$selected = "";
+									if($elem['Name']==$this->dureeArchLegal_selected)
+									{
+										$selected = " selected";
+									}
+									echo "<option value=".$elem['Name']."$selected>".$elem['LibelleCourt']."</option>";
+								}
+								
+								/*for($i=1; $i<=10;$i++)
+								{
+									$s="s";
+									if($i==1)
+									{
+										$s="";
+									}
+									$selected = "";
+									if($i==$this->dureeArchLegal_selected)
+									{
+										$selected = " selected";
+									}
+									echo "<option value='$i'$selected>$i an".$s."</option>";
+						
+								}*/?>
+								</select></td>
+							</tr>
+							<tr style='font-family:arial;font-size:11px;'>
+								<td>Archivage standard: </td>
+								<td><select name='archstd'>
+								<?php 
+								$listeArchivageStandard = $this->listeArchivageStandard;
+								foreach($listeArchivageStandard as $elem)
+								{
+									$selected = "";
+									if($elem['Name']==$this->dureeArchStandard_selected)
+									{
+										$selected = " selected";
+									}
+									echo "<option value=".$elem['Name']."$selected>".$elem['LibelleCourt']."</option>";
+								}
+								/*for($i=1; $i<=10;$i++)
+								{
+									$s="s";
+									if($i==1)
+									{
+										$s="";
+									}
+									$selected = "";
+									if($i==$this->dureeArchStandard_selected)
+									{
+										$selected = " selected";
+									}
+									echo "<option value='$i'$selected>$i an".$s."</option>";
+						
+								}*/?>
+								</select></td>
+							</tr>
+						</table>
+						<div class="clear"></div><div class="clear"></div><div class="clear"></div><div class="clear"></div>
+						Si vous souhaitez envoyer le courrier, cliquez sur « Poursuivre l'envoi ».<br>
+						Cliquez sur « Enregistrer » pour sauvegarder les options d'envoi saisies.<br>
+						Cliquez sur « Annuler » pour revenir à l'écran précédent sans enregistrer les options d'envoi.<br>
+						<div class="clear"></div><div class="clear"></div>
+							<div class="boutonsCentre">
+								<div class="boutonsCen">
+									<a onClick='setCodeSubmit("annuler");' href="#">Annuler</a>
+								</div>
+								<div class="boutonsCen">
+									<a onClick='setCodeSubmit("suspendre");' href="#">Enregistrer</a>
+								</div>
+								<div class="boutonsCen">
+									<a onClick='setCodeSubmit("envoyer");' href="#">Poursuivre l'envoi</a>
+								</div>
+							</div>
+						</div>
+					</div>
+				</div>
+
+			
+							
+				<div class="clear"></div>
+				</form>
+				</div>
+		
+<?php include_once('lienEtPiedPage.phtml');?>
+</div>
+</body>
+</html>

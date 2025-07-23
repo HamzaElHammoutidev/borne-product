@@ -1,0 +1,49 @@
+<?php 
+echo $this->docType();
+// Base de l'url pour les images
+$baseUrl = $this->baseUrl();
+
+include_once 'entete.phtml';
+include_once 'menu.phtml';
+?>
+
+	<div id="corps">
+		<div id="colgauche">
+			<?php echo $this->render("gauche.phtml") ?>
+		</div>
+		<div id="colcentre">
+			<h3 class="vert">Ecrire &agrave; un proche</h3>
+			<form id="dossier_caracteristiques" action="" method="post" enctype="application/x-www-form-urlencoded">
+				<div class="zone">
+					<div class="intzone">
+						Le fichier a bien &eacute;t&eacute; g&eacute;n&eacute;r&eacute;.<br><br>
+						<?php 
+						$urlZoho = $this->urlZoho;
+						$nomFichierZoho = $this->nomFichierZoho;
+						$adresseCourante = $_SERVER['DOCUMENT_ROOT'];
+						//Zend_debug::dump("adresse courante : ".$adresseCourante);
+						$config = $db->getConfig();
+						//$config = $db->getConfig();
+						//$adresseDeduite = $config ["repertoireFichiers"];
+						$adresseDeduite = root_doc_client;
+						if($_SERVER['HTTP_HOST'] != "localhost")
+						{
+							//$adresseDeduite .= "/".$session->ClientId."/";
+							$adresseDeduite .= $session->ClientId."/";
+						}
+						$adresseDeduite64 = base64_encode($adresseDeduite);
+						?>
+						Vous pouvez l'ouvrir sous Zoho : <a href="<?php echo $urlZoho?>" target="_blank">Cliquez ici pour ouvrir le fichier sous Zoho</a>
+						
+						<br>Vous pouvez le t&eacute;l&eacute;charger : <a href="<?php echo $this->baseUrl()."/index/index/xml/envoi_fichier?adresse=$adresseDeduite64&filename=".$nomFichierZoho."&exec=1";?>">Cliquez ici pour l'enregistrer sur votre ordinateur</a>
+						<br><br>&nbsp;<a href="<?php echo $this->baseUrl()."/listing/index/"?>">>> Aller à la liste des fichiers</a>
+					</div>
+				</div>
+			</form>
+			
+		</div>
+		
+		<?php include_once("lienEtPiedPage.phtml");?>
+</div>
+</body>
+</html>

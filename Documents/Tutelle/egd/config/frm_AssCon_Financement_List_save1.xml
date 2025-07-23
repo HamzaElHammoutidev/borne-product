@@ -1,0 +1,306 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+<passageSession>
+	<nom>PersonneId,ObligationId,BienId,CompteBancaireId</nom>
+	<valeur>0,0,0,0</valeur>
+</passageSession>
+
+<!-- ****************************************************
+*********  Configuration Zend du formulaire  ************
+********************************************************* -->
+<formConfig>
+	<name>frm_AssCon_Financement_List</name>		<!-- L'id html du formulaire : <form id="...  -->
+	<method>post</method>
+	<elements>
+	<!-- ____________________________   ZONE DE TABLEAU CLIQUABLE   ___________________________________ -->
+
+		<variables_session>
+			<type>textarea</type>
+			<options>
+				<readonly/>
+				<value>Var session = ?</value>
+				<cols>100</cols> <rows>1</rows>
+			</options>
+		</variables_session>
+
+		<!-- listeTableau va contenir par la suite le tableau.
+		 Il faut toujours mettre une balise type, contenant l'information "textarea" -->
+		<listeTableau>
+			<type>textarea</type>
+		</listeTableau>
+
+<!--<submitAnnuler>
+			<type>submit</type>
+			<options>
+				<label>Annuler</label>
+			</options>
+		</submitAnnuler>	-->
+	</elements>
+</formConfig>
+
+<!-- **************************************************
+*******  Comportement "métier" du formulaire    *******
+******************************************************* -->
+<formConfigSql>
+	<defaultValues>
+		<!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+		<champsTexte>
+			<defautValue>
+				<sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+					, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+					, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+					, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+					, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+			<!--		, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')	-->
+				) AS variables_session;
+				</sql>
+			</defautValue>
+			<!-- Dans le cadre d'une liste, le tag "for" indiquant la zone où écrire est indispensable,
+			 et le tag liste contenant "liste" permet d'indiquer qu'il s'agit d'une liste à afficher  -->
+
+			<defautValue for="listeTableau" liste="liste">
+			<sql>
+<!-- Plan explicatif de la requête alimentant le tableau : 
+	SELECT... FROM 
+						(SELECT ... FROM 
+											((SELECT ... FROM... GROUP BY d.Id, an.Annee) ref 
+												LEFT JOIN (SELECT ... FROM...) per ON ...)
+							WHERE... GROUP BY ref.fkDossier, ref.Annee_Prestation) e
+		WHERE... GROUP BY.... 
+** la ss-req 'ref' renvoie une ligne par dossier et par an avec les assiettes et émoluments annuels
+** la ss-req 'per' renvoie les périodes élémentaires de prestation 
+** la jointure des 2 permet d'avoir une ligne par période avec les émoluments effectivement dûs pour la période
+** la requête principale (ex-ss-req 'e') réalise alors un group by afin d'aditionner les émoluments effectivement dûs sur chaque période. 
+Elle renvoie une ligne par dossier et par année civile, filtrée sur l'année voulue.
+-->
+SELECT ref.fkDossier AS donneeListe
+		, CONCAT(IFNULL(ref.Denomination,'?'),'\n',IFNULL(ref.Ref,'')) AS 'Personne protégée\nRéf dossier'
+		, ref.Annee_Prestation AS 'Année'
+		, CONCAT(  IFNULL(ROUND(ref.AssProv_a,2),''), ' - ', IFNULL(LEFT(ref.`AssProv_Statut`,4),'')
+					, '\n', IFNULL(ROUND(ref.AssReelle_a,2),''), ' - ', IFNULL(LEFT(ref.`AssReelle_Statut`,4),'')
+					) AS 'Ass. prov\nAss. réelle'
+		, CONCAT(  IFNULL(ROUND(SUM(CAST(((ref.ContribProv_a * per.Per_NbJours)/(12*per.m_NbJours)) as decimal(12,4))),2),'-')
+					, ' (', IFNULL(ROUND(ref.ContribProv_a/12,2),'-'), '/mois)', '\n'
+					, IFNULL(ROUND(SUM(CAST(((ref.ContribReelle_a*per.Per_NbJours)/(12*per.m_NbJours)) as decimal(12,4))),2),'-')
+					, ' (', IFNULL(ROUND(ref.ContribReelle_a/12,2),'-'), '/mois)'
+					) AS 'Provision\nDéfinitif'
+<!--		, (SELECT SUM(`ef`.`Montant`) AS `SUM(Montant)`
+          FROM `asscon_mens_emolfact` `ef`
+         WHERE (    (`ef`.`fkClient` = ref.fkClient)
+                AND (`ef`.`fkDossConcerne` = ref.fkDossier)
+                AND (`ef`.`AnneePrestation` = ref.Annee_Prestation)
+                AND (`ef`.`f_xValidationStatut` = 'Valide')))
+          AS `Total_facture`
+     , (SELECT SUM(`ef`.`Montant`) AS `SUM(Montant)`
+          FROM `asscon_mens_emolfact` `ef`
+         WHERE (    (`ef`.`fkClient` = ref.fkClient)
+                AND (`ef`.`fkDossConcerne` = ref.fkDossier)
+                AND (`ef`.`AnneePrestation` = ref.Annee_Prestation)
+                AND NOT(`ef`.`f_xValidationStatut` = 'Valide')))
+          AS `Total_en_preparation`
+     , (SELECT min(`fl2`.`PerPrestMoisDebInc`) AS `min_mois`
+          FROM `flemolument_completeread` `fl2`
+         WHERE (    (`fl2`.`fkClient` = ref.fkClient)
+                AND (`fl2`.`fkDossConcerne` = ref.fkDossier)
+                AND (`fl2`.`AnneePrestation` = ref.Annee_Prestation)
+                AND (`fl2`.`f_xType` = 'FcPeProtegee')
+                AND (`fl2`.`xType` = 'FlEmolument')
+                AND NOT(`fl2`.`f_xValidationStatut` = 'Valide')))
+          AS `MoisMin_Provisoire`
+     , (SELECT max(`fl3`.`PerPrestMoisFinInc`) AS `max_mois`
+          FROM `flemolument_completeread` `fl3`
+         WHERE (    (`fl3`.`fkClient` = ref.fkClient)
+                AND (`fl3`.`fkDossConcerne` = ref.fkDossier)
+                AND (`fl3`.`AnneePrestation` = ref.Annee_Prestation)
+                AND (`fl3`.`f_xType` = 'FcPeProtegee')
+                AND (`fl3`.`xType` = 'FlEmolument')
+                AND NOT(`fl3`.`f_xValidationStatut` = 'Valide')))
+          AS `MoisMax_Provisoire`
+-->		, CONCAT('TRANS:DossierMP?SESSION_DossierId=', ref.fkDossier,'#et#SESSION_PersonneProtegeeId=',ref.fkPersProtegee,'//act_AssCon_Financement'
+					) AS META_NAVIGATION
+FROM
+(
+<!-- Sous-requête  'ref' -->
+	(SELECT `d`.`fkClient` AS `fkClient`
+		  , `d`.`Id` AS `fkDossier`
+		  , `d`.`Ref` AS `Ref`
+		  , `d`.`fkPersProtegee` AS `fkPersProtegee`
+		  , `d`.`Denomination` AS `Denomination`
+		  , `an`.`Annee` AS Annee_Prestation
+		  , `s1`.`Id` AS `AssProv_Id`
+		  , `s1`.`xValidationStatut` AS `AssProv_Statut`
+		  , `s1`.`Assiette` AS `AssProv_a`
+		  , `s2`.`Id` AS `AssReelle_Id`
+		  , `s2`.`xValidationStatut` AS `AssReelle_Statut`
+		  , `s2`.`Assiette` AS `AssReelle_a`
+		  , SUM(((greatest(if(isnull(`b`.`FinTrancheExclus`)
+							  , `s1`.`Assiette`
+							  , least(`s1`.`Assiette`, (`b`.`FinTrancheExclus` * 12)))
+						  , (`b`.`DebutTrancheInclus` * 12))
+				 - (`b`.`DebutTrancheInclus` * 12))
+				* `b`.`ValeurBareme`)
+			  / 100)
+				 AS `ContribProv_a`
+		  , SUM(((greatest(if(isnull(`b`.`FinTrancheExclus`)
+							  , `s2`.`Assiette`
+							  , least(`s2`.`Assiette`, (`b`.`FinTrancheExclus` * 12)))
+						  , (`b`.`DebutTrancheInclus` * 12))
+				 - (`b`.`DebutTrancheInclus` * 12))
+				* `b`.`ValeurBareme`)
+			  / 100)
+				 AS `ContribReelle_a`
+		FROM (   (   (   (   `synt_liste_dossiers` `d`
+									LEFT JOIN
+										tr_cal_an an
+									ON (    (`an`.`Annee` #sup# (year(now()) - 2))
+										 AND (`an`.`Annee` #inf# (year(now()) + 1)) )
+							 )
+							  LEFT JOIN
+								  (SELECT `s`.`fkClient` AS `fkClient`
+										  , `s`.`fkDossier` AS `fkDossier`
+										  , `s`.`Id` AS `Id`
+										  , `s`.`xType` AS `xType`
+										  , `s`.`xNature` AS `xNature`
+										  , `s`.`Annee` AS `Annee`
+										  , `s`.`Commentaires` AS `Commentaires`
+										  , `s`.`xValidationStatut` AS `xValidationStatut`
+										  , sum(`r`.`Assiette`) AS `Assiette`
+									  FROM (   `asscon_situation` `s`
+											  LEFT JOIN
+												  `asscon_ressource` `r`
+											  ON (((`r`.`fkClient` = `s`.`fkClient`)
+													 AND (`r`.`fkDossier` = `s`.`fkDossier`)
+													 AND (`r`.`Annee` = year(`s`.`DDebIncluse`)))))
+									 WHERE (s.fkClient = %SESSION_ClientId% AND `s`.`xType` = 'SitAssiette')
+									GROUP BY `s`.`Id`
+									) `s1`
+								  ON (    s1.fkClient = d.fkClient
+										AND s1.fkDossier = d.Id
+										AND s1.Annee = (an.Annee - 1)))
+						 LEFT JOIN
+							 (SELECT `s`.`fkClient` AS `fkClient`
+									 , `s`.`fkDossier` AS `fkDossier`
+									 , `s`.`Id` AS `Id`
+									 , `s`.`xType` AS `xType`
+									 , `s`.`xNature` AS `xNature`
+									 , `s`.`Annee` AS `Annee`
+									 , `s`.`Commentaires` AS `Commentaires`
+									 , `s`.`xValidationStatut` AS `xValidationStatut`
+									 , sum(`r`.`Assiette`) AS `Assiette`
+								 FROM (   `asscon_situation` `s`
+										 LEFT JOIN
+											 `asscon_ressource` `r`
+										 ON ((    (`r`.`fkClient` = `s`.`fkClient`)
+												AND (`r`.`fkDossier` = `s`.`fkDossier`)
+												AND (`r`.`Annee` = year(`s`.`DDebIncluse`)))))
+								WHERE (s.fkClient = %SESSION_ClientId% AND `s`.`xType` = 'SitAssiette')
+							  GROUP BY `s`.`Id`
+							  ) `s2`
+						 ON (    s2.fkClient = d.fkClient
+							  AND s2.fkDossier = d.Id
+							  AND `s2`.`Annee` = (an.Annee)))
+					LEFT JOIN
+						`tr_bareme` `b`
+					ON ((`b`.`xType` = 'ContributionMP')
+						 AND (year(`b`.`DebutPeriodeInclus`) = `an`.`Annee`)))
+			  WHERE d.fkClient=%SESSION_ClientId%
+			  GROUP BY d.fkClient, d.Id, an.Annee
+	) ref
+<!-- jointure entre les sous-requêtes 'ref' et 'per' -->
+        LEFT JOIN
+<!-- Sous-requête  'per' -->
+	(SELECT `mp`.`fkClient` AS `fkClient`
+		  , `mp`.`fkDossier` AS `fkDossier`
+		  , `m`.`Annee` AS `AnneeN`
+		  , `m`.`Mois` AS `Mois`
+		  , greatest(`mp`.`DateDebut`, `m`.`DateDebut`) AS `Per_DDebIncluse`
+		  , least(ifnull(`mp`.`DateFin`, '2100-01-01'), `m`.`DateFinExcluse`)
+				  AS `Per_DFinExcluse`
+		  , (to_days(least(ifnull(`mp`.`DateFin`, '2100-01-01')
+								, `m`.`DateFinExcluse`))
+				- to_days(greatest(`mp`.`DateDebut`, `m`.`DateDebut`)))
+				  AS `Per_NbJours`
+		  , `mp`.`ID` AS `mp_ID`
+		  , `mp`.`xType` AS `mp_xType`
+		  , `mp`.`xType_LibelleLong` AS `mp_xType_LibelleLong`
+		  , (to_days(`m`.`DateFinExcluse`) - to_days(`m`.`DateDebut`))
+				  AS `m_NbJours`
+		FROM (   (SELECT `o`.`fkClient` AS `fkClient`
+						  , `o`.`fkDossier` AS `fkDossier`
+						  , `o`.`ID` AS `ID`
+						  , `o`.`xType` AS `xType`
+						  , `e`.`LibelleLong` AS `xType_LibelleLong`
+						  , `o`.`Intitule` AS `Intitule`
+						  , `o`.`Reference` AS `Reference`
+						  , `o`.`DAT01` AS `DateAudience`
+						  , `o`.`DateDebut` AS `DateDebut`
+						  , `o`.`DAT02` AS `DateLevee`
+						  , `o`.`DateFin` AS `DateFin`
+						FROM (   `ob_obligation` `o`
+								LEFT JOIN
+								  `mm_entite` `e`
+								ON ((`e`.`Name` = `o`.`xType`)))
+					 WHERE o.fkClient=%SESSION_ClientId% AND `EstFilleDe`(`o`.`xType`, 'ObMesureProtection')) `mp`
+				LEFT JOIN
+				  `tr_calendrier_mens` `m`
+				ON (((isnull(`mp`.`DateFin`) OR (`m`.`DateDebut` #inf# `mp`.`DateFin`))
+					 AND (isnull(`mp`.`DateDebut`)
+							 OR (`mp`.`DateDebut` #inf# `m`.`DateFin`)))))
+		WHERE ((`m`.`Annee` #sup# 2007) AND (`m`.`Annee` #inf# (year(now())+1)))
+	) per
+<!-- critères de jointure entre les sous-requêtes 'ref' et 'per' -->
+            ON (    per.fkClient  =ref.fkClient
+                AND per.fkDossier =ref.fkDossier
+                AND per.AnneeN    =ref.Annee_Prestation)
+)
+ WHERE ref.fkClient = %SESSION_ClientId% AND ref.Annee_Prestation=2010
+ GROUP BY ref.fkClient, ref.fkDossier, ref.Annee_Prestation
+ ;
+			</sql>
+			<liste>donneeListe</liste>
+			</defautValue>
+		</champsTexte>
+
+		<!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+		<listesReference>
+		</listesReference>
+	</defaultValues>
+	
+	<!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+	<liens>
+	</liens>
+
+	<!-- _________________________________    SQL des actions     _____________________________________________ -->
+	<actions>
+		<submitSauver>
+			<validation>
+			</validation>
+		</submitSauver>
+	</actions>
+</formConfigSql>
+
+<!-- ______________________________________________________________________
+
+				Mise en page du formulaire
+_________________________________________________________________________ -->
+<formConfigLayout>
+	<gauche>
+		<nouvellesActions>
+		</nouvellesActions>
+		<dossiers>
+		</dossiers>
+	</gauche>
+	<zone titre="Suivi des émoluments par protégé" id="zone5">
+		<groupement>
+<!--				<input id="variables_session" type="note" />
+-->				<!-- Ici encore il faut indiquer que l'on traite une liste (par  liste="liste" )
+			 et il faut indiquer le fichier vers lequel on va se rediriger grace au tag "lien" -->
+			<input id="listeTableau" liste="liste" espace="0" popup="false" droite="2,3,4,5" espaceColonne="0" iconeSelection="true" />
+		</groupement>
+	</zone>
+</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

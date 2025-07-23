@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><!-- Le nom de la balise principale n'a pas d'impact -->
+	<localhost><!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+		<user><!-- On pourra réduire d'un niveau ici -->
+		<!--*****************************************************************************
+			*********  Partie 1 (formConfig): Configuration Zend du formulaire  *********-->
+			<formConfig>
+				<name>frm_FavorisEcran_Update</name><!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method>
+				<elements>
+				
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+					
+				  <Intitule>
+					<type>text</type>
+					<options>
+					  <label>Intitulé</label>
+					  <required>True</required>
+					</options>
+				  </Intitule>
+        		
+				<lignes_blanches_bas>
+					<type>textarea</type>
+					<options>
+						<readonly/>
+						<cols>47</cols>
+						<rows>4</rows>
+					</options>
+				</lignes_blanches_bas>
+		
+				<!-- Les boutons de niveau formulaire -->
+					<submitSauver>
+						<type>submit</type>
+						<options>
+							<label>Valider</label>
+						</options>
+					</submitSauver>
+					
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>
+
+				</elements>
+			</formConfig>
+			
+		<!--*******************************************************************************************
+			*******  Partie 2 (formConfigSql): Configuration "métier" spécifique du formulaire  *******-->
+			<formConfigSql>
+				<!--****** Alimentation du formulaire *****-->
+				<defaultValues>
+					<!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+					<champsTexte>
+						<defautValue>
+							<sql>SELECT Libelle AS Intitule FROM nav_favitem WHERE Id='%POST_id%';</sql>					
+						</defautValue>			
+						<defautValue>
+							<sql>
+							SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+								, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+								, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+								, ' ; POST_id=',IFNULL(%POST_id%,'null')
+							) AS variables_session ;
+							</sql>
+						</defautValue>
+					</champsTexte>
+					
+				<!-- 	Contenu des listes de références -->
+					<listesReference>
+					</listesReference>
+				</defaultValues>
+				
+			<!--********** SQL des actions **********-->
+				<actions>
+					<submitSauver>
+						<prevalidation>
+						</prevalidation>
+						<validation>
+							<sql>CALL PS_FavItem (@xml, %SESSION_ClientId%,%SESSION_UserId%,NULL,'Update',%POST_id%,'%POST_Intitule%',NULL,NULL,NULL);
+                				 SELECT @xml;
+							</sql>
+						</validation>
+					</submitSauver>
+				</actions>
+			</formConfigSql>
+
+		<!--*****************************************************************************
+			*********  Partie 3 (formConfigLayout): Mise en page du formulaire  *********-->
+			<formConfigLayout>
+				<zone titre="Mise à jour d'un favori">
+					<groupement type="vertical">
+						<input id="Intitule" taille="xl" bouton="zone">
+							<!-- <lienPopup libelle=">Supprimer" url="SUITE" idForm="act_FavorisEcran_Delete">
+								<params>
+									<param>
+										<paramName>id</paramName>
+										<paramValue>%POST_id%</paramValue>
+									</param>
+								</params>
+							</lienPopup>-->
+						</input>
+					</groupement>
+					<groupement alignement="vertical">
+						<input id="lignes_blanches_bas" type="note" />
+					</groupement>
+				</zone>
+			</formConfigLayout>
+			
+		</user>
+	</localhost>
+</form>

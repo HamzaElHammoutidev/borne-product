@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+<!-- ______________________________________________________
+
+      Configuration Zend du formulaire
+______________________________________________________ -->
+
+<formConfig>
+  <name>frm_cfgUsrCanal_UpdateStatut</name><!-- L'id html du formulaire : <form id="...  -->
+  <method>post</method>
+  <elements>
+
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>110</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+
+  <!-- Les boutons de niveau formulaire -->
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Valider</label>
+      </options>
+    </submitSauver>
+    
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Retour</label>
+      </options>
+    </submitAnnuler>
+  </elements>
+</formConfig>
+
+<!-- ________________ Configuration "métier" spécifique du formulaire ______________________ -->
+<formConfigSql>
+  <defaultValues>
+    <!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+    <champsTexte>
+    
+      <defautValue>
+        <sql>
+SELECT CONCAT(  'ClientId=',IFNULL(%SESSION_ClientId%,'null')
+              , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+              , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+              , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+              , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+              , ' ; POST_UserProtegeId=',IFNULL(%POST_UserProtegeId%,'null')
+              ) AS variables_session ;
+        </sql>
+      </defautValue>
+    </champsTexte>
+    <!-- _________________ SQL d'alimentation des listes de références _________________________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+
+  <defautValuesHtml>
+    <defautValue for="nomComplet">
+      <sql>
+SELECT CONCAT('Voulez-vous débloquer l''accès de l''utilisateur &lt;b&gt;"',j.username,'&lt;/b&gt;" à &lt;b&gt;monProxima&lt;/b&gt; ?') AS p_intitule
+  FROM peuserprotege j
+  WHERE j.fkClient = %SESSION_ClientId%
+    AND j.jos_users_id = %POST_UserProtegeId%;
+      </sql>
+      <html>
+        <div class="font_default_color">
+    <fieldset>
+      <var>p_intitule</var>
+    </fieldset>
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+  <!-- ______________________	SQL d'alimentation des liens __________________________________ -->
+<!--	<liens>
+  </liens>		-->
+
+  <!-- ______________________	SQL d'execution des actions ___________________________________ -->
+  <actions>
+    <submitSauver>
+      <validation>
+        <sql>
+CALL PS_PeuserProtege_UpdateStatut_Val( @xml
+                                      , %SESSION_UserId%
+                                      , %SESSION_ClientId%
+                                      , %SESSION_DossierId%
+                                      , %POST_UserProtegeId%
+                                      , 0
+                                      );
+SELECT @xml;
+        </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+<!-- _________________________________________________________________________
+        Mise en page du formulaire
+______________________________________________________________________________ -->
+<formConfigLayout>
+  <zone titre="Déblocage accès à monProxima">
+    <groupement type="static">
+      <html id="nomComplet"/>
+    </groupement>
+  </zone>
+</formConfigLayout>
+
+</user>
+</localhost>
+</form>

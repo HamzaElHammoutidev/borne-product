@@ -1,0 +1,323 @@
+<?xml version="1.0" encoding="utf-8"?>
+<form>
+  <localhost>
+    <user>
+      <!-- *********** XML genere le 2009-04-13 12:47:35 avec la version 1 de tools_ConstruireXml ******** -->
+      <!-- ****** Preambule : variables de session, etc. ****** -->
+          <passageSession>
+            <nom>CourrierId</nom>
+            <valeur>%POST_id2update%</valeur>
+          </passageSession>
+
+      <!-- ****** Configuration Zend du formulaire ******* -->
+      <formConfig>
+        <name>frm_ChoixSrc_Maximum</name>
+        <method>post</method>
+        <elements>
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+					<tout_sur_dccourrieremis>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<cols>100</cols> <rows>5</rows>
+						</options>
+					</tout_sur_dccourrieremis>
+          <e_dossier_intitule>
+              <type>textarea</type>
+		<options>
+			<readonly/>
+			<cols>100</cols> <rows>1</rows>
+		</options>
+          </e_dossier_intitule>
+
+          <e_dossier_id>
+            <type>hidden</type>
+            <options> <readonly/> </options>
+          </e_dossier_id>
+          <e_dossier_objet_id>
+            <type>select</type>
+            <options>
+              <label>Dossier</label>
+            </options>
+          </e_dossier_objet_id>
+
+          <e_emet_pp_id>
+            <type>hidden</type>
+            <options> <readonly/> </options>
+          </e_emet_pp_id>
+          <e_emet_pp_objet_id>
+            <type>select</type>
+            <options>
+              <label>Signataire</label>
+            </options>
+          </e_emet_pp_objet_id>
+ 
+          <e_dest_pm_id>
+            <type>hidden</type>
+            <options> <readonly/> </options>
+          </e_dest_pm_id>
+          <e_dest_pm_objet_id>
+            <type>select</type>
+            <options>
+              <label>Destinataire</label>
+            </options>
+          </e_dest_pm_objet_id>
+
+
+          <e_mesure_id>
+            <type>hidden</type>
+            <options> <readonly/> </options>
+          </e_mesure_id>
+          <e_mesure_objet_id>
+            <type>select</type>
+            <options>
+              <label>Mesure de protection</label>
+            </options>
+          </e_mesure_objet_id>
+
+          <e_sujetoblig_id>
+            <type>hidden</type>
+            <options> <readonly/> </options>
+          </e_sujetoblig_id>
+          <e_sujetoblig_objet_id>
+            <type>select</type>
+            <options>
+              <label>Contrat concerne</label>
+            </options>
+          </e_sujetoblig_objet_id>
+
+          <e_sujetbien_id>
+            <type>hidden</type>
+            <options> <readonly/> </options>
+          </e_sujetbien_id>
+          <e_sujetbien_objet_id>
+            <type>select</type>
+            <options>
+              <label>Bien concerne</label>
+            </options>
+          </e_sujetbien_objet_id>
+
+          <submitSauver>
+            <type>submit</type>
+            <options>
+              <label>Valider</label>
+            </options>
+          </submitSauver>
+          <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Annuler</label>
+            </options>
+          </submitAnnuler>
+        </elements>
+
+        <ajoutPJ>
+          <type>textarea</type>
+          <options>
+            <readonly/>
+            <cols>100</cols><!-- KLEE: A ne pas changer -->
+            <rows>3</rows>
+          </options>
+        </ajoutPJ>
+
+      </formConfig>
+
+      <!-- ****** Configuration metier du formulaire ******* -->
+      <formConfigSql>
+        <defaultValues>
+
+          <!-- SQL de lecture du (ou des) objet(s) existant -->
+          <champsTexte>
+		<defautValue>
+			<sql>
+					SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+							, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+							, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+							, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+							, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+							, ' ; ObligationId=', IFNULL(%SESSION_ObligationId%,'null')
+							, ' ; POST_id2update=', IFNULL(%POST_id2update%,'null')
+							) AS variables_session;
+			</sql>
+		</defautValue>
+		<defautValue>
+			<sql> SELECT CONCAT(	  'Destinataire : '
+							, IFNULL(c.c_destinataire, 'inconnu')
+							, '\nMaj le '
+							, IFNULL(DATE_FORMAT(c.DMaj, '%%d%/%%m%/%%Y'), '?')
+							, '\n\n'
+							, 'Basé sur : Modele "'
+							, IFNULL(c.m_Intitule, ' ? ')
+							, '" - Variante "'
+							, IFNULL(c.v_Intitule, ' ? ')
+							, '"')
+				          	AS tout_sur_dccourrieremis
+					, IF	(c.fkDossier=0
+						, 'Courrier non rattaché a un majeur protégé'
+						, CONCAT('Courrier dans le dossier de ', IFNULL(d.Denomination, 'Non inconnu'), CONCAT(' (',d.Ref,')'))
+						) AS e_dossier_intitule
+					, c.fkDossier
+						AS e_dossier_objet_id
+				FROM    dccourrieremis_completeread c
+				LEFT JOIN synt_liste_dossiers d ON (d.Id=c.fkDossier AND d.fkClient=%SESSION_ClientId%)
+				WHERE c.Id=%POST_id2update%;
+  			</sql>
+		</defautValue>
+            <defautValue>
+              <sql>	SELECT s.Id AS e_emet_pp_id, s.Objet_Id AS e_emet_pp_objet_id
+			FROM tr_doc_source s
+			WHERE s.fkClient=%SESSION_ClientId% AND s.fkDocument=%POST_id2update%
+				AND s.xType='Emet_pp';
+		</sql>
+            </defautValue>
+            <defautValue>
+              <sql>	SELECT s.Id AS e_dest_pm_id, s.Objet_Id AS e_dest_pm_objet_id
+			FROM tr_doc_source s
+			WHERE s.fkClient=%SESSION_ClientId% AND s.fkDocument=%POST_id2update%
+				AND s.xType='Dest_pm';
+		</sql>
+            </defautValue>
+            <defautValue>
+              <sql>	SELECT s.Id AS e_mesure_id, s.Objet_Id AS e_mesure_objet_id
+			FROM tr_doc_source s
+			WHERE s.fkClient=%SESSION_ClientId% AND s.fkDocument=%POST_id2update%
+				AND s.xType='Mesure';
+		</sql>
+            </defautValue>
+            <defautValue>
+              <sql>	SELECT s.Id AS e_sujetoblig_id, s.Objet_Id AS e_sujetoblig_objet_id
+			FROM tr_doc_source s
+			WHERE s.fkClient=%SESSION_ClientId% AND s.fkDocument=%POST_id2update%
+				AND s.xType='SujetOblig';
+		</sql>
+            </defautValue>
+            <defautValue>
+              <sql>	SELECT s.Id AS e_sujetbien_id, s.Objet_Id AS e_dest_sujetbien_id
+			FROM tr_doc_source s
+			WHERE s.fkClient=%SESSION_ClientId% AND s.fkDocument=%POST_id2update%
+				AND s.xType='SujetBien';
+		</sql>
+            </defautValue>
+          </champsTexte>
+
+          <!-- SQL d'alimentation des listes deroulantes  -->
+          <listesReference>
+            <e_dest_pm_objet_id>
+              <sql>	
+			(SELECT IF(p.xType = 'PeFournisseur', c.LibelleLong, e.Libelle) AS Categorie
+				, p.ID AS Id
+				, p.Denomination AS Denomination
+			FROM (tr_doc_source s LEFT JOIN tr_document d ON d.Id=s.fkDocument
+					LEFT JOIN cor_ct_source st ON (st.xModele=d.Courrier_xModele AND st.Source_xType=s.xType))
+				, (pe_relationsociale rs
+					LEFT JOIN pegenerique p	ON (p.ID = rs.fkPE1	AND (p.fkClient = rs.fkClient OR p.fkClient = 0) AND (p.fkDossier = rs.fkDossier OR p.fkDossier = 0))
+					LEFT JOIN nmcatfournastel c	ON (c.Name = p.xCategorie)
+					LEFT JOIN mm_entite e	ON (e.Name = p.xType))
+			WHERE (rs.fkClient = %SESSION_ClientId% OR rs.fkClient = 0)
+              		AND rs.fkDossier = s.fkDossier 
+              		AND (s.fkDocument=%POST_id2update% AND s.xType='Dest_pm') 
+              		AND EstFilleDe(p.xType,st.Objet_xType)
+			)
+		UNION
+			(SELECT '--' AS Categorie,0 AS Id, '-- Choisir un correspondant --' AS Libelle)				
+		ORDER BY Categorie,Denomination;
+		</sql>
+     		<group>Categorie</group>
+              <valueCol>Id</valueCol>
+              <labelCol>Denomination</labelCol>
+            </e_dest_pm_objet_id>
+            <e_mesure_objet_id>
+              <sql>	SELECT Id, CONCAT(xtypeLibLong, ' du ', IFNULL(DateAudience, '?'), ' au ', IFNULL(DateFin, '?')) AS Intitule
+			FROM obmesureprotection_completeread
+			WHERE fkClient=%SESSION_ClientId%;</sql>
+              <valueCol>Id</valueCol>
+              <labelCol>Intitule</labelCol>
+            </e_mesure_objet_id>
+            <e_sujetoblig_objet_id>
+              <sql>	SELECT Id AS ObId, Intitule AS ObIntitule
+			FROM obgenerique
+			WHERE fkClient=%SESSION_ClientId%;</sql>
+              <valueCol>ObId</valueCol>
+              <labelCol>ObIntitule</labelCol>
+            </e_sujetoblig_objet_id>
+            <e_sujetbien_objet_id>
+              <sql>	SELECT Id AS BiId, Intitule AS BiIntitule
+			FROM bigenerique
+			WHERE fkClient=%SESSION_ClientId%;</sql>
+              <valueCol>BiId</valueCol>
+              <labelCol>BiIntitule</labelCol>
+            </e_sujetbien_objet_id>
+          </listesReference>
+        </defaultValues>
+
+        <!-- SQL d'execution des actions -->
+        <actions>
+          <submitSauver>
+            <validation>
+              <sql></sql>
+            </validation>
+          </submitSauver>
+        </actions>
+      </formConfigSql>
+      <!-- *********** Mise en page du formulaire *********** -->
+      <formConfigLayout>
+        <!-- Début de formConfigLayout -->
+        <zone titre="Caractéristiques du courrier" id="zone1">
+					<groupement type="static">
+						<input id="variables_session" type="note" />
+						<input id="tout_sur_dccourrieremis" bouton="zone">
+							<lienPopup libelle=">Modifier" url="#" idForm="frm_ChoixSrc_Maximum">
+								<params>
+									<param>
+										<paramName>id2update</paramName>
+										<paramValue>%POST_id2update%</paramValue>
+									</param>
+								</params>
+							</lienPopup>
+						</input>
+					</groupement>
+        </zone>
+        <zone  id="zone2" titre="Sélection des donnees du courrier">
+          <groupement>
+            <input id="e_dossier_intitule" />
+            <input id="e_dossier_id" />
+          </groupement>
+          <groupement>
+            <input id="e_emet_pp_id" />
+            <input id="e_emet_pp_objet_id" />
+          </groupement>
+          <groupement>
+            <input id="e_dest_pm_id" />
+            <input id="e_dest_pm_objet_id" />
+          </groupement>
+          <groupement>
+            <input id="e_mesure_id" />
+            <input id="e_mesure_objet_id" />
+          </groupement>
+          <groupement>
+            <input id="e_sujetoblig_id" />
+            <input id="e_sujetoblig_objet_id" />
+          </groupement>
+          <groupement>
+            <input id="e_sujetbien_id" />
+            <input id="e_sujetbien_objet_id" />
+          </groupement>
+          <groupement  type="static" >
+	     <input id="ajoutPJ" bouton="bas">
+              <lienPopup libelle="Ajouter des pieces jointes" url="NOPOPUP" idForm="act_piecejointe_KLEE">
+              </lienPopup>
+            </input>
+	   </groupement>
+        </zone>
+        <!-- Fin de formConfigLayout -->
+      </formConfigLayout>
+    </user>
+  </localhost>
+</form>

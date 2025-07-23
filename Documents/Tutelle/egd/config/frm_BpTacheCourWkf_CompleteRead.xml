@@ -1,0 +1,385 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+<!-- ****** Preambule : variables de session, etc. ****** -->
+
+<passageSession>
+  <nom></nom>
+  <valeur></valeur>
+</passageSession>
+
+<!-- **********    Configuration Zend du formulaire    *********** -->
+
+<formConfig>
+  <name>frm_BpTacheCourWkf_CompleteRead</name>  <!-- L'id html du formulaire : <form id="...  -->
+  <method>post</method>
+  <elements>
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+
+    <e_DetailTchat>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>100</cols>
+        <rows>3</rows>
+      </options>
+    </e_DetailTchat>
+
+    <listeDocuments>
+      <type>textarea</type>
+    </listeDocuments>
+
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Suivant</label>
+      </options>
+    </submitSauver>
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Fermer</label>
+      </options>
+    </submitAnnuler>
+  </elements>
+</formConfig>
+
+<!-- ***************    Configuration "métier" spécifique du formulaire    ********** -->
+
+<formConfigSql>
+  <defaultValues>
+    <champsTexte>
+      <defautValue for="listeTableau" liste="liste">
+        <sql>
+(SELECT '1' AS donneeListeDoc
+     , 'Créer une tâche' AS Action
+     , 'DOWN:act_BpTache_Create?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0#et#SESSION_ObligationId=0' AS META_NAVIGATION)
+UNION
+(SELECT '2' AS donneeListeDoc
+     , '-------------------------------' AS Action
+     , '' AS META_NAVIGATION)
+UNION
+(SELECT '3' AS donneeListeDoc
+     , IF( bp.xStatut='NonTraite'
+         , 'Déclarer que ce courrier a été consulté'
+         , 'Ce courrier a été consulté.'
+         ) AS Action
+     , 'DOWN:act_BpTacheCourWkf_Traite' AS META_NAVIGATION
+   FROM bp_tache bp
+   LEFT JOIN bp_wkf_run_contexte c
+     on c.fkCLient = bp.fkClient
+     AND c.fkBpTache = bp.Id
+     AND c.xType = 'WkfLienActTache'
+   WHERE bp.fkClient = %SESSION_ClientId%
+   AND bp.Id = %SESSION_BpId%)
+ ;
+        </sql>
+        <liste>donneeListeDoc</liste>
+      </defautValue>
+    </champsTexte>
+
+    <!-- _______  Liste de références  _____________ -->
+    <listesReference>
+    </listesReference>
+    
+  </defaultValues>
+  
+  <defautValuesHtml>
+    <defautValue for="e_InfosUserEnCharge">
+      <sql>
+        SELECT IF( IFNULL(t.fkuserEnCharge,'') != %SESSION_UserId%
+                 , CONCAT( '&lt;FONT color="red"&gt;Attention, vous n''êtes pas en charge de cette tâche.'
+                         , '&lt;/br&gt;Selon vos habilitations vous pouvez peut-être la traiter mais veillez à vous coordonner avec ', IFNULL(j.trigramme,'l''utilisateur'), ' qui en a la responsabilité.'
+                         , '&lt;br/&gt;&lt;br/&gt;&lt;/FONT&gt;'
+                         )
+                 , ''
+                 ) AS v_infoUserEnCharge
+          FROM bp_tache t
+          LEFT JOIN peusers_shortread j
+            ON j.jos_users_id=t.fkuserEnCharge
+          WHERE t.fkClient= %SESSION_ClientId% AND t.Id=%SESSION_BpId%;
+      </sql>
+      <html>
+        <div color="red">
+          <var>v_infoUserEnCharge</var>
+        </div>
+      </html>
+    </defautValue>
+    <defautValue for="CourEnvoye">
+      <sql>
+  SELECT bp.Id AS donneeListe
+       , ChronoClientType                                                         AS v_Chrono
+       , IF(d.fkVariante is not null and v.xStatut='Temporaire','Publip.','')     AS v_Publip
+       , DATE_FORMAT(d.DCreation, '%%d%/%%m%/%%y %%H:%%i')                        AS v_Creation
+       , DATE_FORMAT(d.DMaj, '%%d%/%%m%/%%y %%H:%%i')                             AS v_Maj
+       , REPLACE(IFNULL(d.c_destinataire, 'inconnu'), '\n', '&lt;br&gt;')         AS v_Destinataire
+       , IFNULL(d.mail_To,'-')                                                    AS v_mail_To
+       , IFNULL(LEFT(d.Intitule,50),'')                                           AS v_Intitulé
+       , IFNULL(LEFT(REPLACE(HtmlToText_v2(cour_Objet),'\n',''),50),'')           AS v_Objet
+       , IFNULL(stat.LibelleCourt,'')                                             AS v_Statut
+       , pe.trigramme                                                             AS v_Redac
+       , pee.trigramme                                                            AS v_Sign
+       , d.TypeEnvoi                                                              AS v_TypeEnvoi
+       , CONCAT(IFNULL(n.LibelleCourt,''),'\n',IFNULL(nb.LibelleCourt,''))        AS v_OptionEnvoi
+       , IFNULL(ob.Intitule,'-')                                                  AS v_Contrat
+       , IF(pec.Denomination='inconnu', '-',pe.Denomination)                      AS v_Corresp
+       , IFNULL(bi.Intitule,'-')                                                  AS v_Bien
+       , m.Intitule                                                               AS v_ModeleCourrier
+       , v.Intitule                                                               AS v_Variante
+       , ( SELECT GROUP_CONCAT( '&lt;strong&gt;', DATE_FORMAT(msg.DTCreat,'%%d%/%%m%/%%y %%H:%%i')
+                              , ' - ', IFNULL(usr.trigramme,''), ' : '
+                              , '&lt;/strong&gt;'
+                              , ' : ', IFNULL(msg.Message,'')
+                                ORDER BY msg.Id DESC
+                                SEPARATOR '&lt;br/&gt;'
+                              )
+             FROM bp_message msg
+             LEFT JOIN peusers usr 
+               ON  usr.fkClient = msg.fkClient
+               AND usr.jos_users_id = msg.fkUserAuteur
+             WHERE msg.fkclient = d.fkClient
+             AND msg.xType = 'BpMsgTchatDoc'
+             AND msg.fkDoc = d.Id
+             GROUP BY msg.fkDoc
+         )                                                                        AS v_tchat
+  FROM bp_tache bp
+  LEFT JOIN dccourrieremis_shortread d ON d.fkClient = bp.fkClient AND d.Id = bp.fkDocument
+  LEFT JOIN cor_ct_modele m ON (m.fkClient = d.fkClient AND m.Name = d.xModele)
+  LEFT JOIN cor_ct_variante v ON (v.fkClient=d.fkClient AND v.Id=d.fkVariante)
+  LEFT JOIN pegenerique p ON ((p.fkClient = d.fkClient OR p.fkClient = 0) AND p.ID = d.fkPersonne)
+  LEFT JOIN nmdccoemisaffr n ON (n.Name=d.Courrier_Envoi_Affr)
+  LEFT JOIN nmdccoemisnb_c nb ON (nb.Name=d.Courrier_Envoi_NB_Couleur)
+  LEFT JOIN nmdccoemisstatut stat on (stat.Name=d.xStatut)
+  LEFT JOIN peusers_shortread pe on pe.fkClient=d.fkClient AND pe.jos_users_id=d.fkRedacteur
+  LEFT JOIN peusers_shortread pee on pee.fkClient=d.fkClient AND pee.jos_users_id=d.fkSignataire
+  LEFT JOIN ob_obligation ob ON ob.fkClient = d.fkClient AND ob.Id  = d.fkOblig
+  LEFT JOIN pegenerique pec ON pec.fkClient = d.fkClient AND pec.Id = d.fkPersonne
+  LEFT JOIN bi_bien bi ON bi.fkClient = d.fkClient AND bi.Id = d.fkBien
+  WHERE bp.fkclient = %SESSION_ClientId% AND bp.Id = %SESSION_BpId%;
+      </sql>
+      <html>
+        <div style="width:60%; height:100%; float:left;" class="font_default_color"> 
+            <fieldset style="min-height:160px;">
+              <legend><strong>Courrier </strong>(n° chrono <var>v_Chrono</var>)</legend>
+               <table>
+                <tr><td valign="top" style="text-align:left;font-weight:bold;width:80px;">Intitulé : </td><td><var>v_Intitulé</var></td></tr>
+                <tr><td valign="top" style="text-align:left;font-weight:bold;">Modèle : </td><td><var>v_ModeleCourrier</var></td></tr>
+                <tr><td valign="top" style="text-align:left;font-weight:bold;">Variante : </td><td><var>v_Variante</var></td></tr>
+                <tr><td valign="top" style="text-align:left;font-weight:bold;">Type d'envoi :</td><td><var>v_TypeEnvoi</var></td></tr>
+                <tr><td valign="top" style="text-align:left;font-weight:bold;">Destinataire : </td>
+                   <td style="padding:0;">
+                    <table style="margin:0;">
+                      <tr><td valign="top" style="text-align:right;font-style:italic;font-weight:bold;"><div class="infoBulle iconEnvoiPostal"></div></td><td><var>v_Destinataire</var></td></tr>
+                      <tr><td valign="top" style="text-align:right;font-style:italic;font-weight:bold;"><div class="infoBulle iconEnvoiEmail"></div></td><td><var>v_mail_To</var></td></tr> 
+                    </table>
+                  </td>
+                </tr>
+                <tr><td valign="top" style="text-align:left;font-weight:bold;width:80px;">Créé le : </td><td><var>v_Creation</var> (maj le <var>v_Maj</var>)</td></tr>
+                <tr><td valign="top" style="height:8px;" colspan="2"></td></tr>
+                <tr><td valign="top" style="text-align:left;font-weight:bold;">Statut :</td><td><var>v_Statut</var><i></i></td></tr>
+                <tr><td valign="top" style="text-align:left;font-weight:bold;">Rédacteur/Signataire : </td><td><var>v_Redac</var>/<var>v_Sign</var></td></tr>
+                <tr><td valign="top" style="text-align:left;font-weight:bold;width:120px;">Contrat : </td><td><var>v_Contrat</var></td></tr>
+                <tr><td valign="top" style="text-align:left;font-weight:bold;">Correspondant : </td><td><var>v_Corresp</var></td></tr>
+                <tr><td valign="top" style="text-align:left;font-weight:bold;">Bien : </td><td><var>v_Bien</var></td></tr>
+              </table>
+            </fieldset>
+          </div>
+          <div style="width:40%; height:100%; float:right;" class="font_default_color">
+            <fieldset>
+              <legend><strong>Tchat sur le document</strong></legend>
+              <div class="tchatZone">
+                <var>v_tchat</var>
+              </div>
+            </fieldset>
+          </div>
+<!--        <div><var>trace</var></div>   -->
+      </html>
+    </defautValue>
+
+    <defautValue for="Worflow">
+      <sql>  
+SELECT  IFNULL(ctx.Commentaires,'-')         AS v_Profil
+      , REPLACE(GROUP_CONCAT(
+                    -- 'Prc ', IFNULL(act.fkProcess,'0'), ', ',
+                            IFNULL(nmroleorga.LibelleLong,'')
+                          , ' : ', IFNULL(usr_owner.denomination_NP_initiale, '')
+                          , ' - ', IFNULL(tch2.xStatut,'')
+                          , IF(tch2.xStatut = 'Traite', CONCAT(' le ', IFNULL(DATE_FORMAT(tch2.DTraitement, '%%d%/%%m%/%%y'),'')), '')
+                          , IF(tch2.fkDossier != tch1.fkDossier, CONCAT(' avant chgt dossier'), '')
+                          , IF(tch2.fkUserEnCharge != tch2.fkUserOwner, CONCAT(' (déléguée à ', usr_EnCharge.trigramme,')'), '')
+                          SEPARATOR '\n'
+                          )
+              ,'\n','&lt;br/&gt;')          AS v_Destinataires
+  FROM bp_tache tch1
+    LEFT JOIN tr_document doc
+        ON doc.fkClient = tch1.fkClient
+        AND doc.Id = tch1.fkDocument
+    LEFT JOIN nmdcprocesstype pr
+        ON pr.fkClient IN (0, doc.fkClient)
+        AND pr.Name = doc.xProcessType
+    LEFT JOIN bp_tache tch2
+        ON  tch2.fkClient = tch1.fkClient
+--        AND tch2.fkDossier = tch1.fkDossier
+        AND tch2.fkDocument = tch1.fkDocument
+    LEFT JOIN bp_wkf_run_contexte ctx
+        ON  ctx.fkClient  = tch2.fkClient
+--        AND ctx.fkDossier = tch2.fkDossier
+        AND ctx.fkBpTache = tch2.Id
+        AND ctx.xType     = 'WkfLienActTache'
+    LEFT JOIN tr_nomenclatures nmroleorga
+        ON  nmroleorga.fkClient IN (0, ctx.fkClient)
+        AND nmroleorga.fkDossier = 0
+        AND nmroleorga.xType = 'NmWkfRoleOrga'
+        AND nmroleorga.Name = ctx.xNature
+    LEFT JOIN bp_wkf_run_activite act
+        ON act.fkClient = ctx.fkClient
+--        AND act.fkDossier = ctx.fkDossier
+        AND act.Id = ctx.fkActivite
+    LEFT JOIN bp_wkf_def_prc_activite defprcact
+        ON defprcact.Id = act.fkDefPrcActivite
+    LEFT JOIN bp_wkf_def_activite defact
+        ON defact.Name = defprcact.xDefActivite
+    LEFT JOIN bp_wkf_def_process defprc
+        ON defprc.Name = defprcact.xDefProcess
+    LEFT JOIN peusers usr_owner
+        ON  usr_owner.fkClient = tch2.fkClient
+        AND usr_owner.jos_users_id = tch2.fkUserOwner
+    LEFT JOIN peusers usr_EnCharge
+        ON  usr_EnCharge.fkClient = tch2.fkClient
+        AND usr_EnCharge.jos_users_id = tch2.fkUserEnCharge
+  WHERE tch1.fkClient = %SESSION_ClientId%
+    AND tch1.Id = %SESSION_BpId%;
+      </sql>
+      <html>
+        <div class="font_default_color">
+          <fieldset>
+            <legend><strong>Diffusion</strong></legend>
+            <table style="width:80%">
+              <tr>
+                <td style="padding-right:10px"><strong>Profil appliqué : </strong><var>v_Profil</var></td>
+                <td style="width:50px"></td>
+              </tr>
+              <tr>
+                <td style="padding-right:10px"><var>v_Destinataires</var></td>
+                <td style="width:50px"></td>
+              </tr>
+            </table>
+            <br/>	
+          </fieldset>
+        </div>
+      </html>
+    </defautValue>
+
+    <defautValue for="e_apercu">
+        <sql>
+            SELECT d.Id AS DocumentId
+                , DATE_FORMAT(IFNULL(d.GED_DCreation,d.DCreation),'%%d/%%m/%%Y à %%kh%%i') AS DCreation
+                , IFNULL(d.ChronoClientType,'') AS NumChrono
+                , IF(d.NbPages=0,'',CONCAT(d.NbPages,' page(s) - ')) AS NbPages
+                , SUBSTRING_INDEX(d.emetteur, '@', 1) AS emetteur
+                , IF(IFNULL(d.GED_DocNom,'')='','', CONCAT(' - ',d.GED_DocNom)) AS NomOrigine
+                , CONCAT('&lt;br/&gt;Archivage : ', d.GED_BoiteArchive) AS BoiteArchive
+            FROM bp_tache bp
+            INNER JOIN tr_document d
+              ON d.fkClient = bp.fkClient
+              AND d.Id = bp.fkDocument
+            WHERE bp.fkClient=%SESSION_ClientId% AND bp.Id=%SESSION_BpId%;
+        </sql>
+        <html>
+            <div class="font_default_color center">
+                <b><var>NbPages</var></b>n°<var>NumChrono</var><var>NomOrigine</var>
+                 - chargé le <var>DCreation</var> par <var>emetteur</var>
+                <var>BoiteArchive</var><br/><br/>
+                <div id="thumbnail" data-document-id="#var#DocumentId#/var#"></div>
+            </div>
+        </html>
+    </defautValue>
+  </defautValuesHtml>
+
+   <liens>
+      <lien id="Download">
+          <sql>SELECT SafeFileName(doc.Intitule,doc.xFormatFichier) as nom, doc.URL_acces_doc as adresse, doc.xStockage, doc.TailleFichier, doc.Id
+               FROM bp_tache bp
+               JOIN tr_document doc
+                ON doc.fkClient = bp.fkClient
+                AND doc.id = bp.fkDocument
+               WHERE bp.fkclient=%SESSION_ClientId%
+               AND bp.Id=%SESSION_BpId%;
+          </sql>
+      </lien>
+  </liens>
+
+
+  <!-- ________	SQL des actions  ______________ -->
+  <actions>
+    <submitSauver>
+      <validation>
+        <sql>
+  CALL BPM_BpTacheCour_CR(@Xml, %SESSION_UserId%, %SESSION_ClientId%, %SESSION_DossierId%
+                                 , %SESSION_BpId%                             --  in_BpId
+                                 , '%SESSION_ProcessName%'                    --  in_IHMProcessName
+                                 , '%SESSION_ctxActAssTrBpTacheCourWkfListFiltre%'       --  in_Filtre
+                                 , Null                                       --  in_Tri
+                                 );
+  SELECT @xml;
+        </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+<!-- ______________________________________________________
+    Mise en page du formulaire
+______________________________________________________ -->
+<!--  PAV : IL FAUDRA METTRE A JOUR le formConfigLayout pour utiliser les actions de BpTacheDoc ci-dessous -->
+  <!--  <formConfigLayout delete="DOWN:act_BpTacheDoc_Delete?SESSION_HierarchiqueRetourN=1#et#POST_id2delete=%SESSION_BpId%"
+                          update="DOWN:act_BpTacheDoc_Update?POST_id2update=%SESSION_BpId%">
+  -->
+<formConfigLayout>
+<!-- update="DOWN:act_DcDocRecus_Update?POST_id2update=%SESSION_DocumentId%" -->
+  <zone titre="Tâche : Courrier à consulter" id="zone1">
+    <groupement>
+        <html id="e_InfosUserEnCharge" />
+    </groupement>
+    <groupement type="static">
+      <html id="CourEnvoye" />
+    </groupement>
+    <groupement type="static">
+        <html id="Worflow" />
+    </groupement>
+    <groupement type="static">
+      <input id="e_DetailTchat" bouton="bas">
+        <lienPopup libelle="Tchat" url="#" idForm="frm_BpMsgTchatDoc_List" />
+      </input>
+    </groupement>
+  </zone>
+  <!-- <zone titre="Apercu / Téléchargement" id="zone2"> -->
+    <!-- <groupement> -->
+      <!-- <html id="e_apercu" />   -->
+    <!-- </groupement> -->
+    <!-- <groupement> -->
+      <!-- <liens libelle="Télécharger ici >>> " id="Download" /> -->
+    <!-- </groupement> -->
+  <!-- </zone> -->
+  <zone titre="Téléchargement" id="zone2">
+    <groupement>
+      <liens libelle="Télécharger ici >>> " id="Download" />
+    </groupement>
+  </zone>
+  <zone titre="Actions associées" id="zone3">
+    <groupement>
+      <input id="listeTableau" liste="liste" disableExport="true"/>
+    </groupement>
+  </zone>
+</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

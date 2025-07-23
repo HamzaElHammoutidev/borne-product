@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+<!-- ______________________________________________________
+
+      Configuration Zend du formulaire
+______________________________________________________ -->
+
+<formConfig>
+  <name>frm_cfgUsrDoc_Filtre_UpdateStatut</name><!-- L'id html du formulaire : <form id="...  -->
+  <method>post</method>
+  <elements>
+
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>110</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+
+  <!-- Les boutons de niveau formulaire -->
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Valider</label>
+      </options>
+    </submitSauver>
+    
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Fermer</label>
+      </options>
+    </submitAnnuler>
+  </elements>
+</formConfig>
+
+<!-- ________________ Configuration "métier" spécifique du formulaire ______________________ -->
+<formConfigSql>
+  <defaultValues>
+    <!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+    <champsTexte>
+    
+      <defautValue>
+        <sql>
+SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+  , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+  , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+  , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+  , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+  , ' ; POST_fkObligation=',IFNULL(%POST_fkObligation%,'null')
+  , ' ; POST_xNature=',IFNULL('%POST_xNature%','null')
+) AS variables_session ;
+        </sql>
+      </defautValue>
+    </champsTexte>
+    <!-- _________________ SQL d'alimentation des listes de références _________________________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+
+  <defautValuesHtml>
+    <defautValue for="nomComplet">
+      <sql>
+SELECT CONCAT(  'Voulez-vous '
+              , IF(h.topAccueil=0, 'publier', 'dé-publier')
+              , ' le document &lt;b&gt;"', h.Restit_Libelle, '&lt;/b&gt;"'
+              , IF(h.topAccueil=0, ' dans', ' de')
+              , ' monProxima ?')                                        AS v_intitule
+  FROM hab_user_acces_config h
+  WHERE h.fkClient = %SESSION_ClientId%
+    AND h.fkDossier = %SESSION_DossierId%
+    AND h.fkObligation = %POST_fkObligation%
+    AND h.Filtre_xNatureInclus = '%POST_xNature%'
+    AND h.xType = 'cfgUsrDoc_Filtre';
+      </sql>
+      <html>
+        <div class="font_default_color">
+    <fieldset>
+      <var>v_intitule</var>
+      <br/>
+    </fieldset>
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+  <!-- ______________________	SQL d'alimentation des liens __________________________________ -->
+<!--	<liens>
+  </liens>		-->
+
+  <!-- ______________________	SQL d'execution des actions ___________________________________ -->
+  <actions>
+    <submitSauver>
+      <validation>
+        <sql>
+CALL PS_cfgUsrDoc_Filtre_UpdateStatut_val( @xml
+                                          , %SESSION_UserId%
+                                          , %SESSION_ClientId%
+                                          , %SESSION_DossierId%
+                                          , %POST_fkObligation%
+                                          , '%POST_xNature%'
+                                          , ( SELECT IF(h.topAccueil=1,0,1)
+                                                FROM hab_user_acces_config h 
+                                                WHERE h.fkClient = %SESSION_ClientId%
+                                                AND h.fkDossier = %SESSION_DossierId%
+                                                AND h.fkObligation = %POST_fkObligation%
+                                                AND h.Filtre_xNatureInclus = '%POST_xNature%'
+                                                AND h.xType = 'cfgUsrDoc_Filtre')
+                                          );
+SELECT @xml;
+        </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+<!-- _________________________________________________________________________
+        Mise en page du formulaire
+______________________________________________________________________________ -->
+<formConfigLayout>
+  <zone titre="Confirmer">
+    <groupement type="static">
+      <html id="nomComplet"/>
+    </groupement>
+
+  </zone>
+</formConfigLayout>
+
+</user>
+</localhost>
+</form>

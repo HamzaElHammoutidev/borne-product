@@ -1,0 +1,202 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><localhost><user>
+
+<!-- ****** Preambule : variables de session, etc. ****** -->
+
+<!-- ______________________________________________________
+      Configuration Zend du formulaire
+___________________________________________________________ -->
+<formConfig>
+  <name>frm_CpPatEch_Forcer</name>    <!-- L'id html du formulaire : <form id="...  -->
+  <method>post</method>
+  <elements>
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+    
+    <e_DateForcee>
+      <type>customElement</type>
+      <options>
+        <validators>
+          <isDate>
+            <validator>Date</validator>
+          </isDate>
+        </validators>
+        <label>Date</label>
+        <required>True</required>
+      </options>
+    </e_DateForcee>
+    
+    <e_MontantForce>
+      <type>text</type>
+      <options>
+        <label>Débit</label>
+        <required>True</required>
+        <validators>
+          <isFloat>
+            <validator>Float</validator>
+            <options>
+              <locale>en_US</locale>
+            </options>
+          </isFloat>
+        </validators>
+      </options>
+    </e_MontantForce>
+    
+    <e_Commentaires>
+      <type>text</type>
+      <options>
+        <label>Commentaires</label>
+      </options>
+    </e_Commentaires>
+
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Valider</label>
+      </options>
+    </submitSauver>
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Annuler</label>
+      </options>
+    </submitAnnuler>
+  </elements>
+</formConfig>
+
+<!-- **************************************************************************
+____________   Configuration "métier" spécifique du formulaire    ___________
+_______________________________________________________________________________ -->
+
+<formConfigSql>
+  <defaultValues>
+    <!-- Lecture de l'objet présenté par le formulaire  -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+<!-- ATTENTION Tous les champs rapportes par le SELECT doivent avoir un element de meme nom -->
+SELECT  CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+          , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+          , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+          , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+              ) AS variables_session;
+        </sql>
+      </defautValue>
+
+      <defautValue>
+        <sql>
+SELECT  DATE_FORMAT(IFNULL(pech.DateForcee, pech.DateInitiale),'%%d/%%m/%%Y') AS e_DateForcee
+      , IFNULL(pech.MontantForce, pech.MontantInitial)                        AS e_MontantForce
+      , pech.Commentaires                                                     AS e_Commentaires
+  FROM cpta_pattern_ech pech
+  WHERE pech.fkClient   = %SESSION_ClientId%
+    AND pech.fkDossier  = %SESSION_DossierId% 
+    AND pech.fkPattern  = ExtractString('%SESSION_id%','|',1)
+    AND pech.NumSeqPat  = ExtractString('%SESSION_id%','|',2)
+  ;
+        </sql>
+      </defautValue>
+    </champsTexte>
+
+    <!-- _______  Liste de références  _____________ -->
+    <listesReference><!-- Liste des champs devant faire l'objet d'une requête SQL pour alimentation -->
+    </listesReference>
+    
+  </defaultValues>
+  <defautValuesHtml>
+    <defautValue for="EcheanceActuelle">
+      <sql>
+SELECT  DATE_FORMAT(pech.DateInitiale,'%%d/%%m/%%Y')  AS ea_DateInitiale
+      , DATE_FORMAT(pech.DateForcee,'%%d/%%m/%%Y')    AS ea_DateForcee
+      , pech.xType                                    AS ea_xType
+      , pech.xStatut                                  AS ea_xStatut
+      , GROUP_CONCAT(DISTINCT pec.ec_Libelle_Valeur)  AS ea_Libelle
+      , pech.MontantInitial                           AS ea_MontantInitial
+      , pech.MontantForce                             AS ea_MontantForce
+  FROM cpta_pattern_ech pech
+    LEFT JOIN cpta_pattern pat
+        ON  pat.fkClient = pech.fkClient
+        AND pat.fkDossier = pech.fkDossier
+        AND pat.Id = pech.fkPattern
+    LEFT JOIN cpta_pattern_op pop
+        ON  pop.fkClient = pat.fkClient
+        AND pop.fkDossier = pat.fkDossier
+        AND pop.fkPattern = pat.Id
+    LEFT JOIN cpta_pattern_ec pec
+        ON  pec.fkClient  = pop.fkClient
+        AND pec.fkDossier = pop.fkDossier
+        AND pec.fkPatternOp = pop.Id
+  WHERE pech.fkClient = %SESSION_ClientId%
+    AND pech.fkDossier = %SESSION_DossierId% 
+    AND pech.fkPattern = ExtractString('%SESSION_id%','|',1)
+    AND pech.NumSeqPat = ExtractString('%SESSION_id%','|',2)
+;
+      </sql>
+      <html>
+        <div class="font_default_color">
+          <fieldset id="EcheanceActuelle">
+            <legend><strong>"<var>ea_Libelle</var>"</strong></legend>
+            <br/>
+            <!-- xType : <strong><var>ea_xType</var></strong><br/>
+            Statut : <strong><var>ea_xStatut</var></strong><br/>
+			-->
+            Date initiale : <strong><var>ea_DateInitiale</var></strong><br/>
+            Montant initial : <strong><var>ea_MontantInitial</var></strong><br/>
+          </fieldset>
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+
+  <!-- ________	SQL des actions  ______________ -->
+  <actions>
+    <submitSauver>
+      <validation>
+        <sql>
+CALL PS_CpPatEch_Forcer_Val(@xml, %SESSION_UserId%, %SESSION_ClientId%, %SESSION_DossierId%
+                                , ExtractString('%SESSION_id%','|',1)   -- in_fkPattern           BIGINT
+                                , ExtractString('%SESSION_id%','|',2)   -- in_NumSeqPat           INT
+                                , %FIELD_e_DateForcee%                  -- in_DateForcee          DATE
+                                , %FIELD_e_MontantForce%                -- in_MontantForce        DECIMAL(10,2)
+                                , %FIELD_e_Commentaires%                -- in_Commentaires        VARCHAR(1000)
+                                );
+SELECT @xml;
+         </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+<!-- ______________________________________________________
+    Mise en page du formulaire
+______________________________________________________ -->
+<formConfigLayout>
+  <gauche>
+    <nouvellesActions>
+    </nouvellesActions>
+    <dossiers>
+    </dossiers>
+  </gauche>
+  <zone titre="Echéance" id="zone1">
+    <groupement type="static">
+<!--            <input id="variables_session" type="note" />
+-->
+      <html id="EcheanceActuelle" />
+    </groupement>
+  </zone>
+  <zone titre="Modifications à apporter" id="zone2">
+    <groupement alignement="vertical" >
+      <input id="e_DateForcee" date="both" />
+      <input id="e_MontantForce" taille="moyen" />
+      <input id="e_Commentaires" taille="xl" />
+    </groupement>
+  </zone>
+</formConfigLayout>
+
+</user></localhost></form>

@@ -1,0 +1,317 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><localhost><user>
+
+<passageSession>
+</passageSession>
+
+<!-- ________________   Configuration Zend du formulaire   ______________ -->
+<formConfig>
+  <name>frm_AssTr_DossMesAno_List</name>
+  <!-- L'id html du formulaire : <form id="...  -->
+  <method>post</method>
+  <elements>
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols>
+        <rows>1</rows>
+      </options>
+    </variables_session>
+
+    <!-- ______________________________   ZONE DE TABLEAU CLIQUABLE   ______________________________________ -->
+    <!-- ____	liste_tableau contiendra par la suite le tableau. Il faut toujours un type "textarea"	_____-->
+    <liste_tableau>
+      <type>textarea</type>
+    </liste_tableau>
+    <e_ModifFiltre>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>100</cols>
+        <rows>3</rows>
+      </options>
+    </e_ModifFiltre>
+<!--
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>OK</label>
+      </options>
+    </submitSauver>
+-->
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Retour</label>
+      </options>
+    </submitAnnuler>
+
+  </elements>
+</formConfig>
+
+<!-- _______   Configuration "métier" spécifique du formulaire   _____________ -->
+<formConfigSql>
+  <!-- _________________   Alimentation des champs   ____________________________ -->
+  <defaultValues>
+    <champsTexte>
+      <defautValue>
+        <sql>
+SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+          , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+          , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+          , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+          , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+     <!-- , ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')  -->
+          ) AS variables_session;
+        </sql>
+      </defautValue>
+
+      <defautValue for="liste_tableau" liste="liste">
+        <sql>
+SELECT do.Id AS donneeListe
+    , CONCAT(IFNULL(en.LibelleCourt,'')
+            , '|', IFNULL(j.trigramme,'')  ) AS 'Entité|Mjpm'
+    , pe.Denomination_NP AS 'Personne protégée'
+    , CONCAT_WS( '\n'
+                , IF( COUNT(DISTINCT ob.Id)=0
+                    , "Aucune mesure saisie"
+                    , Null)
+                , IF( COUNT(DISTINCT IF( ob.xType!='ObTpsa' AND (ISNULL(IFNULL(ob.DateLevee,ob.DateFin)) OR IFNULL(ob.DateLevee,ob.DateFin)> NOW())
+                                       , ob.Id, Null )
+                            ) > 1
+                    , "Plusieurs mesures actives"
+                    , Null)
+                , IF( COUNT(DISTINCT IF( ob.xType='ObTpsa' AND (ISNULL(IFNULL(ob.DateLevee,ob.DateFin)) OR IFNULL(ob.DateLevee,ob.DateFin)> NOW())
+                                       , ob.Id, Null )
+                            ) > 1
+                    , "TPSA non levée"
+                    , Null)
+                , IF( COUNT(DISTINCT IF( (IFNULL(ob.DateLevee,ob.DateFin)>NOW())
+                                        , ob.Id, Null)
+                            ) > 0
+                    , "Mesure avec date de fin future"
+                    , Null)
+                , GROUP_CONCAT( DISTINCT
+                                IF( ob.xType != 'ObTpsa'
+                                  , CONCAT_WS('\n'
+                                            , IF((ob2.DateAudience = ob.DateAudience)
+                                                , CONCAT('Double mesure : '
+                                                        , ob.xTypeLibCourt
+                                                        , ' le ', DATE_FORMAT(ob.DateAudience,'%%d/%%m/%%y')
+                                                        , ' ET '
+                                                        , ob2.xTypeLibCourt
+                                                        , ' le ', DATE_FORMAT(ob2.DateAudience,'%%d/%%m/%%y')
+                                                        )
+                                                , Null)
+                                            , IF((    (ob2.DateAudience #sup# ob.DateAudience)
+                                                  AND (ob.DateLevee IS NULL OR ob2.DateAudience #inf# ob.DateLevee) )
+                                                , CONCAT('Recouvrement : '
+                                                        , ob.xTypeLibCourt
+                                                        , ' de ', DATE_FORMAT(ob.DateAudience,'%%d/%%m/%%y')
+                                                        , ' à ', IFNULL(DATE_FORMAT(ob.DateLevee,'%%d/%%m/%%y'),"aujourd'hui")
+                                                        , ' ET ', ob2.xTypeLibCourt
+                                                        , ' de ', DATE_FORMAT(ob2.DateAudience,'%%d/%%m/%%y')
+                                                        , ' à ', IFNULL(DATE_FORMAT(ob2.DateLevee,'%%d/%%m/%%y'),"aujourd'hui")
+                                                        )
+                                                , Null)
+                                              , IF((ob.xEnCharge='actuel' AND ob2.xEnCharge = 'actuel'
+                                                    AND DATEDIFF(ob2.DateAudience, ob.DateLevee)=1)
+                                                  , 'Discontinuité 1j', Null)
+                                              )
+                                  , Null)
+                                SEPARATOR '\n'
+                              )
+              ) AS Anomalie
+    , IF(do.TopArchive='1','Oui','Non') AS 'Archivé'
+    , CONCAT('TRANS:DossierMP?SESSION_DossierId=', ob.fkDossier,'#et#SESSION_PersonneProtegeeId=',pe.Id,'/act_ObMesureProtection_List'
+        ) AS META_NAVIGATION
+  FROM  do_dossier do
+    LEFT JOIN do_entite en ON (en.fkClient = do.fkClient AND en.Id = do.fkEntite)
+    LEFT JOIN peprotegee_shortread pe ON (pe.fkClient=do.fkClient AND pe.fkDossier=do.Id)
+    LEFT JOIN peusers_shortread j ON (j.fkClient=do.fkClient AND j.jos_users_id=do.fkUserTuteur)
+    LEFT JOIN obmesureprotection_shortread_entite ob
+					ON ob.fkClient=do.fkClient AND ob.fkDossier=do.Id
+					AND (NOT (ob.xType IN ('ObMAJ','ObTpsa') AND ob.DateLevee #inf# '2012-01-02') OR ob.DateLevee is null)		-- Ne pas tenir compte des anciennes TPSA ou équivalent
+    LEFT JOIN obmesureprotection_shortread_entite ob2
+          ON  ob2.fkClient = ob.fkClient
+          AND ob2.fkDossier = ob.fkDossier
+          AND ob2.xType != 'ObTpsa'
+					AND (NOT (ob2.xType IN ('ObMAJ','ObTpsa') AND ob2.DateLevee #inf# '2012-01-02') OR ob2.DateLevee is null)		-- Ne pas tenir compte des anceinnes TPSA ou équivalent
+          AND ob2.Id != ob.Id
+          AND (   (ob2.DateAudience > ob.DateAudience)
+               OR (ob2.DateAudience = ob.DateAudience AND ob2.Id > ob.Id) )  -- Evite de renvoyer à la fois ob2*ob et ob*ob2
+  WHERE do.fkClient=%SESSION_ClientId%
+
+  <!-- Critere Entite (position 1) -->
+   AND (CASE
+       WHEN ExtractString('%SESSION_FiltreName%', '|', 1) != ''
+       THEN
+        en.Id = ExtractString('%SESSION_FiltreName%', '|', 1)
+       ELSE
+        1 = 1
+    END)
+  <!-- Critere EnCharge (position 2) -->
+   AND (CASE
+       WHEN ExtractString('%SESSION_FiltreName%', '|', 2) != ''
+       THEN
+       (do.fkUserTuteur = ExtractString('%SESSION_FiltreName%', '|', 2) OR do.fkUserAdmin = ExtractString('%SESSION_FiltreName%', '|', 2) OR do.fkUserCompta = ExtractString('%SESSION_FiltreName%', '|', 2) OR do.fkUserPatrim = ExtractString('%SESSION_FiltreName%', '|', 2) OR do.fkUserJuridi = ExtractString('%SESSION_FiltreName%', '|', 2))
+       ELSE
+        1 = 1
+    END)
+  <!-- Critere xStatutDo (position 3) -->
+   AND (CASE
+       WHEN ExtractString('%SESSION_FiltreName%', '|', 3) != ''
+       THEN
+        do.TopArchive = ExtractString('%SESSION_FiltreName%', '|', 3)
+       ELSE
+        1 = 1
+    END)
+   <!-- Critere fkDossier (position 4) -->
+  AND (CASE
+        WHEN IFNULL(ExtractString('%SESSION_FiltreName%', '|', 4),'')  NOT IN ('','-1')
+        THEN 
+        do.Id = ExtractString('%SESSION_FiltreName%', '|', 4)
+        ELSE 1 = 1
+      END)
+   <!-- Critere typeAno (position 5) -->
+  AND (CASE IFNULL(ExtractString('%SESSION_FiltreName%', '|', 5),'')
+        WHEN 5 THEN (ob.xType != 'ObTpsa' AND ob2.DateAudience = ob.DateAudience)
+        WHEN 6 THEN (ob.xType != 'ObTpsa' AND ((ob2.DateAudience #sup# ob.DateAudience) AND (ob.DateLevee IS NULL OR ob2.DateAudience #inf# ob.DateLevee)))
+        WHEN 7 THEN (ob.xType != 'ObTpsa' AND (ob.xEnCharge='actuel' AND ob2.xEnCharge = 'actuel' AND DATEDIFF(ob2.DateAudience, ob.DateLevee)=1))
+        ELSE 1
+       END)
+  GROUP BY do.Id
+  HAVING Anomalie!=""
+  <!-- Critere typeAno (position 5) -->
+  AND (CASE IFNULL(ExtractString('%SESSION_FiltreName%', '|', 5),'')
+        WHEN 1 THEN COUNT(DISTINCT ob.Id)=0
+        WHEN 2 THEN COUNT(DISTINCT IF( ob.xType!='ObTpsa' AND (ISNULL(IFNULL(ob.DateLevee,ob.DateFin)) OR IFNULL(ob.DateLevee,ob.DateFin)#sup# NOW()), ob.Id, Null )) #sup# 1
+        WHEN 3 THEN COUNT(DISTINCT IF( ob.xType='ObTpsa' AND (ISNULL(IFNULL(ob.DateLevee,ob.DateFin)) OR IFNULL(ob.DateLevee,ob.DateFin)#sup# NOW()), ob.Id, Null )) #sup# 1
+        WHEN 4 THEN COUNT(DISTINCT IF( (IFNULL(ob.DateLevee,ob.DateFin) #sup# NOW()), ob.Id, Null)) #sup# 0
+        ELSE 1
+       END)
+  ORDER BY pe.Denomination_NP;
+        </sql>
+        <liste>donneeListe</liste>
+
+      </defautValue>
+    </champsTexte>
+    <!-- _________________  SQL d'alimentation des listes deroulantes ____________________ -->
+    <listesReference/>
+  </defaultValues>
+  <defautValuesHtml>
+    <defautValue for="Filtre">
+    <sql>
+  SELECT IF(ExtractString('%SESSION_FiltreName%', '|', 1) IN (-1, '') 
+           , 'Toutes'
+           , (SELECT LibelleCourt
+            FROM do_entite
+            WHERE Id =ExtractString('%SESSION_FiltreName%', '|', 1))
+           ) AS v_Entite
+
+       , IF (ExtractString('%SESSION_FiltreName%', '|', 2) IN (-1, '') 
+           , 'Tous'
+           , (SELECT denomination_NP
+            FROM peusers_shortread_profil
+            WHERE jos_users_id = ExtractString('%SESSION_FiltreName%', '|', 2))
+            ) AS v_idclient
+          
+       , IF(ExtractString('%SESSION_FiltreName%', '|', 3) IN (-1, '') 
+           , 'Tous'
+           , IF(ExtractString('%SESSION_FiltreName%', '|', 3) = '1','Archivé','Actif')
+           ) AS v_xStatutDo
+           
+       , IF( IFNULL(ExtractString('%SESSION_FiltreName%', '|', 4),'') IN ('-1','')
+            , 'Tous'
+            , (SELECT IFNULL(Denomination_NP,'-')
+                 FROM peprotegee_shortread
+                 WHERE fkClient = %SESSION_ClientId% 
+                 AND fkDossier = ExtractString('%SESSION_FiltreName%', '|', 4)
+                 ORDER BY 1 LIMIT 1)
+          ) AS v_fkDossier
+       , IF( IFNULL(ExtractString('%SESSION_FiltreName%', '|', 5),'') IN ('-1','')
+            , 'Tous'
+            , (CASE ExtractString('%SESSION_FiltreName%', '|', 5)
+                WHEN 1 THEN 'Aucune mesure saisie'
+                WHEN 2 THEN 'Plusieurs mesures actives'
+                WHEN 3 THEN 'TPSA non levée'
+                WHEN 4 THEN 'Mesure avec date de fin future'
+                WHEN 5 THEN 'Double mesure'
+                WHEN 6 THEN 'Recouvrement'
+                WHEN 7 THEN 'Discontinuité 1j'
+                ELSE ''
+               END)
+          ) AS v_typeAno
+      </sql>
+      <html>
+        <div class="font_default_color">
+          <table style="width:80%;border-collapse:collapse; border: 0px solid; margin:auto;">
+            <tr>
+              <td style="width:40%;padding:5px;">En Charge : <b><var>v_idclient</var></b></td>
+              <td style="width:30%;padding:5px;">Entité : <b><var>v_Entite</var></b></td>
+            </tr>
+            <tr>
+              <td style="width:30%;padding:5px;">Dossier : <b><var>v_fkDossier</var></b></td>
+              <td style="width:30%;padding:5px;">Etat dossier : <b><var>v_xStatutDo</var></b></td>
+            </tr>
+            <tr>
+              <td style="width:70%;padding:5px;">Type d'anomalie : <b><var>v_typeAno</var></b></td>
+            </tr>
+          </table>
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+  <!-- ____________  SQL de definition des listes de liens _________________________ -->
+  <liens/>
+
+  <!-- ___________________    SQL des actions     ________________________ -->
+  <actions>
+    <submitSauver>
+      <validation>
+        <sql>
+        </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+<!--   _________________   Mise en page du formulaire     _______________________ -->
+<formConfigLayout>
+  <gauche>
+    <nouvellesActions>
+    </nouvellesActions>
+    <dossiers>
+        <input libelle="Retour tableau de bord" lien="TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_CliTableauBord" />
+        <input libelle="-------  MESURES  ------" lien="TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_CliTableauBord" />
+        <input libelle="Synthèse des mesures" lien="TRANS://..//act_AssTr_TableauDDCS01_List?SESSION_FiltreName=||||" />
+        <input libelle="Toutes les mesures actives" lien="TRANS:/../act_CliObMesureProtection_List?SESSION_ctxActCliObMesureProtection=|||1#et#SESSION_ctxActCliObMesureProtection_sqlString=%SESSION_ctxActCliObMesureProtection_sqlStringInit%" />
+        <input libelle="Répartition par MJPM" lien="TRANS:/../act_AssTr_DossParMjpmSynt_List" />
+        <input libelle="Statistiques DDETS" lien="TRANS:/../act_CliStatDDCS_List" />
+        <input libelle="Anomalies mesures" lien="frm_AssTr_DossMesAno_List" />
+    </dossiers>
+    <archives>
+    </archives>
+  </gauche>
+  <zone titre="FILTRER" id="zone2">
+		<groupement>
+		<html id="Filtre" />
+		</groupement>	
+		<groupement type="static">
+		<input id="e_ModifFiltre" bouton="bas">
+			<lienPopup libelle="Modifier les filtres" url="NOPOPUP" idForm="DOWN:/act_AssTr_DossMesAno_filtre" />
+		</input>
+		</groupement>
+	</zone>
+  <zone titre="Dossiers présentant une anomalie sur les mesures" id="zone1">
+    <groupement>
+      <!--	<input id="variables_session" type="note" />
+   -->
+      <input id="liste_tableau" liste="liste" autoPagination="50"/>
+    </groupement>
+  </zone>
+</formConfigLayout>
+
+</user></localhost></form>

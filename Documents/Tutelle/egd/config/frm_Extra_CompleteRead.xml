@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+	<passageSession>
+		<nom>BienId</nom>
+		<valeur>%POST_donneeListe%</valeur>
+	</passageSession>
+
+			<!-- _______________ Configuration Zend du formulaire
+			______________________________________________________ -->
+			
+			<formConfig>
+				<name>frm_Extra_CompleteRead</name><!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method>
+				<elements>
+					<!-- ______________________________________________________
+								IDENTIFIANT ET OBJETS MAITRES
+					______________________________________________________ -->
+		
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>99</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+
+					<e_intitule>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<cols>99</cols><rows>2</rows>
+						</options>
+					</e_intitule>
+
+					<e_stat_objets>
+						<type>textarea</type>
+					</e_stat_objets>
+
+
+					<submitValider>
+						<type>submit</type>
+						<options>
+							<label>Valider</label>
+						</options>
+					</submitValider>
+				</elements>
+			</formConfig>
+			
+			<!-- ______________________________________________________
+
+					Configuration "métier" spécifique du formulaire
+			______________________________________________________ -->
+
+			<formConfigSql>
+				<!-- _____________ Alimentation du formulaire _____________________________ -->
+				<defaultValues>
+					<!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+					<champsTexte>
+						<defautValue>
+							<sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+								, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+								, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+								, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+								, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+					<!--	, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null') -->
+							) AS variables_session;
+							</sql>
+						</defautValue>
+						<defautValue>
+							<sql>SELECT CONCAT('Statistiques calculées le ', NOW()) AS e_intitule;
+							</sql>
+						</defautValue>
+
+						<defautValue for="e_stat_objets" liste="liste">
+						<sql>SELECT c.ccl_id AS donneeListe, CONCAT(c.ccl_id, ' - ',IFNULL(c.ccl_raison_sociale,'Null')) AS Client
+								, sdo.nb_do AS `Dossiers`
+								, spe.nb_pe AS `Pers.`, sob.nb_ob AS `Oblig.`, sbi.nb_bi AS `Biens`
+								, scpte.nb_cpte AS `Cpte`, sec.nb_ec AS `Ecrit.` 
+							FROM	peclient_shortread AS c
+							 LEFT JOIN (SELECT fkClient, COUNT(*) AS nb_do
+										FROM do_dossier GROUP BY fkClient) AS sdo ON sdo.fkClient=c.ccl_id
+							 LEFT JOIN (SELECT fkClient, COUNT(*) AS nb_pe
+										FROM pe_personne GROUP BY fkClient) AS spe ON spe.fkClient=c.ccl_id
+							 LEFT JOIN (SELECT fkClient, COUNT(*) AS nb_ob
+										FROM ob_obligation GROUP BY fkClient) AS sob ON sob.fkClient=c.ccl_id
+							 LEFT JOIN (SELECT fkClient, COUNT(*) AS nb_bi
+										FROM bi_bien GROUP BY fkClient) AS sbi ON sbi.fkClient=c.ccl_id
+							 LEFT JOIN (SELECT fkClient, COUNT(*) AS nb_cpte
+										FROM ob_obligation WHERE xtype='ObCompteBancaire' GROUP BY fkClient) AS scpte ON scpte.fkClient=c.ccl_id
+							 LEFT JOIN (SELECT fkClient, COUNT(*) AS nb_ec
+										FROM cpta_ecriture GROUP BY fkClient) AS sec ON sec.fkClient=c.ccl_id
+							ORDER BY c.ccl_id ASC ;</sql>
+						<liste>donneeListe</liste>
+						</defautValue>
+
+					</champsTexte>
+					<!-- _______________	SQL d'alimentation des listes de références ______________________ -->
+					<listesReference>
+						<!-- Liste des champs devant faire l'objet d'une requête SQL pour alimentation -->
+					</listesReference>
+				</defaultValues>
+
+				<!-- ________	SQL des actions  ______________ -->
+				<actions>
+					<submitSauver>
+						<validation>
+							<sql></sql>
+						</validation>
+					</submitSauver>
+				</actions>
+			</formConfigSql>
+			
+			<!-- _________________________________________________________________________
+
+							Mise en page du formulaire
+			______________________________________________________________________________ -->
+			<formConfigLayout>
+				<zone titre="Statistiques" id="zone1">
+					<groupement  type="static" >
+	<!--					<input id="variables_session" type="note" />
+	-->					<input id="e_intitule"  />
+					</groupement>
+				</zone>
+				<zone titre="Objets dans la base" id="zone3">
+					<groupement>
+						<input id="e_stat_objets" liste="liste" />
+					</groupement>
+				</zone>
+			</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

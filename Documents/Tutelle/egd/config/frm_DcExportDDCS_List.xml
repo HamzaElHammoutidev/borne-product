@@ -1,0 +1,443 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><localhost><user>
+
+<passageSession>
+  <nom/>
+  <valeur/>
+</passageSession>
+
+<!-- ****************************************************
+*********  Configuration Zend du formulaire  ************
+********************************************************* -->
+<formConfig>
+  <name>frm_DcExportDDCS_List</name>
+  <method>post</method>
+  <elements>
+    <!-- Elements -->
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+
+    <e_ListePeriode_c>
+      <type>textarea</type>
+    </e_ListePeriode_c>
+
+    <e_ModifConfig>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>100</cols>
+        <!-- KLEE: A ne pas changer -->
+        <rows>3</rows>
+      </options>
+    </e_ModifConfig>
+
+	<e_Genere>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>100</cols>
+        <!-- KLEE: A ne pas changer -->
+        <rows>3</rows>
+      </options>
+    </e_Genere>
+
+    <!-- Boutons action -->
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>OK</label>
+      </options>
+    </submitSauver>
+    <!--
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Annuler</label>
+      </options>
+    </submitAnnuler>
+    -->
+  </elements>
+</formConfig>
+
+
+<!-- **************************************************
+*******  Comportement "métier" du formulaire    *******
+******************************************************* -->
+<formConfigSql>
+
+  <defaultValues>
+    <!-- ______  SQL de lecture de l'objet affiche  ___________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+        <!-- ATTENTION Tous les champs rapportes par le SELECT doivent avoir un element de meme nom -->
+SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+          , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+          ) AS variables_session;
+        </sql>
+      </defautValue>
+
+      <defautValue for="listeDossier" liste="liste">
+        <sql>
+SELECT  tmp.fkDossier                               AS donneeListeDossier
+      , tmp.e_LibelleCourt                          AS 'Entité'
+      , pp.Denomination_NP                          AS 'Protégé'
+      , CONCAT( IFNULL(mpf.xTypeLibCourt,''), '|'
+              , IFNULL(mpf.TribunalCourt,''), '|'
+              , IFNULL(mpf.RG,'')           )       AS 'Mesure|Tribunal|N° RG'
+      , DATE_FORMAT(tmp.do_DateJugt,'%%d/%%m/%%Y') AS 'Date Jugt'
+      , IF(   tmp.OkEvtMission
+          AND tmp.OkNouN1
+          AND tmp.OkPost2018
+          AND tmp.OkDDCS
+          AND mpf.Trib_Num IS NOT NULL
+          AND (tmp.AutoFinancesInclus = 1 OR tmp.EstAutoFinance = 0)
+          , 'Oui'
+          , 'Non' )                                 AS 'Transmettre ?'
+
+      , CASE
+        WHEN tmp.OkDDCS = 0       THEN CONCAT('Mission non concernée (', IFNULL(mpf.xTypeLibCourt,''), ')')
+        WHEN tmp.OkNouN1 = 0      THEN 'Mission antérieure à N-1'
+        WHEN tmp.OkPost2018 = 0   THEN 'Mission antérieure au 01/09/2018'
+        WHEN (  tmp.OkEvtMission = 0
+              OR mpf.Trib_Num IS NULL
+              OR tmp.OkRessources = 0
+              OR (tmp.AutoFinancesInclus = 0 AND tmp.EstAutoFinance = 1)    ) THEN
+          CONCAT_WS('\n'
+                  , IF(tmp.OkEvtMissionMes = 0, 'Mesure manquante', Null)
+                  , IF(tmp.OkEvtMissionCouv = 0 , IF( tmp.topPbCouvMS
+                                                    , 'Périmètre de protection manquant (doit être indiqué aussi pour les Mandats Spéciaux et SJ)'
+                                                    , 'Périmètre de protection manquant')
+                                                , Null)
+                  , IF(tmp.OkEvtMissionHeb = 0, 'Hébergement manquant', Null)
+                  , IF(mpf.Trib_Num IS NULL, 'Tribunal sans SIRET', Null)
+                  , IF(tmp.OkRessources = 0, 'Aucune ressource déclarée', Null)
+                  , IF(tmp.AutoFinancesInclus = 0 AND tmp.EstAutoFinance = 1, 'Mesure auto-financée', Null)
+                  )
+        END                                         AS 'Explications'
+      , CONCAT('{'
+              , IFNULL(CONCAT('"globalAction":"TRANS:DossierMP?SESSION_DossierId=', tmp.fkDossier
+                                            ,'#et#SESSION_PersonneProtegeeId=', tmp.fkPersProtegee
+                                            , '/act_PeProtegee_Synthese",')
+                      , '')
+              ,'"icon":['
+              ,']}'		                          )   AS 'ICON_ACTION'
+      , CONCAT('{"all" : "',IF( (tmp.OkDDCS = 1 AND tmp.OkNouN1 = 1 AND tmp.OkPost2018 = 1)
+                              AND ( tmp.OkEvtMission = 0
+                                  OR mpf.Trib_Num IS NULL
+                                  OR tmp.OkRessources = 0)
+                              AND NOT (tmp.AutoFinancesInclus = 0 AND tmp.EstAutoFinance = 1)
+                              , 'color:red',''),'"}') AS 'CSS_STYLE'
+  FROM (
+    SELECT  table_critere.fkclient                      AS fkclient
+          , e.Id                                        AS e_Id
+          , e.LibelleCourt                              AS e_LibelleCourt
+          , do.Id                                       AS fkDossier
+          , do.fkPersProtegee                           AS fkPersProtegee
+          , do.NumChrono                                AS do_NumChrono
+          , do.topArchive                               AS do_topArchive
+          , dc.Miss_FinObId                             AS do_Miss_FinObId
+          , dc.Miss_DebDate                             AS do_DateJugt
+          , IFNULL(table_utile.AutoFinancesInclus,0)    AS AutoFinancesInclus
+          -- OkPost2018=1 ssi Mission active sur au moins une période postérieure au 01/09/2018
+          , IF(   dc.Miss_DebDate IS NOT NULL
+              AND dc.Miss_FinDate > '2018-08-31', 1, 0)         AS OkPost2018
+          -- OkNouN1=1 ssi Mission active sur au moins une période postérieure au 01/09/2018
+          , IF(   dc.Miss_DebDate IS NOT NULL
+              AND YEAR(dc.Miss_FinDate) > YEAR(now())-2, 1, 0)  AS OkNouN1
+          -- OkDDCS=1 ssi Mission gérée par la DDETS sur au moins une période
+          , SUM(IF(per.IndMiss_Valeur IN ('ObMaj','ObMandatSpecial','ObSauvDeJustice'
+                                                ,'ObCurSimple','ObCurRenforcee','ObTutelle'
+                                                ,'ObSubroCur','ObSubroTut','ObSubroge')
+                  , 1, 0)           )                           AS OkDDCS
+          -- EstAutoFinance=1 ssi Ne bénéficie de financement public sur aucune période
+          , IF(SUM(IFNULL(per.FcFinPubReel,0))=0, 1, 0)         AS EstAutoFinance
+          -- OkEvtMission=1 ssi Evt mission et hébergt complet sur toutes les périodes
+          , IF(SUM(IFNULL(per.IndMiss_Mes   ,1)
+                  +IFNULL(per.IndMiss_Couv  ,1)
+                  +IFNULL(per.IndHeb_Valeur ,1))=0, 1, 0)        AS OkEvtMission
+          , IF(SUM(IFNULL(per.IndMiss_Mes   ,1))=0, 1, 0)        AS OkEvtMissionMes
+          , IF(SUM(IFNULL(per.IndMiss_Couv  ,1))=0, 1, 0)        AS OkEvtMissionCouv
+          , IF(SUM(IF(per.IndMiss_Couv IS NULL AND per.IndMiss_Mes IN ('ObSauvDeJustice','ObMandatSpecial'), 1, 0))>0, 1, 0) AS topPbCouvMS
+          , IF(SUM(IFNULL(per.IndHeb_Valeur ,1))=0, 1, 0)        AS OkEvtMissionHeb
+          , IF(SUM(IF(per.IndResReel_Valeur IS NULL, 0, 1))=0, 0, 1)  AS OkRessources
+        FROM (
+                -- L'utilisation de cette table mono-ligne permet d'avoir toujours au moins une ligne en retour
+                -- Ainsi, la requête renvoie des valeurs même si aucun document n'a encore été initialisé.
+                SELECT %SESSION_ClientId%    AS fkClient
+              ) table_critere
+            LEFT JOIN ( SELECT  doc.Rapport_param02             AS fitreEntite
+                              , doc.Rapport_param05             AS AutoFinancesInclus
+ 						 <!-- 202003002_optimisation_XML_Dcrapport : utilisation de la vue dcrapport_shortread au lieu de dcrapport -->
+                         <!-- FROM dcrapport doc -->
+                         FROM dcrapport_shortread doc
+                          WHERE doc.fkClient = %SESSION_ClientId%
+                            AND doc.fkDossier=0
+                            AND doc.xType='DcRpFinPubSimEtatNXL'
+                          LIMIT 1
+                      ) table_utile
+                ON 1=1
+            LEFT JOIN do_entite e
+                ON e.fkClient = table_critere.fkClient
+                AND e.Id = IFNULL(table_utile.fitreEntite, e.Id)
+            LEFT JOIN do_dossier do
+                ON do.fkclient = e.fkclient
+                AND do.fkEntite = e.Id
+            LEFT JOIN do_dossier_c dc
+              ON dc.fkClient = do.fkClient
+              AND dc.Id = do.Id
+            LEFT JOIN asscon_periode_c per
+              ON per.fkClient = do.fkClient
+              AND per.fkDossier = do.Id
+              AND per.Annee #sup# YEAR(now())-2
+              AND per.per_DFinExcluse #sup# '2018-09-01'
+          GROUP BY do.fkClient, do.Id
+        ) tmp
+      LEFT JOIN obmesureprotection_completeread mpf
+        ON mpf.fkClient = tmp.fkClient
+        AND mpf.fkDossier = tmp.fkDossier
+        AND mpf.Id = tmp.do_Miss_FinObId
+ 	  <!-- 202003002_optimisation_XML_Dcrapport : utilisation de la vue peprotegee_shortread au lieu de peprotegee_completeread -->
+      LEFT JOIN peprotegee_shortread pp
+        ON pp.fkClient = tmp.fkClient
+        AND pp.fkDossier = tmp.fkDossier
+      WHERE  tmp.do_topArchive = 0
+          OR tmp.EstAutoFinance = 0
+      ORDER BY pp.Denomination_NP;
+		</sql>
+		<!-- Il faut mettre encore deux balises "liste" la donnée que l'on veut passer en paramètre pour plus tard
+		 ET QUI NE SERA PAS AFFICHEE dans le tableau ( par exemple l'ID d'une personne)
+		Cette donnée servira dans le fichier XML indiqué dans la mise en page du formulaire sous le tag 'lien' (cf plus bas),
+		 et sera récupérée sous la forme %POST_donneeListe% -->
+		<liste>donneeListeDossier</liste>
+		<tri>
+			<champ  libelle="Date Jugt">
+				<champsql  ordre="croissant">tmp.do_DateJugt ASC</champsql>
+				<champsql  ordre="decroissant">tmp.do_DateJugt DESC</champsql>
+			</champ>
+			<champ  libelle="Auto&lt;br&gt;financé">
+				<champsql  ordre="croissant">tmp.EstAutoFinance ASC</champsql>
+				<champsql  ordre="decroissant">tmp.EstAutoFinance DESC</champsql>
+			</champ>
+		</tri>
+	  </defautValue>
+
+	  <defautValue for="listeFichier" liste="liste">
+		<sql>
+		SELECT d.Id AS donneeListeDoc
+			, IFNULL(en.LibelleCourt,'') AS 'Entité'
+			, DATE_FORMAT(d.DCreation , '%%d/%%m/%%Y %%H:%%i:%%s') AS 'Date&lt;br&gt;Création'
+			, d.Intitule AS 'Intitulé'
+			, IF(d.Rapport_param05=1,'Oui','Non') AS 'Auto-financés&lt;br&gt;inclus'
+			, (CASE d.xStatut
+			  WHEN 'Provisoire' THEN 'Erreur de génération'
+			  WHEN 'Genere' THEN 'Export effectué\nCliquez sur la ligne pour avoir le détail de l''export\nCliquez sur la flèche verte pour télécharger l''export >>>'
+			  ELSE ''
+			  END) AS 'Statut'
+			, CONCAT('{'
+				,IFNULL(CONCAT('"globalAction":"DOWN:act_DcExportDDCS_CompleteRead?SESSION_DocumentId=', d.Id,'",'), '')
+				,'"icon":['
+				,IFNULL(CONCAT('{"type" : "DOWNLOAD" , "action" : "NONE:act_DownloadFile?SESSION_id2download=', d.Id, '", "legend" : "Télécharger le document" , "mode" : "popup"}'),'{}')
+				,IFNULL(CONCAT(',{"type" : "DELETE" , "action" : "DOWN:act_DcExportDDCS_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', d.Id, '", "legend" : "Supprimer le document" , "mode" : "popup"}'),'{}')
+				,']}'		) AS 'ICON_ACTION'
+		  FROM tr_document d
+		  LEFT JOIN do_entite en ON (en.fkClient = d.fkClient AND en.Id = d.Rapport_param02)
+		  WHERE d.fkclient=%SESSION_ClientId% AND d.TopSuppr = 0 AND d.xType='DcExportDDCS' AND d.xNature='OCMI_Mesure_CSV'
+		  ORDER BY d.DCreation DESC;
+		</sql>
+		<!-- Il faut mettre encore deux balises "liste" la donnée que l'on veut passer en paramètre pour plus tard
+		 ET QUI NE SERA PAS AFFICHEE dans le tableau ( par exemple l'ID d'une personne)
+		Cette donnée servira dans le fichier XML indiqué dans la mise en page du formulaire sous le tag 'lien' (cf plus bas),
+		 et sera récupérée sous la forme %POST_donneeListe% -->
+		<liste>donneeListeDoc</liste>
+		<tri>
+			<champ  libelle="Date&lt;br&gt;Création">
+				<champsql  ordre="croissant">i.DCreation ASC</champsql>
+				<champsql  ordre="decroissant">i.DCreation DESC</champsql>
+			</champ>
+			<champ  libelle="Auto-financés&lt;br&gt;inclus">
+				<champsql  ordre="croissant">d.Rapport_param05 ASC</champsql>
+				<champsql  ordre="decroissant">d.Rapport_param05 DESC</champsql>
+			</champ>
+		</tri>
+	  </defautValue>
+
+    </champsTexte>
+
+    <!-- _______  SQL d'alimentation des listes deroulantes  ________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+
+  <defautValuesHtml>
+    <defautValue for="e_NoteExportDDCS_1">
+      <sql>
+	SELECT IFNULL(table_utile.v_Entite,'') AS v_Entite
+			, IFNULL(table_utile.v_TopAutoFinances,'') AS v_TopAutoFinances
+			, IFNULL(table_utile.v_MessageInitialisation,'Cliquez sur le bouton [Modifier] ci-dessous pour configurer votre état nominatif.') AS v_MessageInitialisation
+
+	FROM
+		-- L'utilisation de cette table mono-ligne permet d'avoir toujours au moins une ligne en retour
+		-- Ainsi, la requête renvoie des valeurs même si aucun document n'a encore été initialisé.
+		-- PAV : il vaudrait mieux que le cas où la requête ne renvoie rien soit gérer par l'ihm dynamique...
+		(SELECT 'void') table_avec_une_ligne
+			LEFT JOIN
+
+		(SELECT IF(ISNULL(dc.Rapport_param02)
+						,'Toutes entités'
+						, e.LibelleLong) AS v_Entite
+		  , IF(dc.Rapport_param05=1,'Oui','Non') AS v_TopAutoFinances
+				, '' AS v_MessageInitialisation			-- si le document existe déjà alors aucun message d'initialisation n'est requis
+		<!-- 202003002_optimisation_XML_Dcrapport : utilisation de la vue dcrapport_shortread au lieu de dcrapport -->
+		<!-- FROM dcrapport dc -->
+		FROM dcrapport_shortread dc
+			LEFT JOIN do_entite e
+							ON e.fkClient=dc.fkClient AND (e.Id=dc.Rapport_param02 OR IFNULL(dc.Rapport_param02,0)=0)
+		WHERE dc.fkClient=%SESSION_ClientId%
+			AND dc.fkDossier=0
+			AND dc.Id = (	SELECT doc.Id
+											<!-- FROM dcrapport doc -->
+											FROM dcrapport_shortread doc
+											WHERE doc.fkClient=dc.fkClient
+												AND doc.fkDossier=0
+												AND doc.xType='DcRpFinPubSimEtatNXL'
+											LIMIT 1)
+		GROUP BY dc.Id
+		) table_utile ON 1=1;
+      </sql>
+      <html>
+        <div class="font_default_color">
+          <table style="border-collapse:collapse; border: 1px solid; margin:auto;">
+            <tr>
+              <td style="width:40%;text-align:center;border: 1px solid;padding:5px;">Mandataire Judiciaire à la Protection des Majeurs</td>
+              <td style="width:20%;text-align:center;border: 1px solid;padding:5px;">Auto-financés inclus ?</td>
+            </tr>
+            <tr style="text-align:center;border: 1px solid;padding:15px;font-size:1.2em;font-weight:bold;">
+              <td style="border: 1px solid;padding:5px;">
+                <var>v_Entite</var>
+              </td>
+              <td style="border: 1px solid;padding:5px;">
+                <var>v_TopAutoFinances</var>
+              </td>
+            </tr>
+          </table>
+<!--      <p><var>v_Trace</var></p>
+          <p class="font_warning_color" style="text-align:center;padding:10px;"><var>v_MessageInitialisation</var></p>    -->
+        </div>
+      </html>
+    </defautValue>
+
+	<defautValue for="e_NoteExportDDCS_2">
+		<sql>SELECT ''
+		</sql>
+		<html>
+			<div class="font_default_color">
+				<p><b>Informations importantes à lire en détail :</b>
+					<ul>
+						<li>Pour transmettre les informations de calcul à votre DDETS le principe est désormais le suivant :</li>
+						<ul>
+							<li>Générer dans Proxima un fichier d'export tous les mois ou tous les trimestres</li>
+							<li>Importer dans OCMI le fichier CSV généré</li>
+							<li>Contrôler dans OCMI les données importées et travailler dans OCMI pour produire les documents réglementaires demandés par votre DDETS</li>
+						</ul>
+						<li>Le tableau ci-dessous affiche les dossiers potentiellement concernés par l'export OCMI. Les colonnes "Transmettre" et "Explications" indiquent si le dossier sera présent dans l'export et pourquoi.</li>
+						<li>Seules les mesures de tutelle, curatelle, mandat spécial, MAJ et subrogé sont considérées. Si une information est manquante sur un dossier (événement, mesure, périmètre, lieu de vie, ressources), celui-ci ne sera pas exporté dans le fichier</li>
+						<li>Le dossier doit avoir au moins une année de ressources saisie dans Proxima pour qu'il soit concerné</li>
+						<li>Le fichier généré par Proxima respecte les contraintes OCMI suivantes (il n'y a donc rien à modifier dans Proxima) :</li>
+						<ul>
+							<li>En cas de décès ou main-levée, il faut saisir le jour suivant de l'événement</li>
+							<li>Pour les immeubles bâtis et terrains non bâtis non productifs de revenus, il faut saisir la valeur locative annuelle déjà abattue (respectivement 50% et 20%). Ce n'est pas le cas autres bien non productifs (il faut saisir les sommes brutes)</li>
+							<li>Dans les cas d'une exonération de participation et des ressources à 0 €, il faut renseigner 0.01 € dans la 1er champ des revenus</li>
+						</ul>
+						<li>Afin de pouvoir traiter les régularisations, les dossiers clôts depuis 2017 sont également considérés</li>
+						<li>Lorsque vous téléchargerez le fichier d'export (au format CSV), il n'est pas nécessaire de l'ouvrir. Enregistrez-le simplement dans un répertoire de votre ordinateur pour le charger ensuite sur le portail OCMI</li>
+						<li>Si vous décidez d'ouvrir le fichier CSV sur votre ordinateur, attention à ne pas l'enregister en le fermant ; vous risqueriez de modifier sa structure et il ne serait alors plus reconnu par OCMI.</li>
+						<li>Si vous mettez à jour des dossiers il sera nécessaire de générer un nouveau fichier d'export (les fichiers déjà créés ne peuvent pas être mis à jour)</li>
+						<li>Si vous avez déjà saisi manuellement des données dans OCMI, l'import tentera une mise à jour si les données sont identiques. Si ce n'est pas le cas, le dossier ne sera pas importé et une erreur vous sera notifiée dans le compte-rendu d'import OCMI que vous recevez par mail</li>
+					</ul>
+					<b>Pour générer un nouveau fichier d'export, contrôlez le tableau ci-dessous puis cliquez plus bas sur "Générer un nouvel export"</b>
+				</p>
+			</div>
+		</html>
+	</defautValue>
+
+
+  </defautValuesHtml>
+
+  <!-- ________  SQL de definition des listes de liens  _____ -->
+  <liens>
+  </liens>
+
+  <!-- ________   SQL des actions   _________ -->
+  <actions>
+    <submitSauver>
+      <validation>
+        <sql>CALL PS_void_RetourOk_Val(@xml); SELECT @xml;</sql>
+      </validation>
+    </submitSauver>
+  </actions>
+
+</formConfigSql>
+
+
+<!-- ****************************************************
+*************  Mise en page du formulaire  **************
+********************************************************* -->
+<formConfigLayout>
+  <gauche>
+    <nouvellesActions>
+    </nouvellesActions>
+    <dossiers>
+      <input libelle="--------   FINANCEMENT   -----------" lien="TRANS:/../act_SitAssiette_CreateMulti" />
+      <input libelle="Suivi participations" lien="TRANS:/../act_AssCon_Contribution_List" />
+      <input libelle="Suivi ressources" lien="TRANS:/../act_SitAssiette_CreateMulti" />
+      <input libelle="Suivi factures" lien="TRANS:/../act_AssCon_Facture_List" />
+      <input libelle="Règlement factures" lien="TRANS:/../act_AssCon_ReglerMultiMP" />
+      <input libelle="Fin. public - Etat nominatif" lien="TRANS:/../act_AssCon_EtatNominatif" />
+    </dossiers>
+  </gauche>
+
+  <zone titre="Export pour OCMI" id="zone1">
+    <!--
+    <groupement type="static">
+      <input id="variables_session" type="note" />
+    </groupement>
+    <groupement>
+    <html id="e_NoteFiche" />
+  </groupement>
+  -->
+	<groupement>
+      <html id="e_NoteExportDDCS_1" />
+    </groupement>
+    <groupement type="static">
+      <input id="e_ModifConfig" bouton="bas">
+        <lienPopup libelle="Modifier les paramètres" url="#" idForm="act_DcExportDDCS_config" />
+      </input>
+    </groupement>
+	<groupement>
+	  <html id="e_NoteExportDDCS_2" />
+	</groupement>
+	<groupement>
+      <input id="listeDossier" liste="liste" nom="donneeListeDossier" popup="false"/>
+    </groupement>
+  </zone>
+  <zone titre="Fichiers exportés" id="zone1">
+	<groupement>
+	  <input id="e_Genere" bouton="bas">
+        <lienPopup libelle="Générer un nouvel export" url="#" idForm="act_DcExportDDCS_Genere" />
+      </input>
+	</groupement>
+	<groupement>
+      <input id="listeFichier" liste="liste" nom="donneeListeDoc" popup="false" disableExport="true"/>
+    </groupement>
+  </zone>
+
+</formConfigLayout>
+
+</user></localhost></form>

@@ -1,0 +1,254 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+  <!-- Le nom de la balise principale n'a pas d'impact -->
+  <localhost>
+    <!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+    <user>
+	<passageSession>
+		<nom>PersonneId,ObligationId,BienId,CompteBancaireId</nom>
+		<valeur>0,0,0,0</valeur>
+	</passageSession>
+      <!-- _____________________	Configuration Zend du formulaire
+	__________________________________________________________________ -->
+      <formConfig>
+        <name>frm_PrPrefRenouvellementMesure_List</name>
+        <!-- L'id html du formulaire : <form id="...  -->
+        <method>post</method>
+        <elements>
+			<variables_session>
+				<type>textarea</type>
+				<options>
+					<readonly/>
+					<value>Var session = ?</value>
+					<cols>100</cols> <rows>1</rows>
+				</options>
+			</variables_session>
+
+		  <note_01>
+		  	<type>textarea</type>
+			<options>
+				<readonly/>
+				<value>Utilisez le menu de gauche pour naviguer dans les différents écrans
+				</value>
+				<cols>100</cols>
+				<rows>1</rows>
+			</options>
+		  </note_01>
+
+
+      <liste_tableau1>
+        <type>textarea</type>
+      </liste_tableau1>
+      <liste_tableau2>
+        <type>textarea</type>
+      </liste_tableau2>
+      <e_Creer>
+        <type>textarea</type>
+        <options>
+          <readonly/>
+          <cols>100</cols>
+          <rows>3</rows>
+        </options>
+      </e_Creer>
+		  <!--<submitSauver>
+			<type>submit</type>
+			<options>
+			  <label>Suivant</label>
+			</options>
+    </submitSauver>-->
+		  <submitAnnuler>
+			<type>submit</type>
+			<options>
+			  <label>Retour</label>
+			</options>
+		  </submitAnnuler>
+          <!-- ______________________________   ZONE DE TABLEAU CLIQUABLE   ______________________________________ -->
+          <!-- ____	liste_tableau contiendra par la suite le tableau. Il faut toujours un type "textarea"	_____-->
+         <!-- <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Annuler</label>
+            </options>
+          </submitAnnuler>	-->
+        </elements>
+      </formConfig>
+      <!-- ______________________________________________________________________
+
+					Configuration "métier" spécifique du formulaire
+			____________________________________________________________________________ -->
+      <formConfigSql>
+        <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+        <defaultValues>
+          <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+          <champsTexte>
+        		<defautValue>
+        			<sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+        				, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+        				, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+        				, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+        				, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+        			<!--	, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')	-->
+        				) AS variables_session;
+        			</sql>
+        		</defautValue>
+
+
+          <defautValue for="liste_tableau1" liste="liste">
+            <sql>
+              SELECT donneeListe, Niveau_de_priorité AS "Niveau de priorité"
+               , Tribunal AS "Tribunal", Cabinet AS "Cabinet", Preavis AS "Préavis (en mois)",ICON_ACTION
+               FROM (
+                  SELECT CONCAT_WS('|',p.fkClient,p.fkDossier,p.Validite_xType,p.Validite_xNature) as  donneeListe
+                        , CASE
+                            WHEN p.Validite_xType ='*' AND p.Validite_xNature ='*' THEN IF(p.fkClient=0,'Faible','Faible') -- '06','03')
+                            WHEN p.Validite_xType!='*' AND p.Validite_xNature ='*' THEN IF(p.fkClient=0,'Moyen','Moyen') -- '05','02')
+                            WHEN p.Validite_xType!='*' AND p.Validite_xNature!='*' THEN IF(p.fkClient=0,'Fort','Fort') -- '04','01')
+                          END  AS Niveau_de_priorité
+                        , IF(pt.Denomination is null,'Tous',IFNULL(pt.Denomination,'TOUS')) AS Tribunal
+                        , IF(p.Validite_xNature is null or p.Validite_xNature='*','Tous',IFNULL(p.Validite_xNature,'TOUS')) AS Cabinet
+                        , p.Valeur AS Preavis
+                        , IF(p.fkDossier ='*' and p.fkClient!=0
+                         , CONCAT('{'
+                            ,IFNULL(CONCAT('"globalAction":"DOWN:act_PrPrefRenouvellementMesure_Update?POST_id2update=',CONCAT_WS('|',p.fkClient,p.fkDossier,p.Validite_xType,p.Validite_xNature),'",'), '')
+                            ,'"icon":['
+                            ,IFNULL(CONCAT('{"type" : "UPDATE" , "action" : "DOWN:act_PrPrefRenouvellementMesure_Update?POST_id2update=',  CONCAT_WS('|',p.fkClient,p.fkDossier,p.Validite_xType,p.Validite_xNature), '", "legend" : "Mettre à jour la règle" , "mode" : "nopopup"}'),'{}')
+                            ,IFNULL(CONCAT(',{"type": "DELETE" , "action" : "DOWN:act_PrPrefRenouvellementMesure_Delete?POST_id2delete=',  CONCAT_WS('|',p.fkClient,p.fkDossier,p.Validite_xType,p.Validite_xNature), '", "legend" : "Supprimer la règle" , "mode" : "nopopup"}'),'{}')
+                            ,']}'	)
+                         , '{}'	)
+                          AS 'ICON_ACTION'
+                  FROM tr_preference p
+                  LEFT JOIN petribunalinstance pt  ON pt.ID=p.Validite_xType
+                  WHERE (p.fkClient=0 or p.fkClient=IFNULL(%SESSION_ClientId%,'null'))
+                  AND p.fkDossier=0
+                  AND p.Name='RenouvellementMesure'
+                )t ORDER BY Niveau_de_priorité desc, Tribunal, Cabinet;
+            </sql>
+            <sqlcount>
+              SELECT COUNT(*) FROM tr_preference p
+              LEFT JOIN petribunalinstance pt  ON pt.ID=p.Validite_xType
+              WHERE (p.fkClient=0 or p.fkClient=IFNULL(%SESSION_ClientId%,'null'))
+              AND p.fkDossier=0
+              AND Name='RenouvellementMesure';
+            </sqlcount>
+            <tabEntry>
+              <champ libelle="Niveau de priorité" />
+              <champ libelle="Tribunal" />
+              <champ libelle="Cabinet" />
+              <champ libelle="Préavis (en mois)" />
+            </tabEntry>
+            <liste>donneeListe</liste>
+            <tri>
+              <champ  libelle="Niveau de priorité">
+                <champsql  ordre="croissant">Niveau_de_priorité ASC</champsql>
+                <champsql  ordre="decroissant">Niveau_de_priorité DESC</champsql>
+              </champ>
+              <champ libelle="Tribunal" >
+                <champsql  ordre="croissant">Tribunal ASC</champsql>
+                <champsql ordre="decroissant">Tribunal DESC</champsql>
+              </champ>
+              <champ libelle="Cabinet" >
+                <champsql  ordre="croissant">Cabinet ASC</champsql>
+                <champsql ordre="decroissant">Cabinet DESC</champsql>
+              </champ>
+              <champ libelle="Préavis (en mois)" >
+                <champsql  ordre="croissant">Preavis ASC</champsql>
+                <champsql ordre="decroissant">Preavis DESC</champsql>
+              </champ>
+            </tri>
+          </defautValue>
+
+          <defautValue for="liste_tableau2" liste="liste">
+            <sql>
+              SELECT '';
+            </sql>
+            <liste>donneeListe2</liste>
+          </defautValue>
+
+
+            <!-- Pour une liste, le tag "for" indiquant la zone où écrire est indispensable,
+						 et le tag "liste" contenant 'liste' permet d'indiquer qu'il s'agit d'une liste à afficher  -->
+
+          </champsTexte>
+          <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+          <listesReference>
+            <!-- Liste des champs devant faire l'objet d'une requête SQL pour alimentation -->
+          </listesReference>
+        </defaultValues>
+
+				<defautValuesHtml>
+					<defautValue for="note_01">
+						<sql>
+						SELECT 'Les préférences client l''emportent sur celle par défaut, pour tous les clients.' As v_Msg;
+						-- SELECT 'Plus le niveau de priorité est faible, plus la priorité est importante. Ex: le niveau de priorité 3 l''emporte sur le 6.' As v_Msg;
+						</sql>
+						<html>
+							<div class="font_default_color">
+			          <table style="width:100%;border-collapse:collapse; border: 0px solid; margin:auto;">
+                  <tr>
+                    <td style="">Une mesure sera mise en alerte lorsque le préavis sera entamé avant la fin de mesure.<br/><br/>
+                    </td>
+                  </tr>
+			            <tr>
+			              <td style=""><b>Remarque: </b><i><var>v_Msg</var></i></td>
+			            </tr>
+			          </table>
+							</div>
+						</html>
+					</defautValue>
+				</defautValuesHtml>
+        <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+        <liens></liens>
+        <!-- _________________________________    SQL des actions     _____________________________________________ -->
+        <actions>
+          <!--<submitSauver>
+            <prevalidation></prevalidation>
+            <validation>
+              <sql>CALL PS_Charge_4_VariableSession_Val(@xml
+              , 'ctxUserId', %FIELD_User%
+              , NULL, NULL
+              , NULL, NULL
+              , NULL, NULL);
+              SELECT @xml;</sql>
+            </validation>
+          </submitSauver>-->
+        </actions>
+      </formConfigSql>
+      <!-- 	_____________________________________________________________________
+							Mise en page du formulaire
+			_____________________________________________________________________ -->
+      <formConfigLayout>
+        <gauche>
+          <nouvellesActions>
+						<input libelle="Ajouter un préavis" lien="DOWN:/act_PrPrefRenouvellementMesure_Create" infoBulle="Permet d'ajouter un préavis."/>
+          </nouvellesActions>
+          <dossiers>
+            <input libelle="Argent de vie non utilisé"        lien="TRANS:MonBureau/act_CliPreferences/act_PrPrefBpCptr_Select/act_PrPrefArgentVieNonUtilise_Update" />
+            <input libelle="Contrat ASH"                      lien="TRANS:MonBureau/act_CliPreferences/act_PrPrefBpCptr_Select/act_PrPrefContratASH_Update" />
+            <input libelle="Cptes inf seuil min"              lien="TRANS:MonBureau/act_CliPreferences/act_PrPrefBpCptr_Select/act_PrPrefDossCptesSoldeMin_List" />
+            <input libelle="Cptes sup seuil max"              lien="TRANS:MonBureau/act_CliPreferences/act_PrPrefBpCptr_Select/act_PrPrefDossCptesSoldeMax_List" />
+            <input libelle="CRG à envoyer"                    lien="TRANS:MonBureau/act_CliPreferences/act_PrPrefBpCptr_Select/act_PrPrefDossiersCRGAEnvoyer_List" />
+            <input libelle="Mesures terminées non arch."  lien="TRANS:MonBureau/act_CliPreferences/act_PrPrefBpCptr_Select/act_PrPrefDossMesTermNonArch_Update" />
+            <input libelle="Renouvellement mesure"            lien="TRANS:MonBureau/act_CliPreferences/act_PrPrefBpCptr_Select/act_PrPrefRenouvellementMesure_List" />
+            <input libelle="Renouvellement papier officiel"   lien="TRANS:MonBureau/act_CliPreferences/act_PrPrefBpCptr_Select/act_PrPrefDossPapIdentARenouv_Update" />
+          </dossiers>
+          <archives>
+          </archives>
+        </gauche>
+
+        <zone titre="Préférences client" id="zone1">
+          <groupement>
+            <html id="note_01" />
+          </groupement>
+          <groupement type="static">
+            <input id="e_Creer" bouton="bas">
+              <lienPopup libelle="Ajouter un préavis" url="NOPOPUP" idForm="act_PrPrefRenouvellementMesure_Create" />
+            </input>
+          </groupement>
+          <groupement>
+            <input id="liste_tableau1" liste="liste" nom="donneeListe" autoPagination="toutes"/>
+          </groupement>
+        </zone>
+      </formConfigLayout>
+    </user>
+  </localhost>
+</form>

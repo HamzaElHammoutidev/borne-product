@@ -1,0 +1,135 @@
+
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+	<passageSession>
+		<nom>PersonneId,ObligationId,BienId,CompteBancaireId</nom>
+		<valeur>0,0,0,0</valeur>
+	</passageSession>
+
+			<!-- __________		Configuration Zend du formulaire			______________________ -->
+			
+			<formConfig>
+				<name>frm_AssCpta_DoublonsParDossier</name>		<!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method>
+				<elements>
+				<!-- ___________________   ZONE DE TABLEAU CLIQUABLE   ______________________ -->
+
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+
+					<!-- listeTableau va contenir par la suite le tableau.
+					 Il faut toujours mettre une balise type, contenant l'information "textarea" -->
+					<listeTableau>
+						<type>textarea</type>
+					</listeTableau>
+
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>
+				</elements>
+			</formConfig>
+			
+			<!-- _______________		Configuration "métier" spécifique du formulaire			_______________ -->
+
+			<formConfigSql>
+				<!-- ________________   Alimentation des champs   _______________________ -->
+				<defaultValues>
+					<!-- ______________  SQL de lecture de l'objet affiche  ____________ -->
+					<champsTexte>
+						<defautValue>
+							<sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+								, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+								, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+								, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+								, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+						<!--		, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')	-->
+							) AS variables_session;
+							</sql>
+						</defautValue>
+						<!-- Dans le cadre d'une liste, le tag "for" indiquant la zone où écrire est indispensable,
+						 et le tag liste contenant "liste" permet d'indiquer qu'il s'agit d'une liste à afficher  -->
+
+						<defautValue for="listeTableau" liste="liste" execution="noExecution">
+						
+						<sql>
+						SELECT p.fkDossier AS donneeListe
+								, p.Denomination_NP AS 'Personne protégée'
+								, COUNT(cd.Id) AS 'Doublons potentiels'
+								, CONCAT(	"TRANS:DossierMP?SESSION_DossierId=", p.fkDossier
+											,	"#et#SESSION_PersonneProtegeeId=", p.Id
+											,	"#et#SESSION_ProcessName=prc_AssCpta_Doublons_MultiDossiers//act_AssCpta_Doublons_List"
+											) AS META_NAVIGATION
+						<!-- MAN_202005005_Optimisation_Pegenerique_lot3 peprotegee_shortread au lieu de peprotegee_completeread -->
+						FROM peprotegee_shortread p LEFT JOIN cpta_doublons cd ON cd.fkClient=p.fkClient AND cd.fkDossier=p.fkDossier
+						WHERE p.fkClient=%SESSION_ClientId%
+						GROUP BY p.fkDossier
+						HAVING `Doublons potentiels`>0
+						ORDER BY `Personne protégée` ASC;
+						</sql>
+						<sqlcount>
+							SELECT COUNT(A.fkDossier) as `nb_ligne`
+								FROM (  SELECT p.fkDossier
+										<!-- MAN_202005005_Optimisation_Pegenerique_lot3 peprotegee_shortread au lieu de peprotegee_completeread -->
+										FROM peprotegee_shortread p LEFT JOIN cpta_doublons cd ON cd.fkClient=p.fkClient AND cd.fkDossier=p.fkDossier
+										WHERE p.fkClient=%SESSION_ClientId%
+										GROUP BY p.fkDossier
+										HAVING COUNT(cd.Id)>0
+									) A;
+						</sqlcount>
+						<tabEntry>
+							<champ libelle="Personne protégée" />
+							<champ libelle="Doublons potentiels" />
+						</tabEntry>
+						<liste>donneeListe</liste>
+						</defautValue>
+					</champsTexte>
+
+					<!-- ____________  SQL d'alimentation des listes deroulantes ________________ -->
+					<listesReference>
+					</listesReference>
+				</defaultValues>
+				
+				<!-- _________________  SQL de definition des listes de liens ______________________ -->
+				<liens>
+				</liens>
+
+				<!-- __________________    SQL des actions     ______________________ -->
+				<actions>
+					<submitSauver>
+						<validation>
+						</validation>
+					</submitSauver>
+				</actions>
+			</formConfigSql>
+			
+			<!-- _________________		Mise en page du formulaire			______________ -->
+			<formConfigLayout>
+	 <gauche>
+		<nouvellesActions>
+		</nouvellesActions>
+		<dossiers>
+		</dossiers>
+	 </gauche>
+				<zone titre="Dossier(s) présentant des doublons potentiels" id="zone5">
+					<groupement>
+				<!--		<input id="variables_session" type="note" />
+				-->		<!-- Ici encore il faut indiquer que l'on traite une liste (par  liste="liste" )
+						 et il faut indiquer le fichier vers lequel on va se rediriger grace au tag "lien" -->
+						<input id="listeTableau" liste="liste"/>
+					</groupement>
+				</zone>
+			</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

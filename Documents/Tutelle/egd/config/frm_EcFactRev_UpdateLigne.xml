@@ -1,0 +1,209 @@
+<?xml version="1.0" encoding="utf-8"?>
+<form>
+  <localhost>
+    <user>
+      <!-- *********** XML genere le 2009-04-19 02:12:26 avec la version 1 de tools_ConstruireXml ******** -->
+      <!-- ****** Preambule : variables de session, etc. ****** -->
+      <!-- Pas de preambule requis pour ce formulaire -->
+
+      <!-- ****** Configuration Zend du formulaire ******* -->
+      <formConfig>
+        <name>frm_EcFactRev_AjoutLigne</name>
+        <method>post</method>
+        <elements>
+
+
+          <e_FactRev1_fkObligation>
+            <type>select</type>
+            <options>
+              <label>Contrat</label>
+            </options>
+          </e_FactRev1_fkObligation>
+          <e_FactRev1_fkBien>
+            <type>select</type>
+            <options>
+              <label>Bien</label>
+            </options>
+          </e_FactRev1_fkBien>
+          <e_FactRev1_LibelleDetail>
+            <type>text</type>
+            <options>
+              <label>Libellé</label>
+              <required>True</required>
+            </options>
+          </e_FactRev1_LibelleDetail>
+          <e_FactRev1_xCleComptable>
+            <type>select</type>
+            <options>
+              <label>Catégorie</label>
+              <required>True</required>
+            </options>
+          </e_FactRev1_xCleComptable>
+          <e_FactRev1_MontantDebit>
+            <type>text</type>
+            <options>
+              <label>Débit</label>
+              <validators>
+      					<nomdufiltre>
+				        	<validator>Float</validator>
+<options>
+	<locale>en_US</locale>
+</options>
+<options>
+	<locale>en_US</locale>
+</options>
+      					</nomdufiltre>
+					</validators>
+              <required>True</required>
+            </options>
+          </e_FactRev1_MontantDebit>
+          <e_FactRev1_MontantCredit>
+            <type>text</type>
+            <options>
+              <label>Crédit</label>
+              <validators>
+      					<nomdufiltre>
+				        	<validator>Float</validator>
+<options>
+	<locale>en_US</locale>
+</options>
+<options>
+	<locale>en_US</locale>
+</options>
+      					</nomdufiltre>
+					</validators>
+              <required>True</required>
+            </options>
+          </e_FactRev1_MontantCredit>
+
+
+          <!-- ****** Boutons de validation du formulaire ******* -->
+          <submitSauver>
+            <type>submit</type>
+            <options>
+              <label>Valider</label>
+            </options>
+          </submitSauver>
+          <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Annuler</label>
+            </options>
+          </submitAnnuler>
+        </elements>
+      </formConfig>
+      <!-- ****** Configuration metier du formulaire ******* -->
+      <formConfigSql>
+        <defaultValues>
+          <!-- SQL de lecture du (ou des) objet(s) existant -->
+          <champsTexte>
+            <defautValue>
+              <sql>SELECT Libelle AS e_FactRev1_LibelleDetail, xCleComptable AS e_FactRev1_xCleComptable
+							  , MontantDebit AS e_FactRev1_MontantDebit, MontantCredit AS e_FactRev1_MontantCredit
+							  , fkObligation AS e_FactRev1_fkObligation, fkBien AS e_FactRev1_fkBien 
+					FROM cpta_ecriturecomptable 
+					WHERE fkClient=%SESSION_ClientId% AND fkDossier=%SESSION_DossierId% AND Id=%POST_id2update%
+             </sql> 
+            </defautValue>
+          </champsTexte>
+          <!-- SQL d'alimentation des listes deroulantes  -->
+          <listesReference>
+
+            <e_FactRev1_xCleComptable>
+              <sql>
+(SELECT DISTINCT p.CleComptable AS Cle, CONCAT(p.CleComptable, ' - ', p.LibelleLong) AS Libelle
+				, CONCAT(p.N2_Code, ' - ', p.N2_LibelleLong) AS cadre, p.CleComptable AS JsBase_Compare, p.LibelleLong AS e_Libelle_input  
+				FROM cpta_ecriturecomptable u
+				LEFT JOIN cpta_plancomptable_completeread p ON (((p.fkClient=u.fkClient AND p.fkdossier=u.fkdossier) OR (p.fkClient=0 AND p.fkdossier=0)) AND u.xCleComptable=p.CleComptable)
+				WHERE u.fkClient=%SESSION_ClientId% AND u.fkdossier=%SESSION_DossierId%
+				ORDER BY N1_Code, CleComptable
+)
+UNION
+(
+SELECT CleComptable AS Cle, CONCAT(CleComptable, ' - ', LibelleLong) AS Libelle
+				, CONCAT('_TOUS_',N2_Code, ' - ', N2_LibelleLong) AS cadre, CleComptable AS JsBase_Compare, LibelleLong AS e_Libelle_input  
+                   	FROM cpta_plancomptable_completeread
+                   	WHERE ((fkClient = %SESSION_ClientId% AND fkDossier = %SESSION_DossierId%)
+                            OR (fkClient = 0 AND fkDossier = 0 
+                                  AND CleComptable NOT IN (SELECT DISTINCT c2.CleComptable FROM cpta_plancomptable c2 WHERE c2.fkClient = %SESSION_ClientId%)))
+			ORDER BY N1_Code, CleComptable
+)
+UNION
+(SELECT 99999 AS Cle,'-- Choisir une catégorie --' as Libelle,'--' AS cadre, '99999' AS JsBase_Compare, 'Opérations non affectées' AS e_Libelle_input  )
+ORDER BY cadre,cle
+              
+<!-- GBA le 24.06.09 OLD SANS les codes cptables utilisés au début
+SELECT CleComptable AS Cle, CONCAT(CleComptable, ' - ', LibelleLong) AS Libelle
+				, CONCAT(N2_Code, ' - ', N2_LibelleLong) AS cadre
+                   	FROM cpta_plancomptable_completeread
+                   	WHERE (fkClient = %SESSION_ClientId%
+                            OR (fkClient = 0
+                                  AND CleComptable NOT IN (SELECT DISTINCT c2.CleComptable FROM cpta_plancomptable c2 WHERE c2.fkClient = %SESSION_ClientId%)))
+                         AND (fkDossier = 0 OR fkDossier = %SESSION_DossierId%)
+			ORDER BY N1_Code DESC, CleComptable ASC; -->
+					</sql>
+					<group>cadre</group>
+              <valueCol>Cle</valueCol>
+              <labelCol>Libelle</labelCol>
+              <jsBase>e_xCleCompta</jsBase>
+            </e_FactRev1_xCleComptable>
+            <e_FactRev1_fkObligation>
+              <sql>(SELECT 0 AS Id, '-- Choisir un contrat --' AS Libelle, 0 AS JsBase_Compare, 0 AS e_FactRev_fkTiers_input)
+              UNION
+              (SELECT Id AS Id, CONCAT(IFNULL(Intitule,''),' - ',IFNULL(Reference,'')) AS Libelle, Id AS JsBase_Compare, fkTiersRelation AS e_FactRev_fkTiers_input 
+						FROM ob_obligation 
+						WHERE fkClient=%SESSION_ClientId% AND fkDossier=%SESSION_DossierId%)
+					ORDER BY Libelle;</sql>
+              <valueCol>Id</valueCol>
+              <labelCol>Libelle</labelCol>
+              <jsBase>e_FactRev1_fkObligation</jsBase>
+            </e_FactRev1_fkObligation>
+            <e_FactRev1_fkBien>
+              <sql>(SELECT 0 AS Id, '-- Choisir un bien --' AS Libelle)
+              UNION
+              (SELECT b.Id AS Id, CONCAT(IFNULL(n.LibelleLong,''),' - ',IFNULL(b.Intitule,'')) AS Libelle FROM bi_bien b LEFT JOIN nmbiennature n ON (b.xNature=n.Name)
+			WHERE b.fkClient=%SESSION_ClientId% AND b.fkDossier=%SESSION_DossierId%);</sql>
+              <valueCol>Id</valueCol>
+              <labelCol>Libelle</labelCol>
+            </e_FactRev1_fkBien>
+
+          </listesReference>
+        </defaultValues>
+        <!-- SQL d'execution des actions -->
+        <actions>
+          <submitSauver>
+            <validation>
+              <sql>CALL PS_EcFactRev_UpdateLigne_Val(@xml, %SESSION_UserId%, %SESSION_ClientId%, %SESSION_DossierId%
+					, %POST_id2update%
+					, %FIELD_e_FactRev1_xCleComptable%, %FIELD_e_FactRev1_LibelleDetail%
+					, %FIELD_e_FactRev1_MontantDebit%, %FIELD_e_FactRev1_MontantCredit%, 'EUR'
+					, %FIELD_e_FactRev1_fkObligation%, %FIELD_e_FactRev1_fkBien%
+					);
+					SELECT @xml;
+					</sql>            
+				</validation>
+          </submitSauver>
+        </actions>
+      </formConfigSql>
+      <!-- *********** Mise en page du formulaire *********** -->
+      <formConfigLayout>
+        <!-- Début de formConfigLayout -->
+        <jsRemplissage>Remplissage</jsRemplissage>
+        <zone titre="Modification d'une ligne de ventilation" id="zone1">
+          <groupement libelle="Ventilation" alignement="horizontal" position="top">
+            <input id="e_FactRev1_LibelleDetail" taille="moyen" />
+            <input id="e_FactRev1_xCleComptable" taille="petit" />
+            <input id="e_FactRev1_MontantDebit" taille="petit" />
+            <input id="e_FactRev1_MontantCredit" taille="petit" />
+          </groupement>
+          <groupement libelle="Imputation" alignement="horizontal" position="top">
+            <input id="e_FactRev1_fkObligation" taille="petit" />
+            <input id="e_FactRev1_fkBien" taille="moyen" />
+          </groupement>
+        </zone>
+
+        <!-- Fin de formConfigLayout -->
+      </formConfigLayout>
+    </user>
+  </localhost>
+</form>

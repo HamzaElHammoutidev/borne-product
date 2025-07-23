@@ -1,0 +1,560 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+<!-- ___________________________________________________________
+
+    Configuration Zend du formulaire 
+__________________________________________________________________ -->
+
+<formConfig>
+  <name>frm_cfgUsrCanal_List</name> 
+  <method>post</method>
+  <elements> 
+
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+    
+    <e_gererCreation>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>100</cols>
+        <rows>3</rows>
+      </options>
+    </e_gererCreation>
+
+    <e_CreerDocUnique>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>100</cols>
+        <rows>3</rows>
+      </options>
+    </e_CreerDocUnique>
+ 
+     <e_CreerDocMultiple>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>100</cols>
+        <rows>3</rows>
+      </options>
+    </e_CreerDocMultiple>
+
+    <e_listeTableau1>
+      <type>textarea</type>
+    </e_listeTableau1>
+    
+    <e_listeTableau2>
+      <type>textarea</type>
+      <options>
+        <label>Compte Proxima</label>
+        <infoBulle>Cliquez sur le crayon pour sélectionner le compte correspondant</infoBulle>
+      </options>
+    </e_listeTableau2>
+
+    <e_listeTableau3>
+      <type>textarea</type>
+    </e_listeTableau3>
+    <!-- DKH 18/04/2023 -->
+    <e_listeTableau4>
+      <type>textarea</type>
+    </e_listeTableau4>
+    <e_CreerNoteUnique>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>100</cols>
+        <rows>3</rows>
+      </options>
+    </e_CreerNoteUnique>
+    <!-- FIN DKH -->
+    
+    
+    <!-- <submitSauver> -->
+      <!-- <type>submit</type> -->
+      <!-- <options> -->
+        <!-- <label>Filtrer</label> -->
+      <!-- </options> -->
+    <!-- </submitSauver> -->
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Retour</label>
+      </options>
+    </submitAnnuler>
+  </elements>
+</formConfig>
+
+<!-- ______________________________________________________________________
+
+    Configuration "métier" spécifique du formulaire
+____________________________________________________________________________ -->
+
+<formConfigSql>
+  <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+  <defaultValues>
+    <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+SELECT CONCAT(  'ClientId=',IFNULL(%SESSION_ClientId%,'null')
+              , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+              , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+              , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+              , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+              ) AS variables_session;
+        </sql>
+      </defautValue>
+
+      <defautValue for="e_listeTableau1" liste="liste" >
+        <sql>
+SELECT  j.jos_users_id                  AS donneeListe
+      , IFNULL(j.username,'')           AS 'Identifiant'
+      , j.si_actif_LibelleLong          AS 'Statut'
+      , j.block_LibelleLong             AS '&#201;tat'
+      , CONCAT('{'
+              , IFNULL(CONCAT( '"globalAction" : "DOWN:act_cfgUsrCanal_CompletedRead?POST_UserProtegeId=',j.jos_users_id,'",'), '')
+              , '"icon":['
+              , IFNULL(CONCAT(' {"type" : "READ" , "action" : "DOWN:act_cfgUsrCanal_CompletedRead?POST_UserProtegeId=',j.jos_users_id,'"'
+                              , ', "legend" : "Voir" , "mode" : "nopopup"}')
+                      ,'{}')
+              , IFNULL(CONCAT(  ',{"type" : "UPDATE" , "action" : "DOWN:act_cfgUsrCanal_Update?POST_UserProtegeId=',j.jos_users_id, '"'
+                              , ', "class":"iconUpdate", "legend" : "Modifier" , "mode" : "nopopup"}')
+                      ,'{}')
+              , IF( j.block=1
+                  , IFNULL(CONCAT(',{"type" : "LOCKEDIT" , "action" : "DOWN:act_cfgUsrCanal_UpdateStatut?POST_UserProtegeId=',j.jos_users_id, '"'
+                                  ,', "class":"iconLockEdit", "legend" : "Débloquer" , "mode" : "nopopup"}')
+                          ,'{}')
+                  , ''
+                  )
+              , ']}'
+              )                                     AS 'ICON_ACTION'
+      , CONCAT( '{'
+              , '"&#201;tat" : "', IF(j.block=1,'color:red','color:green'), '"'
+              , ', "Statut" : "', IF(j.uti_si_actif= 0,'color:red','color:green'),'"'
+              ,'}'
+              )                                     AS 'CSS_STYLE'
+  FROM pe_personne p
+    LEFT JOIN peuserprotege j
+      ON j.fkClient = p.fkClient
+      AND j.fkPersonne = p.ID
+    LEFT JOIN hab_user_acces_config h
+      ON h.fkClient = j.fkClient
+      AND h.fkUser = j.jos_users_id
+  WHERE p.fkClient=%SESSION_ClientId%
+    AND p.fkDossier = %SESSION_DossierId%
+    AND p.xType = 'peProtegee'
+    AND j.xType = 'PeUserProtege'
+    AND h.xType = 'cfgUsrCanal'
+    AND h.xCanal = 'MonProxima';
+      </sql>
+      <liste>donneeListe</liste>
+      </defautValue>
+
+      <defautValue for="e_listeTableau2" liste="liste">
+      <sql>
+SELECT  c.Id AS donneeListe2
+      , IFNULL(h.restit_Libelle,'à renseigner')   AS 'Affichage monProxima'
+      , CONCAT(type.LibelleCourt
+              , '|'
+              , c.CleComptable
+              )                                   AS 'Type|Code'
+      , CONCAT( IFNULL(UPPER(c.Intitule),''),'|'
+              , IFNULL(c.RIB,''),'|'
+              , IFNULL(c.banque,''),'|'
+              , IFNULL(c.agence,'')
+              , IF(ISNULL(c.DateFin) OR c.DateFin #sup# NOW()
+                  , ''
+                  , CONCAT( '&lt;br/&gt;&lt;b&gt;-- CLOTUR&#201; LE '
+                          , DATE_FORMAT(c.DateFin,'%%d%/%%m%/%%Y')
+                          ,' --&lt;b/&gt;')
+                  )
+              )                                   AS 'Intitulé|Référence|Banque|Agence'
+      , ExtractValue(h.Restit_ParamXml, '/OpeNb') AS 'Nb Opé. max &lt;br/&gt;affiché(s)'
+      , nml.LibelleLong                           AS 'Libellé Opé. &lt;br/&gt;affiché'
+      , nmac.LibelleCourt                         AS 'Afficher &lt;br/&gt;commentaire'
+      , nmv.LibelleLong                           AS 'Visible'
+      ,'&amp;nbsp;' AS '&amp;nbsp;'
+      , IF( ISNULL(h2.fkuser)
+          , ''
+          , CONCAT('{'
+                  ,'"icon":['
+                  ,IF (ISNULL(h.fkObligation)
+                    , IFNULL(CONCAT('{"type" : "UPDATE" , "action" : "DOWN:act_cfgUsrOblig_Directe_Create?POST_fkObligation=', c.Id,'"'
+                                    , ', "class":"iconUpdate", "legend" : "Créer" , "mode" : "nopopup"}')
+                            ,'{}')
+                    , IFNULL(CONCAT('{"type" : "UPDATE" , "action" : "DOWN:act_cfgUsrOblig_Directe_Update?POST_fkObligation=', c.Id,'"'
+                                    , ', "class":"iconUpdate", "legend" : "Modifier" , "mode" : "nopopup"}')
+                            ,'{}')
+                    )
+                  , IF( !ISNULL(h.restit_Libelle)
+                      , IF( ISNULL(h.fkObligation)
+                          , IFNULL(CONCAT(',{"type" : "UPDATE", "action" : "DOWN:act_cfgUsrOblig_Directe_Confirm?POST_fkObligation=', c.ID,'"'
+                                            , ', "class":"iconDisabled", "legend" : "Compte non visible dans monProxima.fr. Cliquez-ici pour le rendre visible" , "mode" : "popup"}')
+                                  ,'{}')
+                          , IF((ISNULL(h.topAccueil) OR h.topAccueil=0)
+                              , IFNULL(CONCAT(',{"type" : "UPDATE", "action" : "DOWN:act_cfgUsrOblig_Directe_UpdateStatut?POST_fkObligation=', c.ID,'"'
+                                              , ', "class":"iconDisabled", "legend" : "Compte non visible dans monProxima. Cliquez-ici pour le rendre visible." , "mode" : "popup"}')
+                                      ,'{}')
+                              , IFNULL(CONCAT(',{"type" : "UPDATE", "action" : "DOWN:act_cfgUsrOblig_Directe_UpdateStatut?POST_fkObligation=', c.ID,'"'
+                                              , ', "class":"iconEnabled", "legend" : "Compte visible dans monProxima. Cliquez-ici pour le retirer." , "mode" : "popup"}')
+                                      ,'{}')
+                              )
+                          )
+                      , '')
+                  , ',{"class" : "iconEmpty"}'
+                  ,']}'
+                  )
+            )                                 AS 'ICON_ACTION'
+
+      , CONCAT( '{"Affichage monProxima" : "', IF(ISNULL(h.restit_Libelle),'color:red','color:green'), '"'
+              , ', "Statut du compte" : "', IF(ISNULL(c.DateFin) OR c.DateFin #sup# NOW(), 'color:green','color:black'), '"'
+              , '}'
+              )                                            AS 'CSS_STYLE'
+  FROM obcomptebancaire_completeread c
+  LEFT JOIN nmcptebqtype type 
+    ON type.Name=c.xNature
+  LEFT JOIN hab_user_acces_config h
+    ON h.fkClient = c.fkClient
+    AND h.fkDossier = c.fkDossier
+    AND h.fkObligation = c.ID
+    AND h.xType = 'cfgUsrOblig_Directe'
+  LEFT JOIN hab_user_acces_config h2
+    ON h2.fkClient = c.fkClient
+    AND h2.fkDossier = c.fkDossier
+    AND h2.fkObligation = 0
+    AND h2.xType = 'cfgUsrCanal'
+  LEFT JOIN nmmonproxoperestit nml
+    ON nml.Name = ExtractValue(h.Restit_ParamXml, '/OpeLib')
+  LEFT JOIN nmouinonbooleen nmv
+    ON nmv.Name = IFNULL(h.topAccueil,0)
+  LEFT JOIN nmouinonbooleen nmac
+    ON nmac.Name = IF(IFNULL(ExtractValue(h.Restit_ParamXml, '/affcommentaire'),'') = '',0, ExtractValue(h.Restit_ParamXml, '/affcommentaire'))
+  WHERE c.fkClient=%SESSION_ClientId%
+    AND c.fkDossier=%SESSION_DossierId%
+    AND type.Groupe ='Compte bancaire'
+    AND ((ISNULL(c.DateFin) OR c.DateFin #sup# NOW()) OR h.topAccueil = 1)
+  GROUP BY c.CleComptable
+  ORDER BY IFNULL(h.restit_Libelle,'à renseigner'), c.Favori DESC,c.FavoriPoids,c.Intitule;
+      </sql>
+      <liste>donneeListe2</liste>
+      <tri>
+        <champ  libelle="Type">
+          <champsql  ordre="croissant">type.LibelleCourt ASC</champsql>
+          <champsql  ordre="decroissant">type.LibelleCourt DESC</champsql>
+        </champ>
+        <champ  libelle="Code">
+          <champsql  ordre="croissant">c.CleComptable ASC</champsql>
+          <champsql  ordre="decroissant">c.CleComptable DESC</champsql>
+        </champ>
+        <champ  libelle="Intitulé">
+          <champsql  ordre="croissant">c.Intitule ASC</champsql>
+          <champsql  ordre="decroissant">c.Intitule DESC</champsql>
+        </champ>
+        <champ  libelle="Référence">
+          <champsql  ordre="croissant">c.RIB ASC</champsql>
+          <champsql  ordre="decroissant">c.RIB DESC</champsql>
+        </champ>
+        <champ  libelle="Banque">
+          <champsql  ordre="croissant">c.Banque ASC</champsql>
+          <champsql  ordre="decroissant">c.Banque DESC</champsql>
+        </champ>
+        <champ  libelle="Agence">
+          <champsql  ordre="croissant">c.Agence ASC</champsql>
+          <champsql  ordre="decroissant">c.Agence DESC</champsql>
+        </champ>
+      </tri>
+      </defautValue>
+
+      <defautValue for="e_listeTableau3" liste="liste" >
+        <sql>
+SELECT  CONCAT(h.xType,'|', IF(h.xType='cfgUsrDoc_Directe',h.fkDocument,h.fkObligation))  AS donneeListe3
+      , IFNULL(nmc.LibelleCourt, 'à renseigner') AS 'Catégorie'
+      , IFNULL(CONCAT(IFNULL(h.Restit_Libelle,''),'\n&lt;i&gt;', IFNULL(CONCAT(nat2.LibelleCourt,' - '),''), IFNULL(DATE_FORMAT(IFNULL(d.DateReelle,d.DCreation),'%%d/%%m/%%Y'),''),'&lt;/i&gt;'),'à renseigner') AS 'Affichage monProxima '
+      , IF( h.xType ='cfgUsrDoc_Directe'
+          , d.Intitule
+          , CONCAT(IFNULL(o.Intitule,''), ' (', IFNULL(nat.LibelleLong,''), ')')
+          )  AS 'Intitulé '
+      , IF( h.xType ='cfgUsrDoc_Directe'
+          , IFNULL(DATE_FORMAT(ExtractValue(h.Restit_ParamXml, '/DateFin'), '%%d%/%%m%/%%Y'),'-')
+          , ExtractValue(h.Restit_ParamXml, '/NbDoc')
+          )  AS 'Fin de publication '
+      , nmv.LibelleLong                         AS 'Publié'
+      , IF( ISNULL(h2.fkuser)
+          , ''
+          , CONCAT('{'
+                  ,'"icon":['
+                  , IF ( h.xType ='cfgUsrDoc_Directe'
+                       , CONCAT( IFNULL(CONCAT('{"type" : "READ" , "action" : "DOWN:act_', IF(LEFT(d.xType,4)='DcRp','DcRapport',d.xType), '_CompleteRead?SESSION_DocumentId=', h.fkDocument, '#et#POST_donneeListeDoc=',h.fkDocument,'", "legend" : "Afficher le détail du document" , "mode" : "nopopup"}'),'{}')
+                               )
+                       , '{"class" : "iconEmpty"}'
+                        )
+                  , IF ( h.xType ='cfgUsrDoc_Directe'
+                       , IFNULL(CONCAT(',{"type" : "UPDATE" , "action" : "DOWN:act_cfgUsrDoc_Directe_Update?POST_fkDocument=', h.fkDocument,'"'
+                                       , ', "class":"iconUpdate", "legend" : "Modifier" , "mode" : "nopopup"}')
+                               ,'{}'
+                               )
+                       , IFNULL(CONCAT(',{"type" : "UPDATE" , "action" : "DOWN:act_cfgUsrDoc_Filtre_Update?POST_fkObligation=', h.fkObligation,'#et#POST_xNature=', h.Filtre_xnatureInclus, '"'
+                                       , ', "class":"iconUpdate", "legend" : "Modifier" , "mode" : "nopopup"}')
+                               ,'{}'
+                               )
+                        )
+                  , IF ( h.xType ='cfgUsrDoc_Directe'
+                       , IFNULL(CONCAT(',{"type" : "DELETE" , "action" : "DOWN:act_cfgUsrDoc_Directe_Delete?POST_fkDocument=', h.fkDocument,'"'
+                                       , ', "class":"iconDelete", "legend" : "Supprimer" , "mode" : "nopopup"}')
+                               ,'{}'
+                               )
+                       , IFNULL(CONCAT(',{"type" : "DELETE" , "action" : "DOWN:act_cfgUsrDoc_Filtre_Delete?POST_fkObligation=', h.fkObligation,'#et#POST_xNature=', h.Filtre_xnatureInclus, '"'
+                                       , ', "class":"iconDelete", "legend" : "Supprimer" , "mode" : "nopopup"}')
+                               ,'{}'
+                               )
+                        )
+                  , IF ( h.xType ='cfgUsrDoc_Directe'
+                       , CONCAT( IFNULL(CONCAT(',{"type" : "DOWNLOAD" , "action" : "NONE:act_DownloadFile?SESSION_id2download=', h.fkDocument, '", "legend" : "Télécharger le document" , "mode" : "nopopup"}'),',{}')
+                               )
+                       , ',{"class" : "iconEmpty"}'
+                        )
+                  , IF( !ISNULL(h.Restit_xCategorie) AND h.Restit_xCategorie != ''
+                      , IF((ISNULL(h.topAccueil) OR h.topAccueil=0)
+                          , IF( h.xType ='cfgUsrDoc_Directe'
+                              , IFNULL(CONCAT(',{"type" : "UPDATE", "action" : "DOWN:act_cfgUsrDoc_Directe_UpdateStatut?POST_fkDocument=', h.fkDocument,'"'
+                                              , ', "class":"iconDisabled", "legend" : "Document non publié dans monProxima. Cliquez-ici pour le publier." , "mode" : "popup"}')
+                                      ,'{}')
+                              , IFNULL(CONCAT(',{"type" : "UPDATE", "action" : "DOWN:act_cfgUsrDoc_Filtre_UpdateStatut?POST_fkObligation=', h.fkObligation,'#et#POST_xNature=', h.Filtre_xnatureInclus, '"'
+                                              , ', "class":"iconDisabled", "legend" : "Document non publié dans monProxima. Cliquez-ici pour le publier." , "mode" : "popup"}')
+                                      ,'{}')
+                              )
+                          , IF( h.xType ='cfgUsrDoc_Directe'
+                              , IFNULL(CONCAT(',{"type" : "UPDATE", "action" : "DOWN:act_cfgUsrDoc_Directe_UpdateStatut?POST_fkDocument=', h.fkDocument,'"'
+                                              , ', "class":"iconEnabled", "legend" : "Document publié dans monProxima. Cliquez-ici pour le dé-publier." , "mode" : "popup"}')
+                                      ,'{}')
+                              , IFNULL(CONCAT(',{"type" : "UPDATE", "action" : "DOWN:act_cfgUsrDoc_Filtre_UpdateStatut?POST_fkObligation=', h.fkObligation,'#et#POST_xNature=', h.Filtre_xnatureInclus, '"'
+                                              , ', "class":"iconEnabled", "legend" : "Document publié dans monProxima. Cliquez-ici pour le dé-publier." , "mode" : "popup"}')
+                                      ,'{}')
+                              )
+                          )
+                      , '')
+                  , ',{"class" : "iconEmpty"}'
+                  ,']}'
+                  )
+            )                                 AS 'ICON_ACTION'
+      , CONCAT( '{"Affichage monProxima " : "', IF(ISNULL(h.restit_Libelle) OR h.restit_Libelle = '','color:red','color:green'), '"'
+              , ', "Catégorie " : "', IF(ISNULL(h.Restit_xCategorie) OR h.Restit_xCategorie = '', 'color:red', 'color:green'), '"'
+              , '}'
+              )                               AS 'CSS_STYLE'
+  FROM hab_user_acces_config h
+  LEFT JOIN hab_user_acces_config h2
+    ON h2.fkClient = h.fkClient
+    AND h2.fkDossier = h.fkDossier
+    AND h2.xType = 'cfgUsrCanal'
+    AND h2.xCanal = 'MonProxima'
+  LEFT JOIN tr_document d
+    ON d.fkClient = h.fkClient
+    AND d.id = h.fkDocument
+  LEFT JOIN nmdocnature nat2
+    ON nat2.Name=d.xNature
+  LEFT JOIN ob_obligation o
+    ON o.fkClient = h.fkClient
+    AND o.fkDossier = h.fkDossier
+    AND o.id = h.fkObligation
+  LEFT JOIN nmouinonbooleen nmv
+    ON nmv.Name = IFNULL(h.topAccueil,0)
+  LEFT JOIN nmmonproxcatdocs nmc
+    ON nmc.fkClient IN (0, %SESSION_ClientId%)
+    AND nmc.Name = h.Restit_xCategorie
+  LEFT JOIN nmdocnature nat
+    ON nat.Name=h.Filtre_xNatureInclus
+  WHERE h.fkClient=%SESSION_ClientId%
+    AND h.fkDossier = %SESSION_DossierId%
+    AND h.xType IN ('cfgUsrDoc_Directe','cfgUsrDoc_Filtre')
+  ORDER BY IFNULL(nmc.Ordre,9999), nmc.LibelleLong, h.Restit_poids, h.Restit_Libelle ;
+      </sql>
+      <liste>donneeListe3</liste>
+      <tri>
+        <champ  libelle="Intitulé ">
+          <champsql  ordre="croissant"> IF( h.xType ='cfgUsrDoc_Directe', IFNULL(d.Intitule,''), CONCAT(IFNULL(o.Intitule,''), ' (', IFNULL(nat.LibelleLong,''), ')')) ASC</champsql>
+          <champsql  ordre="decroissant"> IF( h.xType ='cfgUsrDoc_Directe', IFNULL(d.Intitule,''), CONCAT(IFNULL(o.Intitule,''), ' (', IFNULL(nat.LibelleLong,''), ')')) DESC</champsql>
+        </champ>
+        <champ  libelle="Catégorie ">
+          <champsql  ordre="croissant">IFNULL(nmc.LibelleCourt, 'à renseigner') ASC</champsql>
+          <champsql  ordre="decroissant">IFNULL(nmc.LibelleCourt, 'à renseigner') DESC</champsql>
+        </champ>
+        <champ  libelle="Intitulé &lt;br/&gt;affiché ">
+          <champsql  ordre="croissant">IFNULL(h.Restit_Libelle,'à renseigner') ASC</champsql>
+          <champsql  ordre="decroissant">IFNULL(h.Restit_Libelle,'à renseigner') DESC</champsql>
+        </champ>
+        <champ  libelle="Fin de publication ">
+          <champsql  ordre="croissant">IFNULL(DATE_FORMAT(ExtractValue(h.Restit_ParamXml, '/DateFin'), '%%d%/%%m%/%%Y'),'-') ASC</champsql>
+          <champsql  ordre="decroissant">IFNULL(DATE_FORMAT(ExtractValue(h.Restit_ParamXml, '/DateFin'), '%%d%/%%m%/%%Y'),'-') DESC</champsql>
+        </champ>
+        <champ  libelle="Partagé">
+          <champsql  ordre="croissant">nmv.LibelleLong ASC</champsql>
+          <champsql  ordre="decroissant">nmv.LibelleLong DESC</champsql>
+        </champ>
+      </tri>
+      </defautValue>
+
+      <!-- DKH 18/04/2023 -->
+      <defautValue for="e_listeTableau4" liste="liste" >
+        <sql>
+        SELECT DISTINCT t.ID AS donneeListe4
+            , h.Restit_Libelle AS 'Affichage monProxima'
+            , IFNULL(UPPER(t.Libelle),'-') AS 'Intitulé note'
+            -- , IFNULL(UPPER(h.restit_Libelle),'à renseigner')   AS 'Affichage monProxima'
+            -- , CONCAT(t.AfficheCRG_LibelleCourt,'|',t.AfficheIP_LibelleCourt) AS 'CRG|IP'
+            , CONCAT(DATE_FORMAT(t.DCreation,'%%d/%%m/%%Y'),'\n', IFNULL(j.trigramme,'')) AS 'Création'
+            , CONCAT(DATE_FORMAT(t.DMAJ,'%%d/%%m/%%Y\n%%H:%%i')) AS 'Dernière\nmodif'
+            , IFNULL(DATE_FORMAT(ExtractValue(h.Restit_ParamXml, '/DateFin'), '%%d%/%%m%/%%Y'),'-') AS 'Fin de publication  '
+
+            , IF( ISNULL(h2.fkuser)
+                  , ''
+                  , CONCAT('{'
+                          ,'"icon":['
+                          , IFNULL(CONCAT('{"type" : "UPDATE" , "action" : "DOWN:act_cfgUsrNote_Directe_Update?POST_fkTache=', h.fkTache,'"'
+                                    , ', "class":"iconUpdate", "legend" : "Modifier le paramétrage" , "mode" : "nopopup"}')
+                            ,'{}'
+                            )
+                          , IFNULL(CONCAT(',{"type" : "DELETE" , "action" : "DOWN:act_cfgUsrNote_Directe_Delete?POST_fkTache=', h.fkTache,'"'
+                                    , ', "class":"iconDelete", "legend" : "Supprimer" , "mode" : "nopopup"}')
+                            ,'{}'
+                            )
+                          , IF( !ISNULL(h.Restit_xCategorie) AND h.Restit_xCategorie != ''
+                              , IF((ISNULL(h.topAccueil) OR h.topAccueil=0)
+                                  , IFNULL(CONCAT(',{"type" : "UPDATE", "action" : "DOWN:act_cfgUsrNote_Directe_UpdateStatut?POST_fkTache=', h.fkTache,'"'
+                                            , ', "class":"iconDisabled", "legend" : "Note non publiée dans monProxima. Cliquez-ici pour le publier." , "mode" : "popup"}')
+                                    ,'{}')
+                                  , IFNULL(CONCAT(',{"type" : "UPDATE", "action" : "DOWN:act_cfgUsrNote_Directe_UpdateStatut?POST_fkTache=', h.fkTache,'"'
+                                            , ', "class":"iconEnabled", "legend" : "Note publiée dans monProxima. Cliquez-ici pour le dé-publier." , "mode" : "popup"}')
+                                    ,'{}')
+                                  )
+                              , '')
+                          , IFNULL(CONCAT(',{"type" : "FAVORIUP" , "action" : "DOWN:act_cfgUsrNote_Directe_FavoriPoids?POST_id2update=', t.Id, '&amp;SESSION_FavoriMode=UP", "class":"iconUp", "legend" : "Monter la note" , "mode" : "popup"}'),',{}')
+                          , IFNULL(CONCAT(',{"type" : "FAVORIDOWN" , "action" : "DOWN:act_cfgUsrNote_Directe_FavoriPoids?POST_id2update=', t.Id, '&amp;SESSION_FavoriMode=DOWN", "class":"iconDown", "legend" : "Descendre la note" , "mode" : "popup"}'),',{}')
+                          , ',{"class" : "iconEmpty"}'
+                          ,']}'
+                          )
+                    ) AS 'ICON_ACTION'
+                  , '{"Affichage monProxima" : "color:green"}'AS 'CSS_STYLE'
+                               
+          FROM hab_user_acces_config h 
+            LEFT JOIN hab_user_acces_config h2
+              ON h2.fkClient = h.fkClient
+              AND h2.fkDossier = h.fkDossier
+              AND h2.xType = 'cfgUsrCanal'
+              AND h2.xCanal = 'MonProxima'
+            LEFT JOIN bptache_completeread t
+              ON t.fkClient = h.fkClient AND t.fkDossier = h.fkDossier AND t.Id = h.fkTache
+            LEFT JOIN peusers_shortread j ON (j.jos_users_id=t.fkuser)
+          WHERE t.xType='BpNote' 
+            AND t.fkclient=%SESSION_ClientId% 
+            AND t.fkdossier=%SESSION_DossierId%
+            AND h.xType = 'cfgUsrNote_Directe'
+          ORDER BY h.Restit_Poids, t.Libelle;
+        </sql>
+        <liste>donneeListe4</liste>
+      </defautValue>
+      <!-- FIN DKH -->
+    </champsTexte>
+
+    <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+  <defautValuesHtml>
+    <defautValue for="html_notice">
+      <sql>
+          SELECT '' AS v_void;
+      </sql>
+      <html>
+        <div class="font_default_color">
+          <fieldset>
+              Pour télécharger et imprimer la notice d'installation du raccourci d'accès à "monProxima" sur un téléphone mobile : <strong><a href="https://assistance.tutelleauquotidien.fr/hc/fr/articles/360021007160" target="_blank">cliquez ici</a></strong>
+          </fieldset>
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+  <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+  <liens>
+</liens>
+
+<!-- _________________________________    SQL des actions     _____________________________________________ -->
+  <actions>
+  <submitAnnuler><validation></validation></submitAnnuler>
+  <submitSauver>
+    <validation>
+      <sql>
+      </sql>
+    </validation>
+  </submitSauver>
+    
+  </actions>
+</formConfigSql>
+
+<!-- ______________________________________________________________________
+
+        Mise en page du formulaire
+_________________________________________________________________________ -->
+<formConfigLayout>
+  <gauche>
+    <nouvellesActions>
+      <!-- Si on veut le mettre dans le menu de gauche il faudra passer par une génération dynamique du menu pour avoir le mode popup
+      <input libelle="Ajouter un connecteur bancaire" lien="DOWN:act_ConBanque_Create"/>-->
+    </nouvellesActions>
+    <dossiers>
+    </dossiers>
+  </gauche>
+  <zone titre="Accès de la personne protégée" id="zone1">
+    <groupement>
+<!--      <input id="variables_session" type="note" />  -->
+      <html id="html_notice"/>
+        <input id="e_listeTableau1" popup="true" liste="liste" nom="donneeListe" disableExport="true" droite=""/>
+      <input id="e_gererCreation" bouton="bas">
+        <lienPopup libelle="Créer accès" url="NOPOPUP" idForm="DOWN:act_cfgUsrCanal_Create">
+        </lienPopup>
+      </input>
+    </groupement>
+    <displayButtons>bottom</displayButtons>
+  </zone>
+  <!-- DKH 18/04/2023 -->
+  <zone titre="Liste des notes publiables dans mon Proxima" id="zone4">
+    <groupement>
+      <input id="e_listeTableau4" liste="liste" nom="donneeListe4" disableExport="true" autoPagination=""/>
+      <input id="e_CreerNoteUnique" bouton="bas">
+        <lienPopup libelle="Sélectionner des notes" url="NOPOPUP" idForm="DOWN:act_cfgUsrNote_Directe_CreateMulti">
+        </lienPopup>
+      </input>
+    </groupement>
+  </zone>
+  <!-- FIN DKH -->
+  <zone titre="Liste des documents publiables dans mon Proxima" id="zone4">
+    <groupement>
+      <input id="e_listeTableau3" liste="liste" nom="donneeListe3" disableExport="true" autoPagination=""/>
+      <input id="e_CreerDocUnique" bouton="bas">
+        <lienPopup libelle="Sélectionner des documents" url="NOPOPUP" idForm="DOWN:act_cfgUsrDoc_Directe_CreateMulti?SESSION_ProcessName=prc_cfgUsrDoc_Directe_CreateMulti">
+        </lienPopup>
+      </input>
+      <!--
+      <input id="e_CreerDocMultiple" bouton="bas">
+        <lienPopup libelle="+ Ajouter une catégorie de documents" url="NOPOPUP" idForm="DOWN:act_cfgUsrDoc_Filtre_Create">
+        </lienPopup>
+      </input>
+      -->
+    </groupement>
+  </zone>
+  <zone titre="Liste des comptes consultables dans mon Proxima" id="zone3">
+    <groupement>
+      <input id="e_listeTableau2" liste="liste" nom="donneeListe2" disableExport="true" autoPagination=""/>
+    </groupement>
+  </zone>
+</formConfigLayout>
+</user>
+</localhost>
+</form>

@@ -1,0 +1,168 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+		
+			<!-- ______________________________________________________
+
+						Configuration Zend du formulaire
+			______________________________________________________ -->
+			
+			<formConfig>
+				<name>frm_BpMsgEnvoye_CompleteRead</name><!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method>
+				<elements>
+
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+          <e_Void>
+            <type>hidden</type>
+            <options>
+              <readonly/>
+            </options>
+          </e_Void>
+          
+          <e_ModifDest>
+            <type>textarea</type>
+            <options>
+              <readonly/>
+              <cols>100</cols><!-- KLEE: A ne pas changer -->
+              <rows>3</rows>
+            </options>
+          </e_ModifDest>
+
+				<!-- Les boutons de niveau formulaire -->
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Fermer</label>
+						</options>
+					</submitAnnuler>
+				</elements>
+			</formConfig>
+			
+<!-- ________________ Configuration "métier" spécifique du formulaire ______________________ -->
+<formConfigSql>
+  <defaultValues>
+    <!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+              , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+              , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+              , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+              ) AS variables_session ;
+        </sql>
+      </defautValue>
+            
+      <defautValue for="listeTableau" liste="liste">
+        <sql>
+SELECT a.Name AS donneeListeAction
+      , a.Libelle AS 'Action'
+      , CONCAT( 'DOWN:act_BpMsg_Create?SESSION_actBpMsgCreateMode=', IFNULL(a.CreateMode,'')
+              , '#et#SESSION_ctxBpMsgId=', IFNULL(m.Id,0)  ) AS META_NAVIGATION
+  FROM bp_message m
+    JOIN (  (SELECT 'A1' AS Name, 'Répondre' AS Libelle, 'RE' AS CreateMode)
+          UNION
+            (SELECT 'A2' AS Name, 'Répondre à tous' AS Libelle, 'RETS' AS CreateMode)
+          UNION
+            (SELECT 'A3' AS Name, 'Transférer' AS Libelle, 'TR' AS CreateMode)
+          ) a
+  WHERE m.fkClient=%SESSION_ClientId% AND m.Id=%SESSION_BpMsgId%
+  ORDER BY donneeListeAction;
+        </sql>
+        <liste>donneeListeAction</liste>
+      </defautValue>
+    </champsTexte>
+    <!-- _________________ SQL d'alimentation des listes de références _________________________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+
+  <defautValuesHtml>
+    <defautValue for="e_ResumeMsg">
+      <sql>
+SELECT DATE_FORMAT(mu.DTRecu,'%%d%/%%m%/%%y à %%H:%%i') AS v_EnvoyeLe
+      , GROUP_CONCAT(IFNULL(dest.trigramme,''), ' - ', IFNULL(dest.denomination_NP,'')
+                    , IF( mud.DTLu IS NULL
+                        , ' : NON LU'
+                        , CONCAT(' : LU le ', DATE_FORMAT(mud.DTLu,'%%d%/%%m%/%%y à %%H:%%i')))
+                    , IF( mud.topSuppr = 1
+                        , CONCAT(' (supprimé le ', IFNULL(DATE_FORMAT(mud.DTSuppr,'%%d%/%%m%/%%y'),''), ')')
+                        , '')
+                    , HtmlSpecial('br') SEPARATOR '') AS v_ListeDest
+      , m.Objet AS v_Objet
+      , m.Message AS v_Message
+          
+  FROM bp_msguser mu
+    LEFT JOIN bp_message m
+      ON (m.fkClient=mu.fkClient AND m.Id=mu.fkMsg)
+    LEFT JOIN bp_msguser mud
+      ON (mud.fkClient=m.fkClient AND mud.xType='msgRecu' AND mud.fkMsg=m.Id)
+    LEFT JOIN peusers_shortread_profil dest
+      ON dest.fkClient=mud.fkClient AND dest.jos_users_id=mud.fkUser
+
+  WHERE mu.fkclient=%SESSION_ClientId%
+      AND mu.fkUser=%SESSION_UserId%
+      AND mu.xType='msgEnvoye'
+      AND mu.fkMsg=%SESSION_BpMsgId%
+  GROUP BY mu.fkClient, mu.fkUser, mu.xType, mu.fkMsg;
+      </sql>
+      <html>
+        <div class="font_default_color">
+          <fieldset id="BpMsg">
+            <legend>Objet : <strong><var>v_Objet</var></strong></legend>
+            <table style="width:100%; margin:10px;">
+              <tr>
+                <td style="width:60px;">Envoyé le</td><td><strong><var>v_EnvoyeLe</var></strong></td>
+                <td style="width:100px;">Destinataires et acheminement</td><td><strong><var>v_ListeDest</var></strong></td>
+              </tr>
+              <tr>
+                <td>Message</td><td colspan="3"><var>v_Message</var></td>
+              </tr>
+            </table>
+          </fieldset>
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+
+  <!-- ______________________	SQL d'alimentation des liens __________________________________ -->
+<!--  <liens>
+  </liens>    -->
+
+  <!-- ______________________	SQL d'execution des actions ___________________________________ -->
+  <actions>
+    <submitValider>
+      <validation>
+        <sql>
+        </sql>
+      </validation>
+    </submitValider>
+  </actions>
+</formConfigSql>
+			
+			<!-- _________________________________________________________________________
+							Mise en page du formulaire
+			______________________________________________________________________________ -->
+			<formConfigLayout>
+				<zone titre="Message envoyé" id="zone1">
+					<groupement>
+		        <html id="e_ResumeMsg" />  
+					</groupement>
+				</zone>
+				<zone titre="Actions" id="zone3">
+					<groupement>
+						<input id="listeTableau" liste="liste" />
+					</groupement>
+				</zone>
+			</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+  <localhost>
+    <user>
+
+	<passageSession>
+	  <nom/>
+	  <valeur/>
+	</passageSession>
+
+<!-- ****************************************************
+*********  Configuration Zend du formulaire  ************
+********************************************************* -->
+<formConfig>
+	<name>frm_DcExportEMJPM_config</name>
+	<method>post</method>
+	<elements>
+		<!-- Elements -->
+
+		<e_Entite>
+			<type>Select</type>
+			<options>
+				<label>Entité</label>
+				<required>True</required>
+			</options>
+		</e_Entite>
+				
+		<!-- Boutons action -->
+		<submitSauver>
+			<type>submit</type>
+			<options>
+				<label>Valider</label>
+			</options>
+		</submitSauver>
+		<submitAnnuler>
+			<type>submit</type>
+			<options>
+				<label>Annuler</label>
+			</options>
+		</submitAnnuler>
+
+	</elements>
+</formConfig>
+
+
+<!-- **************************************************
+*******  Comportement "métier" du formulaire    *******
+******************************************************* -->
+<formConfigSql>
+
+	<defaultValues>
+		<!-- ______  SQL de lecture de l'objet affiche  ___________ -->
+		<champsTexte>
+			<defautValue>
+				<sql>
+	SELECT en.Id AS e_Entite
+	FROM do_entite en
+	JOIN do_dossier do ON do.fkClient=en.fkClient AND do.fkUserTuteur=%SESSION_UserId%
+	WHERE en.fkClient=%SESSION_ClientId%
+	LIMIT 1;
+				</sql>
+			</defautValue>
+		</champsTexte>
+
+          	<!-- _______  SQL d'alimentation des listes deroulantes  ________ -->
+       	<listesReference>
+			<e_Entite>
+			  <sql>
+				SELECT en.Id, CONCAT(en.LibelleLong,' (',IFNULL(en.Description,''),')') AS Libelle FROM do_entite en WHERE en.fkClient= %SESSION_ClientId% 
+			  </sql>
+			  <valueCol>Id</valueCol>
+			  <labelCol>Libelle</labelCol>
+			</e_Entite>		
+		</listesReference>
+	</defaultValues>
+	
+	<defautValuesHtml>
+	</defautValuesHtml>
+
+	<!-- ________  SQL de definition des listes de liens  _____ -->
+	<liens>
+	</liens>
+
+	<!-- ________   SQL des actions   _________ -->
+	<actions>
+		<submitSauver>
+			<validation>
+				<sql>
+					CALL PS_Charge_4_VariableSession_Val(@xml
+								, 'FiltreName'
+								, CONCAT_WS('|'
+												,IFNULL(%FIELD_e_Entite%,'0')
+											)
+								, NULL, NULL
+								, NULL, NULL
+								, NULL, NULL);
+					SELECT @xml;
+				</sql>
+			</validation>
+		</submitSauver>
+	</actions>
+
+</formConfigSql>
+
+
+<!-- ****************************************************
+*************  Mise en page du formulaire  **************
+********************************************************* -->
+<formConfigLayout>
+	 <gauche>
+		<nouvellesActions>
+		</nouvellesActions>
+		<dossiers>
+		</dossiers>
+	 </gauche>
+	<zone titre="Choix entité" id="zone2">
+		<groupement alignement="vertical">
+			<input id="e_Entite" />
+		</groupement>
+	</zone>
+</formConfigLayout>
+
+    </user>
+  </localhost>
+</form>

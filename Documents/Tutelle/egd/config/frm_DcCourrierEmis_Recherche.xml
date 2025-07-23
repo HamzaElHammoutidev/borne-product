@@ -1,0 +1,304 @@
+<?xml version="1.0" encoding="utf-8"?>
+<form>
+  <localhost>
+    <user>
+      <!-- *********** XML genere le 2009-04-19 19:15:35 avec la version 1 de tools_ConstruireXml ******** -->
+      <!-- ****** Preambule : variables de session, etc. ****** -->
+      <!-- Pas de preambule requis pour ce formulaire -->
+      <!-- ****** Configuration Zend du formulaire ******* -->
+      <passageSession>
+		<nom></nom>
+		<valeur></valeur>
+	  </passageSession>
+	  <formConfig>
+        <name>frm_DcCourrierEmis_Recherche</name>
+        <method>post</method>
+        <elements>
+		  <e_DateMin>
+            <type>customElement</type>
+            <options>
+              <validators>
+                <isDate>
+                  <validator>Date</validator>
+                </isDate>
+              </validators>
+              <label>ou compris entre</label>
+			  <required>True</required>
+            </options>
+          </e_DateMin>
+		  <e_DateMax>
+            <type>customElement</type>
+            <options>
+              <validators>
+                <isDate>
+                  <validator>Date</validator>
+                </isDate>
+              </validators>
+              <label>et</label>
+			  <required>True</required>
+            </options>
+          </e_DateMax>
+
+          <e_Libelle>
+            <type>text</type>
+            <options>
+              <label>Libellé</label>
+            </options>
+          </e_Libelle>
+
+		  <e_xStatut>
+            <type>select</type>
+            <options>
+              <label>Statut</label>
+              <required>True</required>
+            </options>
+          </e_xStatut>
+
+		  <e_numLRAR>
+            <type>text</type>
+            <options>
+              <label>N° de recommandé</label>
+            </options>
+          </e_numLRAR>
+
+		  <e_numChrono>
+            <type>text</type>
+            <options>
+              <label>N° chrono</label>
+            </options>
+          </e_numChrono>
+
+          <e_fkDossier>
+            <type>Select</type>
+            <options>
+              <label>Protégé</label>
+            </options>
+          </e_fkDossier>
+
+			<e_entite>
+				<type>select</type>
+				<options>
+					<label>Entité</label>
+					<required>True</required>
+				</options>
+			</e_entite>
+
+			<e_type_envoi>
+				<type>select</type>
+				<options>
+					<label>Type d'Envoi</label>
+					<required>True</required>
+				</options>
+			</e_type_envoi>
+
+			<e_fkRedacteur>
+				<type>Text</type>
+				<options>
+					<label>Rédacteur</label>
+				</options>
+			</e_fkRedacteur>
+
+			<e_fkSignataire>
+				<type>Text</type>
+				<options>
+					<label>Signataire</label>
+				</options>
+			</e_fkSignataire>
+
+		  <submitSauver>
+            <type>submit</type>
+            <options>
+              <label>Valider</label>
+            </options>
+          </submitSauver>
+          <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Retour</label>
+            </options>
+          </submitAnnuler>
+        </elements>
+      </formConfig>
+      <!-- ****** Configuration metier du formulaire ******* -->
+      <formConfigSql>
+        <defaultValues>
+          <!-- SQL de lecture du (ou des) objet(s) existant -->
+          <champsTexte>
+            <defautValue>
+              <sql>SELECT -1 AS e_xStatut
+						, %SESSION_DossierId% AS e_fkDossier
+						, CURDATE() AS DATECONVERT_e_DateMin
+						, CURDATE() AS DATECONVERT_e_DateMax;</sql>
+			</defautValue>
+
+			<defautValue for="e_fkRedacteur" liste="liste" execution="noExecution">
+				<sql>
+				SELECT j.jos_users_id AS id
+					 , j.denomination_NP AS Name
+					 , j.fon_libelle AS cadregroup
+				  FROM peusers_shortread_profil j
+				  WHERE j.fkClient=%SESSION_ClientId% order by j.fon_id,j.name;
+				</sql>
+				<valueCol>id</valueCol>
+				<labelCol>Name</labelCol>
+				<group>cadregroup</group>
+			</defautValue>
+
+			<defautValue for="e_fkSignataire" liste="liste" execution="noExecution">
+				<sql>
+				SELECT j.jos_users_id AS id
+					 , j.denomination_NP AS Name
+					 , j.fon_libelle AS cadregroup
+				  FROM peusers_shortread_profil j
+				  WHERE j.fkClient=%SESSION_ClientId% order by j.fon_id,j.name;
+				</sql>
+				<valueCol>id</valueCol>
+				<labelCol>Name</labelCol>
+				<group>cadregroup</group>
+
+			</defautValue>
+
+          </champsTexte>
+          <!-- SQL d'alimentation des listes deroulantes  -->
+          <listesReference>
+
+			<e_entite>
+				<sql> (	SELECT -1 AS Id, '*** Tous ***' AS Libelle)
+				UNION (	SELECT en.Id AS Id, en.LibelleLong AS Libelle
+						FROM do_entite en
+						WHERE en.fkClient= %SESSION_ClientId%
+					   );
+				</sql>
+				<valueCol>Id</valueCol>
+				<labelCol>Libelle</labelCol>
+			</e_entite>
+
+			<e_type_envoi>
+				<sql>
+					SELECT '*** Tous ***' as type
+					UNION SELECT 'Lettre' as type
+					UNION SELECT 'Mail' as type;
+				</sql>
+				<valueCol>type</valueCol>
+				<labelCol>type</labelCol>
+			</e_type_envoi>
+
+            <e_xStatut>
+              <sql>(SELECT -1 AS Name, '*** Tous ***' AS Libelle)
+              UNION
+			  (SELECT Name AS Name, LibelleCourt AS Libelle FROM nmdccoemisstatut);</sql>
+              <valueCol>Name</valueCol>
+              <labelCol>Libelle</labelCol>
+            </e_xStatut>
+
+			<e_fkDossier>
+              <sql>	(	SELECT -1 AS Id, '*** Tous ***' AS Intitule)
+			  UNION (	SELECT pe.fkDossier AS Id, pe.Denomination_NP AS Intitule
+						FROM peprotegee_shortread pe
+						LEFT JOIN do_dossier d ON (d.fkClient=pe.fkClient AND d.Id=pe.fkDossier)
+						JOIN hab_user_acces_c hab ON hab.fkClient=d.fkClient AND hab.fkUser=%SESSION_UserId% AND hab.xType='habUsrDosAcces' AND topListeTrans='1' AND hab.fkDossier=d.Id
+						WHERE pe.fkClient=%SESSION_ClientId% AND d.TopArchive=0
+					) ORDER BY Intitule;</sql>
+              <valueCol>Id</valueCol>
+              <labelCol>Intitule</labelCol>
+            </e_fkDossier>
+
+          </listesReference>
+        </defaultValues>
+
+				<defautValuesHtml>
+				  <!-- ______________________________  SQL d'alimentation du msg Note _______________________________________ -->
+					<defautValue for="e_Note">
+						<sql>
+							SELECT "Dans le cas où le N° chrono et/ou le N° de recommandé sont saisis, &lt;b&gt;les critères de recherche suivants ne seront pas pris en compte.&lt;/b&gt;"
+							AS v_note;
+						</sql>
+							<html>
+								<div class="font_default_color noteEncadre">
+									<p><var>v_note</var></p>
+								</div>
+							</html>
+					</defautValue>
+				</defautValuesHtml>
+
+        <!-- SQL d'execution des actions -->
+        <actions>
+          <submitSauver>
+            <validation>
+              <sql>		CALL PS_Charge_5_VariableSession_Val(@xml
+              						, 'ctxActDcCourrierEmisRecherche', CONCAT_WS('|'
+											, IFNULL(%FIELD_e_fkDossier%,'')
+											, '' -- IFNULL(%FIELD_e_DateOperation%,'')
+											, IFNULL(%FIELD_e_DateMin%,'')
+											, IFNULL(%FIELD_e_DateMax%,'')
+											, IFNULL(%FIELD_e_xStatut%,'')
+											, IFNULL(%FIELD_e_numLRAR%,'')
+											, IFNULL(%FIELD_e_numChrono%,'')
+											, IFNULL(%FIELD_e_type_envoi%,'')
+											, IFNULL(%FIELD_e_entite%,'')
+											, IFNULL(%FIELD_e_fkRedacteur%,'')
+											, IFNULL(%FIELD_e_fkSignataire%,'')
+											)
+									  , NULL, NULL
+									  , NULL, NULL
+									  , NULL, NULL
+									  , 'ctxActDcCourrierEmisRecherche_sqlString', fn_DcCourrierEmis_ExtractStringToSQL('frm_DcCourrierEmis_Recherche', CONCAT_WS('|'
+											, IFNULL(%FIELD_e_fkDossier%,'')
+											, '' -- IFNULL(%FIELD_e_DateOperation%,'')
+											, IFNULL(%FIELD_e_DateMin%,'')
+											, IFNULL(%FIELD_e_DateMax%,'')
+											, IFNULL(%FIELD_e_xStatut%,'')
+											, IFNULL(%FIELD_e_numLRAR%,'')
+											, IFNULL(%FIELD_e_numChrono%,'')
+											, IFNULL(%FIELD_e_type_envoi%,'')
+											, IFNULL(%FIELD_e_entite%,'')
+											, IFNULL(%FIELD_e_fkRedacteur%,'')
+											, IFNULL(%FIELD_e_fkSignataire%,'')
+											)
+																													)
+									  );
+			  
+						SELECT @xml;
+			  </sql>
+            </validation>
+          </submitSauver>
+        </actions>
+      </formConfigSql>
+      <!-- *********** Mise en page du formulaire *********** -->
+      <formConfigLayout>
+        <!-- Début de formConfigLayout -->
+        <zone titre="Recherche par référence de courrier" id="zone1">
+			    <groupement >
+				    <input id="e_numChrono" taille="large"/>
+			    </groupement>
+			    <groupement >
+				    <input id="e_numLRAR"   taille="large"/>
+			    </groupement>
+        </zone>
+
+        <zone titre="Recherche multicritères" id="zone2">
+          <groupement>
+            <html id="e_Note" />
+          </groupement>
+          <groupement libelle="A quelle date ? (jj/mm/aaaa)" alignement="horizontal" position="top">
+            <input id="e_DateMin" date="both"/>
+            <input id="e_DateMax" date="both"/>
+          </groupement>
+          <groupement>
+            <input id="e_type_envoi"   taille="moyen"/>
+            <input id="e_xStatut"      taille="moyen"/>
+          </groupement>
+          <groupement>
+            <input id="e_fkRedacteur"  taille="moyen" class="ListeAutoComplete"/>
+            <input id="e_fkSignataire" taille="moyen" class="ListeAutoComplete"/>
+          </groupement>
+          <groupement>
+            <input id="e_entite"       taille="moyen"/>
+            <input id="e_fkDossier"    taille="moyen"/>
+          </groupement>
+        </zone>
+        <!-- Fin de formConfigLayout -->
+      </formConfigLayout>
+    </user>
+  </localhost>
+</form>

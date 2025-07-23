@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+  <localhost>
+    <user>
+
+<!-- ****************************************************
+*********  Configuration Zend du formulaire  ************
+********************************************************* -->
+<formConfig>
+	<name>frm_BuPrevisionnel_AnneeList</name>
+	<method>post</method>
+	<elements>
+		<!-- Elements -->
+		<liste_tableau>
+			<type>textarea</type>
+		</liste_tableau>
+
+		<e_ajoutComp>
+			<type>textarea</type>
+			<options>
+				<readonly/><cols>100</cols><rows>3</rows>
+			</options>
+		</e_ajoutComp>
+
+		<!-- Boutons action -->
+		<!-- <submitSauver>
+			<type>submit</type>
+			<options>
+				<label>Sauver</label>
+			</options>
+		</submitSauver>
+		<submitAnnuler>
+			<type>submit</type>
+			<options>
+				<label>Annuler</label>
+			</options>
+		</submitAnnuler> -->
+
+	</elements>
+</formConfig>
+
+
+<!-- **************************************************
+*******  Comportement "metier" du formulaire    *******
+******************************************************* -->
+<formConfigSql>
+
+	<defaultValues>
+		<!-- ______  SQL de lecture de l'objet affiche  ___________ -->
+		<champsTexte>
+			<!-- "for" indique la zone a ecrire (indispensable) et le tag "liste" (='liste') indique qu'il s'agit d'une liste a afficher  -->
+			<defautValue for="liste_tableau" liste="liste">
+				<sql>	SELECT  Annee AS donneeListe
+								, Annee AS `Année`
+								, SUM(IF(LEFT(xCleComptable,1)='6',Montant,0)) AS Charges
+								, SUM(IF(LEFT(xCleComptable,1)='7',Montant,0)) AS Revenus
+								, xStatut AS Statut
+								, CONCAT('DOWN:act_BuPrevisionnel_List?SESSION_AnneeBu%=',Annee) AS 'META_NAVIGATION'
+						FROM cpta_budget
+						WHERE fkClient=%SESSION_ClientId% AND fkDossier=%SESSION_DossierId% 
+								AND xType='BuPrevisionnel'
+						GROUP BY Annee
+						ORDER BY Annee;
+				</sql>
+				<liste>donneeListe</liste>
+			</defautValue>
+		</champsTexte>
+
+		<!-- _______  SQL d'alimentation des listes deroulantes  ________ -->
+		<listesReference>
+		</listesReference>
+	</defaultValues>
+
+	<!-- ________  SQL de definition des listes de liens  _____ -->
+	<liens>
+	</liens>
+
+	<!-- ________   SQL des actions   _________ -->
+	<actions>
+		<submitSauver>
+			<validation></validation>
+		</submitSauver>
+	</actions>
+
+</formConfigSql>
+
+
+<!-- ****************************************************
+*************  Mise en page du formulaire  **************
+********************************************************* -->
+<formConfigLayout>
+	 <gauche>
+		<nouvellesActions>
+			<input libelle="Nouvelle ligne budgétaire" lien="act_BuPrevisionnel_Create" />
+		</nouvellesActions>
+		<dossiers>
+		</dossiers>
+	 </gauche>
+	<zone titre="Budgets prévisionnels annuels" id="zone1">
+		<groupement>
+<!-- ********************************************************* -->
+<!--		RAF : Signaler anomalie => lorsqu'on indique nom="xxx" (cf ci-dessous) la liste ne s'affiche pas alors qu'elle devrait !!!!
+			<input id="liste_tableau" liste="liste" nom="donneeListe" espace="1" popup="true" droite="2" espaceColonne="1" iconeSelection="true" />
+-->
+			<input id="liste_tableau" liste="liste" />
+			<input id="e_ajoutComp" bouton="bas">
+				<lienPopup libelle="+ Créer une nouvelle ligne" url="#" idForm="frm_BuPrevisionnel_Create">
+				</lienPopup>
+			</input>
+		</groupement>
+	</zone>
+</formConfigLayout>
+
+    </user>
+  </localhost>
+</form>

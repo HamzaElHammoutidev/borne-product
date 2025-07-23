@@ -1,0 +1,545 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+<!-- ___________________________________________________________
+
+    Configuration Zend du formulaire 
+__________________________________________________________________ -->
+
+<formConfig>
+  <name>frm_BpWkfProcess_List</name> 
+  <method>post</method>
+  <elements> 
+
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+
+  <!--_________________   ZONE DE TABLEAU CLIQUABLE _____________________ -->
+    <!-- listeTableau va contenir par la suite le tableau.
+     Il faut toujours mettre une balise <type>, contenant l'information "textarea" -->
+    <listeTableau>
+      <type>textarea</type>
+    </listeTableau>
+    
+    <e_Chrono>
+      <type>text</type>
+      <options>
+        <label>Chrono</label>
+      </options>
+    </e_Chrono>
+
+    <e_DateMin>
+      <type>customElement</type>
+      <options>
+        <validators>
+          <isDate>
+            <validator>Date</validator>
+          </isDate>
+        </validators>
+        <label>Date début</label>
+      </options>
+    </e_DateMin>
+    <e_DateMax>
+      <type>customElement</type>
+      <options>
+        <validators>
+          <isDate>
+            <validator>Date</validator>
+          </isDate>
+        </validators>
+        <label>Date fin</label>
+      </options>
+    </e_DateMax>
+
+    <e_Intitule>
+      <type>text</type>
+      <options>
+        <label>Intitulé</label>
+      </options>
+    </e_Intitule>
+    <e_Emetteur>
+      <type>text</type>
+      <options>
+        <label>Emetteur</label>
+      </options>
+    </e_Emetteur>
+
+    <xNature>
+      <type>text</type>
+      <options>
+        <label>Nature</label>
+      </options>
+    </xNature>
+    <xUnivers>
+      <type>text</type>
+      <options>
+        <label>Univers</label>
+      </options>
+    </xUnivers>
+    <xProcessType>
+      <type>text</type>
+      <options>
+        <label>Processus</label>
+      </options>
+    </xProcessType>
+    
+    <e_fkObligation>
+      <type>text</type>
+      <options>
+        <label>Contrat</label>
+      </options>
+    </e_fkObligation>
+    <e_fkPersonne>
+      <type>text</type>
+      <options>
+        <label>Correspondant</label>
+      </options>
+    </e_fkPersonne>
+    <e_fkBien>
+      <type>text</type>
+      <options>
+        <label>Bien</label>
+      </options>
+    </e_fkBien>
+    
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Filtrer</label>
+      </options>
+    </submitSauver>
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Effacer le filtre</label>
+      </options>
+    </submitAnnuler>
+  </elements>
+</formConfig>
+
+<!-- ______________________________________________________________________
+
+    Configuration "métier" spécifique du formulaire
+____________________________________________________________________________ -->
+
+<formConfigSql>
+  <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+  <defaultValues>
+    <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+SELECT CONCAT('ClientId='             ,IFNULL(%SESSION_ClientId%,'null')
+          , ' ; UserId='              ,IFNULL(%SESSION_UserId%,'null')
+          , ' ; DossierId='           ,IFNULL(%SESSION_DossierId%,'null')
+          , ' ; PersonneProtegeeId='  ,IFNULL(%SESSION_PersonneProtegeeId%,'null')
+          , ' ; PersonneId='          ,IFNULL(%SESSION_PersonneId%,'null')
+          , ' ; FiltreName='          ,IFNULL('%SESSION_FiltreName%','null')
+          , ' ; FiltreName_sqlString=',IFNULL('%SESSION_FiltreName_sqlString%','null')
+       ) AS variables_session;
+        </sql>
+      </defautValue>
+      
+      <defautValue>
+        <sql>
+SELECT  ExtractString('%SESSION_FiltreName%', '|', 1) AS xUnivers
+      , ExtractString('%SESSION_FiltreName%', '|', 2) AS xNature
+      , ExtractString('%SESSION_FiltreName%', '|', 3) AS xProcessType
+      , ExtractString('%SESSION_FiltreName%', '|', 4) AS e_Emetteur
+      , ExtractString('%SESSION_FiltreName%', '|', 5) AS e_fkPersonne
+      , ExtractString('%SESSION_FiltreName%', '|', 6) AS e_fkBien
+      , ExtractString('%SESSION_FiltreName%', '|', 7) AS DATECONVERT_e_DateMin
+      , ExtractString('%SESSION_FiltreName%', '|', 8) AS DATECONVERT_e_DateMax
+      , ExtractString('%SESSION_FiltreName%', '|', 9) AS e_Intitule
+      , ExtractString('%SESSION_FiltreName%', '|', 10) AS e_Chrono
+      ;
+        </sql>
+      </defautValue>
+
+      <defautValue for="listeTableau" liste="liste">
+        <sql>
+SELECT  DISTINCT doc.Id                                                   AS donneeListeDoc
+      , CONCAT(     IFNULL(doc.ChronoClientType,'')
+              ,'|', IFNULL(DATE_FORMAT(doc.DCreation, '%%d%/%%m%/%%y  %%H:%%i'),'')
+              ,'|', IFNULL(pr.LibelleCourt,'')                          ) AS 'Chrono|Date|Processus'
+      , CONCAT(     IFNULL(doc.emetteur,'')
+              ,'|', strLeftTrunc(IFNULL(doc.Intitule,''), 50, '...')
+              ,'|', IFNULL(pp.Denomination_NP,'')
+              ,'|', IFNULL(usrmjpm.trigramme,'---')
+              ,' ', IFNULL(usradmin.trigramme,'---')
+              ,' ', IFNULL(usrcpta.trigramme,'---')
+              ,' ', IFNULL(usrpat.trigramme,'---')
+              ,' ', IFNULL(usrjur.trigramme,'---')                      ) AS 'Emetteur|Intitulé document|Majeur protégé|Mjpm Adm Cpta Pat Jur'
+      , CONCAT(     IFNULL(uni.LibelleCourt,'')
+              ,'|', CASE ob.xType
+                    WHEN 'ObGenerique' THEN IFNULL(obnat.LibelleCourt,'')
+                    WHEN 'ObCompteBancaire' THEN CONCAT('Cpte ', IFNULL(obnat.LibelleCourt,'-'))
+                    WHEN 'ObAsh' THEN CONCAT('ASH ', IFNULL(obnat.LibelleCourt,'-'))
+                    ELSE IFNULL(obtyp.LibelleCourt,'')
+                    END
+              ,'|', IFNULL(dcnat.LibelleCourt,'')                       ) AS 'Univers|Nature contrat|Nature document'
+      , (SELECT GROUP_CONCAT( DISTINCT evt.Id
+                        , ' - ', IFNULL(evt.xType,'-')
+                        , ' - ', IFNULL(CONCAT(evtusr.trigramme,'(',evt.fkUser,')'),'GED')
+                        , ' - ', IFNULL(DATE_FORMAT(evt.DateHeure, '%%d%/%%m%/%%y  %%H:%%i'),'')
+                        , ' - ', IFNULL(evt.xNature,'')
+                        , ' - ', IFNULL(evt.fkDossier,'')
+                        , ' - ', IFNULL(evt.Obj_xNature,'')
+                        ORDER BY evt.Id ASC SEPARATOR '\n'
+                              )
+            FROM bp_wkf_run_process prc2
+              LEFT JOIN bp_wkf_run_activite act
+                ON act.fkClient = prc2.fkClient
+                AND act.fkProcess = prc2.Id
+              LEFT JOIN bp_wkf_run_contexte ctx
+                ON ctx.fkClient = prc2.fkClient
+                AND (     ctx.fkProcess = prc2.Id
+                      OR  ctx.fkActivite = act.Id)
+              LEFT JOIN bp_evenement evt
+                ON evt.fkClient = ctx.fkClient
+                AND (   (evt.Doc_Id = ctx.fkDoc AND evt.Doc_Id !=0 )
+                    OR (evt.BpTache_Id = ctx.fkBpTache AND evt.BpTache_Id != 0)
+                    )
+              LEFT JOIN ecommerce.utilisateur evtusr
+                ON  evtusr.ccl_id = evt.fkClient
+                AND evtusr.jos_users_id = evt.fkUser
+            WHERE prc2.fkClient = ctxprc.fkClient
+              AND prc2.Id = ctxprc.fkProcess
+        )                                     AS 'Evénements :\n ___Id_ - Trig(UsrId) - Date_Heure - NatureEvt - DocNewDos - DocNewNature'
+      , (SELECT GROUP_CONCAT( DISTINCT IFNULL(act.Id,'-')
+                            , ' - ', IFNULL(act.fkDefPrcActivite,'-')
+                            , ' - ', IFNULL(act.xStatut,'NoStatut')
+                            , ' -', IFNULL(act.topActive,'?')
+                            , '- ', IFNULL(act.xml_Output,'NoOutput')
+                            , ' (+) '
+                            , IF( tch.Id IS NULL
+                                , 'Pas de tâche créée par cette activité'
+                                , CONCAT(       IFNULL(tch.Id,'-')
+                                        , ' - ', IFNULL(CONCAT(tchusr.trigramme,'(',tch.fkUserOwner,')'),'...')
+                                        , ' - ', IFNULL(DATE_FORMAT(tch.DCreation, '%%d%/%%m%/%%y  %%H:%%i'),'')
+                                        , ' - ', IFNULL(tch.fkDossier,'')
+                                        , ' - ', IFNULL(tch.xStatut,'NoStatut')
+                                        , ' - ', IFNULL(tch.xResultat,'NoResult')
+                                        )
+                                )
+                            ORDER BY act.Id ASC, tch.Id ASC SEPARATOR '\n'
+                            )
+            FROM bp_wkf_run_contexte ctxact
+              LEFT JOIN bp_wkf_run_activite act
+                ON act.fkClient = ctxact.fkClient
+                AND act.Id = ctxact.fkActivite
+              LEFT JOIN bp_wkf_run_contexte ctx2
+                ON ctx2.fkClient = act.fkClient
+                AND ctx2.fkActivite = act.Id
+                AND ctx2.xType = 'WkfLienActTache'
+              LEFT JOIN bp_tache  tch
+                ON tch.fkClient = ctx2.fkClient
+                AND tch.Id = ctx2.fkBpTache
+              LEFT JOIN nmbptachedocstatut tchstat
+                ON tchstat.Name = tch.xStatut
+              LEFT JOIN ecommerce.utilisateur tchusr
+                ON  tchusr.ccl_id = tch.fkClient
+                AND tchusr.jos_users_id = tch.fkUserOwner
+            WHERE ctxact.fkClient = doc.fkClient
+              AND ctxact.fkDoc = doc.Id
+              AND ctxact.xType = 'WkfLienActDoc'
+        )    AS 'Activites + Taches :\n Act: Id-Def - Statut -Act- __Output__ (+) Tch: __Id_ - Trig - _DH_creation - _Doss - xStatut - xResultat'
+      , CONCAT_WS('\n'
+                , GROUP_CONCAT( DISTINCT vir.Id
+                        , ' - ', IFNULL(vir.xType,'')
+                        , ' - ', IFNULL(vir.Montant,'')
+                        , ' - ', IFNULL(vir.xStatut,'')
+                        , ' - ', IFNULL(DATE_FORMAT(vir.DCreation, '%%d%/%%m%/%%y  %%H:%%i'),'')
+                        , ' - ', IFNULL(DATE_FORMAT(vir.DMAJ, '%%d%/%%m%/%%y  %%H:%%i'),'')
+                        , ' - ', IFNULL(vir.fkDossier,'')
+                              SEPARATOR '\n'
+                              )
+                , GROUP_CONCAT( DISTINCT pat.Id
+                        , ' - ', IFNULL(pat.xType,'')
+                        , ' - ', IFNULL(patc.PatOpeMontant,'')
+                        , ' - ', IFNULL(pat.xStatut,'')
+                        , ' - ', IFNULL(DATE_FORMAT(pat.DCreat, '%%d%/%%m%/%%y  %%H:%%i'),'')
+                        , ' - ', IFNULL(DATE_FORMAT(pat.DMaj, '%%d%/%%m%/%%y  %%H:%%i'),'')
+                        , ' - ', IFNULL(pat.fkDossier,'')
+                              SEPARATOR '\n'
+                              )
+                )                        AS 'Paiement :\n ___Id__ - __Type_ - Montant - Statut - DH_creation - ___DH_MAJ_ - __Doss'
+      , CONCAT('{"all" : "'
+              , REPLACE(CONCAT(       'Document : ', IFNULL(doc.Id,''), ' ; ', IFNULL(doc.Intitule,'')
+                              , '\n', 'Process : ' , IFNULL(ctxprc.fkProcess,'')
+                              , '\n', 'Dossier : ' , IFNULL(dos.Id, '')
+                              , '\n', 'Contrat : ' , IFNULL(ob.Id,'') , ' ; ', IFNULL(ob.Intitule,'-'),' ',IFNULL(ob.Reference,'')
+                              )
+                      , '"',"''")
+              , '"}')                                                            AS 'INFO_BULLE'
+  FROM tr_document doc
+    LEFT JOIN nmdocnature dcnat
+      ON  dcnat.Name = doc.xNature
+    LEFT JOIN nmdcprocesstype pr
+      ON  pr.fkClient = doc.fkClient
+      AND pr.Name = doc.xProcessType
+    LEFT JOIN nmdcunivers uni
+      ON  uni.Name= doc.xUnivers
+
+    LEFT JOIN do_dossier dos
+      ON  dos.fkClient = doc.fkClient
+      AND dos.Id = doc.fkDossier
+    LEFT JOIN peprotegee_shortread pp
+      ON pp.fkClient = dos.fkClient
+      AND pp.fkDossier = dos.Id
+    LEFT JOIN ecommerce.utilisateur usrmjpm
+      ON  usrmjpm.ccl_id = dos.fkClient
+      AND usrmjpm.jos_users_id = dos.fkUserTuteur
+    LEFT JOIN ecommerce.utilisateur usradmin
+      ON  usradmin.ccl_id = dos.fkClient
+      AND usradmin.jos_users_id = dos.fkUserAdmin
+    LEFT JOIN ecommerce.utilisateur usrcpta
+      ON  usrcpta.ccl_id = dos.fkClient
+      AND usrcpta.jos_users_id = dos.fkUserCompta
+    LEFT JOIN ecommerce.utilisateur usrpat
+      ON  usrpat.ccl_id = dos.fkClient
+      AND usrpat.jos_users_id = dos.fkUserPatrim
+    LEFT JOIN ecommerce.utilisateur usrjur
+      ON  usrjur.ccl_id = dos.fkClient
+      AND usrjur.jos_users_id = dos.fkUserJuridi
+
+    LEFT JOIN ob_obligation ob
+      ON  ob.fkClient = doc.fkClient
+      AND ob.fkDossier = doc.fkDossier
+      AND ob.Id = doc.fkOblig
+    LEFT JOIN mm_entite obtyp
+      ON obtyp.Name = ob.xType
+    LEFT JOIN nmobnature obnat
+      ON  obnat.Name = ob.xNature
+
+    LEFT JOIN bp_wkf_run_contexte ctxprc
+      ON  ctxprc.fkClient = doc.fkClient
+      AND ctxprc.fkDoc = doc.Id
+      AND ctxprc.xType = 'WkfLienPrcDoc'
+    LEFT JOIN bp_wkf_run_process prc
+      ON  prc.fkClient = ctxprc.fkClient
+      AND prc.Id = ctxprc.fkProcess
+
+    LEFT JOIN cpta_virement vir
+      ON vir.fkClient = prc.fkClient
+      AND vir.fkWkfPrc = prc.Id
+    LEFT JOIN cpta_pattern pat
+      ON pat.fkClient = prc.fkClient
+      AND pat.fkWkfPrc = prc.Id
+    LEFT JOIN cpta_pattern_c patc
+      ON patc.fkClient = pat.fkClient
+      AND patc.Id = pat.Id
+
+
+  WHERE doc.fkClient=%SESSION_ClientId%
+    AND doc.xType = 'DcDocRecus'
+    
+    %SESSION_FiltreName_sqlString%
+
+    GROUP BY doc.Id
+    ORDER BY doc.DCreation DESC
+    ;
+        </sql>
+        <!-- Il faut mettre encore deux balises "liste" la donnée que l'on veut passer en paramètre pour plus tard
+         ET QUI NE SERA PAS AFFICHEE dans le tableau ( par exemple l'ID d'une personne)
+        Cette donnée servira dans le fichier XML indiqué dans la mise en page du formulaire sous le tag 'lien' (cf plus bas),
+         et sera récupérée sous la forme %POST_donneeListe% -->
+        <liste>donneeListeDoc</liste>
+      </defautValue>
+
+      <defautValue for="xNature" liste="liste">
+        <sql>
+SELECT  DISTINCT nm.Groupe AS Groupe
+      , nm.Ordre AS Ordre
+      , nm.LibelleLong AS LibelleLong
+      , nm.Name AS Name
+  FROM tr_document dc
+    JOIN nmdocnature nm
+      ON (nm.Name=dc.xNature)
+  WHERE dc.fkClient=%SESSION_ClientId%
+    AND dc.xType='DcDocRecus'
+  ORDER BY nm.Groupe,nm.Ordre,nm.LibelleLong;
+        </sql>
+        <valueCol>Name</valueCol>
+        <labelCol>LibelleLong</labelCol>
+        <group>Groupe</group>
+        <pHolderLabel></pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+      
+      <defautValue for="xUnivers" liste="liste">
+        <sql>
+SELECT DISTINCT nm.Name AS Name, nm.LibelleLong AS LibelleLong
+  FROM tr_document dc
+    LEFT JOIN ob_obligation ob ON (ob.fkClient=dc.fkClient AND ob.fkDossier=dc.fkDossier AND ob.Id=dc.fkOblig)
+    LEFT JOIN tr_reglecompatibilite UnPub
+        ON    UnPub.fkClient=0 AND UnPub.xType='Rc2ObUniv' AND UnPub.xNature='ObligUniv'
+          AND (UnPub.Obj1_xTypeComp=ob.xType OR UnPub.Obj1_xTypeComp='*')
+          AND (UnPub.Obj1_xNatureComp=ob.xNature OR UnPub.Obj1_xNatureComp='*')
+    LEFT JOIN nmdcunivers nm ON (nm.Name= IFNULL(dc.xUnivers, UnPub.Obj2_NameComp))
+WHERE dc.fkClient=%SESSION_ClientId%
+  AND dc.xType='DcDocRecus';
+        </sql>
+        <valueCol>Name</valueCol>
+        <labelCol>LibelleLong</labelCol>
+        <pHolderLabel></pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+      
+      <defautValue for="xProcessType" liste="liste">
+        <sql>
+SELECT  DISTINCT nm.Name AS Name
+      , nm.LibelleLong AS LibelleLong
+  FROM tr_document dc
+    JOIN nmdcprocesstype nm
+      ON (nm.fkClient=dc.fkClient AND nm.Name=dc.xProcessType)
+  WHERE dc.fkClient=%SESSION_ClientId%
+    AND dc.xType='DcDocRecus';
+        </sql>
+        <valueCol>Name</valueCol>
+        <labelCol>LibelleLong</labelCol>
+        <pHolderLabel></pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+
+    </champsTexte>
+
+    <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+  
+  <defautValuesHtml>
+    <defautValue for="Filtre">
+      <sql>
+SELECT IF('%SESSION_FiltreName%'!='','Filtre activé','') AS Filtre;
+      </sql>
+      <html>
+        <div class="font_warning_color" style="text-align:center; font-weight:bold">
+        <span id="Filtre">
+          <var>Filtre</var>
+        </span>
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+  <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+  <liens>
+</liens>
+
+  <!-- _________________________________    SQL des actions     _____________________________________________ -->
+  <actions>
+    <submitSauver>
+      <validation>
+        <sql>
+CALL PS_Charge_4_VariableSession_Val( @xml
+                                    , 'FiltreName'
+                                    , CONCAT_WS('|'
+                                            ,IFNULL(%FIELD_xUnivers%,'')
+                                            ,IFNULL(%FIELD_xNature%,'')
+                                            ,IFNULL(%FIELD_xProcessType%,'')
+                                            ,IFNULL(%FIELD_e_Emetteur%,'')
+                                            ,IFNULL(%FIELD_e_fkPersonne%,'')
+                                            ,IFNULL(%FIELD_e_fkBien%,'')
+                                            ,IFNULL(%FIELD_e_DateMin%,'')
+                                            ,IFNULL(%FIELD_e_DateMax%,'')
+                                            ,IFNULL(%FIELD_e_Intitule%,'')
+                                            ,IFNULL(%FIELD_e_Chrono%,''))
+                                    , NULL, NULL
+                                    , NULL, NULL
+                                    , 'FiltreName_sqlString'
+, CONCAT( <!-- Critere xUnivers (position 1) -->
+          IF( IFNULL(%FIELD_xUnivers%,'') != ''
+            , CONCAT(" AND doc.xUnivers='", %FIELD_xUnivers%, "'")
+            , '')
+          <!-- Critere xNature (position 2) -->
+        , IF( IFNULL(%FIELD_xNature%,'') != ''
+            , CONCAT(" AND doc.xNature='", %FIELD_xNature%, "'")
+            , '')
+          <!-- Critere xProcessType (position 3) -->
+        , IF( IFNULL(%FIELD_xProcessType%,'') != ''
+            , CONCAT(" AND doc.xProcessType='", %FIELD_xProcessType%, "'")
+            , '')
+          <!-- Critere e_Emetteur (position 4) -->
+        , IF( IFNULL(%FIELD_e_Emetteur%,'') != ''
+            , CONCAT(" AND UPPER(doc.emetteur) LIKE '%", UPPER(%FIELD_e_Emetteur%), "%'")
+            , '')
+
+          <!-- Critere Date (position 7 à 8) -->
+        , IF(   (IFNULL(%FIELD_e_Chrono%,'') = ''
+                )
+            AND (  IFNULL(%FIELD_e_DateMin%,'') != ''
+                OR IFNULL(%FIELD_e_DateMax%,'') != ''
+                )
+            , CONCAT( " AND doc.DCreation "
+                    , " BETWEEN ", DATE_FORMAT(IF(IFNULL(%FIELD_e_DateMin%,'') = '', '1901-01-01', %FIELD_e_DateMin%), '%%Y%%m%%d')
+                    ,   "  AND  ", DATE_FORMAT(IF(IFNULL(%FIELD_e_DateMax%,'') = '', '2099-12-31', %FIELD_e_DateMax%), '%%Y%%m%%d')
+                    )
+            , '')
+          <!-- Critere e_Intitule (position 9) -->
+        , IF( IFNULL(%FIELD_e_Intitule%,'') != ''
+            , CONCAT(" AND UPPER(doc.Intitule) LIKE '%", UPPER(%FIELD_e_Intitule%), "%'")
+            , '')
+
+          <!-- Critere e_Chrono (position 10) -->
+        , IF( IFNULL(%FIELD_e_Chrono%,'') != ''
+            , CONCAT( ' AND doc.ChronoClientType = ', %FIELD_e_Chrono%)
+            , '')
+        )
+                                    );
+SELECT @xml;
+        </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+<!-- ______________________________________________________________________
+
+        Mise en page du formulaire
+_________________________________________________________________________ -->
+<formConfigLayout>
+  <gauche>
+    <nouvellesActions>
+    </nouvellesActions>
+    <dossiers>
+    </dossiers>
+  </gauche>
+  
+  <zone titre="Filtrer les documents" id="zone1">
+    <displayButtons>bottom</displayButtons>
+    <groupement>
+      <input id="e_Chrono" taille="large"/>
+      <input id="e_Emetteur" taille="large" />
+    </groupement>
+    <groupement>
+      <input id="e_Intitule" taille="large" />
+      <input id="e_DateMin" date="both"/>
+      <input id="e_DateMax" date="both"/>
+    </groupement>
+    <groupement>
+      <input id="xUnivers" taille="moyen" class="ListeAutoComplete"/>
+      <input id="xNature" taille="moyen" class="ListeAutoComplete"/>
+      <input id="xProcessType" taille="moyen" class="ListeAutoComplete"/>
+    </groupement>
+<!--     <groupement>
+      <input id="variables_session" type="note" />
+    </groupement>   -->
+  </zone>
+  <zone titre="Documents GED" id="zone2">
+    <groupement>
+      <html id="Filtre" />
+      <input id="listeTableau" liste="liste" nom="donneeListeDoc"/>
+    </groupement>
+  </zone>
+</formConfigLayout>
+
+</user>
+</localhost>
+</form>

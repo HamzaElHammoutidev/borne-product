@@ -1,0 +1,156 @@
+<?php
+echo $this->docType();
+// Base de l'url pour les images
+$baseUrl = $this->baseUrl();
+?>
+<script type="text/javascript">
+	function attente(id)
+	{
+		var choix = document.getElementById('confirm'+id).options[document.getElementById('confirm'+id).selectedIndex].value;
+		if(choix == 'pdf')
+		{
+			if (document.all) 
+			{
+				document.getElementById('div'+id).style.setAttribute("cssText","display:none;");
+				document.getElementById('textpdf'+id).style.setAttribute("cssText","display:block;float:right;width:180px;margin-top:14px;text-align:center;");
+			}
+			document.getElementById('div'+id).setAttribute("style","display:none;");
+			document.getElementById('textpdf'+id).setAttribute("style","display:block;float:right;width:180px;margin-top:14px;text-align:center;");
+		}
+		if(choix == 'courrier'){
+			if (document.all) {
+				document.getElementById('div'+id).style.setAttribute("cssText","display:none;");
+				document.getElementById('textcourrier'+id).style.setAttribute("cssText","display:block;float:right;width:180px;margin-top:14px;text-align:center;");
+			}
+			document.getElementById('div'+id).setAttribute("style","display:none;");
+			document.getElementById('textcourrier'+id).setAttribute("style","display:block;float:right;width:180px;margin-top:14px;text-align:center;");
+		}
+	}
+</script>
+<?php 
+include_once 'entete.phtml';
+include_once 'menu.phtml';
+?>
+<div id="corps">
+<div id="colgauche">
+			<?php
+			echo $this->render ( "gauche.phtml" )?>
+</div>
+<div id="colcentre">
+	<h3 class="vert">Liste des documents de ce dossier</h3>
+	<div class="zone paddingZone">
+		<div class="intzone">
+			<div class="clear debutDeZone"></div>
+			<form id='formulaire' style="margin:0px;padding:0px;background:none;" method='POST' action='<?php echo $this->baseUrl(); ?>/fichier' enctype='multipart/form-data'>
+			<input type='hidden' name='MAX_FILE_SIZE'  VALUE='<?php echo max_file_size; ?>' />
+			<table border=0 width="544px">
+				<tr>
+					<td>
+						<div style="float:left;width:130px;height:28px;padding-top:8px;margin:0px;">Ajouter une pièce jointe&nbsp;:&nbsp;&nbsp;</div>
+						<div style="float:left;width:276px;height:28px;padding-top:8px;margin:0px;"><input class="ajoutpj" type="file" name="ajoutfile" size=30 /></div>
+						<div style="float:left;width:125px;margin:0px;">
+							<div class='bouton' style="margin-left:15px;">
+								<input type="submit" value="Ajouter" onclick=""/>
+							</div>
+						</div>	
+					</td>					
+				</tr>
+				<tr>
+					<td>
+			<?php		
+			$listePieceJointe = $this->listepiecejointe;
+			
+			if($listePieceJointe != '')
+			{
+				$listePieceJointe = $this->listepiecejointe->getIterator();
+			
+				if(count($listePieceJointe) > 0)
+				{
+					// Pagination
+					echo "<div style=\"text-align:center;\">".$this->listepiecejointe."</div></td></tr>";
+					echo '<tr><td><div class="tableau">
+							<div class="headers">
+								<div class="w15fichiertitlepc">Nom</div>
+								<div class="w53fichiertitlepc">Date de création</div>
+								<div class="w63fichiertitlepc">Taille</div>
+								<div class="clear"></div>
+							</div>';
+					echo "";
+					$i = 0;
+					$affichage = '';
+					if(!empty($listePieceJointe))
+					{
+						foreach ( $listePieceJointe as $resultat ) 
+						{
+							if(!empty($resultat ['Doc_nom'])){
+								$dateCreation = $resultat ['DCreation'];
+								
+								if ($dateCreation != "") {
+									// Traitement de l'affichage de la date
+									$exploser = explode ( " ", $dateCreation );
+									$date = explode ( "-", $exploser [0] );
+									$dateFrancaise = $date [2] . "/" . $date [1] . "/" . $date [0] . " " . $exploser [1];
+								} else {
+									$dateFrancaise = "";
+								}
+								
+								$adresseDocument = $resultat ['URL_acces_doc'];
+								$nomFichier = $resultat ['Doc_nom'];
+								if (! empty ( $nomFichier )) {
+									$adresseTelechargement = "/index/index/xml/envoi_fichier?adresse=" . base64_encode ( $adresseDocument ) . "&realName=" . base64_encode ( $nomFichier ); //$this->baseUrl() .
+								}
+								
+								$class = "cells";
+								if ($i % 2 == 0) {
+									$class = "cells pair";
+								}
+								$i ++;
+								$affichage .= "<div class='$class'>";
+								$affichage .= "<div style=\"clear:both;height:5px;font-size:0px;line-height:0px;\"></div>";
+			//					$affichage .= "<input type='hidden' name='iddoc' value='" . $resultat ['Id'] . "'/>";
+			//					$affichage .= "<input type='hidden' name='address_download' value='" . $adresseTelechargement . "'/>";
+								
+								$affichage .= "<input style=\"float:left;width:5%;border:0px;\" type=\"checkbox\" id=\"piece[]\" name=\"piece[]\" value=\"".$resultat ['Id']."\" />";
+								$affichage .= "<div class='w15fichierpc'><b>".$nomFichier."</b></div>";
+								$affichage .= "<div class='w53fichierpc'>".$dateFrancaise."</div>";
+								$affichage .= "<div class='w63fichierpc'>Taille</div>";
+								$affichage .= "<div style='clear:both;height:5px;font-size:0px;line-height:0px;'></div>";
+								$affichage .= "</div>";
+									
+							}
+						}
+					}
+					$submit = "";
+					$submit .= "<div style=\"float:left;width:195px;height:28px;padding-top:8px;padding-left:211px;\"><select name=\"choix\" id=\"choix\">";
+					$submit .= '<option value="defaut">Choisir une action...</option>';
+					$submit .= "<option value='affecte'>Affecter à un autre dossier</option>";
+					if ($adresseDocument != "") {
+						$submit .= "<option value='download'>Télécharger sur votre ordinateur</option>";
+					}
+					$submit .= "<option value='supprime'>Supprimer ce fichier</option>";
+					$submit .= "</select></div>";
+					$submit .= "<div style='float:left;margin:0px;'><div class='bouton' style='margin-left:10px;'><input type=\"submit\" value=\"Confirmer\" onclick=\"\"/></div></div>";
+					//$submit .= "<div class='clearfichier'></div>";
+					$submit .= "</td></tr>";
+					
+					// Affichage du contenu
+					echo $affichage;
+					// Pagination
+					echo "<tr><td><div style=\"text-align:center;\">".$this->listepiecejointe."</div></tr></td>";
+					echo "<tr><td>".$submit."</td></tr>";
+				} else {
+					echo "<p><strong>Actuellement, aucune pièce jointe n'est associée à ce dossier.</strong></p>";
+				}
+			}
+			?>
+				</td>
+			</tr>
+		</table>
+		</form>
+		</div>
+	</div>
+</div>
+<?php include_once('lienEtPiedPage.phtml');?>
+</div>
+</body>
+</html>

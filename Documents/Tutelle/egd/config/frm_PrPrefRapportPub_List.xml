@@ -1,0 +1,228 @@
+<?xml version="1.0" encoding="utf-8"?>
+<form><!-- Le nom de la balise principale n'a pas d'impact -->
+  <localhost><!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs
+    configurations dans un même fichier -->
+    <user><!-- On pourra réduire d'un niveau ici -->
+
+      <passageSession>
+</passageSession>
+      <!-- ______________________________________________________
+
+      Configuration Zend du formulaire
+______________________________________________________ -->
+
+      <formConfig>
+        <name>frm_PrPrefRapportPub_List</name><!-- L'id html du formulaire : <form id="...  -->
+        <method>post</method>
+        <elements>
+          <variables_session>
+            <type>textarea</type>
+            <options>
+              <readonly />
+              <value>Var session = ?</value>
+              <cols>100</cols>
+              <rows>1</rows>
+            </options>
+          </variables_session>
+          <e_Parametres>
+            <type>textarea</type>
+            <options>
+              <readonly />
+              <cols>100</cols>
+              <rows>5</rows>
+            </options>
+          </e_Parametres>
+          <e_ModifFiltre>
+            <type>textarea</type>
+            <options>
+              <readonly />
+              <cols>100</cols>
+              <rows>3</rows>
+            </options>
+          </e_ModifFiltre>
+          <e_action>
+            <type>Text</type>
+            <options>
+              <label>Actions associées</label>
+              <required>true</required>
+            </options>
+          </e_action>
+          <rapports>
+            <type>textarea</type>
+          </rapports>
+          <selection>
+            <type>hidden</type>
+          </selection>
+          <submitSauver>
+            <type>submit</type>
+            <options>
+              <label>Confirmer l'action</label>
+            </options>
+          </submitSauver>
+        </elements>
+      </formConfig>
+
+      <!-- ______________________________________________________
+
+    Configuration "métier" spécifique du formulaire
+______________________________________________________ -->
+
+      <formConfigSql>
+        <!-- _____________ Alimentation du formulaire _____________________________ -->
+        <defaultValues>
+          <!-- _________________ SQL de lecture du (ou des) objet(s) existant
+          __________________________ -->
+          <champsTexte>
+            <defautValue>
+              <sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null') , ' ;
+                UserId=',IFNULL(%SESSION_UserId%,'null') , ' ;
+                DossierId=',IFNULL(%SESSION_DossierId%,'null') , ' ;
+                PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null') , ' ;
+                PersonneId=',IFNULL(%SESSION_PersonneId%,'null') , ' ;
+                DocumentId=',IFNULL(%SESSION_DocumentId%,'null') <!-- , ' ;
+                FiltreName=',IFNULL('%SESSION_ctxActPrPrefChapitreRapport%','null') --> ) AS variables_session; </sql>
+            </defautValue>
+            <defautValue for="e_action" liste="liste" execution="noExecution">
+              <sql>
+                SELECT 0 AS idAction, 'Masquer le(s) rapport(s)' AS libelle
+                UNION
+                SELECT 1 AS idAction, 'Démasquer le(s) rapport(s)' AS libelle;
+              </sql>
+              <valueCol>idAction</valueCol>
+              <labelCol>libelle</labelCol>
+              <pHolderLabel>--- Sélectionner une action ---</pHolderLabel>
+              <pHolderValue>null</pHolderValue>
+            </defautValue>
+            <defautValue for="rapports" liste="liste">
+              <sql>
+                SELECT
+                    rm.Name as id2update,
+                    IF((ISNULL(tp.valeur) OR tp.valeur = 1)
+                      ,'Oui'
+                      ,'Non'
+                      ) AS Visible,
+                    rm.NomVisuel as 'Intitulé',
+                    IF( ISNULL(tp.valeur)
+                      , CONCAT( '{'
+                              , IFNULL( CONCAT( '"globalAction":"DOWN:act_PrPrefRapportPub_Create?POST_id2update=', rm.Name, '",'), '')
+                              , '"icon":['
+                              , IFNULL( CONCAT( '{"type" : "UPDATE" , "action" : "DOWN:act_PrPrefRapportPub_Create?POST_id2update=', rm.Name, '", "legend" : "Modifier", "mode" : "popup"}'), '{}')
+                              , ']}'
+                              )
+                      , CONCAT( '{'
+                              , IFNULL(CONCAT('"globalAction":"DOWN:act_PrPrefRapportPub_Update?POST_id2update=', tp.Name, '",'), '')
+                              , '"icon":['
+                              , IFNULL(CONCAT('{"type" : "UPDATE" , "action" : "DOWN:act_PrPrefRapportPub_Update?POST_id2update=', tp.Name, '", "legend" : "Modifier" , "mode" : "popup"}'), '{}')
+                              , ']}'
+                              )
+                      ) AS 'ICON_ACTION'
+                    , CONCAT('{"all" : "', IF((ISNULL(tp.valeur) OR tp.valeur = 1), 'font-weight:bold', 'color:#777'), '"}') AS 'CSS_STYLE'
+                FROM report_modele rm
+                LEFT JOIN tr_preference tp
+                  ON tp.fkClient = %SESSION_ClientId%
+                  AND tp.xType = 'PrPrefRp'
+                  AND tp.Name = rm.Name
+                  AND tp.Validite_xType = 'DcRapport'
+                  AND tp.Validite_xNature = 'Affiche'
+                WHERE rm.fkClient = 0
+                AND rm.ProfilsConcernes LIKE '%%PRO%%'
+                ORDER BY nomvisuel;
+              </sql>
+              <liste>id2update</liste>
+              <checktable id="unIdObligatoire" post="selection" libelle="Sél." position="gauche" />
+            </defautValue>
+          </champsTexte>
+          <!-- _______________	SQL d'alimentation des listes de références ______________________ -->
+          <listesReference>
+            <!-- Liste des champs devant faire l'objet d'une requête SQL pour alimentation -->
+          </listesReference>
+        </defaultValues>
+
+        <!-- ______________________	SQL d'alimentation des liens __________________________________ -->
+        <liens>
+        </liens>
+
+        <!-- ______________________	SQL d'execution des actions ___________________________________ -->
+        <actions>
+          <submitSauver>
+            <validation>
+              <sql>
+    CALL PS_PrPrefRapportPub_Update_Multi_Val( @xml
+                                             , %SESSION_UserId%
+                                             , %SESSION_ClientId%
+                                             , %FIELD_selection%
+                                             , %FIELD_e_action%
+                                             , NULL);
+    SELECT @xml;
+              </sql>
+            </validation>
+          </submitSauver>
+        </actions>
+      </formConfigSql>
+      <!-- _________________________________________________________________________
+
+        Mise en page du formulaire
+______________________________________________________________________________ -->
+      <formConfigLayout>
+        <!-- Dans ce genre de formulaire avec des boutons popup, il est important d'indiquer 
+        quel est le numéro de la zone où on se trouve : cela servira à positionner le bouton -->
+        <gauche>
+          <sql>
+            SELECT
+                'Courriers / Rapports' AS groupement,
+                'Préf. des courriers' AS libelle,
+                'TRANS:act_CliPreferences/act_EnEntite_Select' AS lien,
+                '' AS infoBulle,
+                0 AS popup
+            UNION
+            SELECT
+                'Courriers / Rapports' AS groupement,
+                'Préf. Chapitre DIPM' AS libelle,
+                'TRANS:act_CliPreferences/act_PrPrefChapitreRapport_List?SESSION_ctxActPrPrefChapitreRapport=|1|' AS lien,
+                '' AS infoBulle,
+                0 AS popup
+            UNION
+            SELECT
+                'Courriers / Rapports' AS groupement,
+                'Préf. texte DIPM' AS libelle,
+                'TRANS:act_CliPreferences/act_PrPrefGenerique_List' AS lien,
+                '' AS infoBulle,
+                0 AS popup
+            UNION
+            SELECT
+                'Courriers / Rapports' AS groupement,
+                'Préf. Chapitre CRG' AS libelle,
+                'TRANS:act_CliPreferences/act_PrPrefChapitreRapport_List?SESSION_ctxActPrPrefChapitreRapport=|2|' AS lien,
+                '' AS infoBulle,
+                0 AS popup
+            UNION
+            SELECT
+                'Courriers / Rapports' AS groupement,
+                'Préf. Chapitre IP' AS libelle,
+                'TRANS:act_CliPreferences/act_PrPrefChapitreRapport_List?SESSION_ctxActPrPrefChapitreRapport=|3|' AS lien,
+                '' AS infoBulle,
+                0 AS popup
+            FROM ( SELECT 1) a
+            WHERE IF(FIND_IN_SET('TACHEV2', '%SESSION_Options%') > 0,1,0)
+            UNION
+            SELECT
+                'Courriers / Rapports' AS groupement,
+                'Préf. Rapports publics' AS libelle,
+                'TRANS:/act_PrPrefRapportPub_List' AS lien,
+                'Préférences des modèles de rapports publics' AS infoBulle,
+                0 AS popup;
+          </sql>
+        </gauche>
+        <zone titre="Rapports publics" id="zone2">
+          <groupement>
+            <input id="selection" />
+            <input id="rapports" liste="liste" popup="true" autoPagination="50" />
+          </groupement>
+          <groupement>
+            <input id="e_action" taille="large" class="ListeAutoComplete" />
+          </groupement>
+        </zone>
+      </formConfigLayout>
+    </user>
+  </localhost>
+</form>

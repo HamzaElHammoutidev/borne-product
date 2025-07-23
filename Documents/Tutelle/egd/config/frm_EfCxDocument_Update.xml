@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+      <passageSession>
+        <nom></nom>
+        <valeur></valeur>
+      </passageSession>
+      
+    <!--*****************************************************************************
+      *********  Partie 1 (formConfig): Configuration Zend du formulaire  *********-->
+      <formConfig>
+        <name>frm_EfCxDocument_Update</name>
+        <method>post</method>
+        <elements>
+
+          <variables_session>
+            <type>textarea</type>
+            <options>
+              <readonly/>
+              <value>Var session = ?</value>
+              <cols>100</cols> <rows>1</rows>
+            </options>
+          </variables_session>
+
+          <Valeur>
+            <type>text</type>
+            <options>
+              <label>Libelé</label>
+            </options>
+          </Valeur>
+          
+        <!-- Les boutons de niveau formulaire -->
+          <submitSauver>
+            <type>submit</type>
+            <options>
+              <label>Valider</label>
+            </options>
+          </submitSauver>
+          
+          <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Annuler</label>
+            </options>
+          </submitAnnuler>
+
+        </elements>
+      </formConfig>
+      
+    <!--*******************************************************************************************
+      *******  Partie 2 (formConfigSql): Configuration "métier" spécifique du formulaire  *******-->
+      <formConfigSql><!-- Exemple d'architecture pour les requêtes SQL -->
+      <!--******** Si aiguillage statique **********-->
+      <!--****** SQL d'alimentation des champs *****-->
+        <defaultValues>
+          <!-- Lecture de l'objet présenté par le formulaire  -->
+          <champsTexte>
+            <defautValue>
+              <sql>
+              SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+                , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+                , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+                , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+                , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+              ) AS variables_session ;
+              </sql>
+            </defautValue>
+            <defautValue>
+              <sql>
+                  SELECT c.label AS Valeur
+                    FROM egd.facturier_connexion c
+                    WHERE c.fkClient=%SESSION_ClientId%
+                      AND c.fkDossier=%SESSION_DossierId%
+                      AND c.xType ="EfCxDoc"
+                      AND c.xNature ="CxDocument"
+                      AND c.id=%POST_id2update%;
+              </sql>
+            </defautValue>
+          </champsTexte>
+
+          <!-- 	Contenu des listes de références -->
+          <listesReference>
+            <!-- Liste des champs devant faire l'objet d'une requête SQL pour alimentation -->
+          </listesReference>
+        </defaultValues>
+
+      <!--********** SQL des actions **********-->
+        <actions>
+          <submitSauver>
+            <prevalidation>
+            </prevalidation>
+            <validation>
+              <sql>
+                CALL PS_EfCxDocument_Update_Val(@xml
+                                              , %SESSION_UserId%
+                                              , %SESSION_ClientId%
+                                              , %SESSION_DossierId%
+                                              , 0
+                                              , %FIELD_Valeur%
+                                              , %POST_id2update%
+                );
+                SELECT @xml;
+              </sql>
+            </validation>
+          </submitSauver>
+        </actions>
+      </formConfigSql>
+
+    <!--*****************************************************************************
+      *********  Partie 3 (formConfigLayout): Mise en page du formulaire  *********-->
+      <formConfigLayout>
+        <zone titre="Modification du Connecteur de documents">		
+          <groupement>
+            <input id="Valeur" taille="xl"/>
+          </groupement>
+        </zone>
+      </formConfigLayout>
+      
+    </user>
+  </localhost>
+</form>

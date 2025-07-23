@@ -1,0 +1,304 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><localhost><user>
+
+<!-- ___________________________________________________________
+    Configuration Zend du formulaire 
+__________________________________________________________________ -->
+
+<formConfig>
+  <name>frm_AssTr_BpTacheDoc_List_Filtre</name>  <!-- Modifié -->
+  <method>post</method>
+  <elements>
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols>
+        <rows>1</rows>
+      </options>
+    </variables_session>
+    <e_fkEntite>
+      <type>Text</type>
+      <options>
+        <label>Entité</label>
+      </options>
+    </e_fkEntite>
+
+    <e_fkUser>
+      <type>Text</type>
+      <options>
+        <label>En charge</label>
+      </options>
+    </e_fkUser>
+
+    <e_fkOwner>
+      <type>Text</type>
+      <options>
+        <label>Resp. Tâche</label>
+      </options>
+    </e_fkOwner>
+
+
+    <e_xStatut>
+      <type>Text</type>
+      <options>
+        <label>Statut</label>
+      </options>
+    </e_xStatut>
+
+    <e_xProcessType>
+      <type>text</type>
+      <options>
+        <label>Processus</label>
+      </options>
+    </e_xProcessType>
+
+    <e_xOrigin>
+      <type>text</type>
+      <options>
+        <label>Source</label>
+      </options>
+    </e_xOrigin>
+
+    <e_DateMin>
+      <type>customElement</type>
+      <options>
+        <validators>
+        <isDate>
+          <validator>Date</validator>
+        </isDate>
+        </validators>
+        <label>Début</label>
+      </options>
+    </e_DateMin>
+
+    <e_DateMax>
+      <type>customElement</type>
+      <options>
+        <validators>
+        <isDate>
+          <validator>Date</validator>
+        </isDate>
+        </validators>
+        <label>Fin</label>
+      </options>
+    </e_DateMax>
+
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Filtrer</label>
+      </options>
+    </submitSauver>
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Retour</label>
+      </options>
+    </submitAnnuler>
+
+  </elements>
+</formConfig>
+
+<!-- ______________________________________________________________________
+    Configuration "métier" spécifique du formulaire
+____________________________________________________________________________ -->
+
+<formConfigSql>
+  <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+  <defaultValues>
+    <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+            , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+            , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+            , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+            , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+            ) AS variables_session;
+        </sql>
+      </defautValue>
+      <!-- Dans le cadre d'une liste, le tag "for" indiquant la zone où écrire est indispensable,
+       et le tag liste contenant "liste" permet d'indiquer qu'il s'agit d'une liste à afficher  -->
+
+      <defautValue>
+        <sql>
+SELECT  ExtractString('%SESSION_ctxActAssTrBpTacheDocListFiltre%', '|', 1) AS e_fkEntite
+      , ExtractString('%SESSION_ctxActAssTrBpTacheDocListFiltre%', '|', 2) AS e_fkUser
+      , ExtractString('%SESSION_ctxActAssTrBpTacheDocListFiltre%', '|', 3) AS e_xStatut
+      , ExtractString('%SESSION_ctxActAssTrBpTacheDocListFiltre%', '|', 4) AS DATECONVERT_e_DateMin
+      , ExtractString('%SESSION_ctxActAssTrBpTacheDocListFiltre%', '|', 5) AS DATECONVERT_e_DateMax
+      , ExtractString('%SESSION_ctxActAssTrBpTacheDocListFiltre%', '|', 6) AS e_xProcessType
+      , ExtractString('%SESSION_ctxActAssTrBpTacheDocListFiltre%', '|', 7) AS e_xOrigin
+      , ExtractString('%SESSION_ctxActAssTrBpTacheDocListFiltre%', '|', 12) AS e_fkOwner;
+        </sql>
+      </defautValue>
+
+      <defautValue for="e_fkUser" liste="liste" execution="noExecution">
+        <sql>
+        (SELECT 'OTHER' AS id, 'TOUS (sauf moi)' AS Name, null AS cadregroup)
+			UNION
+        (SELECT j.jos_users_id AS id
+            , j.denomination_NP AS Name
+            , j.fon_libelle AS cadregroup
+          FROM lst_peusers j
+          WHERE j.fkClient=%SESSION_ClientId%)
+          ORDER BY cadregroup ,Name;
+        </sql>
+        <valueCol>id</valueCol>
+        <labelCol>Name</labelCol>
+        <group>cadregroup</group>
+        <pHolderLabel>TOUS</pHolderLabel>
+        <pHolderValue>-1</pHolderValue>
+      </defautValue>
+
+      <defautValue for="e_fkOwner" liste="liste" execution="noExecution">
+        <sql>
+          SELECT j.jos_users_id AS id
+            , j.denomination_NP AS Name
+            , j.fon_libelle AS cadregroup
+          FROM lst_peusers j
+          WHERE j.fkClient=%SESSION_ClientId%
+          ORDER BY cadregroup ,Name;
+        </sql>
+        <valueCol>id</valueCol>
+        <labelCol>Name</labelCol>
+        <group>cadregroup</group>
+        <pHolderLabel>TOUS</pHolderLabel>
+        <pHolderValue>-1</pHolderValue>
+      </defautValue>
+
+      <defautValue for="e_fkEntite" liste="liste" execution="noExecution">
+        <sql>
+SELECT  en.Id                 AS id
+      , en.LibelleCourt       AS Libelle
+  FROM do_entite en
+  WHERE en.fkClient= %SESSION_ClientId%;
+        </sql>
+        <valueCol>id</valueCol>
+        <labelCol>Libelle</labelCol>
+        <pHolderLabel>TOUS</pHolderLabel>
+        <pHolderValue>-1</pHolderValue>
+      </defautValue>
+
+      <defautValue for="e_xStatut" liste="liste" execution="noExecution">
+        <sql>
+SELECT Name, LibelleCourt 
+  FROM nmbptachedocstatut;
+        </sql>
+        <valueCol>Name</valueCol>
+        <labelCol>LibelleCourt</labelCol>
+        <pHolderLabel>TOUS</pHolderLabel>
+        <pHolderValue>-1</pHolderValue>
+      </defautValue>
+
+      <defautValue for="e_xProcessType" liste="liste">
+        <sql>
+SELECT nm.Name AS Name, nm.LibelleLong AS LibelleLong
+  FROM nmdcprocesstype nm
+  WHERE nm.fkClient=%SESSION_ClientId%;
+        </sql>
+        <valueCol>Name</valueCol>
+        <labelCol>LibelleLong</labelCol>
+        <pHolderLabel></pHolderLabel>
+        <pHolderValue>-1</pHolderValue>
+      </defautValue>
+
+      <defautValue for="e_xOrigin" liste="liste">
+        <sql>
+    SELECT nm.Name AS Name
+         , nm.LibelleLong AS LibelleLong
+      FROM nmoriginedoc nm
+  UNION
+    SELECT  'None'       AS Name
+        , 'Autres'       AS LibelleLong;
+        </sql>
+        <valueCol>Name</valueCol>
+        <labelCol>LibelleLong</labelCol>
+        <pHolderLabel>TOUTES</pHolderLabel>
+        <pHolderValue>-1</pHolderValue>
+      </defautValue>
+    </champsTexte>
+
+    <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+
+  <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+  <liens>
+  </liens>
+
+  <!-- _________________________________    SQL des actions     _____________________________________________ -->
+  <actions>
+    <submitSauver>
+      <validation>
+        <sql>
+CALL PS_Charge_5_VariableSession_Val(@xml
+                                   , 'ctxActAssTrBpTacheDocListFiltre'
+                                   , CONCAT_WS('|'
+                                             , IFNULL(%FIELD_e_fkEntite%,'')
+                                             , IFNULL(%FIELD_e_fkUser%,'')
+                                             , IFNULL(%FIELD_e_xStatut%,'')
+                                             , IFNULL(%FIELD_e_DateMin%,'')
+                                             , IFNULL(%FIELD_e_DateMax%,'')
+                                             , IFNULL(%FIELD_e_xProcessType%,'')
+                                             , IFNULL(%FIELD_e_xOrigin%,'')
+                                             , '-1'
+                                             , '-1'
+                                             , '-1'
+                                             , '-1'
+                                             , IFNULL(%FIELD_e_fkOwner%,'')
+                                             , %SESSION_UserId%
+                                             )
+                                   , NULL, NULL
+                                   , NULL, NULL
+                                   , NULL, NULL
+                                   , 'ctxActAssTrBpTacheDocListFiltre_sqlString'
+                                   , fn_Bp_ExtractStringToSQL( 'frm_AssTr_BpTacheDoc_List_Filtre'
+                                                             , CONCAT_WS('|'
+                                                                       , IFNULL(%FIELD_e_fkEntite%,'')
+                                                                       , IFNULL(%FIELD_e_fkUser%,'')
+                                                                       , IFNULL(%FIELD_e_xStatut%,'')
+                                                                       , IFNULL(%FIELD_e_DateMin%,'')
+                                                                       , IFNULL(%FIELD_e_DateMax%,'')
+                                                                       , IFNULL(%FIELD_e_xProcessType%,'')
+                                                                       , IFNULL(%FIELD_e_xOrigin%,'')
+                                                                       , IFNULL(%FIELD_e_fkOwner%,'')
+                                                                       , %SESSION_UserId%
+                                                                       )
+                                                              )
+                                    );
+SELECT @xml;
+        </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+<!-- ______________________________________________________________________
+
+        Mise en page du formulaire
+_________________________________________________________________________ -->
+<formConfigLayout>
+  <zone titre="Critères de filtre" id="zone1">
+      <groupement>
+        <input id="e_fkEntite" taille="moyen" class="ListeAutoComplete"/>
+        <input id="e_fkUser" taille="moyen" class="ListeAutoComplete"/>
+        <input id="e_fkOwner" taille="moyen" class="ListeAutoComplete"/>
+      </groupement>
+      <groupement>
+        <input id="e_xStatut" taille="moyen" class="ListeAutoComplete"/>
+        <input id="e_xProcessType" taille="moyen" class="ListeAutoComplete"/>
+        <input id="e_xOrigin" taille="moyen" class="ListeAutoComplete"/>
+      </groupement>
+      <groupement libelle="Date" alignement="horizontal" position="top">
+        <input id="e_DateMin" date="both"/>
+        <input id="e_DateMax" date="both"/>
+      </groupement>
+  </zone>
+</formConfigLayout>
+
+</user></localhost></form>

@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><!-- Le nom de la balise principale n'a pas d'impact -->
+  <localhost><!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+    <user><!-- On pourra réduire d'un niveau ici -->
+    <!--*****************************************************************************
+      *********  Partie 1 (formConfig): Configuration Zend du formulaire  *********-->
+      <formConfig>
+        <name>frm_PePrefChapitre_Inclus</name><!-- L'id html du formulaire : <form id="...  -->
+        <method>post</method>
+        <elements>
+        
+          <variables_session>
+            <type>textarea</type>
+            <options>
+              <readonly/>
+              <value>Var session = ?</value>
+              <cols>100</cols> <rows>1</rows>
+            </options>
+          </variables_session>
+          
+          <xType>
+            <type>hidden</type>
+          </xType>
+          
+          <xNature>
+            <type>hidden</type>
+          </xNature>
+          
+          <e_Actif>
+                <type>Text</type>
+                <options>
+                  <label>Inclus</label>
+                </options>
+            </e_Actif>
+          
+          
+          
+        <!-- Les boutons de niveau formulaire -->
+          <submitSauver>
+            <type>submit</type>
+            <options>
+              <label>Valider</label>
+            </options>
+          </submitSauver>
+          
+          <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Annuler</label>
+            </options>
+          </submitAnnuler>
+
+        </elements>
+      </formConfig>
+      
+    <!--*******************************************************************************************
+      *******  Partie 2 (formConfigSql): Configuration "métier" spécifique du formulaire  *******-->
+      <formConfigSql>
+        <!--****** Alimentation du formulaire *****-->
+        <defaultValues>
+          <!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+          <champsTexte>
+            <defautValue>
+              <sql>
+              SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+                , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+                , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+                , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+                , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+              ) AS variables_session ;
+              </sql>
+            </defautValue>
+            
+            <defautValue> 
+              <sql>
+                SELECT IFNULL(%SESSION_TopActif%, 'null') AS e_Actif;
+              </sql>
+            </defautValue>
+
+            <defautValue for="e_Actif" liste="liste">
+              <sql>
+                SELECT 1 AS idActif, 'Oui' libelle
+                UNION
+                SELECT 0 AS idActif, 'Non' libe; 
+              </sql>
+              <valueCol>idActif</valueCol>
+              <labelCol>libelle</labelCol>
+            </defautValue>
+
+          </champsTexte>
+          
+        <!-- 	Contenu des listes de références -->
+          <listesReference>
+          </listesReference>
+        </defaultValues>
+         <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+         <defautValuesHtml>
+          <defautValue for="Filtre">
+            <sql>
+            SELECT '%POST_id2update%' AS v_IdChapitre;
+            </sql>
+            <html>
+              <div class="font_default_color">
+                <table style="width:80%;border-collapse:collapse; border: 0px solid; margin:auto;">
+                  <tr>
+                    <td style="width:30%;padding:5px;">Id Chapitre : 
+                      <b><var>v_IdChapitre</var></b>
+                    </td>
+                  </tr>
+                </table>
+              </div>
+            </html>
+          </defautValue>
+          
+        </defautValuesHtml>
+      <!--********** SQL des actions **********-->
+        <actions>
+        <submitSauver>
+          <validation>
+            <sql>
+            CALL PS_PePrefChapitre_Inclus(@xml
+            , %SESSION_ClientId%, 0, 0 
+            , 'PrPrefRp', 'SrcChapitre'
+            , 'Affiche', %POST_id2update%
+            , %FIELD_e_Actif%, NULL);
+            SELECT @xml;
+            </sql>
+          </validation>
+        </submitSauver>
+        </actions>
+      </formConfigSql>
+
+    <!--*****************************************************************************
+      *********  Partie 3 (formConfigLayout): Mise en page du formulaire  *********-->
+      <formConfigLayout>
+        <zone titre="Préférences">
+          <groupement>
+            <!-- <input id="variables_session" type="note" /> -->
+            <html id="Filtre" />
+          </groupement>
+        </zone>
+        <zone titre="Informations">
+          <groupement>
+            <input id="e_Actif" taille="moyen" class="ListeAutoComplete"/>
+          </groupement>
+        </zone>
+      </formConfigLayout>
+      
+    </user>
+  </localhost>
+</form>

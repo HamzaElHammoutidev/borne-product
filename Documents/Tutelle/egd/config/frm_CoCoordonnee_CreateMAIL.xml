@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><!-- Le nom de la balise principale n'a pas d'impact -->
+  <localhost><!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+    <user><!-- On pourra réduire d'un niveau ici -->
+    <!--*****************************************************************************
+      *********  Partie 1 (formConfig): Configuration Zend du formulaire  *********-->
+      <formConfig>
+        <name>frm_CoCoordonnee_CreateMAIL</name><!-- L'id html du formulaire : <form id="...  -->
+        <method>post</method>
+        <elements>
+        <!-- Les éléments de la zone "NOUVELLE COORDONNEE" -->
+
+          <variables_session>
+            <type>textarea</type>
+            <options>
+              <readonly/>
+              <value>Var session = ?</value>
+              <cols>100</cols> <rows>1</rows>
+            </options>
+          </variables_session>
+
+          <peco_xNature>
+            <type>Select</type>
+            <options>
+              <label>Nature</label>
+              <required>True</required>
+            </options>
+          </peco_xNature>
+
+          <peco_Valeur>
+            <type>Text</type>
+            <options>
+              <label>Valeur</label>
+              <required>True</required>
+            </options>
+          </peco_Valeur>
+
+          <peco_Commentaires>
+            <type>Text</type>
+            <options>
+              <label>Commentaires</label>
+            </options>
+          </peco_Commentaires>
+
+        <!-- Les boutons de niveau formulaire -->
+          <submitSauver>
+            <type>submit</type>
+            <options>
+              <label>Valider</label>
+            </options>
+          </submitSauver>
+
+          <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Annuler</label>
+            </options>
+          </submitAnnuler>
+
+        </elements>
+      </formConfig>
+
+    <!--*******************************************************************************************
+      *******  Partie 2 (formConfigSql): Configuration "métier" spécifique du formulaire  *******-->
+      <formConfigSql><!-- Exemple d'architecture pour les requêtes SQL -->
+      <!--******** Si aiguillage statique **********-->
+      <!--****** SQL d'alimentation des champs *****-->
+        <defaultValues>
+          <!-- Lecture de l'objet présenté par le formulaire  -->
+          <champsTexte>
+            <defautValue>
+              <sql>
+                SELECT CONCAT('SESSION : ','ClientId=',IFNULL(%SESSION_ClientId%,'null')
+                  , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+                  , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+                  , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+                  , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+                  , ' ; dest=',%SESSION_dest%
+                ) AS variables_session
+                ;
+              </sql>
+            </defautValue>
+          </champsTexte>
+            <!-- Rien puisqu'il s'agit d'un formulaire pour une création -->
+          <!-- 	Contenu des listes de références -->
+          <listesReference>
+            <!-- Liste des champs devant faire l'objet d'une requête SQL pour alimentation -->
+            <peco_xNature><!-- Le même nom que déclaré sous formConfig -->
+              <sql>SELECT Name, LibelleLong FROM nmcoordtype WHERE Name IN ('EmailPro', 'EmailPerso');</sql>
+              <valueCol>Name</valueCol><!-- indique la colonne représentant les valeurs qui seront postées -->
+              <labelCol>LibelleLong</labelCol><!-- indique la colonne représentant les libellés -->
+            </peco_xNature>
+          </listesReference>
+        </defaultValues>
+
+      <!--********** SQL des actions **********-->
+        <actions>
+          <submitSauver>
+            <prevalidation>
+              <!-- KLEE : NE PAS METTRE LES TAGS SQL QUAND IL N'Y A PAS DE REQUETE !!!!   -->
+              <!--<sql>-->
+                        <!-- PAV : Inclure ici l'appel à la PS -->
+              <!--</sql>-->
+            </prevalidation>
+            <validation>
+              <sql>
+                CALL PS_CoCoordonnee_Create_Val(%SESSION_UserId%, %SESSION_ClientId%, %SESSION_DossierId%, @xml
+                , 'CoCoordonnee'
+                , IF(LENGTH(%SESSION_dest%) &lt; 11,NULL,LEFT(%SESSION_dest%, LENGTH(%SESSION_dest%) - 10)) -- on ne recupere que la partie de gauche correspondant a l ID de la personne. Si c est a zero on envoie NULL
+                , %FIELD_peco_xNature%
+                , %FIELD_peco_Valeur%, %FIELD_peco_Commentaires%);
+                 SELECT @xml;
+              </sql>
+            </validation>
+          </submitSauver>
+        </actions>
+      </formConfigSql>
+
+    <!--*****************************************************************************
+      *********  Partie 3 (formConfigLayout): Mise en page du formulaire  *********-->
+      <formConfigLayout>
+        <zone titre="Nouvelle coordonnée">
+          <groupement alignement="vertical">
+            <!-- <input id="variables_session" /> -->
+            <input id="peco_xNature" />
+            <input id="peco_Valeur" taille="large"/>
+            <input id="peco_Commentaires" taille="large"/>
+          </groupement>
+        </zone>
+      </formConfigLayout>
+
+    </user>
+  </localhost>
+</form>

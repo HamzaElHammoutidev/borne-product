@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><!-- Le nom de la balise principale n'a pas d'impact -->
+	<localhost><!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+		<user><!-- On pourra réduire d'un niveau ici -->
+
+			<passageSession>
+				<nom>DcRapportId</nom>
+				<valeur>%SESSION_ctxDcRapportId</valeur>
+			</passageSession>
+			<!-- ______________________________________________________
+
+						Configuration Zend du formulaire
+			______________________________________________________ -->
+			
+			<formConfig>
+				<name>frm_RapportTelecharge_List</name><!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method>
+				<elements>
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+					<note_generer>
+		  			<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Cliquez sur le lien ci-dessous pour télécharger le rapport :</value>
+							<cols>100</cols>
+							<rows>1</rows>
+						</options>
+		  		</note_generer>
+				</elements>
+			</formConfig>
+			
+			<!-- ______________________________________________________
+
+					Configuration "métier" spécifique du formulaire
+			
+			______________________________________________________ -->
+
+			<formConfigSql><!-- Exemple d'architecture pour les requêtes SQL -->
+			
+				<!-- _____________________________________________
+							Si aiguillage statique
+				_____________________________________________ -->
+
+				<!-- _____________________________________________
+							Alimentation des champs
+				_____________________________________________ -->
+				<defaultValues>
+					<!-- Lecture de l'objet présenté par le formulaire  -->
+					<champsTexte>
+						<defautValue>
+							<sql>
+							<!-- ATTENTION Tous les champs rapportes par le SELECT doivent avoir un element de meme nom -->
+							SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+								, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+								, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+								, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+								, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+							) AS variables_session
+							FROM peprotegee_shortread WHERE ID =%SESSION_PersonneProtegeeId%;
+							</sql>
+						</defautValue>
+					</champsTexte>
+					<!-- 	Contenu des listes de références -->
+					<listesReference>
+					</listesReference>
+
+				</defaultValues>
+				
+			<liens>
+				<lien id="DownloadReport">
+					<sql>SELECT doc.Doc_nom as nom, doc.URL_acces_doc as adresse, doc.xStockage, doc.TailleFichier, doc.Id FROM dcrapport doc
+							WHERE doc.fkclient=%SESSION_ClientId% AND doc.Id=%SESSION_ctxDcRapportId%;</sql>
+        </lien>
+			</liens>
+
+				
+				<!-- _____________________________________________
+								SQL des actions
+				_____________________________________________ -->
+				<actions>
+					<submitSauver>
+						<prevalidation>
+
+						</prevalidation>
+						<validation>
+
+						</validation>
+					</submitSauver>
+				</actions>
+			</formConfigSql>
+			
+			<!-- ______________________________________________________
+
+					Mise en page du formulaire
+			______________________________________________________ -->
+			<formConfigLayout>
+				<gauche>
+					<nouvellesActions>
+					</nouvellesActions>
+					<dossiers>
+					</dossiers>
+		 	</gauche>
+				<zone titre="Télécharger le rapport" id="zone1">
+					<groupement>
+						<input id="note_generer" type="note"/>
+					</groupement>
+					<groupement type="static">
+		<!--				<input id="variables_session" type="note" />
+		-->				<liens libelle="Cliquez ici >>> " id="DownloadReport"/>
+					</groupement>
+				</zone>
+			</formConfigLayout>
+		</user>
+	</localhost>
+</form>

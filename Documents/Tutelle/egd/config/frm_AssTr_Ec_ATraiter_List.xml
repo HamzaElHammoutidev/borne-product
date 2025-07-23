@@ -1,0 +1,208 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+<passageSession>
+	<nom>PersonneId,ObligationId,BienId,CompteBancaireId</nom>
+	<valeur>0,0,0,0</valeur>
+</passageSession>
+
+<!-- _______________   Configuration Zend du formulaire   _______________________ -->
+<formConfig>
+	<name>frm_AssTr_Ec_ATraiter_List</name>		<!-- L'id html du formulaire : <form id="...  -->
+	<method>post</method>
+	<elements>
+	<!-- _______________   ZONE DE TABLEAU CLIQUABLE   ___________________________ -->
+
+		<variables_session>
+			<type>textarea</type>
+			<options>
+				<readonly/>
+				<value>Var session = ?</value>
+				<cols>100</cols> <rows>1</rows>
+			</options>
+		</variables_session>
+
+		<e_FiltreActuel>
+			<type>textarea</type>
+			<options>
+				<readonly/>
+				<cols>100</cols> <rows>1</rows>
+			</options>
+		</e_FiltreActuel>
+		<e_NouveauFiltre>
+			<type>select</type>
+			<options>
+				<label>Filtre à appliquer</label>
+			</options>
+		</e_NouveauFiltre>
+		<listeTableau>
+			<type>textarea</type>
+		</listeTableau>
+
+		<submitAnnuler>
+			<type>submit</type>
+			<options>
+				<label>Annuler</label>
+			</options>
+		</submitAnnuler>
+	</elements>
+</formConfig>
+
+<!-- ____________    Configuration "métier" spécifique du formulaire    ______________________ -->
+<formConfigSql>
+	<!-- _____________   Alimentation des champs   _____________________________ -->
+	<defaultValues>
+		<!-- _____________________  SQL de lecture de l'objet affiche  ____________________________ -->
+		<champsTexte>
+			<defautValue>
+				<sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+					, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+					, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+					, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+					, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+			<!--		, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')	-->
+				) AS variables_session;
+				</sql>
+			</defautValue>
+			<defautValue>
+				<sql>SELECT CONCAT('Filtre actuel = ',LibelleLong) AS e_FiltreActuel
+						FROM mm_enum_valeurs
+						WHERE xType='mm_enum_valeurs' AND Class_xType='Form' 
+							AND Class_Name='frm_EcGenerique_List' AND Param_Name='FiltreName'
+							AND Name='%SESSION_FiltreName%';
+				</sql>
+			</defautValue>
+
+			<!-- Dans le cadre d'une liste, le tag "for" indiquant la zone où écrire est indispensable,
+			 et le tag liste contenant "liste" permet d'indiquer qu'il s'agit d'une liste à afficher  -->
+			<defautValue for="listeTableau" liste="liste">
+			<sql>
+			SELECT e.Id AS donneeListe
+					, e.fkDossier AS Doss
+					, CONCAT(IFNULL(DATE_FORMAT(e.DateEcheance,'%%d%/%%m%/%%y'),'-')) AS 'Echéance'
+					, CONCAT(IFNULL(DATE_FORMAT(e.DateComptable,'%%d%/%%m%/%%y'),'-'),'\n',e.Id) AS 'Date\nN°'
+					, CONCAT((CASE WHEN e.xType='EcGenerique' THEN 
+									(CASE WHEN LEFT(e.xCleComptable,1)='5' THEN 'VIREMENT'
+										  WHEN ((LEFT(e.xCleComptable,1)='6') AND NOT(e.MontantCredit #sup# e.MontantDebit)) THEN 'DEPENSE'
+										  WHEN ((LEFT(e.xCleComptable,1)='6') AND (e.MontantCredit #sup# e.MontantDebit)) THEN 'RECETTE'
+										  WHEN ((LEFT(e.xCleComptable,1)='7') AND NOT(e.MontantCredit #inf# e.MontantDebit)) THEN 'RECETTE'
+										  WHEN ((LEFT(e.xCleComptable,1)='7') AND (e.MontantCredit #inf# e.MontantDebit)) THEN 'DEPENSE'
+										  ELSE 'EcGen'
+										  END)
+								 WHEN e.xType='EcImpayee' THEN 'IMPAYE'
+								 WHEN e.xType='EcFactRev' THEN IF((e.MontantCredit-e.MontantDebit)>0,'REVENU','FACTURE')
+								 WHEN e.xType='EcReglement' THEN IF((e.MontantCredit-e.MontantDebit)>0,'ENCAISST','DECAISST')
+								 WHEN e.xType='EcBancaire' THEN 'POINTAGE'
+								 ELSE 'Inconnu'
+								 END)
+							, '\n', IFNULL(e.xStatut,'-')) AS 'Type\nStatut'
+					, LEFT(e.`Libelle`,30) AS `Libelle`
+					, CONCAT(IFNULL(LEFT(ob.Intitule,20),'-'),'\n',if(p.Denomination='inconnu','-',LEFT(p.Denomination,20))) AS 'Contrat\nTiers'
+					, e.`MontantDebit` AS `Débit`
+					, e.`MontantCredit` AS `Crédit`
+<!-- Code pour afficher les ventilation
+					, GROUP_CONCAT(ec.xCleComptable, ' ', LPAD(IFNULL(FORMAT((ec.MontantCredit-ec.MontantDebit),2),'-'),10,'_')
+										ORDER BY ec.xCleComptable ASC SEPARATOR '\n') AS `Détail` -->
+					, CONCAT( "TRANS:DossierMP?SESSION_DossierId=", e.fkDossier
+								, "#et#SESSION_ProcessName=prc_AssTr_Ec_ATraiter/act_CpTrAchRev_CompleteRead?POST_donneeListe="
+								, e.fkTransaction
+								) AS META_NAVIGATION
+					FROM (((cpta_ecriture e 
+<!-- Code pour ventilation								JOIN cpta_ecriturecomptable ec ON ec.fkClient=e.fkClient AND ec.fkEcriturePrincipale=e.Id 
+-->									)
+					LEFT JOIN ob_obligation ob ON (ob.fkClient=e.fkClient AND ob.fkDossier=e.fkDossier AND ob.Id=e.fkObligation))
+					LEFT JOIN pegenerique_shortread p ON ((p.fkClient=e.fkClient OR p.fkClient=0) AND p.Id=e.fkTiers))
+			WHERE (e.fkClient=%SESSION_ClientId% OR e.fkClient=0)
+				AND (CASE '%SESSION_FiltreName%'
+						WHEN 'FactAPayer1Sem' THEN (	e.xType='EcFactRev' 
+															AND (e.MontantCredit #inf# e.MontantDebit) 
+															AND IF((e.DateEcheance IS NOT NULL), (e.DateEcheance #inf# (now() + INTERVAL 7 DAY))
+																										, (e.DateComptable #inf# (now() + INTERVAL 7 DAY)))
+															)
+						WHEN 'FactAPayer1Mois' THEN (	e.xType='EcFactRev' 
+															AND (e.MontantCredit #inf# e.MontantDebit) 
+															AND IF((e.DateEcheance IS NOT NULL), (e.DateEcheance #inf# (now() + INTERVAL 1 MONTH))
+																										, (e.DateComptable #inf# (now() + INTERVAL 1 MONTH)))
+															)
+						ELSE  (	e.xType='EcFactRev' 
+								AND (e.MontantCredit #inf# e.MontantDebit) 
+								AND (e.xStatut='Validee' OR e.xStatut='BonAPayer' OR e.xStatut='ReglementPartiel')
+								)
+						END)
+<!-- Code pour ventilation						GROUP BY e.Id
+-->					ORDER BY (CASE '%SESSION_TriName%' 
+							WHEN 'Tiers' THEN p.Denomination
+							ELSE 1
+							END) ASC
+						, (CASE '%SESSION_TriName%' 
+							WHEN 'Date' THEN e.DateComptable
+							WHEN 'Tiers' THEN e.DateComptable
+							ELSE 1
+							END) DESC
+						, e.Id DESC;
+				</sql>
+			<!-- Il faut mettre encore deux balises "liste" la donnée que l'on veut passer en paramètre pour plus tard
+			 ET QUI NE SERA PAS AFFICHEE dans le tableau ( par exemple l'ID d'une personne)
+			Cette donnée servira dans le fichier XML indiqué dans la mise en page du formulaire sous le tag 'lien' (cf plus bas),
+			 et sera récupérée sous la forme %POST_donneeListe% -->
+			<liste>donneeListe</liste>
+			</defautValue>
+		</champsTexte>
+
+		<!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+		<listesReference>
+			<e_NouveauFiltre>
+				<sql>SELECT Name, LibelleLong 
+						FROM mm_enum_valeurs
+						WHERE xType='mm_enum_valeurs' AND Class_xType='Form' 
+							AND Class_Name='frm_EcGenerique_List' AND Param_Name='FiltreName';
+				</sql>
+				<valueCol>Name</valueCol>
+				<labelCol>LibelleLong</labelCol>
+			</e_NouveauFiltre>
+		</listesReference>
+	</defaultValues>
+	
+	<!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+	<liens>
+	</liens>
+
+	<!-- _________________________________    SQL des actions     _____________________________________________ -->
+	<actions>
+		<submitSauver>
+			<validation>
+			</validation>
+		</submitSauver>
+	</actions>
+</formConfigSql>
+			
+<!-- _______   Mise en page du formulaire    _______________ -->
+<formConfigLayout>
+	 <gauche>
+		<nouvellesActions>
+		</nouvellesActions>
+		<dossiers>
+			<input libelle="Factures à payer"
+					lien="TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_AssTr_Ec_ATraiter_List?SESSION_FiltreName=#et#SESSION_TriName=" />
+			<input libelle="Factures à payer (7j)"
+					lien="TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_AssTr_Ec_ATraiter_List?SESSION_FiltreName='FactAPayer1Sem'#et#SESSION_TriName='Tiers'" />
+			<input libelle="Factures à payer (1 mois)" 
+					lien="TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_AssTr_Ec_ATraiter_List?SESSION_FiltreName=FactAPayer1Mois#et#SESSION_TriName=Tiers" />
+<!--				lien="TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_AssTr_Ec_ATraiter_List?SESSION_FiltreName=FactAPayer1Sem#et#SESSION_TriName=Tiers" />
+-->		</dossiers>
+	 </gauche>
+	<zone titre="Factures à payer" id="zone5">
+      <groupement>
+    <!--        <input id="e_FiltreActuel"  type="note" />
+            <input id="e_NouveauFiltre" taille="large" />		-->
+      </groupement>
+		<groupement>
+	<!--		<input id="variables_session" type="note" />
+	-->		<!-- Ici encore il faut indiquer que l'on traite une liste (par  liste="liste" )
+			 et il faut indiquer le fichier vers lequel on va se rediriger grace au tag "lien" -->
+			<input id="listeTableau" liste="liste" />
+		</groupement>
+	</zone>
+</formConfigLayout>
+
+</user></localhost></form>

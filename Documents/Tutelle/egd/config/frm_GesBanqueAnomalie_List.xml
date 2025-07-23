@@ -1,0 +1,1200 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+  <!-- Le nom de la balise principale n'a pas d'impact -->
+  <localhost>
+    <!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+    <user>
+	<passageSession>
+		<nom>PersonneId,ObligationId,BienId,CompteBancaireId</nom>
+		<valeur>0,0,0,0</valeur>
+	</passageSession>
+      <!-- _____________________	Configuration Zend du formulaire
+	__________________________________________________________________ -->
+      <formConfig>
+        <name>frm_GesBanqueAnomalie_List</name>
+        <!-- L'id html du formulaire : <form id="...  -->
+        <method>post</method>
+        <elements>
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+
+          <!-- ______________________________   ZONE DE TABLEAU CLIQUABLE   ______________________________________ -->
+          <note_01>
+            <type>textarea</type>
+            <options>
+               <readonly/>
+               <value>La valeur des check-lists sur les comptes en anomalie, sur les écrans par équipe, par utilisateur et par dossier, reflète le nombre de comptes télétransmis ayant un solde ebics différent du solde bancaire.</value>
+               <cols>150</cols>
+               <rows>2</rows>
+            </options>
+          </note_01>
+		      <e_ModifFiltre>
+		        <type>textarea</type>
+		        <options>
+		          <readonly/>
+		          <cols>100</cols>
+		          <rows>3</rows>
+		        </options>
+		      </e_ModifFiltre>
+          <!-- ____	liste_tableau contiendra par la suite le tableau. Il faut toujours un type "textarea"	_____-->
+          <liste_tableau>
+            <type>textarea</type>
+          </liste_tableau>
+		  <liste_tableau2>
+            <type>textarea</type>
+          </liste_tableau2>
+         <!-- <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Annuler</label>
+            </options>
+          </submitAnnuler>	-->
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Retour</label>
+						</options>
+					</submitAnnuler>
+        </elements>
+      </formConfig>
+      <!-- ______________________________________________________________________
+
+					Configuration "métier" spécifique du formulaire
+			____________________________________________________________________________ -->
+      <formConfigSql>
+        <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+        <defaultValues>
+          <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+          <champsTexte>
+      		<defautValue>
+      			<sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+      				, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+      				, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+      				, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+      				, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+      				, ' ; ProcessName=',IF('%SESSION_ProcessName%'='','null','%SESSION_ProcessName%')
+      			<!--	, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')	-->
+      				) AS variables_session;
+      			</sql>
+      		</defautValue>
+
+          <!-- Pour une liste, le tag "for" indiquant la zone où écrire est indispensable,
+					 et le tag "liste" contenant 'liste' permet d'indiquer qu'il s'agit d'une liste à afficher  -->
+          <defautValue for="liste_tableau" liste="liste">
+            <sql>
+
+
+					SELECT  donneeListe
+					, CONCAT_WS('|', Utilisateur, Fonction, Equipe) AS 'Utilisateur|Fonction|Equipe'
+					, Role_utilisateur AS 'Role utilisateur'
+					, Personne_protegee AS 'Personne protégée'
+					, CONCAT_WS('|', Type, Code) AS 'Type|Code'
+
+					, CONCAT_WS('|', Intitule, Reference, Banque, Agence) AS 'Intitulé|Référence|Banque|Agence'
+
+          , Solde_bancaire AS 'Solde\nbancaire'
+          , Paiements_emis AS 'Paiements\némis'
+          , Solde_comptable AS 'Solde\ncomptable'
+          , Solde_rappro AS 'Solde\nrappro.'
+          , Solde_ebics AS 'Solde\nebics'
+          , Nb_à_rap AS 'Nb à\nrap.'
+
+          , ICON_ACTION
+          , CSS_STYLE
+          , INFO_BULLE
+
+					FROM (
+
+              SELECT pe_Id AS donneeListe
+                  -- IFNULL(grp_LibelleLong,'') AS Groupe, Utilisateur,
+									-- , concat(ifnull(Utilisateur,'_'),'|',ifnull(fon_libelle,'_'),'|',ifnull(grp_LibelleLong,'_')) as 'Utilisateur|Fonction|Equipe'
+                  , ifnull(Utilisateur,'-') as Utilisateur
+                  , ifnull(fon_libelle,'-') as Fonction
+                  , ifnull(grp_LibelleLong,'-') as Equipe
+
+                  , replace(group_concat(DISTINCT fkrole SEPARATOR '|'),',','') AS Role_utilisateur
+                  , if(habUsrDosAcces, Personne_protégée, 'Accès Non Autorisé') AS Personne_protegee
+
+                  -- , if(habUsrDosAcces, Type_Code, '') AS 'Type|Code'
+                  , if(habUsrDosAcces, Type, '') AS Type
+                  , if(habUsrDosAcces, Code, '') AS Code
+
+                  -- , if(habUsrDosAcces, Intitulé_Référence_Banque_Agence, '') AS 'Intitulé|Référence|Banque|Agence'
+                  , if(habUsrDosAcces, Intitule, '') AS Intitule
+                  , if(habUsrDosAcces, Reference, '') AS Reference
+                  , if(habUsrDosAcces, Banque, '') AS Banque
+                  , if(habUsrDosAcces, Agence, '') AS Agence
+
+                  , Solde_bancaire, Solde_bancaire_NF
+                  , Paiements_emis, Paiements_emis_NF
+                  , Solde_comptable, Solde_comptable_NF
+                  , Solde_rappro, Solde_rappro_NF
+                  , Solde_ebics, Solde_ebics_NF
+                  , Nb_à_rap
+
+                  , ICON_ACTION
+                  , CSS_STYLE
+                  , INFO_BULLE
+                  , habUsrDosAcces
+              FROM (
+											SELECT  t.fkrole,t.ordre_grp,t.ordre,t.name, t.LibelleCourt, t.LibelleLong, t.fkclient, t.grp_id, t.fon_libelle
+													 , t.fkUser, t.Utilisateur
+													 , t.fkDossier,t.pe_id, t.Personne_protégée
+													 , t.Valeur, t.grp_LibelleCourt, t.grp_LibelleLong
+                           , t.fkOblig
+
+													 , t.id -- , t.Type_Code
+                           , t.Type
+                           , t.Code
+
+                           -- , t.Intitulé_Référence_Banque_Agence
+                           , t.Intitule
+                           , t.Reference
+                           , t.Banque
+                           , t.Agence
+
+                           -- , t.Solde_bancaire, t.Paiements_émis, t.Solde_comptable, t.Solde_rappro, t.Solde_ebics, t.Nb_à_rap
+                           , if(t2.fkuser is not null, IFNULL(IF(Solde_bancaire #inf# 0, CONCAT('&lt;b&gt;&lt;FONT color="red"&gt;',FormaterMontant(Solde_bancaire),'&lt;/FONT&gt;&lt;/b&gt;'),FormaterMontant(Solde_bancaire)),''),'') AS Solde_bancaire
+                           , CAST(if(t2.fkuser is not null, Solde_bancaire, '-1000000000000') AS DECIMAL(12,2)) AS Solde_bancaire_NF
+
+                           , if(t2.fkuser is not null, FormaterMontant(Paiements_emis), '') AS Paiements_emis
+                           , CAST(if(t2.fkuser is not null, Paiements_emis, '-1000000000000') AS DECIMAL(12,2)) AS Paiements_emis_NF
+
+                           , if(t2.fkuser is not null, IF(Solde_comptable #inf# 0, CONCAT('&lt;b&gt;&lt;FONT color="red"&gt;',FormaterMontant(Solde_comptable),'&lt;/FONT&gt;&lt;/b&gt;'),FormaterMontant(Solde_comptable)),'') AS Solde_comptable
+                           , CAST(if(t2.fkuser is not null, Solde_comptable, '-1000000000000') AS DECIMAL(12,2)) AS Solde_comptable_NF
+
+                           , if(t2.fkuser is not null,IF(Solde_rappro #inf# 0, CONCAT('&lt;b&gt;&lt;FONT color="red"&gt;',FormaterMontant(Solde_rappro),'&lt;/FONT&gt;&lt;/b&gt;'),FormaterMontant(Solde_rappro)),'')  	AS Solde_rappro
+                           , CAST(if(t2.fkuser is not null, Solde_rappro, '-1000000000000') AS DECIMAL(12,2)) AS Solde_rappro_NF
+
+                           , if(t2.fkuser is not null,FormaterMontant(Solde_ebics),'') AS Solde_ebics
+                           , CAST(if(t2.fkuser is not null, Solde_ebics, '-1000000000000') AS DECIMAL(12,2)) AS Solde_ebics_NF
+
+                           , if(t2.fkuser is not null,Nb_à_rap,'') AS Nb_à_rap
+
+													 , if(t2.fkuser is not null, t.ICON_ACTION,'{}' ) AS ICON_ACTION
+													 , if(t2.fkuser is not null, t.CSS_STYLE,'{}' ) AS CSS_STYLE
+													 , if(t2.fkuser is not null, t.INFO_BULLE,'{}' ) AS INFO_BULLE
+											    , (t2.fkuser is not null) as habUsrDosAcces
+											FROM (
+
+        										 SELECT 'Mandataire' fkrole,nm.ordre_grp,nm.ordre,nm.name, nm.LibelleCourt, nm.LibelleLong, c.fkclient, g.Id as grp_id, UPPER(IFNULL(p.fon_libelle,'')) as fon_libelle
+        											 , p.jos_users_id as fkUser, p.denomination_NP_initiale as Utilisateur
+        											 , c.fkDossier,pe.Id as pe_id, pp_Concat_Denomination_NP_v2(pe.xCivilite,pe.Prenom,pe.Nom,pe.NomUsage) AS 'Personne_protégée'
+        											 , c.Valeur, g.LibelleCourt as grp_LibelleCourt, g.LibelleLong as grp_LibelleLong
+        											 , cd.fkOblig
+                               , ob.id
+                        			 -- , CONCAT(type.LibelleCourt, '|', ob.CleComptable) AS 'Type_Code'
+                        			 , type.LibelleCourt AS Type
+                        			 , ob.CleComptable AS Code
+                      				 , CONCAT(IFNULL(UPPER(ob.Intitule),''),'|',IFNULL(ob.RIB,''),'|',IFNULL(p1.RaisonSociale,''),'|',IFNULL(p2.RaisonSociale,'')) AS 'Intitulé_Référence_Banque_Agence'
+                      				 , IFNULL(UPPER(ob.Intitule),'') AS Intitule
+                      				 , IFNULL(ob.RIB,'') AS Reference
+                      				 , IFNULL(p1.RaisonSociale,'') AS Banque
+                      				 , IFNULL(p2.RaisonSociale,'') AS Agence
+
+                               /*
+                               , IFNULL(IF(so.SoldeBancaire #inf# 0, CONCAT('&lt;b&gt;&lt;FONT color="red"&gt;',FormaterMontant(so.SoldeBancaire),'&lt;/FONT&gt;&lt;/b&gt;'),FormaterMontant(so.SoldeBancaire)),'') AS 'Solde_bancaire'
+                        			 , FormaterMontant(so.SoldeComptable-so.SoldeBancaire) AS 'Paiements_émis'
+                               , IF(so.SoldeComptable #inf# 0, CONCAT('&lt;b&gt;&lt;FONT color="red"&gt;',FormaterMontant(so.SoldeComptable),'&lt;/FONT&gt;&lt;/b&gt;'),FormaterMontant(so.SoldeComptable)) AS 'Solde_comptable'
+                               , IF(so.SoldeRappro #inf# 0, CONCAT('&lt;b&gt;&lt;FONT color="red"&gt;',FormaterMontant(so.SoldeRappro),'&lt;/FONT&gt;&lt;/b&gt;'),FormaterMontant(so.SoldeRappro)) 	AS 'Solde_rappro'
+                               , FormaterMontant(so.SoldeEbics) AS 'Solde_ebics'
+                    				   , SUM(IF(((ec.xCleComptable=ob.CleComptable) AND NOT(op.xStatut='Rappro')), 1, 0)) AS 'Nb_à_rap'
+                               */
+
+                               , so.SoldeBancaire AS Solde_bancaire
+                               , so.SoldeComptable-so.SoldeBancaire AS Paiements_emis
+                               , so.SoldeComptable AS Solde_comptable
+                               , so.SoldeRappro 	AS Solde_rappro
+                               , so.SoldeEbics AS Solde_ebics
+                               , SUM(IF(((ec.xCleComptable=ob.CleComptable) AND NOT(op.xStatut='Rappro')), 1, 0)) AS Nb_à_rap
+
+                               , -- if(t.fkuser is not null,
+                                 -- User peut voir et traiter le dossier
+                      				   CONCAT('{'
+                                   ,IFNULL(CONCAT('"globalAction":"DOWN:'
+                                                 , IF(ob.xNature='ComptaPublique', 'act_GesBanqueCpPub_CompleteRead', 'act_GesBanque_CompleteRead')
+         																				 -- , '?SESSION_ProcessName=',IF('%SESSION_ProcessName%'='','null','%SESSION_ProcessName%')
+                                                 , '?SESSION_CompteBancaireCle=', ob.CleComptable, '#et#SESSION_CompteBancaireId=', ob.Id
+                                                 , '#et#SESSION_DossierId=', c.fkdossier, '#et#SESSION_PersonneProtegeeId=', pe.id
+                                                 ,'",')
+                                                 , '')
+                        					 ,'"icon":['
+                                   ,IFNULL(CONCAT('{"type" : "READ" , "action" : "DOWN:'
+                                                  , IF(ob.xNature='ComptaPublique', 'act_GesBanqueCpPub_CompleteRead', 'act_GesBanque_CompleteRead')
+          																				-- , '?SESSION_ProcessName=',IF('%SESSION_ProcessName%'='','null','%SESSION_ProcessName%')
+                                                  , '?SESSION_CompteBancaireCle=', ob.CleComptable, '#et#SESSION_CompteBancaireId=', ob.Id
+                                                  , '#et#SESSION_DossierId=', c.fkdossier, '#et#SESSION_PersonneProtegeeId=', pe.id
+                                                  , '", "legend" : "Afficher le détail du compte" , "mode" : "nopopup"}'
+                  																)
+                  													,'{}')
+          													, CONCAT(',{"type" : "EXCLURE" , "action" : "DOWN:act_BpCptr_Exclusion_Create?POST_id2exclusion=', ob.Id, '#et#POST_nature=''SoldeBancaireKO''#et#POST_sousNature=''''#et#SESSION_DossierId=', c.fkDossier, '"
+          																		, "class":"iconCheckListExclure", "legend" : "Exclure compte" , "mode" : "popup"}')
+                  									,']}'		)
+                      				   -- , -- User ne peut pas connaitre le dossier
+                                  -- CONCAT('{}')
+                      				   -- )
+                                 AS 'ICON_ACTION'
+                               , -- if(t.fkuser is not null,
+                                 -- User peut voir et traiter le dossier
+                                 CONCAT('{"all" : "',IF(ob.Favori=1,'font-weight:bold',''),'"}')
+                      				   -- , -- User ne peut pas connaitre le dossier
+                                 -- CONCAT('{}')
+                      				   -- )
+                                 AS 'CSS_STYLE'
+                               , -- if(t.fkuser is not null,
+                                 -- User peut voir et traiter le dossier
+                                 CONCAT(
+                      						'{"Télé-&lt;br/&gt;trans" : "'
+                      						, IFNULL(IF(so.SoldeBancaire!=so.SoldeEbics
+                      							, CONCAT('Le dernier solde Ebics connu (', DATE_FORMAT(so.DateEbics,'%%d/%%m/%%y'), ' : ', FormaterMontant(so.SoldeEbics), ') est différent du solde bancaire')
+                      							, CONCAT('Dernier solde Ebics (', DATE_FORMAT(so.DateEbics,'%%d/%%m/%%y'), ') : ', FormaterMontant(so.SoldeEbics))
+                      							),'')
+                      						, '", "Solde&lt;br/&gt;bancaire" : "'
+                      						, IFNULL(DATE_FORMAT(so.DateBancaire,'%%d/%%m/%%Y'),'')
+                      						, '", "Solde&lt;br/&gt;comptable" : "'
+                      						, IFNULL(DATE_FORMAT(so.DateComptable,'%%d/%%m/%%Y'),'')
+                      						, '", "Solde&lt;br/&gt;rappro." : "'
+                      						, IFNULL(DATE_FORMAT(so.DateRappro,'%%d/%%m/%%Y'),'')
+                      						, '"}')
+                      				   -- , -- User ne peut pas connaitre le dossier
+                                  -- CONCAT('{}')
+                      				   -- )
+                                 AS 'INFO_BULLE'
+                               -- , (t.fkuser is not null) as habUsrDosAcces
+        										 FROM bp_compteur c
+        										 LEFT JOIN nmbpcompteurdoss  nm  ON nm.Name=c.xNature
+        										 LEFT JOIN bp_compteur_detail cd ON cd.fkcompteur=c.id AND cd.xNature=c.xNature
+        										 LEFT JOIN do_dossier d ON d.fkclient=c.fkclient AND d.id=c.fkdossier
+        										 LEFT JOIN pe_personne pe ON pe.fkclient=d.fkClient AND pe.id=d.fkPersProtegee
+        										 LEFT JOIN bp_groupe g ON g.fkclient=c.fkclient AND g.id=d.fkGrpEquipe
+        										 INNER JOIN lst_peusers p ON p.fkClient = c.fkClient AND p.jos_users_id=d.fkusertuteur
+ 															-- AND (p.grp_id=g.id or (p.grp_id is null AND g.id is null AND ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', '|', 1)='-1'))
+ 															-- AND (ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', '|', 1)='-1' OR (ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', '|', 1)!='-1' AND ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', '|', 1)=p.grp_id))
+
+                             LEFT JOIN obcomptebancaire_shortread ob ON ob.fkclient=c.fkclient AND ob.fkdossier=c.fkdossier AND ob.id=cd.fkOblig
+                             LEFT JOIN pe_personne p1 ON p1.Id=ob.fkTiersContrat
+                             LEFT JOIN pe_relationsociale rs ON rs.Id=ob.fkIdRelation
+                             LEFT JOIN pe_personne p2 ON p2.ID=rs.fkPE1
+                    				 LEFT JOIN nmcptebqtype type ON (type.Name=ob.xNature)
+            				         LEFT JOIN cpta_solde so ON (so.fkClient=c.fkClient AND so.fkDossier=c.fkDossier AND so.CleComptable=ob.CleComptable)
+                    				 LEFT JOIN ob_obligation_caract oc ON (oc.fkClient=c.fkClient AND oc.fkDossier=c.fkDossier AND oc.xType='OcTeletransCpteVirt' AND oc.fkObligation=ob.Id)
+                    				 LEFT JOIN cpta_ecriturecomptable ec ON (ec.fkClient=c.fkClient AND ec.fkDossier=c.fkDossier AND (ec.xCleComptable=ob.CleComptable OR ec.xCleComptable=CONCAT(LEFT(ob.CleComptable,4),'1')))
+                    			   LEFT JOIN cpta_ecriture op ON(op.fkClient=c.fkClient AND op.fkDossier=c.fkDossier AND op.Id = ec.fkEcriturePrincipale)
+                             -- LEFT JOIN (
+                             --      SELECT fkclient,fkdossier,fkuser FROM hab_user_acces_c
+                             --      WHERE fkclient=%SESSION_ClientId% AND xType='habUsrDosAcces' AND fkdossier>0 AND toparchive=0 AND fkuser=%SESSION_UserId%
+                             -- )t ON (t.fkclient=c.fkclient AND t.fkdossier=c.fkdossier)
+        										 WHERE c.fkclient=%SESSION_ClientId%
+        											AND  c.xType='BpCptrDoss'
+        											AND  c.xNature = 'SoldeBancaireKO'
+        											AND  c.Valeur>0
+        											AND  c.TopSuppr=0
+        											AND  c.TopArchive=0
+        											AND  cd.xType  = 'BpCptrDetOblig'
+                              AND (	ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', 			          '|', 1)='-1'
+                                     OR	( ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%',          '|', 1) not in ('0','-1')
+                                         AND d.fkGrpEquipe=ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%',  '|', 1))
+                                    OR	( ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', 	'|', 1) not in ('0','-1')
+                                        AND d.fkGrpEquipe in ( select fkGroup1 from bp_orga where fkclient=%SESSION_ClientId% AND xType='OrgGrpGrp' AND fkGroup=ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', 	'|', 1)))
+                                    OR	( ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', 	'|', 1)='0'
+                                        AND d.fkGrpEquipe=0 OR d.fkGrpEquipe IS NULL)
+                                        )
+        											AND (	ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', 			          '|', 2)='-1'
+        											 			 OR	( ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%',          '|', 2)!='-1'
+        											 					 AND p.jos_users_id=ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', '|', 2)))
+                              AND (	ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', 			          '|', 3)='-1'
+                                     OR	ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', 	          '|', 3)=p.fon_id)
+                              /*
+                              AND (	ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', 			          '|', 3)=''
+                                     OR	ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', 	          '|', 3)='UserTuteur')
+                              */
+        											AND (	ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', 			          '|', 4)='-1'
+        											 			 OR	( ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%',          '|', 4)!='-1'
+        											 					 AND d.id=ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%',  '|', 4)))
+        										 GROUP BY c.fkclient,c.fkdossier,  cd.fkOblig,   ob.CleComptable
+
+                             UNION
+
+         										 SELECT 'Gestion' fkrole,nm.ordre_grp,nm.ordre,nm.name, nm.LibelleCourt, nm.LibelleLong, c.fkclient, g.Id as grp_id, UPPER(IFNULL(p.fon_libelle,'')) as fon_libelle
+         											 , p.jos_users_id as fkUser, p.denomination_NP_initiale as Utilisateur
+         											 , c.fkDossier,pe.Id as pe_id, pp_Concat_Denomination_NP_v2(pe.xCivilite,pe.Prenom,pe.Nom,pe.NomUsage) AS 'Personne_protégée'
+        											 , c.Valeur, g.LibelleCourt as grp_LibelleCourt, g.LibelleLong as grp_LibelleLong
+         											 , cd.fkOblig
+                                ,ob.id
+                         			 -- , CONCAT(type.LibelleCourt, '|', ob.CleComptable) AS 'Type_Code'
+                         			 , type.LibelleCourt AS Type
+                         			 , ob.CleComptable AS Code
+                      				 , CONCAT(IFNULL(UPPER(ob.Intitule),''),'|',IFNULL(ob.RIB,''),'|',IFNULL(p1.RaisonSociale,''),'|',IFNULL(p2.RaisonSociale,'')) AS 'Intitulé_Référence_Banque_Agence'
+                      				 , IFNULL(UPPER(ob.Intitule),'') AS Intitule
+                      				 , IFNULL(ob.RIB,'') AS Reference
+                      				 , IFNULL(p1.RaisonSociale,'') AS Banque
+                      				 , IFNULL(p2.RaisonSociale,'') AS Agence
+
+
+                      				 /*
+                               , IFNULL(IF(so.SoldeBancaire #inf# 0, CONCAT('&lt;b&gt;&lt;FONT color="red"&gt;',FormaterMontant(so.SoldeBancaire),'&lt;/FONT&gt;&lt;/b&gt;'),FormaterMontant(so.SoldeBancaire)),'') AS 'Solde_bancaire'
+                               , FormaterMontant(so.SoldeComptable-so.SoldeBancaire) AS 'Paiements_émis'
+                               , IF(so.SoldeComptable #inf# 0, CONCAT('&lt;b&gt;&lt;FONT color="red"&gt;',FormaterMontant(so.SoldeComptable),'&lt;/FONT&gt;&lt;/b&gt;'),FormaterMontant(so.SoldeComptable)) AS 'Solde_comptable'
+                               , IF(so.SoldeRappro #inf# 0, CONCAT('&lt;b&gt;&lt;FONT color="red"&gt;',FormaterMontant(so.SoldeRappro),'&lt;/FONT&gt;&lt;/b&gt;'),FormaterMontant(so.SoldeRappro)) 	AS 'Solde_rappro'
+                               , FormaterMontant(so.SoldeEbics) AS 'Solde_ebics'
+                               , SUM(IF(((ec.xCleComptable=ob.CleComptable) AND NOT(op.xStatut='Rappro')), 1, 0)) AS 'Nb_à_rap'
+                               */
+
+                               , so.SoldeBancaire AS Solde_bancaire
+                               , so.SoldeComptable-so.SoldeBancaire AS Paiements_emis
+                               , so.SoldeComptable AS Solde_comptable
+                               , so.SoldeRappro 	AS Solde_rappro
+                               , so.SoldeEbics AS Solde_ebics
+                               , SUM(IF(((ec.xCleComptable=ob.CleComptable) AND NOT(op.xStatut='Rappro')), 1, 0)) AS Nb_à_rap
+
+                               , -- if(t.fkuser is not null,
+                                 -- User peut voir et traiter le dossier
+                      				   CONCAT('{'
+                                   ,IFNULL(CONCAT('"globalAction":"DOWN:'
+                                                 , IF(ob.xNature='ComptaPublique', 'act_GesBanqueCpPub_CompleteRead', 'act_GesBanque_CompleteRead')
+                                                 , '?SESSION_CompteBancaireCle=', ob.CleComptable, '#et#SESSION_CompteBancaireId=', ob.Id
+                                                 , '#et#SESSION_DossierId=', c.fkdossier, '#et#SESSION_PersonneProtegeeId=', pe.id
+                                                 ,'",')
+                                                 , '')
+                        					 ,'"icon":['
+                                   ,IFNULL(CONCAT('{"type" : "READ" , "action" : "DOWN:'
+                                                  , IF(ob.xNature='ComptaPublique', 'act_GesBanqueCpPub_CompleteRead', 'act_GesBanque_CompleteRead')
+                                                  , '?SESSION_CompteBancaireCle=', ob.CleComptable, '#et#SESSION_CompteBancaireId=', ob.Id
+                                                  , '#et#SESSION_DossierId=', c.fkdossier, '#et#SESSION_PersonneProtegeeId=', pe.id
+                                                  , '", "legend" : "Afficher le détail du compte" , "mode" : "nopopup"}'
+                  																)
+                  													,'{}')
+          													, CONCAT(',{"type" : "EXCLURE" , "action" : "DOWN:act_BpCptr_Exclusion_Create?POST_id2exclusion=', ob.Id, '#et#POST_nature=''SoldeBancaireKO''#et#POST_sousNature=''''#et#SESSION_DossierId=', c.fkDossier, '"
+          																		, "class":"iconCheckListExclure", "legend" : "Exclure compte" , "mode" : "popup"}')
+                  									,']}'		)
+                      				   -- , -- User ne peut pas connaitre le dossier
+                                  -- CONCAT('{}')
+                      				   -- )
+                                 AS 'ICON_ACTION'
+                               , -- if(t.fkuser is not null,
+                                 -- User peut voir et traiter le dossier
+                                 CONCAT('{"all" : "',IF(ob.Favori=1,'font-weight:bold',''),'"}')
+                      				   -- , -- User ne peut pas connaitre le dossier
+                                 -- CONCAT('{}')
+                      				   -- )
+                                 AS 'CSS_STYLE'
+                               , -- if(t.fkuser is not null,
+                                 -- User peut voir et traiter le dossier
+                                 CONCAT(
+                      						'{"Télé-&lt;br/&gt;trans" : "'
+                      						, IFNULL(IF(so.SoldeBancaire!=so.SoldeEbics
+                      							, CONCAT('Le dernier solde Ebics connu (', DATE_FORMAT(so.DateEbics,'%%d/%%m/%%y'), ' : ', FormaterMontant(so.SoldeEbics), ') est différent du solde bancaire')
+                      							, CONCAT('Dernier solde Ebics (', DATE_FORMAT(so.DateEbics,'%%d/%%m/%%y'), ') : ', FormaterMontant(so.SoldeEbics))
+                      							),'')
+                      						, '", "Solde&lt;br/&gt;bancaire" : "'
+                      						, IFNULL(DATE_FORMAT(so.DateBancaire,'%%d/%%m/%%Y'),'')
+                      						, '", "Solde&lt;br/&gt;comptable" : "'
+                      						, IFNULL(DATE_FORMAT(so.DateComptable,'%%d/%%m/%%Y'),'')
+                      						, '", "Solde&lt;br/&gt;rappro." : "'
+                      						, IFNULL(DATE_FORMAT(so.DateRappro,'%%d/%%m/%%Y'),'')
+                      						, '"}')
+                      				   -- , -- User ne peut pas connaitre le dossier
+                                  -- CONCAT('{}')
+                      				   -- )
+                                 AS 'INFO_BULLE'
+                               -- , (t.fkuser is not null) as habUsrDosAcces
+         										 FROM bp_compteur c
+         										 LEFT JOIN nmbpcompteurdoss  nm  ON nm.Name=c.xNature
+         										 LEFT JOIN bp_compteur_detail cd ON cd.fkcompteur=c.id AND cd.xNature=c.xNature
+         										 LEFT JOIN do_dossier d ON d.fkclient=c.fkclient AND d.id=c.fkdossier
+         										 LEFT JOIN pe_personne pe ON pe.fkclient=d.fkClient AND pe.id=d.fkPersProtegee
+         										 LEFT JOIN bp_groupe g ON g.fkclient=c.fkclient AND g.id=d.fkGrpEquipe
+         										 INNER JOIN lst_peusers p ON p.fkClient = c.fkClient AND p.jos_users_id=d.fkuseradmin
+ 															-- AND (p.grp_id=g.id or (p.grp_id is null AND g.id is null AND ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', '|', 1)='-1'))
+ 															-- AND (ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', '|', 1)='-1' OR (ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', '|', 1)!='-1' AND ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', '|', 1)=p.grp_id))
+
+                             LEFT JOIN obcomptebancaire_shortread ob ON ob.fkclient=c.fkclient AND ob.fkdossier=c.fkdossier AND ob.id=cd.fkOblig
+                             LEFT JOIN pe_personne p1 ON p1.Id=ob.fkTiersContrat
+                             LEFT JOIN pe_relationsociale rs ON rs.Id=ob.fkIdRelation
+                             LEFT JOIN pe_personne p2 ON p2.ID=rs.fkPE1
+                     				 LEFT JOIN nmcptebqtype type ON (type.Name=ob.xNature)
+             				         LEFT JOIN cpta_solde so ON (so.fkClient=c.fkClient AND so.fkDossier=c.fkDossier AND so.CleComptable=ob.CleComptable)
+                     				 LEFT JOIN ob_obligation_caract oc ON (oc.fkClient=c.fkClient AND oc.fkDossier=c.fkDossier AND oc.xType='OcTeletransCpteVirt' AND oc.fkObligation=ob.Id)
+                     				 LEFT JOIN cpta_ecriturecomptable ec ON (ec.fkClient=c.fkClient AND ec.fkDossier=c.fkDossier AND (ec.xCleComptable=ob.CleComptable OR ec.xCleComptable=CONCAT(LEFT(ob.CleComptable,4),'1')))
+                     			   LEFT JOIN cpta_ecriture op ON(op.fkClient=c.fkClient AND op.fkDossier=c.fkDossier AND op.Id = ec.fkEcriturePrincipale)
+                             -- LEFT JOIN (
+                             --       SELECT fkclient,fkdossier,fkuser FROM hab_user_acces_c
+                             --       WHERE fkclient=%SESSION_ClientId% AND xType='habUsrDosAcces' AND fkdossier>0 AND toparchive=0 AND fkuser=%SESSION_UserId%
+                             -- )t ON (t.fkclient=c.fkclient AND t.fkdossier=c.fkdossier)
+         										 WHERE c.fkclient=%SESSION_ClientId%
+         											AND  c.xType='BpCptrDoss'
+         											AND  c.xNature = 'SoldeBancaireKO'
+         											AND  c.Valeur>0
+         											AND  c.TopSuppr=0
+         											AND  c.TopArchive=0
+         											AND  cd.xType  = 'BpCptrDetOblig'
+                              AND (	ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', 			          '|', 1)='-1'
+                                     OR	( ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%',          '|', 1) not in ('0','-1')
+                                         AND d.fkGrpEquipe=ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%',  '|', 1))
+                                    OR	( ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', 	'|', 1) not in ('0','-1')
+                                        AND d.fkGrpEquipe in ( select fkGroup1 from bp_orga where fkclient=%SESSION_ClientId% AND xType='OrgGrpGrp' AND fkGroup=ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', 	'|', 1)))
+                                    OR	( ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', 	'|', 1)='0'
+                                        AND d.fkGrpEquipe=0 OR d.fkGrpEquipe IS NULL)
+                                        )
+        											AND (	ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', 			          '|', 2)='-1'
+        											 			 OR	( ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%',          '|', 2)!='-1'
+        											 					 AND p.jos_users_id=ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', '|', 2)))
+                              AND (	ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', 			          '|', 3)='-1'
+                                     OR	ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', 	          '|', 3)=p.fon_id)
+                              /*
+                              AND (	ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', 			          '|', 3)=''
+                                     OR	ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', 	          '|', 3)='UserAdmin')
+                              */
+        											AND (	ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', 			          '|', 4)='-1'
+        											 			 OR	( ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%',          '|', 4)!='-1'
+        											 					 AND d.id=ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%',  '|', 4)))
+         										 GROUP BY c.fkclient,c.fkdossier,  cd.fkOblig,   ob.CleComptable
+
+                             UNION
+
+         										 SELECT 'Comptabilité' fkrole,nm.ordre_grp,nm.ordre,nm.name, nm.LibelleCourt, nm.LibelleLong, c.fkclient, g.Id as grp_id, UPPER(IFNULL(p.fon_libelle,'')) as fon_libelle
+         											 , p.jos_users_id as fkUser, p.denomination_NP_initiale as Utilisateur
+         											 , c.fkDossier,pe.Id as pe_id, pp_Concat_Denomination_NP_v2(pe.xCivilite,pe.Prenom,pe.Nom,pe.NomUsage) AS 'Personne_protégée'
+        											 , c.Valeur, g.LibelleCourt as grp_LibelleCourt, g.LibelleLong as grp_LibelleLong
+         											 , cd.fkOblig
+                               , ob.id
+                         			 -- , CONCAT(type.LibelleCourt, '|', ob.CleComptable) AS 'Type_Code'
+                         			 , type.LibelleCourt AS Type
+                         			 , ob.CleComptable AS Code
+                      				 , CONCAT(IFNULL(UPPER(ob.Intitule),''),'|',IFNULL(ob.RIB,''),'|',IFNULL(p1.RaisonSociale,''),'|',IFNULL(p2.RaisonSociale,'')) AS 'Intitulé_Référence_Banque_Agence'
+                      				 , IFNULL(UPPER(ob.Intitule),'') AS Intitule
+                      				 , IFNULL(ob.RIB,'') AS Reference
+                      				 , IFNULL(p1.RaisonSociale,'') AS Banque
+                      				 , IFNULL(p2.RaisonSociale,'') AS Agence
+
+                               /*
+                               , IFNULL(IF(so.SoldeBancaire #inf# 0, CONCAT('&lt;b&gt;&lt;FONT color="red"&gt;',FormaterMontant(so.SoldeBancaire),'&lt;/FONT&gt;&lt;/b&gt;'),FormaterMontant(so.SoldeBancaire)),'') AS 'Solde_bancaire'
+                               , FormaterMontant(so.SoldeComptable-so.SoldeBancaire) AS 'Paiements_émis'
+                               , IF(so.SoldeComptable #inf# 0, CONCAT('&lt;b&gt;&lt;FONT color="red"&gt;',FormaterMontant(so.SoldeComptable),'&lt;/FONT&gt;&lt;/b&gt;'),FormaterMontant(so.SoldeComptable)) AS 'Solde_comptable'
+                               , IF(so.SoldeRappro #inf# 0, CONCAT('&lt;b&gt;&lt;FONT color="red"&gt;',FormaterMontant(so.SoldeRappro),'&lt;/FONT&gt;&lt;/b&gt;'),FormaterMontant(so.SoldeRappro)) 	AS 'Solde_rappro'
+                               , FormaterMontant(so.SoldeEbics) AS 'Solde_ebics'
+                               , SUM(IF(((ec.xCleComptable=ob.CleComptable) AND NOT(op.xStatut='Rappro')), 1, 0)) AS 'Nb_à_rap'
+                               */
+
+                               , so.SoldeBancaire AS Solde_bancaire
+                               , so.SoldeComptable-so.SoldeBancaire AS Paiements_emis
+                               , so.SoldeComptable AS Solde_comptable
+                               , so.SoldeRappro 	AS Solde_rappro
+                               , so.SoldeEbics AS Solde_ebics
+                               , SUM(IF(((ec.xCleComptable=ob.CleComptable) AND NOT(op.xStatut='Rappro')), 1, 0)) AS Nb_à_rap
+
+                               , -- if(t.fkuser is not null,
+                                 -- User peut voir et traiter le dossier
+                      				   CONCAT('{'
+                                   ,IFNULL(CONCAT('"globalAction":"DOWN:'
+                                                 , IF(ob.xNature='ComptaPublique', 'act_GesBanqueCpPub_CompleteRead', 'act_GesBanque_CompleteRead')
+                                                 , '?SESSION_CompteBancaireCle=', ob.CleComptable, '#et#SESSION_CompteBancaireId=', ob.Id
+                                                 , '#et#SESSION_DossierId=', c.fkdossier, '#et#SESSION_PersonneProtegeeId=', pe.id
+                                                 ,'",')
+                                                 , '')
+                        					 ,'"icon":['
+                                   ,IFNULL(CONCAT('{"type" : "READ" , "action" : "DOWN:'
+                                                  , IF(ob.xNature='ComptaPublique', 'act_GesBanqueCpPub_CompleteRead', 'act_GesBanque_CompleteRead')
+                                                  , '?SESSION_CompteBancaireCle=', ob.CleComptable, '#et#SESSION_CompteBancaireId=', ob.Id
+                                                  , '#et#SESSION_DossierId=', c.fkdossier, '#et#SESSION_PersonneProtegeeId=', pe.id
+                                                  , '", "legend" : "Afficher le détail du compte" , "mode" : "nopopup"}'
+                  																)
+                  													,'{}')
+          													, CONCAT(',{"type" : "EXCLURE" , "action" : "DOWN:act_BpCptr_Exclusion_Create?POST_id2exclusion=', ob.Id, '#et#POST_nature=''SoldeBancaireKO''#et#POST_sousNature=''''#et#SESSION_DossierId=', c.fkDossier, '"
+          																		, "class":"iconCheckListExclure", "legend" : "Exclure compte" , "mode" : "popup"}')
+                  									,']}'		)
+                      				   -- , -- User ne peut pas connaitre le dossier
+                                  -- CONCAT('{}')
+                      				   -- )
+                                 AS 'ICON_ACTION'
+                               , -- if(t.fkuser is not null,
+                                 -- User peut voir et traiter le dossier
+                                 CONCAT('{"all" : "',IF(ob.Favori=1,'font-weight:bold',''),'"}')
+                      				   -- , -- User ne peut pas connaitre le dossier
+                                 -- CONCAT('{}')
+                      				   -- )
+                                 AS 'CSS_STYLE'
+                               , -- if(t.fkuser is not null,
+                                 -- User peut voir et traiter le dossier
+                                 CONCAT(
+                      						'{"Télé-&lt;br/&gt;trans" : "'
+                      						, IFNULL(IF(so.SoldeBancaire!=so.SoldeEbics
+                      							, CONCAT('Le dernier solde Ebics connu (', DATE_FORMAT(so.DateEbics,'%%d/%%m/%%y'), ' : ', FormaterMontant(so.SoldeEbics), ') est différent du solde bancaire')
+                      							, CONCAT('Dernier solde Ebics (', DATE_FORMAT(so.DateEbics,'%%d/%%m/%%y'), ') : ', FormaterMontant(so.SoldeEbics))
+                      							),'')
+                      						, '", "Solde&lt;br/&gt;bancaire" : "'
+                      						, IFNULL(DATE_FORMAT(so.DateBancaire,'%%d/%%m/%%Y'),'')
+                      						, '", "Solde&lt;br/&gt;comptable" : "'
+                      						, IFNULL(DATE_FORMAT(so.DateComptable,'%%d/%%m/%%Y'),'')
+                      						, '", "Solde&lt;br/&gt;rappro." : "'
+                      						, IFNULL(DATE_FORMAT(so.DateRappro,'%%d/%%m/%%Y'),'')
+                      						, '"}')
+                      				   -- , -- User ne peut pas connaitre le dossier
+                                --   CONCAT('{}')
+                      				   -- )
+                                 AS 'INFO_BULLE'
+                               -- , (t.fkuser is not null) as habUsrDosAcces
+         										 FROM bp_compteur c
+         										 LEFT JOIN nmbpcompteurdoss  nm  ON nm.Name=c.xNature
+         										 LEFT JOIN bp_compteur_detail cd ON cd.fkcompteur=c.id AND cd.xNature=c.xNature
+         										 LEFT JOIN do_dossier d ON d.fkclient=c.fkclient AND d.id=c.fkdossier
+         										 LEFT JOIN pe_personne pe ON pe.fkclient=d.fkClient AND pe.id=d.fkPersProtegee
+         										 LEFT JOIN bp_groupe g ON g.fkclient=c.fkclient AND g.id=d.fkGrpEquipe
+         										 INNER JOIN lst_peusers p ON p.fkClient = c.fkClient AND p.jos_users_id=d.fkusercompta
+ 															-- AND (p.grp_id=g.id or (p.grp_id is null AND g.id is null AND ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', '|', 1)='-1'))
+ 															-- AND (ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', '|', 1)='-1' OR (ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', '|', 1)!='-1' AND ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', '|', 1)=p.grp_id))
+
+                             LEFT JOIN obcomptebancaire_shortread ob ON ob.fkclient=c.fkclient AND ob.fkdossier=c.fkdossier AND ob.id=cd.fkOblig
+                             LEFT JOIN pe_personne p1 ON p1.Id=ob.fkTiersContrat
+                             LEFT JOIN pe_relationsociale rs ON rs.Id=ob.fkIdRelation
+                             LEFT JOIN pe_personne p2 ON p2.ID=rs.fkPE1
+                     				 LEFT JOIN nmcptebqtype type ON (type.Name=ob.xNature)
+             				         LEFT JOIN cpta_solde so ON (so.fkClient=c.fkClient AND so.fkDossier=c.fkDossier AND so.CleComptable=ob.CleComptable)
+                     				 LEFT JOIN ob_obligation_caract oc ON (oc.fkClient=c.fkClient AND oc.fkDossier=c.fkDossier AND oc.xType='OcTeletransCpteVirt' AND oc.fkObligation=ob.Id)
+                     				 LEFT JOIN cpta_ecriturecomptable ec ON (ec.fkClient=c.fkClient AND ec.fkDossier=c.fkDossier AND (ec.xCleComptable=ob.CleComptable OR ec.xCleComptable=CONCAT(LEFT(ob.CleComptable,4),'1')))
+                     			   LEFT JOIN cpta_ecriture op ON(op.fkClient=c.fkClient AND op.fkDossier=c.fkDossier AND op.Id = ec.fkEcriturePrincipale)
+                             -- LEFT JOIN (
+                             --       SELECT fkclient,fkdossier,fkuser FROM hab_user_acces_c
+                             --       WHERE fkclient=%SESSION_ClientId% AND xType='habUsrDosAcces' AND fkdossier>0 AND toparchive=0 AND fkuser=%SESSION_UserId%
+                             -- )t ON (t.fkclient=c.fkclient AND t.fkdossier=c.fkdossier)
+         										 WHERE c.fkclient=%SESSION_ClientId%
+         											AND  c.xType='BpCptrDoss'
+         											AND  c.xNature = 'SoldeBancaireKO'
+         											AND  c.Valeur>0
+         											AND  c.TopSuppr=0
+         											AND  c.TopArchive=0
+         											AND  cd.xType  = 'BpCptrDetOblig'
+                              AND (	ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', 			          '|', 1)='-1'
+                                     OR	( ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%',          '|', 1) not in ('0','-1')
+                                         AND d.fkGrpEquipe=ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%',  '|', 1))
+                                    OR	( ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', 	'|', 1) not in ('0','-1')
+                                        AND d.fkGrpEquipe in ( select fkGroup1 from bp_orga where fkclient=%SESSION_ClientId% AND xType='OrgGrpGrp' AND fkGroup=ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', 	'|', 1)))
+                                    OR	( ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', 	'|', 1)='0'
+                                        AND d.fkGrpEquipe=0 OR d.fkGrpEquipe IS NULL)
+                                        )
+        											AND (	ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', 			          '|', 2)='-1'
+        											 			 OR	( ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%',          '|', 2)!='-1'
+        											 					 AND p.jos_users_id=ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', '|', 2)))
+                              AND (	ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', 			          '|', 3)='-1'
+                                     OR	ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', 	          '|', 3)=p.fon_id)
+                              /*
+                              AND (	ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', 			          '|', 3)=''
+                                     OR	ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', 	          '|', 3)='UserCompta')
+                              */
+        											AND (	ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', 			          '|', 4)='-1'
+        											 			 OR	( ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%',          '|', 4)!='-1'
+        											 					 AND d.id=ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%',  '|', 4)))
+         										 GROUP BY c.fkclient,c.fkdossier,  cd.fkOblig,   ob.CleComptable
+
+                             UNION
+
+         										 SELECT 'Patrimoine' fkrole,nm.ordre_grp,nm.ordre,nm.name, nm.LibelleCourt, nm.LibelleLong, c.fkclient, g.Id as grp_id, UPPER(IFNULL(p.fon_libelle,'')) as fon_libelle
+         											 , p.jos_users_id as fkUser, p.denomination_NP_initiale as Utilisateur
+         											 , c.fkDossier,pe.Id as pe_id, pp_Concat_Denomination_NP_v2(pe.xCivilite,pe.Prenom,pe.Nom,pe.NomUsage) AS 'Personne_protégée'
+        											 , c.Valeur, g.LibelleCourt as grp_LibelleCourt, g.LibelleLong as grp_LibelleLong
+         											 , cd.fkOblig
+                               , ob.id
+                         			 -- , CONCAT(type.LibelleCourt, '|', ob.CleComptable) AS 'Type_Code'
+                         			 , type.LibelleCourt AS Type
+                         			 , ob.CleComptable AS Code
+                      				 , CONCAT(IFNULL(UPPER(ob.Intitule),''),'|',IFNULL(ob.RIB,''),'|',IFNULL(p1.RaisonSociale,''),'|',IFNULL(p2.RaisonSociale,'')) AS 'Intitulé_Référence_Banque_Agence'
+                      				 , IFNULL(UPPER(ob.Intitule),'') AS Intitule
+                      				 , IFNULL(ob.RIB,'') AS Reference
+                      				 , IFNULL(p1.RaisonSociale,'') AS Banque
+                      				 , IFNULL(p2.RaisonSociale,'') AS Agence
+
+                               /*
+                               , IFNULL(IF(so.SoldeBancaire #inf# 0, CONCAT('&lt;b&gt;&lt;FONT color="red"&gt;',FormaterMontant(so.SoldeBancaire),'&lt;/FONT&gt;&lt;/b&gt;'),FormaterMontant(so.SoldeBancaire)),'') AS 'Solde_bancaire'
+                               , FormaterMontant(so.SoldeComptable-so.SoldeBancaire) AS 'Paiements_émis'
+                               , IF(so.SoldeComptable #inf# 0, CONCAT('&lt;b&gt;&lt;FONT color="red"&gt;',FormaterMontant(so.SoldeComptable),'&lt;/FONT&gt;&lt;/b&gt;'),FormaterMontant(so.SoldeComptable)) AS 'Solde_comptable'
+                               , IF(so.SoldeRappro #inf# 0, CONCAT('&lt;b&gt;&lt;FONT color="red"&gt;',FormaterMontant(so.SoldeRappro),'&lt;/FONT&gt;&lt;/b&gt;'),FormaterMontant(so.SoldeRappro)) 	AS 'Solde_rappro'
+                               , FormaterMontant(so.SoldeEbics) AS 'Solde_ebics'
+                               , SUM(IF(((ec.xCleComptable=ob.CleComptable) AND NOT(op.xStatut='Rappro')), 1, 0)) AS 'Nb_à_rap'
+                               */
+
+                               , so.SoldeBancaire AS Solde_bancaire
+                               , so.SoldeComptable-so.SoldeBancaire AS Paiements_emis
+                               , so.SoldeComptable AS Solde_comptable
+                               , so.SoldeRappro 	AS Solde_rappro
+                               , so.SoldeEbics AS Solde_ebics
+                               , SUM(IF(((ec.xCleComptable=ob.CleComptable) AND NOT(op.xStatut='Rappro')), 1, 0)) AS Nb_à_rap
+
+                               , -- if(t.fkuser is not null,
+                                 -- User peut voir et traiter le dossier
+                      				   CONCAT('{'
+                                   ,IFNULL(CONCAT('"globalAction":"DOWN:'
+                                                 , IF(ob.xNature='ComptaPublique', 'act_GesBanqueCpPub_CompleteRead', 'act_GesBanque_CompleteRead')
+                                                 , '?SESSION_CompteBancaireCle=', ob.CleComptable, '#et#SESSION_CompteBancaireId=', ob.Id
+                                                 , '#et#SESSION_DossierId=', c.fkdossier, '#et#SESSION_PersonneProtegeeId=', pe.id
+                                                 ,'",')
+                                                 , '')
+                        					 ,'"icon":['
+                                   ,IFNULL(CONCAT('{"type" : "READ" , "action" : "DOWN:'
+                                                  , IF(ob.xNature='ComptaPublique', 'act_GesBanqueCpPub_CompleteRead', 'act_GesBanque_CompleteRead')
+                                                  , '?SESSION_CompteBancaireCle=', ob.CleComptable, '#et#SESSION_CompteBancaireId=', ob.Id
+                                                  , '#et#SESSION_DossierId=', c.fkdossier, '#et#SESSION_PersonneProtegeeId=', pe.id
+                                                  , '", "legend" : "Afficher le détail du compte" , "mode" : "nopopup"}'
+                  																)
+                  													,'{}')
+          													, CONCAT(',{"type" : "EXCLURE" , "action" : "DOWN:act_BpCptr_Exclusion_Create?POST_id2exclusion=', ob.Id, '#et#POST_nature=''SoldeBancaireKO''#et#POST_sousNature=''''#et#SESSION_DossierId=', c.fkDossier, '"
+          																		, "class":"iconCheckListExclure", "legend" : "Exclure compte" , "mode" : "popup"}')
+                  									,']}'		)
+                      				   -- , -- User ne peut pas connaitre le dossier
+                                --   CONCAT('{}')
+                      				   -- )
+                                 AS 'ICON_ACTION'
+                               , -- if(t.fkuser is not null,
+                                 -- User peut voir et traiter le dossier
+                                 CONCAT('{"all" : "',IF(ob.Favori=1,'font-weight:bold',''),'"}')
+                      				   -- , -- User ne peut pas connaitre le dossier
+                                 -- CONCAT('{}')
+                      				   -- )
+                                 AS 'CSS_STYLE'
+                               , -- if(t.fkuser is not null,
+                                 -- User peut voir et traiter le dossier
+                                 CONCAT(
+                      						'{"Télé-&lt;br/&gt;trans" : "'
+                      						, IFNULL(IF(so.SoldeBancaire!=so.SoldeEbics
+                      							, CONCAT('Le dernier solde Ebics connu (', DATE_FORMAT(so.DateEbics,'%%d/%%m/%%y'), ' : ', FormaterMontant(so.SoldeEbics), ') est différent du solde bancaire')
+                      							, CONCAT('Dernier solde Ebics (', DATE_FORMAT(so.DateEbics,'%%d/%%m/%%y'), ') : ', FormaterMontant(so.SoldeEbics))
+                      							),'')
+                      						, '", "Solde&lt;br/&gt;bancaire" : "'
+                      						, IFNULL(DATE_FORMAT(so.DateBancaire,'%%d/%%m/%%Y'),'')
+                      						, '", "Solde&lt;br/&gt;comptable" : "'
+                      						, IFNULL(DATE_FORMAT(so.DateComptable,'%%d/%%m/%%Y'),'')
+                      						, '", "Solde&lt;br/&gt;rappro." : "'
+                      						, IFNULL(DATE_FORMAT(so.DateRappro,'%%d/%%m/%%Y'),'')
+                      						, '"}')
+                      				   -- , -- User ne peut pas connaitre le dossier
+                                --   CONCAT('{}')
+                      				   -- )
+                                 AS 'INFO_BULLE'
+                               -- , (t.fkuser is not null) as habUsrDosAcces
+         										 FROM bp_compteur c
+         										 LEFT JOIN nmbpcompteurdoss  nm  ON nm.Name=c.xNature
+         										 LEFT JOIN bp_compteur_detail cd ON cd.fkcompteur=c.id AND cd.xNature=c.xNature
+         										 LEFT JOIN do_dossier d ON d.fkclient=c.fkclient AND d.id=c.fkdossier
+         										 LEFT JOIN pe_personne pe ON pe.fkclient=d.fkClient AND pe.id=d.fkPersProtegee
+         										 LEFT JOIN bp_groupe g ON g.fkclient=c.fkclient AND g.id=d.fkGrpEquipe
+         										 INNER JOIN lst_peusers p ON p.fkClient = c.fkClient AND p.jos_users_id=d.fkuserpatrim
+ 															-- AND (p.grp_id=g.id or (p.grp_id is null AND g.id is null AND ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', '|', 1)='-1'))
+ 															-- AND (ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', '|', 1)='-1' OR (ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', '|', 1)!='-1' AND ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', '|', 1)=p.grp_id))
+
+                             LEFT JOIN obcomptebancaire_shortread ob ON ob.fkclient=c.fkclient AND ob.fkdossier=c.fkdossier AND ob.id=cd.fkOblig
+                             LEFT JOIN pe_personne p1 ON p1.Id=ob.fkTiersContrat
+                             LEFT JOIN pe_relationsociale rs ON rs.Id=ob.fkIdRelation
+                             LEFT JOIN pe_personne p2 ON p2.ID=rs.fkPE1
+                     				 LEFT JOIN nmcptebqtype type ON (type.Name=ob.xNature)
+             				         LEFT JOIN cpta_solde so ON (so.fkClient=c.fkClient AND so.fkDossier=c.fkDossier AND so.CleComptable=ob.CleComptable)
+                     				 LEFT JOIN ob_obligation_caract oc ON (oc.fkClient=c.fkClient AND oc.fkDossier=c.fkDossier AND oc.xType='OcTeletransCpteVirt' AND oc.fkObligation=ob.Id)
+                     				 LEFT JOIN cpta_ecriturecomptable ec ON (ec.fkClient=c.fkClient AND ec.fkDossier=c.fkDossier AND (ec.xCleComptable=ob.CleComptable OR ec.xCleComptable=CONCAT(LEFT(ob.CleComptable,4),'1')))
+                     			   LEFT JOIN cpta_ecriture op ON(op.fkClient=c.fkClient AND op.fkDossier=c.fkDossier AND op.Id = ec.fkEcriturePrincipale)
+                             -- LEFT JOIN (
+                             --       SELECT fkclient,fkdossier,fkuser FROM hab_user_acces_c
+                             --       WHERE fkclient=%SESSION_ClientId% AND xType='habUsrDosAcces' AND fkdossier>0 AND toparchive=0 AND fkuser=%SESSION_UserId%
+                             -- )t ON (t.fkclient=c.fkclient AND t.fkdossier=c.fkdossier)
+         										 WHERE c.fkclient=%SESSION_ClientId%
+         											AND  c.xType='BpCptrDoss'
+         											AND  c.xNature = 'SoldeBancaireKO'
+         											AND  c.Valeur>0
+         											AND  c.TopSuppr=0
+         											AND  c.TopArchive=0
+         											AND  cd.xType  = 'BpCptrDetOblig'
+                              AND (	ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', 			          '|', 1)='-1'
+                                     OR	( ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%',          '|', 1) not in ('0','-1')
+                                         AND d.fkGrpEquipe=ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%',  '|', 1))
+                                    OR	( ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', 	'|', 1) not in ('0','-1')
+                                        AND d.fkGrpEquipe in ( select fkGroup1 from bp_orga where fkclient=%SESSION_ClientId% AND xType='OrgGrpGrp' AND fkGroup=ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', 	'|', 1)))
+                                    OR	( ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', 	'|', 1)='0'
+                                        AND d.fkGrpEquipe=0 OR d.fkGrpEquipe IS NULL)
+                                        )
+        											AND (	ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', 			          '|', 2)='-1'
+        											 			 OR	( ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%',          '|', 2)!='-1'
+        											 					 AND p.jos_users_id=ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', '|', 2)))
+                              AND (	ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', 			          '|', 3)='-1'
+                                     OR	ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', 	          '|', 3)=p.fon_id)
+                              /*
+                              AND (	ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', 			          '|', 3)=''
+                                     OR	ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', 	          '|', 3)='UserPatrim')
+                              */
+        											AND (	ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', 			          '|', 4)='-1'
+        											 			 OR	( ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%',          '|', 4)!='-1'
+        											 					 AND d.id=ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%',  '|', 4)))
+         										 GROUP BY c.fkclient,c.fkdossier,  cd.fkOblig,   ob.CleComptable
+
+                             UNION
+
+         										 SELECT 'Juridique' fkrole,nm.ordre_grp,nm.ordre,nm.name, nm.LibelleCourt, nm.LibelleLong, c.fkclient, g.Id as grp_id, UPPER(IFNULL(p.fon_libelle,'')) as fon_libelle
+         											 , p.jos_users_id as fkUser, p.denomination_NP_initiale as Utilisateur
+         											 , c.fkDossier,pe.Id as pe_id, pp_Concat_Denomination_NP_v2(pe.xCivilite,pe.Prenom,pe.Nom,pe.NomUsage) AS 'Personne_protégée'
+        											 , c.Valeur, g.LibelleCourt as grp_LibelleCourt, g.LibelleLong as grp_LibelleLong
+         											 , cd.fkOblig
+                               , ob.id
+                         			 -- , CONCAT(type.LibelleCourt, '|', ob.CleComptable) AS 'Type_Code'
+                         			 , type.LibelleCourt AS Type
+                         			 , ob.CleComptable AS Code
+                      				 , CONCAT(IFNULL(UPPER(ob.Intitule),''),'|',IFNULL(ob.RIB,''),'|',IFNULL(p1.RaisonSociale,''),'|',IFNULL(p2.RaisonSociale,'')) AS 'Intitulé_Référence_Banque_Agence'
+                      				 , IFNULL(UPPER(ob.Intitule),'') AS Intitule
+                      				 , IFNULL(ob.RIB,'') AS Reference
+                      				 , IFNULL(p1.RaisonSociale,'') AS Banque
+                      				 , IFNULL(p2.RaisonSociale,'') AS Agence
+
+                               /*
+                               , IFNULL(IF(so.SoldeBancaire #inf# 0, CONCAT('&lt;b&gt;&lt;FONT color="red"&gt;',FormaterMontant(so.SoldeBancaire),'&lt;/FONT&gt;&lt;/b&gt;'),FormaterMontant(so.SoldeBancaire)),'') AS 'Solde_bancaire'
+                               , FormaterMontant(so.SoldeComptable-so.SoldeBancaire) AS 'Paiements_émis'
+                               , IF(so.SoldeComptable #inf# 0, CONCAT('&lt;b&gt;&lt;FONT color="red"&gt;',FormaterMontant(so.SoldeComptable),'&lt;/FONT&gt;&lt;/b&gt;'),FormaterMontant(so.SoldeComptable)) AS 'Solde_comptable'
+                               , IF(so.SoldeRappro #inf# 0, CONCAT('&lt;b&gt;&lt;FONT color="red"&gt;',FormaterMontant(so.SoldeRappro),'&lt;/FONT&gt;&lt;/b&gt;'),FormaterMontant(so.SoldeRappro)) 	AS 'Solde_rappro'
+                               , FormaterMontant(so.SoldeEbics) AS 'Solde_ebics'
+                               , SUM(IF(((ec.xCleComptable=ob.CleComptable) AND NOT(op.xStatut='Rappro')), 1, 0)) AS 'Nb_à_rap'
+                               */
+
+                               , so.SoldeBancaire AS Solde_bancaire
+                               , so.SoldeComptable-so.SoldeBancaire AS Paiements_emis
+                               , so.SoldeComptable AS Solde_comptable
+                               , so.SoldeRappro 	AS Solde_rappro
+                               , so.SoldeEbics AS Solde_ebics
+                               , SUM(IF(((ec.xCleComptable=ob.CleComptable) AND NOT(op.xStatut='Rappro')), 1, 0)) AS Nb_à_rap
+
+                               , -- if(t.fkuser is not null,
+                                 -- User peut voir et traiter le dossier
+                      				   CONCAT('{'
+                                   ,IFNULL(CONCAT('"globalAction":"DOWN:'
+                                                 , IF(ob.xNature='ComptaPublique', 'act_GesBanqueCpPub_CompleteRead', 'act_GesBanque_CompleteRead')
+                                                 , '?SESSION_CompteBancaireCle=', ob.CleComptable, '#et#SESSION_CompteBancaireId=', ob.Id
+                                                 , '#et#SESSION_DossierId=', c.fkdossier, '#et#SESSION_PersonneProtegeeId=', pe.id
+                                                 ,'",')
+                                                 , '')
+                        					 ,'"icon":['
+                                   ,IFNULL(CONCAT('{"type" : "READ" , "action" : "DOWN:'
+                                                  , IF(ob.xNature='ComptaPublique', 'act_GesBanqueCpPub_CompleteRead', 'act_GesBanque_CompleteRead')
+                                                  , '?SESSION_CompteBancaireCle=', ob.CleComptable, '#et#SESSION_CompteBancaireId=', ob.Id
+                                                  , '#et#SESSION_DossierId=', c.fkdossier, '#et#SESSION_PersonneProtegeeId=', pe.id
+                                                  , '", "legend" : "Afficher le détail du compte" , "mode" : "nopopup"}'
+                  																)
+                  													,'{}')
+          													, CONCAT(',{"type" : "EXCLURE" , "action" : "DOWN:act_BpCptr_Exclusion_Create?POST_id2exclusion=', ob.Id, '#et#POST_nature=''SoldeBancaireKO''#et#POST_sousNature=''''#et#SESSION_DossierId=', c.fkDossier, '"
+          																		, "class":"iconCheckListExclure", "legend" : "Exclure compte" , "mode" : "popup"}')
+                  									,']}'		)
+                      				   -- , -- User ne peut pas connaitre le dossier
+                                --   CONCAT('{}')
+                      				   -- )
+                                 AS 'ICON_ACTION'
+                               , -- if(t.fkuser is not null,
+                                 -- User peut voir et traiter le dossier
+                                 CONCAT('{"all" : "',IF(ob.Favori=1,'font-weight:bold',''),'"}')
+                      				   -- , -- User ne peut pas connaitre le dossier
+                                --  CONCAT('{}')
+                      				   -- )
+                                 AS 'CSS_STYLE'
+                               ,--  if(t.fkuser is not null,
+                                 -- User peut voir et traiter le dossier
+                                 CONCAT(
+                      						'{"Télé-&lt;br/&gt;trans" : "'
+                      						, IFNULL(IF(so.SoldeBancaire!=so.SoldeEbics
+                      							, CONCAT('Le dernier solde Ebics connu (', DATE_FORMAT(so.DateEbics,'%%d/%%m/%%y'), ' : ', FormaterMontant(so.SoldeEbics), ') est différent du solde bancaire')
+                      							, CONCAT('Dernier solde Ebics (', DATE_FORMAT(so.DateEbics,'%%d/%%m/%%y'), ') : ', FormaterMontant(so.SoldeEbics))
+                      							),'')
+                      						, '", "Solde&lt;br/&gt;bancaire" : "'
+                      						, IFNULL(DATE_FORMAT(so.DateBancaire,'%%d/%%m/%%Y'),'')
+                      						, '", "Solde&lt;br/&gt;comptable" : "'
+                      						, IFNULL(DATE_FORMAT(so.DateComptable,'%%d/%%m/%%Y'),'')
+                      						, '", "Solde&lt;br/&gt;rappro." : "'
+                      						, IFNULL(DATE_FORMAT(so.DateRappro,'%%d/%%m/%%Y'),'')
+                      						, '"}')
+                      				   -- , -- User ne peut pas connaitre le dossier
+                                --   CONCAT('{}')
+                      				   -- )
+                                 AS 'INFO_BULLE'
+                               -- , (t.fkuser is not null) as habUsrDosAcces
+         										 FROM bp_compteur c
+         										 LEFT JOIN nmbpcompteurdoss  nm  ON nm.Name=c.xNature
+         										 LEFT JOIN bp_compteur_detail cd ON cd.fkcompteur=c.id AND cd.xNature=c.xNature
+         										 LEFT JOIN do_dossier d ON d.fkclient=c.fkclient AND d.id=c.fkdossier
+         										 LEFT JOIN pe_personne pe ON pe.fkclient=d.fkClient AND pe.id=d.fkPersProtegee
+         										 LEFT JOIN bp_groupe g ON g.fkclient=c.fkclient AND g.id=d.fkGrpEquipe
+         										 INNER JOIN lst_peusers p ON p.fkClient = c.fkClient AND p.jos_users_id=d.fkuserjuridi
+ 															-- AND (p.grp_id=g.id or (p.grp_id is null AND g.id is null AND ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', '|', 1)='-1'))
+ 															-- AND (ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', '|', 1)='-1' OR (ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', '|', 1)!='-1' AND ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', '|', 1)=p.grp_id))
+
+                             LEFT JOIN obcomptebancaire_shortread ob ON ob.fkclient=c.fkclient AND ob.fkdossier=c.fkdossier AND ob.id=cd.fkOblig
+                             LEFT JOIN pe_personne p1 ON p1.Id=ob.fkTiersContrat
+                             LEFT JOIN pe_relationsociale rs ON rs.Id=ob.fkIdRelation
+                             LEFT JOIN pe_personne p2 ON p2.ID=rs.fkPE1
+                     				 LEFT JOIN nmcptebqtype type ON (type.Name=ob.xNature)
+             				         LEFT JOIN cpta_solde so ON (so.fkClient=c.fkClient AND so.fkDossier=c.fkDossier AND so.CleComptable=ob.CleComptable)
+                     				 LEFT JOIN ob_obligation_caract oc ON (oc.fkClient=c.fkClient AND oc.fkDossier=c.fkDossier AND oc.xType='OcTeletransCpteVirt' AND oc.fkObligation=ob.Id)
+                     				 LEFT JOIN cpta_ecriturecomptable ec ON (ec.fkClient=c.fkClient AND ec.fkDossier=c.fkDossier AND (ec.xCleComptable=ob.CleComptable OR ec.xCleComptable=CONCAT(LEFT(ob.CleComptable,4),'1')))
+                     			   LEFT JOIN cpta_ecriture op ON(op.fkClient=c.fkClient AND op.fkDossier=c.fkDossier AND op.Id = ec.fkEcriturePrincipale)
+                             -- LEFT JOIN (
+                             --       SELECT fkclient,fkdossier,fkuser FROM hab_user_acces_c
+                             --       WHERE fkclient=%SESSION_ClientId% AND xType='habUsrDosAcces' AND fkdossier>0 AND toparchive=0 AND fkuser=%SESSION_UserId%
+                             -- )t ON (t.fkclient=c.fkclient AND t.fkdossier=c.fkdossier)
+         										 WHERE c.fkclient=%SESSION_ClientId%
+         											AND  c.xType='BpCptrDoss'
+         											AND  c.xNature = 'SoldeBancaireKO'
+         											AND  c.Valeur>0
+         											AND  c.TopSuppr=0
+         											AND  c.TopArchive=0
+         											AND  cd.xType  = 'BpCptrDetOblig'
+                              AND (	ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', 			          '|', 1)='-1'
+                                     OR	( ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%',          '|', 1) not in ('0','-1')
+                                         AND d.fkGrpEquipe=ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%',  '|', 1))
+                                    OR	( ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', 	'|', 1) not in ('0','-1')
+                                        AND d.fkGrpEquipe in ( select fkGroup1 from bp_orga where fkclient=%SESSION_ClientId% AND xType='OrgGrpGrp' AND fkGroup=ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', 	'|', 1)))
+                                    OR	( ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', 	'|', 1)='0'
+                                        AND d.fkGrpEquipe=0 OR d.fkGrpEquipe IS NULL)
+                                        )
+        											AND (	ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', 			          '|', 2)='-1'
+        											 			 OR	( ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%',          '|', 2)!='-1'
+        											 					 AND p.jos_users_id=ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', '|', 2)))
+                              AND (	ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', 			          '|', 3)='-1'
+                                     OR	ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', 	          '|', 3)=p.fon_id)
+                              /*
+                              AND (	ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', 			          '|', 3)=''
+                                     OR	ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', 	          '|', 3)='UserJuridi')
+                              */
+        											AND (	ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', 			          '|', 4)='-1'
+        											 			 OR	( ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%',          '|', 4)!='-1'
+        											 					 AND d.id=ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%',  '|', 4)))
+         										 GROUP BY c.fkclient,c.fkdossier,  cd.fkOblig,   ob.CleComptable
+
+											) t
+											/*LEFT JOIN (
+															 SELECT fkclient,fkdossier,fkuser FROM hab_user_acces_c
+															 WHERE fkclient=%SESSION_ClientId% AND xType='habUsrDosAcces' AND fkdossier>0 AND toparchive=0 AND fkuser=%SESSION_UserId%
+											)t2 ON (t2.fkclient=t.fkclient AND t2.fkdossier=t.fkdossier)*/
+											LEFT JOIN hab_user_acces_c t2 ON
+											(t2.fkclient=t.fkclient AND t2.fkdossier=t.fkdossier AND t2.xType='habUsrDosAcces' AND t2.fkdossier>0 AND t2.toparchive=0 AND t2.fkuser=%SESSION_UserId%)
+
+              ) t group by fkclient,fkdossier,fkOblig,fon_libelle, Utilisateur, Personne_protegee
+              -- ORDER BY habUsrDosAcces DESC, grp_LibelleLong DESC, Utilisateur
+          )t
+          ORDER BY habUsrDosAcces DESC, Equipe DESC, Utilisateur, Personne_protegee;
+            </sql>
+		      	<!-- PAV : il faudra revoir les critères de sélection pour passer correctement par le périmètre comptable, tenir compte de l'exercice, et tenir compte du sous-compte des moyens de paiement -->
+            <liste>donneeListe</liste>
+        		<tri>
+              <champ libelle="Utilisateur" >
+                <champsql  ordre="croissant">Utilisateur ASC</champsql>
+                <champsql  ordre="decroissant">Utilisateur DESC</champsql>
+              </champ>
+              <champ libelle="Fonction" >
+                <champsql  ordre="croissant">Fonction ASC</champsql>
+                <champsql  ordre="decroissant">Fonction DESC</champsql>
+              </champ>
+              <champ  libelle="Equipe">
+                <champsql  ordre="croissant">Equipe ASC</champsql>
+                <champsql  ordre="decroissant">Equipe DESC</champsql>
+              </champ>
+              <champ libelle="Role utilisateur" >
+                <champsql  ordre="croissant">Role_utilisateur ASC</champsql>
+                <champsql  ordre="decroissant">Role_utilisateur DESC</champsql>
+              </champ>
+              <champ  libelle="Personne protegée">
+                <champsql  ordre="croissant">Personne_protegee ASC</champsql>
+                <champsql  ordre="decroissant">Personne_protegee DESC</champsql>
+              </champ>
+        			<champ  libelle="Type">
+        				<champsql  ordre="croissant">Type ASC</champsql>
+        				<champsql  ordre="decroissant">Type DESC</champsql>
+        			</champ>
+        			<champ  libelle="Code">
+        				<champsql  ordre="croissant">Code ASC</champsql>
+        				<champsql  ordre="decroissant">Code DESC</champsql>
+        			</champ>
+        			<champ  libelle="Intitulé">
+        				<champsql  ordre="croissant">Intitule ASC</champsql>
+        				<champsql  ordre="decroissant">Intitule DESC</champsql>
+        			</champ>
+        			<champ  libelle="Référence">
+        				<champsql  ordre="croissant">Reference ASC</champsql>
+        				<champsql  ordre="decroissant">Reference DESC</champsql>
+        			</champ>
+        			<champ  libelle="Banque">
+        				<champsql  ordre="croissant">Banque ASC</champsql>
+        				<champsql  ordre="decroissant">Banque DESC</champsql>
+        			</champ>
+        			<champ  libelle="Agence">
+        				<champsql  ordre="croissant">Agence ASC</champsql>
+        				<champsql  ordre="decroissant">Agence DESC</champsql>
+        			</champ>
+        			<champ  libelle="Solde\nbancaire">
+        				<champsql  ordre="croissant">Solde_bancaire_NF ASC</champsql>
+        				<champsql  ordre="decroissant">Solde_bancaire_NF DESC</champsql>
+        			</champ>
+        			<champ  libelle="Paiements\némis">
+        				<champsql  ordre="croissant">Paiements_emis_NF ASC</champsql>
+        				<champsql  ordre="decroissant">Paiements_emis_NF DESC</champsql>
+        			</champ>
+        			<champ  libelle="Solde\ncomptable">
+        				<champsql  ordre="croissant">Solde_comptable_NF ASC</champsql>
+        				<champsql  ordre="decroissant">Solde_comptable_NF DESC</champsql>
+        			</champ>
+        			<champ  libelle="Solde\nrappro.">
+        				<champsql  ordre="croissant">Solde_rappro_NF ASC</champsql>
+        				<champsql  ordre="decroissant">Solde_rappro_NF DESC</champsql>
+        			</champ>
+        			<champ  libelle="Solde\nebics">
+        				<champsql  ordre="croissant">Solde_ebics_NF ASC</champsql>
+        				<champsql  ordre="decroissant">Solde_ebics_NF DESC</champsql>
+        			</champ>
+        			<champ  libelle="Nb à\nrap.">
+        				<champsql  ordre="croissant">Nb_à_rap ASC</champsql>
+        				<champsql  ordre="decroissant">Nb_à_rap DESC</champsql>
+        			</champ>
+        		</tri>
+              <!-- Indiquer la donnée que l'on veut passer en paramètre au formulaire
+						 ET QUI NE SERA PAS AFFICHEE dans le tableau ( par exemple l'ID d'une personne) -->
+          </defautValue>
+          <defautValue for="liste_tableau2" liste="liste">
+            <sql>select 1 as donneeListe2, 'test' as test</sql>
+            <liste>donneeListe2</liste>
+          </defautValue>
+          </champsTexte>
+          <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+          <listesReference></listesReference>
+        </defaultValues>
+
+				<!--<defautValuesHtml>
+						<defautValue for="e_NotePeProtegee">
+							<sql>
+        							SELECT IF(COUNT(c.Id)>0,CONCAT('Personne protégée : ',mp.Denomination_Courante_NP),'') AS info_peprotegee
+                      FROM obcomptebancaire_shortread c
+											LEFT JOIN do_dossier do ON (do.fkclient=c.fkclient AND do.Id=c.fkDossier)
+											LEFT JOIN do_entite en ON (en.fkClient = do.fkClient AND en.Id = do.fkEntite)
+											LEFT JOIN peprotegee_completeread mp ON (mp.fkClient=do.fkClient AND mp.fkDossier=do.Id)
+                      LEFT JOIN nmcptebqtype type ON (type.Name=c.xNature)
+                      WHERE c.fkClient=%SESSION_ClientId% /* AND c.fkDossier=%SESSION_DossierId%*/
+                      AND type.Groupe ='Compte bancaire'
+                      AND LEFT(c.CleComptable,1)='5' AND RIGHT(c.CleComptable,1)='0'
+                      AND (ISNULL(c.DateFin) OR c.DateFin #sup# NOW())
+											/* AND (('%SESSION_FiltreName%'!='' AND ExtractString('%SESSION_FiltreName%', '|', 1) = 'FromBpCptrList' AND c.fkDossier=%SESSION_DossierId% )
+											 			 OR '%SESSION_FiltreName%'='')
+
+                        AND (	ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', 			'|', 1)='-1'
+                              OR	( ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', '|', 1)!='-1'
+                                   AND p.jos_users_id=ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', '|', 1))) */
+                       AND (	ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', 			'|', 2)='0'
+                              OR	( ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', '|', 2)!='0'
+                                  AND c.fkDossier=ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', '|', 2)))
+                      GROUP BY c.CleComptable
+                      ORDER BY c.Favori DESC,c.FavoriPoids,c.Intitule
+											limit 1
+							</sql>
+							<html>
+								  <div class="font_warning_color" style="text-align:center; font-weight:bold;  padding-bottom:10px !important;">
+									<p><var>info_peprotegee</var></p>
+								</div>
+							</html>
+						</defautValue>
+				</defautValuesHtml>-->
+				<defautValuesHtml>
+					<defautValue for="Filtre">
+						<sql>
+			  		SELECT IF( ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', '|', 1) = '-1', 'Toutes'
+			         , IF( ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', '|', 1) = '0','-'
+			         , (SELECT CONCAT(IFNULL(LibelleCourt,''), ' - ', IFNULL(LibelleLong,''))
+			              FROM bp_groupe
+			              WHERE fkClient=%SESSION_ClientId%
+			                AND Id = ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', '|', 1))
+			         )) AS v_Equipe
+						 , IF( ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', '|', 2) = '-1'
+								, 'Tous'
+								, (SELECT
+										 IFNULL(denomination_NP,'Inconnu')
+										 FROM lst_peusers
+										 WHERE fkClient=%SESSION_ClientId%
+											 AND jos_users_id = ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', '|', 2))
+								) AS v_User
+						 , IF(  ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', '|', 3) = '-1'
+								, 'Toutes'
+								, (SELECT
+										 IFNULL(fon_libelle,'Inconnue')
+										 FROM lst_peusers
+										 WHERE fkClient=%SESSION_ClientId%
+										 GROUP BY fon_id,fon_libelle
+										 HAVING fon_id= ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', '|', 3))
+								) AS v_Fonction
+						/*
+						, IF( ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', '|', 3) = ''
+							 , 'Tous'
+							 , (SELECT Libelle FROM (
+											 SELECT 'UserTuteur' 	as Id, 'Mandataire' 	as Libelle
+											 UNION
+											 SELECT 'UserAdmin' 	as Id, 'Gestion' 			as Libelle
+											 UNION
+											 SELECT 'UserCompta' 	as Id, 'Comptabilité' as Libelle
+											 UNION
+											 SELECT 'UserPatrim' 	as Id, 'Patrimoine' 	as Libelle
+											 UNION
+											 SELECT 'UserJuridi' 	as Id, 'Juridique' 		as Libelle
+											 )t WHERE Id=ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', '|', 3)
+							 			)
+							 ) AS v_Role
+							 */
+						 , IF( ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', '|', 4) = '-1'
+								 , 'Tous'
+								 , (SELECT
+								 			if(t.fkuser is not null
+										 		,replace(ifnull(pp_Concat_Denomination_NP_v2(pe.xCivilite,pe.Prenom,pe.Nom,pe.NomUsage),''),' ','#et#nbsp;')
+												,'Accès Non Autorisé')
+										 FROM do_dossier d
+										 LEFT JOIN pe_personne pe ON pe.fkclient=d.fkClient AND pe.ID=d.fkPersProtegee
+										 LEFT JOIN (
+													SELECT fkclient,fkdossier,fkuser FROM hab_user_acces_c
+													WHERE fkclient=%SESSION_ClientId% AND xType='habUsrDosAcces' AND fkdossier>0 AND toparchive=0 AND fkuser=%SESSION_UserId%
+										 )t  ON (t.fkclient=d.fkclient AND t.fkdossier=d.id)
+										 WHERE d.fkClient=%SESSION_ClientId%
+											AND d.id = ExtractString('%SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre%', '|', 4))
+								 ) AS v_Protege
+							, CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+									, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+									, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+									) AS v_session
+							;
+						</sql>
+						<html>
+							<div class="font_default_color">
+			          <table style="width:80%;border-collapse:collapse; border: 0px solid; margin:auto;">
+			            <tr>
+			              <td style="width:40%;padding:5px;">Equipe : <b><var>v_Equipe</var></b></td>
+					          <td style="width:40%;padding:5px;">Utilisateur : <b><var>v_User</var></b></td>
+			            </tr>
+			            <tr>
+			              <td style="width:40%;padding:5px;">Fonction : <b><var>v_Fonction</var></b></td>
+									  <td style="width:40%;padding:5px;">Protégé : <b><var>v_Protege</var></b></td>
+			            </tr>
+			          </table>
+				       <!--
+							 <table style="width:80%;border-collapse:collapse; border: 0px solid; margin:auto;">
+		            <tr>
+		              <td style="width:40%;padding:5px;">Equipe : <b><var>v_Equipe</var></b></td>
+			            <td style="width:40%;padding:5px;">Protégé : <b><var>v_Protege</var></b></td>
+		            </tr>
+		            <tr>
+		              <td style="width:40%;padding:5px;">Fonction : <b><var>v_Fonction</var></b></td>
+		            </tr>
+		            <tr>
+			            <td style="width:40%;padding:5px;">Utilisateur : <b><var>v_User</var></b></td>
+		            </tr>
+		          </table>
+							-->
+				<!--           <p><var>v_session</var></p>    -->
+							</div>
+						</html>
+					</defautValue>
+				</defautValuesHtml>
+
+        <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+        <liens></liens>
+        <!-- _________________________________    SQL des actions     _____________________________________________ -->
+        <actions>
+          <submitSauver>
+            <validation></validation>
+          </submitSauver>
+        </actions>
+      </formConfigSql>
+      <!-- 	_____________________________________________________________________
+							Mise en page du formulaire
+			_____________________________________________________________________ -->
+      <formConfigLayout>
+        <gauche>
+					<nouvellesActions>
+					</nouvellesActions>
+					<dossiers>
+						<input libelle="------ PILOTAGE ACTIVITE ------"		lien="TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_CliTableauBord"/>
+						<input libelle="Répartition par MJPM"					lien="TRANS:/../act_AssTr_DossParMjpmSynt_List?SESSION_FiltreName="/>
+						<input libelle="Statistiques DDETS"						lien="TRANS:/../act_CliStatDDCS_List"/>
+						<input libelle="Suivi d'activité"						lien="TRANS:/../act_CliSuivActivAASynt_List"/>
+
+						<input libelle="Check-lists par équipe"					lien="TRANS:/../act_BpCptr_Equipes_List?SESSION_ProcessName=prc_BpCptr"/>
+						<input libelle="Check-lists par utilisateur"			lien="TRANS:/../act_BpCptr_Users_List?SESSION_ProcessName=prc_BpCptr"/>
+						<input libelle="------ LIENS DIRECT ------"				lien="TRANS:/../act_BpCptr_Dossiers_List/act_GesBanqueAnomalie_List?SESSION_ProcessName=prc_SoldeBancaireKO_Via_BpCptr"/>
+						<!--
+						<input libelle="Check-lists de mon équipe"				lien="TRANS:/../act_BpCptr_Equipes_List?SESSION_ProcessName=prc_BpCptr#et#SESSION_ctxActBpCptrListEquipesFiltre=%SESSION_GroupeId%||"/>
+						<input libelle="Mes check-lists"						lien="TRANS:/../act_BpCptr_Users_List?SESSION_ProcessName=prc_BpCptr#et#SESSION_ctxActBpCptrListUsersFiltre=%SESSION_GroupeId%|%SESSION_UserId%|-1||"/>
+						-->
+						<input libelle="Check-lists de mon équipe"				lien="TRANS:/../act_BpCptr_Equipes_List?SESSION_ProcessName=prc_BpCptr#et#SESSION_ctxActBpCptrListEquipesFiltre=%SESSION_ctxActBpCptrListEquipesFiltreInit%#et#SESSION_ctxActBpCptrListEquipesFiltre_1_sqlString=%SESSION_ctxActBpCptrListEquipesFiltre_1_sqlStringInit%#et#SESSION_ctxActBpCptrListEquipesFiltre_2_sqlString=%SESSION_ctxActBpCptrListEquipesFiltre_2_sqlStringInit%"/>
+						<input libelle="Mes check-lists"						lien="TRANS:/../act_BpCptr_Users_List?SESSION_ProcessName=prc_BpCptr#et#SESSION_ctxActBpCptrListUsersFiltre=%SESSION_ctxActBpCptrListUsersFiltreInit%#et#SESSION_ctxActBpCptrListUsersFiltre_1_sqlString=%SESSION_ctxActBpCptrListUsersFiltre_1_sqlStringInit%#et#SESSION_ctxActBpCptrListUsersFiltre_2_sqlString=%SESSION_ctxActBpCptrListUsersFiltre_2_sqlStringInit%#et#SESSION_ctxActBpCptrListUsersFiltre_3_sqlString=%SESSION_ctxActBpCptrListUsersFiltre_3_sqlStringInit%#et#SESSION_ctxActBpCptrListUsersFiltre_4_sqlString=%SESSION_ctxActBpCptrListUsersFiltre_4_sqlStringInit%"/>
+						<input libelle="--------------------------------------"	lien="TRANS:/../act_BpCptr_Dossiers_List/act_GesBanqueAnomalie_List?SESSION_ProcessName=prc_SoldeBancaireKO_Via_BpCptr"/>
+						<input libelle="Supervision"							lien="TRANS:/../act_BpCptr_Checklists_List?SESSION_ProcessName=prc_BpCptr_Checklist" infoBulle="Éléments décelés par les check-lists"/>
+						<input libelle="Exclusions"								lien="TRANS:MonBureau/act_CliTableauBord/act_BpCptr_Exclusion_List?SESSION_ProcessName=prc_BpCptr_Exclusion" infoBulle="Éléments exclus des check-lists"/>
+
+						<!--
+						<input libelle="Courriers à valider" lien="TRANS:MonBureau/act_CliTableauBord/act_AssTr_DcCourrierEmis_Cpt_ValidationMAIL?SESSION_ProcessName=prc_CourrierMailAValider_Via_Direct#et#SESSION_ctxActDcCourrierEmisListFiltre=%SESSION_GroupeId%|%SESSION_UserId%||-1"/>
+						<input libelle="Mails non lus" lien="TRANS:MonBureau/act_CliTableauBord/act_MsgMailIn_NonLus_ListMAIL_MP?SESSION_ProcessName=prc_MailMPNonLu_Via_Direct#et#SESSION_ctxActMsgMailInNonLusListFiltre=%SESSION_GroupeId%|%SESSION_UserId%||-1"/>
+						<input libelle="Comptes bancaires en anomalie" lien="TRANS:MonBureau/act_CliTableauBord/act_GesBanqueAnomalie_List?SESSION_ProcessName=prc_SoldeBancaireKO_Via_Direct#et#SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre=%SESSION_GroupeId%|%SESSION_UserId%||-1"/>
+						<input libelle="Protégés sans NIR" lien="TRANS:MonBureau/act_CliTableauBord/act_AssTr_DossAbsSecuriteSociale_List?SESSION_ProcessName=prc_DossiersSansNIR_Via_Direct#et#SESSION_ctxActDossiersSansNIRListFiltre=%SESSION_GroupeId%|%SESSION_UserId%|" />
+						<input libelle="Protégés sans MRH" lien="TRANS:MonBureau/act_CliTableauBord/act_AssTr_DossAbsAssurance_MRH_List?SESSION_ProcessName=prc_DossiersSansMRHACTIF_Via_Direct#et#SESSION_ctxActDossiersSansMRHListFiltre=%SESSION_GroupeId%|%SESSION_UserId%|" />
+						<input libelle="Protégés sans RC" lien="TRANS:MonBureau/act_CliTableauBord/act_AssTr_DossAbsAssurance_RC_List?SESSION_ProcessName=prc_DossiersSansRCACTIF_Via_Direct#et#SESSION_ctxActDossiersSansRCListFiltre=%SESSION_GroupeId%|%SESSION_UserId%|" />
+						<input libelle="Protégés avec CB solde min" lien="TRANS:MonBureau//act_CliTableauBord//act_AssTr_CpteBanqueSoldeMin_List?SESSION_ProcessName=prc_DossCptesSoldeMin_Via_Direct#et#SESSION_ctxActCpteBanqueSoldeMinListFiltre=%SESSION_GroupeId%|%SESSION_UserId%||-1"/>
+						<input libelle="Protégés avec CB solde max" lien="TRANS:MonBureau//act_CliTableauBord//act_AssTr_CpteBanqueSoldeMax_List?SESSION_ProcessName=prc_DossCptesSoldeMax_Via_Direct#et#SESSION_ctxActCpteBanqueSoldeMaxListFiltre=%SESSION_GroupeId%|%SESSION_UserId%||-1"/>
+
+						<input libelle="-  INIT INDICATEURS  -" lien="TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0#et#SESSION_ctxActDcCourrierEmisListFiltre=%SESSION_GroupeId%|%SESSION_UserId%||-1#et#SESSION_ctxActMsgMailInNonLusListFiltre=%SESSION_GroupeId%|%SESSION_UserId%||-1#et#SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre=%SESSION_GroupeId%|%SESSION_UserId%||-1#et#SESSION_ctxActDossiersSansNIRListFiltre=%SESSION_GroupeId%|%SESSION_UserId%|#et#SESSION_ctxActDossiersSansMRHListFiltre=%SESSION_GroupeId%|%SESSION_UserId%|#et#SESSION_ctxActDossiersSansRCListFiltre=%SESSION_GroupeId%|%SESSION_UserId%|#et#SESSION_ctxActCpteBanqueSoldeMinListFiltre=%SESSION_GroupeId%|%SESSION_UserId%||-1#et#SESSION_ctxActCpteBanqueSoldeMaxListFiltre=%SESSION_GroupeId%|%SESSION_UserId%||-1/act_CliTableauBord" />
+						<input libelle="-  LIENS sans init  -" lien="TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_CliTableauBord" />
+						<input libelle="Courriers à valider" lien="TRANS:MonBureau/act_CliTableauBord/act_AssTr_DcCourrierEmis_Cpt_ValidationMAIL?SESSION_ProcessName=prc_CourrierMailAValider_Via_Direct"/>
+						<input libelle="Mails non lus" lien="TRANS:MonBureau/act_CliTableauBord/act_MsgMailIn_NonLus_ListMAIL_MP?SESSION_ProcessName=prc_MailMPNonLu_Via_Direct"/>
+						<input libelle="Comptes bancaires en anomalie" lien="TRANS:MonBureau/act_CliTableauBord/act_GesBanqueAnomalie_List?SESSION_ProcessName=prc_SoldeBancaireKO_Via_Direct"/>
+						<input libelle="Protégés sans NIR" lien="TRANS:MonBureau/act_CliTableauBord/act_AssTr_DossAbsSecuriteSociale_List?SESSION_ProcessName=prc_DossiersSansNIR_Via_Direct" />
+						<input libelle="Protégés sans MRH" lien="TRANS:MonBureau/act_CliTableauBord/act_AssTr_DossAbsAssurance_MRH_List?SESSION_ProcessName=prc_DossiersSansMRHACTIF_Via_Direct" />
+						<input libelle="Protégés sans RC" lien="TRANS:MonBureau/act_CliTableauBord/act_AssTr_DossAbsAssurance_RC_List?SESSION_ProcessName=prc_DossiersSansRCACTIF_Via_Direct" />
+						<input libelle="Protégés avec CB solde min" lien="TRANS:MonBureau//act_CliTableauBord//act_AssTr_CpteBanqueSoldeMin_List?SESSION_ProcessName=prc_DossCptesSoldeMin_Via_Direct"/>
+						<input libelle="Protégés avec CB solde max" lien="TRANS:MonBureau//act_CliTableauBord//act_AssTr_CpteBanqueSoldeMax_List?SESSION_ProcessName=prc_DossCptesSoldeMax_Via_Direct"/>
+						-->
+						<!--<input libelle="Cumul versements à des tiers" lien="TRANS://..//act_AssTr_CumulVersementTiers_List?SESSION_DossierId=0#et#SESSION_FiltreName=|%SESSION_UserId%|||"/>-->
+					</dossiers>
+					<archives>
+					</archives>
+				</gauche>
+        <!--<gauche>
+          <nouvellesActions>
+          	<input libelle="Créer un compte / un placement" lien="DOWN:/act_ObCompteBancaire_Create?SESSION_ctx_Nature="/>
+          	<input libelle="Rechercher une opération" lien="DOWN:act_EcGenerique_Recherche" />
+          	<input libelle="Voir balance 12 mois" lien="DOWN:act_CpSyntBalMens_List" />
+          </nouvellesActions>
+          <dossiers>
+          	<input libelle="Télétrans. - Saisir un virement" lien="DOWN:act_OpVirtEbics_Create"/>
+          	<input libelle="Télétrans. - Liste des virements" lien="act_Virement_List"/>
+          	<input libelle="Importer des écritures (OFX)" lien="DOWN:act_DcImport_MultiCompte_List" infoBulle="Permet d'importer des fichiers bancaires récupérés sur les sites internet des banques (format OFX à privilégier / pour le format QIF utilisez le lien prévu à cet effet dans le compte bancaire" />
+          	<input libelle="Règles d'affectation auto" lien="DOWN:act_RcRecoMonoEcriture_List" infoBulle="Permet de définir des règles en fonction des libellés des opérations (utilisé pour l'import des fichiers bancaires OFX, QIF et en télétransmission)"/>
+          	<input libelle="Modèles d'opération" lien="DOWN:act_CpPattern_List" infoBulle="Permet de lister les modèles d'opérations"/>
+          	<input libelle="Bons de commande" lien="act_CmdGenerique_List" />
+          </dossiers>
+        </gauche>-->
+        <zone titre="Comptes bancaires télétransmis en anomalie" id="zone1">
+					<!--<displayButtons position="both">true</displayButtons>-->
+					<displayButtons position="top">true</displayButtons>
+		    <!--<zone titre="Filtrer" id="zone2">
+					<displayButtons>true</displayButtons>-->
+          <!-- Pour voir les variables_session en mode debug: -->
+          <!--<groupement alignement="vertical"><input id="variables_session" /></groupement>-->
+		      <groupement>
+		        <html id="Filtre" />
+		      </groupement>
+		      <groupement type="static">
+		        <input id="e_ModifFiltre" bouton="bas">
+		          <lienPopup libelle="Modifier le filtre" url="NOPOPUP" idForm="act_GesBanqueAnomalie_Filtre" />
+		        </input>
+		      </groupement>
+		    <!--</zone>
+        <zone titre="Comptes bancaires télétransmis en anomalie" id="zone1">-->
+          <groupement>
+						<!--<html id="e_NotePeProtegee" />-->
+            <input id="liste_tableau" liste="liste" nom="donneeListe" espace="0" popup="false" droite="3,4,5,6,7,8" espaceColonne="0" iconeSelection="false" />
+          </groupement>
+        </zone>
+				<!--><zone titre="Informations" id="zone10">
+					<groupement alignement="vertical">
+						<input id="note_01" type="note"/>
+					</groupement>
+				</zone>-->
+      </formConfigLayout>
+    </user>
+  </localhost>
+</form>

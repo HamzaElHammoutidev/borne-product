@@ -1,0 +1,361 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+	<passageSession>
+		<nom>PersonneId,ObligationId,BienId,CompteBancaireId</nom>
+		<valeur>0,0,0,0</valeur>
+	</passageSession>
+
+			<!-- ________________________________________________________________
+						Configuration Zend du formulaire
+			__________________________________________________________________ -->
+
+			<formConfig>
+				<name>frm_AssTr_DcCourrierEmis_ListMAIL</name>		<!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method>
+				<elements>
+				<!-- ____________________________   ZONE DE TABLEAU CLIQUABLE   ___________________________________ -->
+
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+					<Aucun_courrier>
+						<type>textarea</type>
+					</Aucun_courrier>
+
+					<!-- listeTableau va contenir par la suite le tableau.
+					 Il faut toujours mettre une balise type, contenant l'information "textarea" -->
+					<listeTableau>
+						<type>textarea</type>
+					</listeTableau>
+
+					<listeTableau2>
+						<type>textarea</type>
+					</listeTableau2>
+
+					<listeTableau3>
+						<type>textarea</type>
+					</listeTableau3>
+
+					<ajoutDcCourrierEmis>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<cols>100</cols><!-- KLEE: A ne pas changer -->
+							<rows>3</rows>
+						</options>
+					</ajoutDcCourrierEmis>
+
+
+		<!--			<submitSauver>
+						<type>submit</type>
+						<options>
+							<label>Sauver</label>
+						</options>
+					</submitSauver>
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>	-->
+				</elements>
+			</formConfig>
+
+			<!-- ______________________________________________________________________
+
+					Configuration "métier" spécifique du formulaire
+			____________________________________________________________________________ -->
+
+			<formConfigSql>
+				<!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+				<defaultValues>
+					<!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+					<champsTexte>
+
+						<defautValue>
+							<sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+								, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+								, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+								, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+								, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+						<!--		, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')	-->
+							) AS variables_session;
+							</sql>
+						</defautValue>
+             <defautValue>
+                <sql>SELECT Null AS Aucun_courrier;
+                </sql>
+             </defautValue>
+
+						<!-- Dans le cadre d'une liste, le tag "for" indiquant la zone où écrire est indispensable,
+						 et le tag liste contenant "liste" permet d'indiquer qu'il s'agit d'une liste à afficher  -->
+						<defautValue for="listeTableau" liste="liste">
+              <sql>
+								SELECT Id AS donneeListe
+								    , DenominationNP AS 'Protégé'
+								    , IF(Genere=0,'-',Genere) AS 'Généré'
+								    , IF(OkPourEnvoi=0,'-',OkPourEnvoi) AS 'Ok\nPour Envoi'
+								    , IF(SignatureResp=0,'-',SignatureResp) AS 'Signé'
+								    , IF(SignatureSup=0,'-',SignatureSup) AS 'Signé hiérarchie'
+								    , IF(EnvoiEnCours=0,'-',EnvoiEnCours) AS 'Envoi\nEn Cours'
+								    , IF(Envoye=0,'-',Envoye) AS 'Envoyé'
+								    , IF(EchecEnvoi=0,'-',EchecEnvoi) AS 'Echec\nEnvoi'
+								    , META_NAVIGATION
+								  FROM (
+								        SELECT d.Id
+								            , CONCAT(IFNULL(d.DenominationNP,''), IF(d.topArchive=1,' (archivé)','')) AS DenominationNP
+											, d.topArchive AS 'topArchive'
+								            , COUNT(DISTINCT IF(dc.xStatut='Genere',dc.Id,Null))  AS 'Genere'
+								            , COUNT(DISTINCT IF(dc.xStatut='OkPourEnvoi',dc.Id,Null)) AS 'OkPourEnvoi'
+								            , COUNT(DISTINCT IF(dc.xStatut='SignatureResp',dc.Id,Null)) AS 'SignatureResp'
+								            , COUNT(DISTINCT IF(dc.xStatut='SignatureSup',dc.Id,Null)) AS 'SignatureSup'
+								            , COUNT(DISTINCT IF(dc.xStatut='EnvoiEnCours',dc.Id,Null)) AS 'EnvoiEnCours'
+								            , COUNT(DISTINCT IF(dc.xStatut IN ('Envoye','EnvoyeManuellement'), dc.Id, Null)) AS 'Envoye'
+								            , COUNT(DISTINCT IF((dc.xStatut='EchecEnvoi' OR (dc.xStatut NOT   IN ('Envoye','EnvoyeManuellement') AND histo.state=200)), dc.id, Null)) AS 'EchecEnvoi'
+								            , CONCAT('TRANS:DossierMP?SESSION_DossierId=', d.Id,'#et#SESSION_PersonneProtegeeId=', d.fkPersProtegee, '/act_DcCourrierEmis_List?SESSION_FiltreName=#et#SESSION_TriName=') AS META_NAVIGATION
+								        FROM synt_liste_dossiers d
+										  JOIN hab_user_acces_c hab ON hab.fkClient=d.fkClient AND hab.fkUser=%SESSION_UserId% AND hab.xType='habUsrDosAcces' AND topListeTrans='1' AND hab.fkDossier=d.Id
+								          LEFT JOIN dccourrieremis_completeread dc ON dc.fkClient=d.fkClient AND dc.fkDossier=d.Id AND TopSuppr=0
+								          LEFT JOIN histo_courrier histo ON histo.id_client=dc.fkClient AND histo.id_dossier=dc.fkDossier AND histo.id_doc=dc.Id
+								        WHERE d.fkClient=%SESSION_ClientId%
+								          AND (d.fkUserTuteur=%SESSION_UserId% OR d.fkUserAdmin=%SESSION_UserId% OR d.fkUserCompta=%SESSION_UserId%)
+								          -- AND d.topArchive=0
+										  AND (dc.TypeEnvoi='Lettre' OR dc.TypeEnvoi IS NULL)
+								        GROUP BY d.fkClient, d.Id
+								        ) tmp
+								  ORDER BY tmp.OkPourEnvoi DESC, tmp.TopArchive, tmp.DenominationNP;
+              </sql>
+							<!-- Entre deux balises "liste" : la donnée a passer en paramètre d'appel du formulaire suivant.
+							 Elle NE SERA PAS AFFICHEE dans le tableau et le formulaire y fera reference par %POST_donneeListe% -->
+							<liste>donneeListe</liste>
+						</defautValue>
+
+						<defautValue for="listeTableau2" liste="liste">
+						  <sql>
+								SELECT Id AS donneeListe2
+									, DenominationNP AS 'Protégé'
+									, IF(Genere=0,'-',Genere) AS 'Généré'
+									, IF(OkPourEnvoi=0,'-',OkPourEnvoi) AS 'Ok\nPour Envoi'
+								    , IF(SignatureResp=0,'-',SignatureResp) AS 'Signé'
+								    , IF(SignatureSup=0,'-',SignatureSup) AS 'Signé hiérarchie'
+									, IF(EnvoiEnCours=0,'-',EnvoiEnCours) AS 'Envoi\nEn Cours'
+									, IF(Envoye=0,'-',Envoye) AS 'Envoyé'
+									, IF(EchecEnvoi=0,'-',EchecEnvoi) AS 'Echec\nEnvoi'
+									, META_NAVIGATION
+								  FROM (
+										SELECT d.Id
+											, CONCAT(IFNULL(d.DenominationNP,''), IF(d.topArchive=1,' (archivé)','')) AS DenominationNP
+											, d.topArchive AS 'topArchive'
+											, COUNT(DISTINCT IF(dc.xStatut='Genere',dc.Id,Null))  AS 'Genere'
+											, COUNT(DISTINCT IF(dc.xStatut='OkPourEnvoi',dc.Id,Null)) AS 'OkPourEnvoi'
+								            , COUNT(DISTINCT IF(dc.xStatut='SignatureResp',dc.Id,Null)) AS 'SignatureResp'
+								            , COUNT(DISTINCT IF(dc.xStatut='SignatureSup',dc.Id,Null)) AS 'SignatureSup'
+											, COUNT(DISTINCT IF(dc.xStatut='EnvoiEnCours',dc.Id,Null)) AS 'EnvoiEnCours'
+											, COUNT(DISTINCT IF(dc.xStatut IN ('Envoye','EnvoyeManuellement'), dc.Id, Null)) AS 'Envoye'
+											, COUNT(DISTINCT IF(dc.xStatut='EchecEnvoi', dc.id, Null)) AS 'EchecEnvoi'
+											, CONCAT('TRANS:DossierMP?SESSION_DossierId=', d.Id,'#et#SESSION_PersonneProtegeeId=', d.fkPersProtegee, '/act_DcCourrierEmis_List?SESSION_FiltreName=#et#SESSION_TriName=') AS META_NAVIGATION
+										FROM synt_liste_dossiers d
+										  JOIN hab_user_acces_c hab ON hab.fkClient=d.fkClient AND hab.fkUser=%SESSION_UserId% AND hab.xType='habUsrDosAcces' AND topListeTrans='1' AND hab.fkDossier=d.Id
+										  LEFT JOIN dccourrieremis_completeread dc ON dc.fkClient=d.fkClient AND dc.fkDossier=d.Id AND TopSuppr=0
+										WHERE d.fkClient=%SESSION_ClientId%
+										  AND (d.fkUserTuteur=%SESSION_UserId% OR d.fkUserAdmin=%SESSION_UserId% OR d.fkUserCompta=%SESSION_UserId%)
+										  -- AND d.topArchive=0
+										  AND dc.TypeEnvoi='Mail'
+										GROUP BY d.fkClient, d.Id
+										) tmp
+								  ORDER BY tmp.OkPourEnvoi DESC, tmp.TopArchive, tmp.DenominationNP;
+						  </sql>
+							<!-- Entre deux balises "liste" : la donnée a passer en paramètre d'appel du formulaire suivant.
+							 Elle NE SERA PAS AFFICHEE dans le tableau et le formulaire y fera reference par %POST_donneeListe% -->
+							<liste>donneeListe2</liste>
+						</defautValue>
+
+						<defautValue for="listeTableau3" liste="liste">
+							<sql>
+								SELECT d.Id AS donneeListeDoc3, ChronoClientType AS 'Chrono'
+								, CONCAT(IFNULL(d.TypeEnvoi,''),'\n',if(d.TypeEnvoi='Mail','',IFNULL(n.LibelleCourt,'')),'\n',if(d.TypeEnvoi='Mail','',IFNULL(nb.LibelleCourt,''))) AS 'Option\nenvoi'
+								, CONCAT( IF(d.fkDossier=0,'*** GLOBAL ***',mp.Denomination_Courante_NP)
+										, '|', IFNULL(en.LibelleCourt,'')
+										) AS 'Personne protégée|Entité'
+								, CONCAT(DATE_FORMAT(d.DCreation, '%%d%/%%m%/%%y %%H:%%i'), '|', DATE_FORMAT(d.DMaj, '%%d%/%%m%/%%y %%H:%%i')) AS 'Création|Maj'
+								, IF(d.TypeEnvoi='Mail'
+									, CONCAT(IFNULL(CONCAT('À: ',d.mail_To,'\n'),''),IFNULL(CONCAT('Cc: ',d.mail_Cc,'\n'),''),IFNULL(CONCAT('Cci: ',d.mail_Cci),''))
+									, d.c_destinataire
+									) AS 'Destinataire'
+								, CONCAT(IFNULL(LEFT(d.Intitule,50),''),'|',IFNULL(LEFT(REPLACE(HtmlToText_v2(cour_Objet),'\n',''),50),'')) AS 'Intitulé du document|Objet du courrier'
+								, CONCAT(IFNULL(stat.LibelleCourt,' - ')
+										,'|'
+										, IFNULL(if(stat.Name='EchecEnvoi' and histo.shortstatus='EchecEnvoi','',replace(histo.shortstatus,'EchecEnvoi','Envoi en echec')),'')
+									) as Statut
+								, CONCAT(pe.trigramme,'|',pee.trigramme) AS 'Rédac.|Sign.'
+								, CONCAT('{'
+										,IFNULL(CONCAT('"globalAction":"DOWN:act_DcCourrierEmis_CompleteRead?SESSION_DocumentId=',d.Id,'",'), '')
+										,'"icon":['
+										,IFNULL(CONCAT('{"type" : "READ" , "action" : "DOWN:act_DcCourrierEmis_CompleteRead?SESSION_DocumentId=', d.Id, '", "legend" : "Afficher le détail du courrier" , "mode" : "nopopup"}'),'{}')
+										,']}'		) AS 'ICON_ACTION'
+								, CONCAT('{"all" : "'
+									,REPLACE(histo.message,'"',' ')
+									, if(histo.provider='Neopost', CONCAT(' (Etat ',histo.state,')'),'')
+									,'"}'
+									) AS 'INFO_BULLE'
+								, CONCAT('{"Option\nenvoi" : "'
+									,(CASE WHEN d.TypeEnvoi='Mail' THEN 'font-weight:bold' ELSE 'font-weight:bold' END)
+									,'",'
+									,'"Destinataire" : "'
+									,(CASE WHEN d.TypeEnvoi='Mail' THEN 'font-weight:bold' ELSE 'font-weight:bold' END)
+									,'",'
+									,'"Statut" : "'
+									,(CASE WHEN stat.Name IN ('EchecEnvoi','pdfSignatureResp','pdfSignatureSup') or histo.shortstatus='EchecEnvoi' THEN 'color:DarkOrange@ font-weight:bold' ELSE 'font-weight:bold' END)
+									,'"'
+									,'}'
+									) AS 'CSS_STYLE'
+								FROM dccourrieremis_completeread d
+								JOIN hab_user_acces_c hab ON hab.fkClient=d.fkClient AND hab.fkUser=%SESSION_UserId% AND hab.xType='habUsrDosAcces' AND topListeTrans='1' AND hab.fkDossier=IFNULL(d.fkDossier,0)
+								LEFT JOIN (
+												select h.id, h.id_doc, h.id_client, h.shortstatus, h.state, h.provider, h.message FROM histo_courrier h
+												inner join (SELECT id_doc, id_client, max(id) max FROM histo_courrier where id_client=%SESSION_ClientId% group by id_doc, id_client) t on t.id_client=h.id_client and h.id=t.max
+												where h.id_client=%SESSION_ClientId%
+										) histo ON (histo.id_doc=d.Id AND histo.id_client=d.fkClient AND  ((histo.provider='neopost' and histo.state>=200) OR (d.TypeEnvoi='Mail' and histo.shortstatus='EchecEnvoi' and d.xStatut!='EnvoyeManuellement')))
+								left join nmdccoemisaffr n on (n.Name=d.Courrier_Envoi_Affr)
+								left join nmdccoemisnb_c nb on (nb.Name=d.Courrier_Envoi_NB_Couleur)
+								left join nmdccoemisarchstd archs on (archs.Name = d.ArchStdDuree)
+								left join nmdccoemisarchlegal archl on (archs.Name=d.ArchLegDuree)
+								left join nmdccoemisstatut stat on (stat.Name=d.xStatut)
+								LEFT JOIN do_dossier do ON (do.fkclient=d.fkclient AND do.Id=d.fkDossier)
+								LEFT JOIN do_entite en ON (en.fkClient = do.fkClient AND en.Id = do.fkEntite)
+								LEFT JOIN peprotegee_completeread mp ON (mp.fkClient=do.fkClient AND mp.fkDossier=do.id)
+								left join peusers pe on pe.fkClient=d.fkClient AND pe.jos_users_id=d.fkRedacteur
+								left join peusers pee on pee.fkClient=d.fkClient AND pee.jos_users_id=d.fkSignataire
+								WHERE d.fkClient=%SESSION_ClientId% AND d.TopSuppr = 0 
+								AND (d.xStatut IN ('pdfSignatureResp','pdfSignatureSup') OR (d.xStatut  = 'EchecEnvoi' AND histo.id IS NOT NULL))
+								ORDER BY d.DCreation DESC;
+							</sql>
+							<liste>donneeListeDoc3</liste>
+							<tri>
+								<champ  libelle="Création">
+									<champsql  ordre="croissant">d.DCreation ASC</champsql>
+									<champsql  ordre="decroissant">d.DCreation DESC</champsql>
+								</champ>
+								<champ  libelle="Maj">
+									<champsql  ordre="croissant">d.DMaj ASC</champsql>
+									<champsql  ordre="decroissant">d.DMaj DESC</champsql>
+								</champ>
+								<champ  libelle="Intitulé du document">
+									<champsql  ordre="croissant">d.Intitule ASC</champsql>
+									<champsql  ordre="decroissant">d.Intitule DESC</champsql>
+								</champ>
+								<champ  libelle="Objet du courrier">
+									<champsql  ordre="croissant">TRIM(REPLACE(cour_Objet,'Objet :','')) ASC</champsql>
+									<champsql  ordre="decroissant">TRIM(REPLACE(cour_Objet,'Objet :','')) DESC</champsql>
+								</champ>
+							</tri>
+						</defautValue>
+
+					</champsTexte>
+
+					<!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+					<listesReference>
+					</listesReference>
+				</defaultValues>
+
+				<!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+				<liens>
+				</liens>
+
+				<!-- _________________________________    SQL des actions     _____________________________________________ -->
+				<actions>
+					<submitSauver>
+						<validation>
+						</validation>
+					</submitSauver>
+				</actions>
+			</formConfigSql>
+
+			<!-- ______________________________________________________________________
+
+							Mise en page du formulaire
+			_________________________________________________________________________ -->
+			<formConfigLayout>
+				<gauche>
+					<sql>
+					SELECT
+					  'Dossier' AS groupement
+					  ,'Statistiques des courriers'  AS libelle
+					  ,'TRANS://act_AssTr_DcCourrierEmis_List'  AS lien
+					  , 0 AS popup
+					  
+					UNION
+					SELECT
+					  'Dossier' AS groupement
+					  ,'Rechercher un courrier émis'  AS libelle
+					  ,'DOWN://act_DcCourrierEmis_Recherche'  AS lien
+					  , 0 AS popup
+					  
+					UNION
+					-- Separateur
+					SELECT
+					  '' AS groupement
+					  ,''  AS libelle
+					  ,''  AS lien
+					  , 0 AS popup
+					  
+					UNION
+					SELECT
+					  "Filtrer" AS groupement
+					  , CONCAT('A signer',' (', c.Valeur, ')') AS libelle
+					  , IFNULL(Filtre,'TRANS://act_AssTr_DcCourrierEmis_Signature') AS lien
+					  , 0 AS popup
+					FROM bp_compteur c
+					LEFT JOIN nmbpcompteur nm ON nm.Name=c.xNature
+					WHERE fkclient=%SESSION_ClientId% and fkuser=%SESSION_UserId% AND xType='CptrUser' and xNature='CourrierASigner'
+					
+					UNION
+					SELECT
+					  "Filtrer" AS groupement
+					  , CONCAT('A signer hiérarchie',' (', c.Valeur, ')') AS libelle
+					  , IFNULL(Filtre,'TRANS://act_AssTr_DcCourrierEmis_SignatureSup') AS lien
+					  , 0 AS popup
+					FROM bp_compteur c
+					LEFT JOIN nmbpcompteur nm ON nm.Name=c.xNature
+					WHERE fkclient=%SESSION_ClientId% and fkuser=%SESSION_UserId% AND xType='CptrUser' and xNature='CourrierDoubleSign'
+					
+					UNION
+					SELECT
+					  "Filtrer" AS groupement
+					  , CONCAT('A valider pour envoi',' (', c.Valeur, ')') AS libelle
+					  ,  "TRANS:act_AssTr_DcCourrierEmis_ValidationMAIL?SESSION_ctxActAssTrDcCourrierEmisValidationMAILFiltre=%SESSION_ctxActAssTrDcCourrierEmisValidationMAILFiltreInit%#et#SESSION_ctxActAssTrDcCourrierEmisValidationMAILFiltre_sqlString=%SESSION_ctxActAssTrDcCourrierEmisValidationMAILFiltreInit_sqlString%"AS lien
+					  , 0 AS popup
+					FROM bp_compteur c
+					LEFT JOIN nmbpcompteur nm ON nm.Name=c.xNature
+					WHERE fkclient=%SESSION_ClientId% and fkuser=%SESSION_UserId% AND xType='CptrUser' and xNature='CourrierMailAValider'
+					;
+					</sql>
+				</gauche>
+				<zone titre='Liste des courriers en echec' id="zone3">
+					<groupement>
+					<!--	<html  id="msg_tableau_vide"/>-->
+						<input id="listeTableau3" liste="liste" nom="donneeListeDoc3"/>
+					</groupement>
+				</zone>
+				<zone titre="Totaux des courriers" id="zone1">
+					<groupement>
+						<!-- Ici encore il faut indiquer que l'on traite une liste (par  liste="liste" )
+						 et il faut indiquer le fichier vers lequel on va se rediriger grace au tag "lien" -->
+						<input id="listeTableau" liste="liste" nom="donneeListe"/>
+					</groupement>
+				</zone>
+				<zone titre="Totaux des mails" id="zone2">
+					<groupement>
+						<input id="listeTableau2" liste="liste" nom="donneeListe2" />
+					</groupement>
+				</zone>
+			</formConfigLayout>
+		</user>
+	</localhost>
+</form>

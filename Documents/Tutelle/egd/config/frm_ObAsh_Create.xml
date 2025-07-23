@@ -1,0 +1,320 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+    
+<!-- ****************************************************
+*********  Configuration Zend du formulaire  ************
+********************************************************* -->
+
+<formConfig>
+  <name>frm_ObAsh_Create</name>
+  <method>post</method>
+  <elements>
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+    <!-- __________  ELEMENTS DE LA ZONE "Choix des Tiers"  _______________ -->
+    <tiers_relation>
+      <type>text</type>
+      <options>
+        <label>Correspondant</label>
+        <required>true</required>
+      </options>
+    </tiers_relation>
+    <!-- ___________  ELEMENTS DE LA ZONE "Contrat-Droit-Obligation"  _________ -->
+    <nature>
+      <type>text</type>
+      <options>
+        <label>Type</label>
+      </options>
+    </nature>
+    <intitule>
+      <type>text</type>
+      <options>
+        <label>Intitulé</label>
+        <required>true</required>
+      </options>
+    </intitule>
+    <date_debut>
+      <type>customElement</type>
+      <options>
+        <validators>
+          <isDate>
+            <validator>Date</validator>
+          </isDate>
+        </validators>
+        <label>Droits ouverts du</label>
+        <required>true</required>
+      </options>
+    </date_debut>
+    <date_fin>
+      <type>customElement</type>
+      <options>
+        <validators>
+          <isDate>
+            <validator>Date</validator>
+          </isDate>
+        </validators>
+        <label>au</label>
+        <required>true</required>
+      </options>
+    </date_fin>
+    <duree_preavis>
+      <type>text</type>
+      <options>
+        <label>Préavis/Alerte</label>
+        <infoBulle>Indiquez ici combien de mois avant la date de fin vous souhaitez être alerté.&lt;br /&gt;SI VOUS LAISSEZ CE CHAMP VIDE AUCUNE ALERTE NE SERA GÉNÉRÉE.&lt;br /&gt;Exemples :&lt;br /&gt;- "6" pour être alerté 6 mois avant la date d'échéance.&lt;br /&gt;- "0" pour être alerté le jour de la date d'échéance.&lt;br /&gt;- ne rien renseigner pour ne pas être alerté.</infoBulle>
+        <validators>
+         <isBetween>
+           <validator>Between</validator>
+           <options>
+             <min>0</min><max>24</max>
+           </options>
+         </isBetween>
+         <isFloat>
+            <validator>Float</validator>
+            <options>
+              <locale>en_US</locale>
+            </options>
+         </isFloat>
+        </validators>
+      </options>
+    </duree_preavis>
+    <reference>
+      <type>text</type>
+      <options>
+        <label>Référence</label>
+      </options>
+    </reference>
+    <e_hebergement>
+      <type>select</type>
+      <options>
+        <label>Hébergement</label>
+      </options>
+    </e_hebergement>
+    <commentaires>
+      <type>textarea</type>
+      <options>
+        <label>Décision</label>
+        <cols>47</cols> <rows>5</rows>
+        <maxlength>2048</maxlength>
+        <warningLimit>205</warningLimit>
+      </options>
+    </commentaires>
+    <Complcommentaires>
+      <type>textarea</type>
+      <options>
+        <label>Commentaires</label>
+        <cols>47</cols> <rows>5</rows>
+        <maxlength>255</maxlength>
+        <warningLimit>30</warningLimit>
+      </options>
+    </Complcommentaires>
+    <!-- _______  BOUTONS ACTIONS DU FORMULAIRE  ________ -->
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Sauver</label>
+      </options>
+    </submitSauver>
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Annuler</label>
+      </options>
+    </submitAnnuler>
+  </elements>
+</formConfig>
+<!-- **************************************************
+*******  Comportement "metier" du formulaire    *******
+******************************************************* -->
+<formConfigSql>
+  <defaultValues>
+      <!-- ______  SQL de lecture de l'objet affiche  ___________ -->
+    <champsTexte>
+       <!-- Partie generalement vide pour un formulaire de creation -->
+      <defautValue>
+        <sql>SELECT CONCAT( 'ClientId=',IFNULL(%SESSION_ClientId%,'null')
+                       , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+                       , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+                       , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+                       , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+                      <!-- , ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')	-->
+                          ) AS variables_session;
+        </sql>
+      </defautValue>
+      <defautValue>
+        <sql>
+          SELECT 'ASH' AS intitule, 'PersAgee' AS nature, (SELECT Valeur FROM tr_preference WHERE fkClient=%SESSION_ClientId% AND Name='PersAgee' AND xType='PrPrefContratPreavis') AS duree_preavis;
+        </sql>
+      </defautValue>
+      <defautValue for="tiers_relation" liste="liste" execution="noExecution">
+        <sql>
+          <!-- 202004009_Optimisation_XML_Ets_administratif : conversion du OR en UNION -->	
+                    <!-- (SELECT IF( p.xType='PeFournisseur', n.LibelleLong, m.Libelle) AS Categorie
+        , p.Id AS Id, p.Denomination AS Denomination
+      FROM pegenerique_shortread p
+        LEFT JOIN pe_relationsociale rs ON (p.ID = rs.fkPE1)
+          JOIN nmcatfournastel n ON ( p.xCategorie = n.Name AND n.Name IN (11,15,62,46,97,22))
+            LEFT JOIN mm_entite m ON ( p.xType = m.Name ) 
+      WHERE	(     p.fkClient =%SESSION_ClientId%
+          AND (    p.xType NOT IN ('PeProche','PeProtegee')
+                OR (p.xType ='PeProche' AND p.fkDossier=%SESSION_DossierId%)
+                OR (p.xType ='Peprotegee' AND p.fkDossier=%SESSION_DossierId%)
+              )
+        )
+        OR (rs.fkClient = %SESSION_ClientId% AND rs.xType != 'RsLienProche')
+      GROUP BY p.Id	
+      )
+    ORDER BY Categorie,Denomination; -->
+    <!-- DEBUT 06/08/2021 APO : MISE EN COMMENTAIRE DE LA SECONDE PARTIE DU UNION, -->
+          <!-- LES RESULTATS SONT COMPRIS DANS LA PREMIERE REQUETE -->
+<!-- SELECT Categorie, Id, Denomination -->
+  <!-- FROM (  -->
+      <!-- FIN 06/08/2021 APO : MISE EN COMMENTAIRE DE LA SECONDE PARTIE DU UNION, -->
+          SELECT IF( p.xType='PeFournisseur', n.LibelleLong, m.Libelle) AS Categorie
+               , p.Id AS Id
+               , CONCAT( p.LibList_NPAd
+                      , IF(p.IBAN IS NOT NULL OR p.IBAN!=''
+                           , CONCAT(' - ', p.IBAN, ' / ', IFNULL(p.BIC,''))
+                           , ''
+                          )
+                       ) AS Denomination
+            FROM pegenerique_completeread p
+            <!-- LEFT JOIN pe_relationsociale rs ON (p.ID = rs.fkPE1) -->
+            JOIN nmcatfournastel n
+              ON p.xCategorie = n.Name
+              AND n.Name IN (11,15,62,46,97,22)
+            LEFT JOIN mm_entite m
+              ON p.xType = m.Name
+            WHERE p.fkClient =%SESSION_ClientId%
+            AND ( p.xType NOT IN ('PeProche','PeProtegee')
+                 OR (p.xType ='PeProche' AND p.fkDossier=%SESSION_DossierId%)
+                 OR (p.xType ='Peprotegee' AND p.fkDossier=%SESSION_DossierId%)
+                )
+            AND IF('@keySearch'='*'
+                  , 1
+                  , (   p.Denomination_NP LIKE CONCAT('%%','@keySearch','%%')
+                    OR IF( p.xType = 'PeFournisseur'
+                          , n.LibelleCourt LIKE CONCAT('%%','@keySearch','%%')
+                          , p.LibelleCourt LIKE CONCAT('%%','@keySearch','%%')  )
+                    )
+                  )
+        <!-- 06/08/2021 APO : MISE EN COMMENTAIRE DE LA SECONDE PARTIE DU UNION, -->
+              <!-- LES RESULTATS SONT COMPRIS DANS LA PREMIERE REQUETE -->
+        <!-- UNION -->
+          <!-- SELECT IF( p.xType='PeFournisseur', n.LibelleLong, m.Libelle) AS Categorie -->
+               <!-- , p.Id AS Id -->
+               <!-- , CONCAT( p.LibList_NPAd -->
+                      <!-- , IF(p.IBAN IS NOT NULL OR p.IBAN!='' -->
+                           <!-- , CONCAT(' - ', p.IBAN, ' / ', IFNULL(p.BIC,'')) -->
+                           <!-- , '' -->
+                          <!-- ) -->
+                       <!-- ) AS Denomination -->
+            <!-- FROM pegenerique_completeread p -->
+            <!-- LEFT JOIN pe_relationsociale rs -->
+              <!-- ON (p.ID = rs.fkPE1) -->
+            <!-- JOIN nmcatfournastel n -->
+              <!-- ON p.xCategorie = n.Name -->
+              <!-- AND n.Name IN (11,15,62,46,97,22) -->
+            <!-- LEFT JOIN mm_entite m -->
+              <!-- ON ( p.xType = m.Name )  -->
+            <!-- WHERE rs.fkClient = %SESSION_ClientId% -->
+            <!-- AND rs.xType != 'RsLienProche' -->
+         <!-- ) tmp -->
+          <!-- FIN 06/08/2021 APO : MISE EN COMMENTAIRE DE LA SECONDE PARTIE DU UNION, -->
+            GROUP BY Id
+            ORDER BY Categorie,Denomination;
+        </sql>
+        <group>Categorie</group>
+        <valueCol>Id</valueCol>
+        <labelCol>Denomination</labelCol>
+        <pHolderLabel>Pour rechercher dans l'annuaire, saisir 3 caractères minimum (ou * pour tous) puis touche "Entrée"</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+        <defautLoad>Empty</defautLoad>
+        <searchMinChar>3</searchMinChar>
+        <searchAll>True</searchAll>
+      </defautValue>
+      
+      <defautValue for="nature" liste="liste">
+        <sql>
+          SELECT  n.Name
+                , n.LibelleLong
+                , n.Name AS JsBase_Compare
+                , IFNULL(p.Valeur, '') AS duree_preavis_input
+            FROM nmobashnature n
+            LEFT JOIN tr_preference p
+               ON p.fkClient = %SESSION_ClientId%
+              AND p.Name = n.Name 
+              AND p.xType = 'PrPrefContratPreavis';
+        </sql>
+        <valueCol>Name</valueCol>
+        <labelCol>LibelleLong</labelCol>
+      </defautValue>
+    </champsTexte>
+      <!-- _______ SQL d'alimentation des listes deroulantes __________ -->
+    <listesReference>
+      <e_hebergement>
+        <sql>
+          SELECT Id AS Id,Intitule AS Intitule
+            FROM tr_adresse 
+            WHERE (fkClient=%SESSION_ClientId% AND fkDossier=%SESSION_DossierId%
+            AND fkPers=%SESSION_PersonneProtegeeId%);
+        </sql>
+        <valueCol>Id</valueCol>		<!-- indique la colonne dont les valeurs seront enregistrées -->
+        <labelCol>Intitule</labelCol>	<!-- indique la colonne dont les valeurs seront affichées -->
+      </e_hebergement>
+    </listesReference>
+  </defaultValues>
+   <!-- ________   SQL des actions   ___________ -->
+  <actions>
+    <submitSauver>
+      <validation>
+        <sql>
+          CALL PS_ObAsh_Create_Val_v2(@xml, %SESSION_UserId%, %SESSION_ClientId%, %SESSION_DossierId%
+                                 , 'ObAsh', %FIELD_nature%, NULL, %FIELD_intitule%, %FIELD_reference%
+                                 , %FIELD_date_debut%, %FIELD_date_fin%, %FIELD_date_fin%, %FIELD_duree_preavis%
+                                 , %SESSION_PersonneProtegeeId%, %FIELD_tiers_relation%, %FIELD_tiers_relation%
+                                 , %FIELD_e_hebergement%, %FIELD_commentaires%, %FIELD_Complcommentaires%);
+          SELECT @xml;
+        </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+
+
+<!-- ****************************************************
+*************  Mise en page du formulaire  **************
+********************************************************* -->
+<formConfigLayout>
+  <zone titre="Ouvrir un dossier d'aide sociale a l'hébergement" id="zone1">
+    <groupement alignement="vertical" >
+      <input id="nature" taille="xl" class="ListeAutoComplete"/>
+      <input id="tiers_relation" taille="xl" addPopup="iconAdd" nom="DOWN:act_PeFournisseur_Create?SESSION_ctxNature=46" ascenseur="oui" class="ListeAutoComplete"/>
+      <input id="intitule" taille="xl"/>
+    </groupement>
+    <groupement>
+      <input id="date_debut" date="both"/>
+      <input id="date_fin" date="both"/>
+    </groupement>
+    <groupement>
+      <input id="duree_preavis" />
+    </groupement>
+    <groupement alignement="vertical">
+      <input id="reference" taille="large"/>
+    </groupement>
+    <groupement alignement="vertical">
+      <input id="e_hebergement" />
+      <input id="commentaires" taille="xl"/>
+      <input id="Complcommentaires" taille="xl"/>
+    </groupement>
+  </zone>
+</formConfigLayout>
+
+</user> </localhost> </form>

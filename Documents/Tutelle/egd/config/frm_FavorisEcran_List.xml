@@ -1,0 +1,221 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+			<!-- ___________________________________________________________
+
+					Configuration Zend du formulaire 
+			__________________________________________________________________ -->
+			<formConfig>
+		 		<name>frm_FavorisEcran_List</name> 
+				<method>post</method>
+				<elements> 
+
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+
+				<!--_________________   ZONE DE TABLEAU CLIQUABLE _____________________ -->
+					<!-- listeTableau va contenir par la suite le tableau.
+					 Il faut toujours mettre une balise <type>, contenant l'information "textarea" -->
+					<listeTableau>
+						<type>textarea</type>
+					</listeTableau>
+					
+					<xIntitule>
+						<type>text</type>
+						<options>
+							<label>Intitulé</label>
+						</options>
+					</xIntitule>
+					<xDossierFavori>
+						<type>text</type>
+						<options>
+							<label>Type de favori</label>
+						</options>
+					</xDossierFavori>
+
+					
+					<submitSauver>
+						<type>submit</type>
+						<options>
+							<label>Filtrer</label>
+						</options>
+					</submitSauver>
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Effacer le filtre</label>
+						</options>
+					</submitAnnuler>
+				</elements>
+			</formConfig>
+			
+			<!-- ______________________________________________________________________
+
+					Configuration "métier" spécifique du formulaire
+			____________________________________________________________________________ -->
+
+			<formConfigSql>
+				<!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+				<defaultValues>
+					<!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+					<champsTexte>
+						<defautValue>
+							<sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+								, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+							) AS variables_session;
+							</sql>
+						</defautValue>
+						
+						<defautValue>
+							<sql>SELECT ExtractString('%SESSION_FiltreName%', '|', 1) AS xDossierFavori
+									  , ExtractString('%SESSION_FiltreName%', '|', 2) AS xIntitule;
+							</sql>
+						</defautValue>
+
+						<defautValue for="listeTableau" liste="liste">
+						
+						<sql>SELECT DISTINCT f.Id AS donneeListeFav
+						, f.Libelle AS 'Intitulé'
+						, (CASE WHEN f.Name='favDossier' THEN 'Ecran dossier' ELSE 'Ecran transverse' END) AS 'Type de favori'
+						, CONCAT('{'
+							  , ''
+							  ,'"icon":['
+							  ,IFNULL(CONCAT('{"type" : "UPDATE" , "action" : "DOWN:act_','FavorisEcran','_Update?POST_id=', f.Id, '", "legend" : "Modifier le libellé" , "mode" : "popup"}'),',{}')
+							  ,IFNULL(CONCAT(',{"type" : "DELETE" , "action" : "DOWN:act_','FavorisEcran','_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id=', f.Id, '", "legend" : "Supprimer le favori" , "mode" : "popup"}'),',{}')
+							  ,''
+							  ,''
+							  ,IF	(1=1
+								, IFNULL(CONCAT(',{"type" : "FAVORIDOWN" , "action" : "DOWN:act_FavorisEcran_FavoriPoids?POST_id=', f.Id, '&amp;SESSION_FavoriMode=MoveDown", "class":"iconDown", "legend" : "Descendre le favori" , "mode" : "popup"}'),',{}')
+								, ''
+								)
+							  ,IF	(1=1
+								, IFNULL(CONCAT(',{"type" : "FAVORIUP" , "action" : "DOWN:act_FavorisEcran_FavoriPoids?POST_id=', f.Id, '&amp;SESSION_FavoriMode=MoveUp", "class":"iconUp", "legend" : "Monter le favori" , "mode" : "popup"}'),',{}')
+								, ''
+								)
+							  ,']}'		) AS 'ICON_ACTION'
+						FROM nav_favitem f
+						WHERE f.fkClient=%SESSION_ClientId% AND f.fkUser=%SESSION_UserId% AND f.Niveau > 1	
+						<!-- Critere xDossierFavori (position 1-->
+						AND (CASE WHEN ExtractString('%SESSION_FiltreName%', '|', 1)!='' THEN f.Name=ExtractString('%SESSION_FiltreName%', '|', 1)
+							ELSE 1=1
+							END)
+						<!-- Critere Intitule (position 2) -->
+						AND (CASE WHEN ExtractString('%SESSION_FiltreName%', '|', 2)!='' THEN UPPER(f.Libelle) LIKE CONCAT('%%',UPPER(ExtractString('%SESSION_FiltreName%', '|', 2)), '%%')
+							ELSE 1=1
+							END)
+						ORDER BY f.NG;
+						</sql>
+						<!-- Il faut mettre encore deux balises "liste" la donnée que l'on veut passer en paramètre pour plus tard
+						 ET QUI NE SERA PAS AFFICHEE dans le tableau ( par exemple l'ID d'une personne)
+						Cette donnée servira dans le fichier XML indiqué dans la mise en page du formulaire sous le tag 'lien' (cf plus bas),
+						 et sera récupérée sous la forme %POST_donneeListe% -->
+						<liste>donneeListeFav</liste>
+						<tri>
+								<champ  libelle="Type de favori">
+									<champsql ordre="croissant">Name ASC</champsql>
+									<champsql ordre="decroissant">Name DESC</champsql>
+								</champ>
+							</tri>
+						</defautValue>
+						
+						<defautValue for="xDossierFavori" liste="liste">
+							<sql>SELECT 'FavDossier' AS Name, 'Ecran dossier' AS LibelleLong UNION SELECT 'FavTransverse' AS Name, 'Ecran transverse ' AS LibelleLong;</sql>
+							<valueCol>Name</valueCol>
+							<labelCol>LibelleLong</labelCol>
+							<pHolderLabel></pHolderLabel>
+							<pHolderValue>null</pHolderValue>
+						</defautValue>
+						
+					</champsTexte>
+
+					<!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+					<listesReference>
+					</listesReference>
+				</defaultValues>
+				
+				<defautValuesHtml>
+					<defautValue for="Filtre">
+						<sql>SELECT IF('%SESSION_FiltreName%'!='','Filtre activé','') AS Filtre
+						</sql>
+						<html>
+						  <div class="font_warning_color" style="text-align:center; font-weight:bold">
+							<span id="Filtre">
+								<var>Filtre</var>
+							</span>
+						  </div>
+						</html>
+					</defautValue>
+					
+					<defautValue for="TexteIntro">
+						<sql>SELECT '' AS TexteIntro
+						</sql>
+						<html>
+							<div style="font-size:12px;border:0px solid; margin:0px 10px 0px 10px; padding:0px 10px 0px 10px;" class="font_default_color">
+								Ce gestionnaire vous permet de gérer vos favoris d'écran.
+								Il vient en complément de la navigation principale de Proxima (menu violet et menu vert). 
+								Vous pouvez par exemple y gérer vos écrans d'action les plus utilisés afin d'y accéder plus rapidement.
+								<br/><br/>	
+								<u>Remarque</u> : La mise en favori s'effectue depuis l'écran souhaité, en cliquant sur l'icone <img src='/img/favoriadd.png' style="height:14px;vertical-align:middle;"/>, situé à droite de l'icône imprimante.
+
+							</div>
+						</html>
+					</defautValue>
+				</defautValuesHtml>
+				<!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+				<liens>
+			</liens>
+
+				<!-- _________________________________    SQL des actions     _____________________________________________ -->
+				<actions>
+					<submitSauver>
+						<validation>
+							<sql>
+							CALL PS_Charge_4_VariableSession_Val(@xml
+							, 'FiltreName'
+							, CONCAT_WS('|'
+											,IFNULL(%FIELD_xDossierFavori%,'')
+											,IFNULL(%FIELD_xIntitule%,''))
+							, NULL, NULL
+							, NULL, NULL
+							, NULL, NULL);
+							SELECT @xml;
+							</sql>
+						</validation>
+					</submitSauver>
+				</actions>
+			</formConfigSql>
+			
+			<!-- ______________________________________________________________________
+
+							Mise en page du formulaire
+			_________________________________________________________________________ -->
+			<formConfigLayout>
+				<zone titre="Votre gestionnaire de favoris d'écran" id="zone0">
+					<groupement>
+					<html id="TexteIntro" />
+				</groupement>
+				</zone>
+				<zone titre="Filtrer la liste" id="zone1">
+					<displayButtons>bottom</displayButtons>
+					<groupement>
+						<input id="xIntitule" taille="large" />
+						<input id="xDossierFavori" taille="large" class="ListeAutoComplete"/>
+					</groupement>
+				</zone>
+	 			<zone titre="Liste des favoris écran" id="zone2">
+					<groupement>
+						<html id="Filtre" />
+						<input id="listeTableau" liste="liste" nom="donneeListeFav"  droite="5"/>
+					</groupement>
+				</zone>
+			</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

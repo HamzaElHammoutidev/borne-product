@@ -1,0 +1,243 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+	<localhost>
+		<user>
+		
+<!-- ****************************************************
+*********  Configuration Zend du formulaire  ************
+********************************************************* -->
+			
+			<formConfig>
+				<name>frm_ObMjpmConvFinComp_Create</name>
+				<method>post</method>
+				<elements>
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+
+					<!-- __________  ELEMENTS DE LA ZONE "Choix des Tiers"  _______________ -->
+					<tiers_relation>
+						<type>select</type>
+						<options>
+							<label>Organisme financeur</label>
+						</options>
+					</tiers_relation>
+
+					<!-- ___________  ELEMENTS DE LA ZONE "Contrat-Droit-Obligation"  _________ -->
+					<type_obligation>
+						<type>select</type>
+						<options>
+							<label>Type de contrat</label>
+						</options>
+					</type_obligation>
+					<intitule>
+						<type>text</type>
+						<options>
+							<label>Intitulé</label>
+							<required>true</required>
+						</options>
+					</intitule>
+					<date_debut>
+						<type>customElement</type>
+						<options>
+							<validators>
+								<isDate>
+									<validator>Date</validator>
+								</isDate>
+							</validators>
+							<label>Date ouverture (jj/mm/aaaa)</label>
+						</options>
+					</date_debut>
+					<date_fin>
+						<type>customElement</type>
+						<options>
+							<validators>
+								<isDate>
+									<validator>Date</validator>
+								</isDate>
+							</validators>
+							<label>Date clôture (jj/mm/aaaa)</label>
+						</options>
+					</date_fin>
+					<date_echeance>
+						<type>customElement</type>
+						<options>
+							<validators>
+								<isDate>
+									<validator>Date</validator>
+								</isDate>
+							</validators>
+							<label>Date d'échéance (jj/mm/aaaa)</label>
+						</options>
+					</date_echeance>
+					<duree_preavis>
+						<type>text</type>
+						<options>
+							<label>Durée du préavis (en mois)</label>
+							<validators>
+								<isBetween>
+									<validator>Between</validator>
+									<options>
+											<min>0</min>
+											<max>12</max>
+									</options>		
+								</isBetween>
+								<isFloat>
+									<validator>Float</validator>
+<options>
+	<locale>en_US</locale>
+</options>
+								</isFloat>
+							</validators>
+						</options>
+					</duree_preavis>
+					
+					<reference>
+						<type>text</type>
+						<options>
+							<label>Référence</label>
+						</options>
+					</reference>
+
+					<commentaires>
+						<type>textarea</type>
+						<options>
+							<label>Commentaires</label>
+							<cols>47</cols> <rows>5</rows>
+						</options>
+					</commentaires>
+							
+					<!-- _______  BOUTONS ACTIONS DU FORMULAIRE  ________ -->
+					<submitSauver>
+						<type>submit</type>
+						<options>
+							<label>Sauver</label>
+						</options>
+					</submitSauver>
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>
+				</elements>
+			</formConfig>
+
+
+<!-- **************************************************
+*******  Comportement "metier" du formulaire    *******
+******************************************************* -->
+			<formConfigSql>
+				<defaultValues>
+					<!-- ______  SQL de lecture de l'objet affiche  ___________ -->
+					<champsTexte>
+						<defautValue>
+							<sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+							, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+							, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+							, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+							, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+					<!--		, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')	-->
+							) AS variables_session;
+							</sql>
+						</defautValue>
+
+						<!-- Partie generalement vide pour un formulaire de creation -->
+
+					</champsTexte>
+
+       				<!-- _______ SQL d'alimentation des listes deroulantes __________ -->
+		<listesReference>
+			<tiers_relation>     
+				<sql>(SELECT IF( p.xType = 'PeFournisseur', n.LibelleLong, m.Libelle ) AS Categorie, p.Id AS Id, p.Denomination AS Denomination
+					FROM pegenerique_shortread p
+						LEFT JOIN pe_relationsociale rs ON (p.ID = rs.fkPE1)
+							LEFT JOIN nmcatfournastel n ON ( p.xCategorie = n.Name )
+							LEFT JOIN mm_entite m ON ( p.xType = m.Name ) 
+					WHERE (p.fkClient = %SESSION_ClientId%
+						 AND (p.xType NOT IN ('PeProche','PeProtegee') 
+							OR (p.xType ='PeProche' AND p.fkDossier=%SESSION_DossierId%) 
+							OR (p.xType ='Peprotegee' AND p.fkDossier=%SESSION_DossierId%)
+							)
+						)
+						OR (rs.fkClient = %SESSION_ClientId% AND rs.xType != 'RsLienProche')
+					)
+				UNION
+					(SELECT '--' AS Categorie,0 AS Id, '-- Choisir un correspondant --' AS Libelle
+					)
+				ORDER BY Categorie,Denomination;</sql>
+				<group>Categorie</group>
+				<valueCol>Id</valueCol><!-- indique la colonne représentant les valeurs qui seront postées -->
+				<labelCol>Denomination</labelCol><!-- indique la colonne représentant les libellés -->
+			</tiers_relation>
+			<type_obligation>
+				<sql>	SELECT Name, LibelleLong, Name AS JsBase_Compare, LibelleLong AS intitule_input 
+					FROM mm_entite 
+					WHERE Type='OB' 
+					  AND NOT EstFilleDe(Name,'ObAsh')
+						AND NOT EstFilleDe(Name,'ObMesureProtection')
+						AND NOT EstFilleDe(Name,'ObCompteBancaire')
+						AND NOT EstFilleDe(Name,'ObUnionCivile')
+						AND NOT EstFilleDe(Name,'ObDetteCreance')
+						AND NOT EstFilleDe(Name,'ObSuccession')
+						AND NOT EstFilleDe(Name,'ObActeGestionPat')
+					ORDER BY LibelleLong;</sql>
+				<valueCol>Name</valueCol>
+				<labelCol>LibelleLong</labelCol>
+				<jsBase>type_obligation</jsBase>
+			</type_obligation>
+		</listesReference>
+	</defaultValues>
+				
+				<!-- ________   SQL des actions   ___________ -->
+				<actions>
+					<submitSauver>
+						<validation>
+							<sql>CALL PS_ObGenerique_Create_Val_v02(@xml, %SESSION_UserId%, %SESSION_ClientId%, 0
+								, 'ObMjpmConvFinComp', %FIELD_type_obligation%, NULL, %FIELD_intitule%, %FIELD_reference%
+								, %FIELD_date_debut%, %FIELD_date_fin%, %FIELD_date_echeance%, %FIELD_duree_preavis%
+								, %SESSION_PersonneProtegeeId%, %FIELD_tiers_relation%, %FIELD_tiers_relation%
+								, %FIELD_commentaires%, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL);
+								SELECT @xml;
+							</sql>
+						</validation>
+					</submitSauver>
+				</actions>
+			</formConfigSql>
+
+
+
+<!-- ****************************************************
+*************  Mise en page du formulaire  **************
+********************************************************* -->
+			<formConfigLayout>
+				<jsRemplissage>Remplissage</jsRemplissage>
+				<zone titre="Nouvelle convention de financement" id="zone1">
+					<groupement alignement="vertical" >
+						<input id="tiers_relation" taille="xl" />
+						<input id="type_obligation" taille="xl" jsBase='jsBase'/>
+						<input id="intitule" taille="xl"/>
+					</groupement>
+					<groupement>
+						<input id="date_debut" date="both"/>
+						<input id="date_fin" date="both"/>
+					</groupement>
+					<groupement>
+						<input id="date_echeance" date="both"/>
+						<input id="duree_preavis" />
+					</groupement>
+					<groupement alignement="vertical">
+						<input id="reference" taille="large"/>
+						<input id="commentaires" taille="xl"/>
+					</groupement>
+				</zone>
+			</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

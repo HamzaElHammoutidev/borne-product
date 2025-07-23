@@ -1,0 +1,222 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+			<passageSession>
+				<nom></nom>
+				<valeur></valeur>
+			</passageSession>
+			
+		<!--*****************************************************************************
+			*********  Partie 1 (formConfig): Configuration Zend du formulaire  *********-->
+			<formConfig>
+				<name>frm_SrcChapitreDIPM-4-Act_Update</name>
+				<method>post</method>
+				<elements>
+
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+					
+					<note_intro>
+		  				<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Veuillez remplir les champs ci-dessous :</value>
+							<cols>100</cols>
+							<rows>1</rows>
+						</options>
+		  			</note_intro>
+
+					<e_xType>
+						<type>hidden</type>
+						<options> <readonly/> </options>
+					</e_xType>
+					<e_fkDocument>
+						<type>hidden</type>
+						<options> <readonly/> </options>
+					</e_fkDocument>
+					<e_xNature>
+						<type>hidden</type>
+						<options> <readonly/> </options>
+					</e_xNature>
+					<e_Ordre>
+						<type>hidden</type>
+						<options> <readonly/> </options>
+					</e_Ordre>
+					
+					<new_objectif>
+						<type>textarea</type>
+					</new_objectif>
+					
+					<old_objectif>
+						<type>textarea</type>
+					</old_objectif>
+					
+					<ajoutObjectif>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<cols>100</cols><!-- KLEE: A ne pas changer -->
+							<rows>3</rows>
+						</options>
+					</ajoutObjectif>
+					
+				<!-- Les boutons de niveau formulaire -->
+					<submitSauver>
+						<type>submit</type>
+						<options>
+							<label>Valider</label>
+						</options>
+					</submitSauver>
+					
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>
+
+				</elements>
+			</formConfig>
+			
+		<!--*******************************************************************************************
+			*******  Partie 2 (formConfigSql): Configuration "métier" spécifique du formulaire  *******-->
+			<formConfigSql><!-- Exemple d'architecture pour les requêtes SQL -->
+			<!--******** Si aiguillage statique **********-->
+			<!--****** SQL d'alimentation des champs *****-->
+				<defaultValues>
+					<!-- Lecture de l'objet présenté par le formulaire  -->
+					<champsTexte>
+						<defautValue>
+							<sql>
+							SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+								, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+								, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+								, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+								, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+								, ' ; POST_id2update=',IFNULL(%POST_id2update%,'null')
+							) AS variables_session ;
+							</sql>
+						</defautValue>
+						<defautValue>
+							<sql>	SELECT xType AS e_xType, fkDocument AS e_fkDocument, xNature AS e_xNature, Ordre AS e_Ordre
+								FROM tr_doc_source
+								WHERE fkClient=%SESSION_ClientId% AND id=%POST_id2update%;
+							</sql>
+						</defautValue>
+						<defautValue for="new_objectif" liste="liste">
+							<sql>
+								SELECT  nouv.Id							AS donneeListe
+									  , LEFT(nouv.Intitule, 20)		AS 'Intitulé'
+									  , LEFT(nouv.Objectif, 50)		AS Objectif
+									  , LEFT(nouv.Commentaires, 50)	AS Commentaires
+									  , CONCAT('{'
+											  ,IFNULL(CONCAT('"globalAction":"DOWN:act_SrcChapitreDIPM-4-Act-NewObjectif_Update?POST_id2update=', nouv.Id,'",'), '')
+											  ,'"icon":['
+											  ,IFNULL(CONCAT('{"type" : "UPDATE" , "action" : "DOWN:act_SrcChapitreDIPM-4-Act-NewObjectif_Update?POST_id2update=', nouv.Id, '", "legend" : "Mettre à jour les informations générales" , "mode" : "popup"}'),'{}')
+											  ,IFNULL(CONCAT(',{"type" : "DELETE" , "action" : "DOWN:act_SrcChapitreDIPM-4-Act-Objectif_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', nouv.Id, '", "legend" : "Supprimer l''objectif" , "mode" : "nopopup"}'),'{}')
+									  ,']}'		) AS 'ICON_ACTION'
+								FROM assdipm_objectif nouv
+								WHERE nouv.fkClient = %SESSION_ClientId%
+								  AND nouv.fkDossier = %SESSION_DossierId%
+								  AND nouv.fkDocDipm = %SESSION_DocumentId%
+								  AND nouv.xType = 'dipmNewObjectif'
+								ORDER BY nouv.Ordre ASC, nouv.Id ASC;
+							</sql>
+							<liste>donneeListe</liste>
+						</defautValue>
+						<defautValue for="old_objectif" liste="liste">
+							<sql>
+								SELECT  old.Id						AS donneeListe2
+									  , LEFT(old.Intitule, 20)		AS 'Intitulé'
+									  , xDecision					AS 'Décision'
+									  , LEFT(old.Objectif, 50)		AS Objectif
+									  , LEFT(old.Commentaires, 50)	AS Commentaires
+									  , CONCAT('{'
+											  ,IFNULL(CONCAT('"globalAction":"DOWN:act_SrcChapitreDIPM-4-Act-OldObjectif_Update?POST_id2update=', old.Id,'",'), '')
+											  ,'"icon":['
+											  ,IFNULL(CONCAT('{"type" : "UPDATE" , "action" : "DOWN:act_SrcChapitreDIPM-4-Act-OldObjectif_Update?POST_id2update=', old.Id, '", "legend" : "Mettre à jour les informations générales" , "mode" : "nopopup"}'),'{}')
+									  ,']}'		) AS 'ICON_ACTION'
+								FROM assdipm_objectif old
+								WHERE old.fkClient = %SESSION_ClientId%
+								  AND old.fkDossier = %SESSION_DossierId%
+								  AND old.fkDocDipm = %SESSION_DocumentId%
+								  AND old.xType = 'dipmOldObjectif'
+								ORDER BY old.Ordre ASC, old.Id ASC;
+							</sql>
+							<liste>donneeListe2</liste>
+						</defautValue>
+					</champsTexte>
+
+					<!-- 	Contenu des listes de références -->
+					<listesReference>
+						<!-- Liste des champs devant faire l'objet d'une requête SQL pour alimentation -->
+					</listesReference>
+				</defaultValues>
+				
+			<!--********** SQL des actions **********-->
+				<actions>
+					<submitSauver>
+						<prevalidation>
+						</prevalidation>
+						<validation>
+							<sql>
+								CALL PS_SrcChapitre_Update_Val(@xml, %SESSION_UserId%, %SESSION_ClientId%, %SESSION_DossierId%
+								, %POST_id2update%, %FIELD_e_xType%, %FIELD_e_fkDocument%, %FIELD_e_xNature%
+								, NULL
+								, 1, %FIELD_e_Ordre%);
+							 	SELECT @xml;
+							</sql>
+						</validation>
+					</submitSauver>
+				</actions>
+			</formConfigSql>
+
+		<!--*****************************************************************************
+			*********  Partie 3 (formConfigLayout): Mise en page du formulaire  *********-->
+			<formConfigLayout>
+				<gauche>
+					<nouvellesActions>
+						<input libelle="Création Objectifs" lien="DOWN:act_SrcChapitreDIPM-4-Act-Objectif_CreateMulti" />
+					</nouvellesActions>
+				</gauche>
+				<zone titre="DIPM - Contenu du chapitre 'Objectifs personnalisés'">
+			<!--		<groupement>
+						<input id="variables_session" type="note" />
+					</groupement>		-->
+					<groupement >
+						<input id="e_xType" />
+						<input id="e_fkDocument" />
+						<input id="e_xNature" />
+						<input id="e_Ordre" />
+					</groupement>
+					<groupement>
+						<input id="note_intro" type="note"/>
+					</groupement>
+				</zone>
+				<zone titre="Suivi des objectifs précédents">
+					<groupement>
+						<input id="old_objectif" liste="liste" nom="donneeListe2"/>
+					</groupement>
+				</zone>
+				<zone titre="Nouveaux Objectifs">
+					<groupement>
+						<input id="new_objectif" liste="liste" nom="donneeListe"/>
+						<input id="ajoutObjectif" bouton="bas">
+							<!-- KLEE : Bouton qui permet l'ouverture du fichier destinataire dans une même page, sans popup : indiquer url="NOPOPUP" 
+							Fonctionne avec et sans passage de paramètres. -->
+							<lienPopup libelle="+ Création Objectifs" url="#" idForm="DOWN:act_SrcChapitreDIPM-4-Act-Objectif_CreateMulti">
+							</lienPopup>
+						</input>
+					</groupement>
+				</zone>
+			</formConfigLayout>
+			
+		</user>
+	</localhost>
+</form>

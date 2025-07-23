@@ -1,0 +1,262 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+	<!-- Le nom de la balise principale n'a pas d'impact -->
+	<localhost>
+		<!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+		<user>
+			<!-- On pourra réduire d'un niveau ici -->
+
+			<!-- ______________________________________________________
+
+						Configuration Zend du formulaire
+			______________________________________________________ -->
+
+			<formConfig>
+				<name>frm_PeJugeInstance_Create</name>
+				<!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method>
+				<elements>
+
+					<!-- Eléments de la zone IDENTITE -->
+					<xcategorie>
+						<type>select</type>
+						<options>
+							<label>Fonction</label>
+							<required>true</required>
+						</options>
+					</xcategorie>
+					<xsexe>
+						<type>select</type>
+						<options>
+							<label>Genre</label>
+						</options>
+					</xsexe>
+					<xcivilite>
+						<type>select</type>
+						<options>
+							<label>Civilité</label>
+						</options>
+					</xcivilite>
+					<prenom>
+						<type>text</type>
+						<options>
+							<label>Prénom</label>
+						</options>
+					</prenom>
+					<nomusage>
+						<type>text</type>
+						<options>
+							<label>NOM d'usage</label>
+							<required>true</required>
+						</options>
+					</nomusage>
+					<nomnaissance>
+						<type>text</type>
+						<options>
+							<label>NOM de naissance</label>
+							<filters>
+								<donnerUnNomACeFiltre>
+									<filter>StripTags</filter>
+									<!-- supprime les balises <...> -->
+								</donnerUnNomACeFiltre>
+								<donnerUnAutreNomACeFiltre>
+									<filter>StringTrim</filter>
+									<!-- supprime les espaces de début et de fin -->
+								</donnerUnAutreNomACeFiltre>
+								<upper>
+									<filter>StringToUpper</filter>
+								</upper>
+							</filters>
+						</options>
+					</nomnaissance>
+
+					<!-- Eléments de la zone TRIBUNAL -->
+					<rs_tribunal>
+						<type>Select</type>
+						<options>
+							<label>Trib. de rattachement</label>
+							<required>true</required>
+						</options>
+					</rs_tribunal>
+					<e_Cabinet>
+						<type>Select</type>
+						<options>
+							<label>Cabinet</label>
+							<infoBulle>Cette liste est garnie automatiquement suivant les numéros de cabinet indiqués dans les mesures de protection.</infoBulle>
+						</options>
+					</e_Cabinet>
+					<rs_commentaires>
+						<type>text</type>
+						<options>
+							<label>Commentaires :</label>
+						</options>
+					</rs_commentaires>
+
+					<!-- Les éléments de la zone "COORDONNEES" -->
+					<coo_valeur1>
+						<type>Text</type>
+						<options>
+							<label>Tel fixe</label>
+						</options>
+					</coo_valeur1>
+					<coo_commentaires1>
+						<type>Text</type>
+						<options>
+							<label>Commentaires</label>
+						</options>
+					</coo_commentaires1>
+					<coo_valeur2>
+						<type>Text</type>
+						<options>
+							<label>Tel mobile</label>
+						</options>
+					</coo_valeur2>
+					<coo_commentaires2>
+						<type>Text</type>
+						<options>
+							<label>Commentaires</label>
+						</options>
+					</coo_commentaires2>
+					<coo_valeur3>
+						<type>Text</type>
+						<options>
+							<label>Adresse email</label>
+						</options>
+					</coo_valeur3>
+					<coo_commentaires3>
+						<type>Text</type>
+						<options>
+							<label>Commentaires</label>
+						</options>
+					</coo_commentaires3>
+
+					<!-- Les boutons de niveau formulaire -->
+					<submitValider>
+						<type>submit</type>
+						<options>
+							<label>Valider</label>
+						</options>
+					</submitValider>
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>
+				</elements>
+			</formConfig>
+
+			<!-- ________________ Configuration "métier" spécifique du formulaire ______________________ -->
+			<formConfigSql>
+				<defaultValues>
+					<!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+					<champsTexte>
+						<defautValue>
+							<sql>SELECT %SESSION_PersonneId% as rs_tribunal, 'M.' AS xcivilite, 'M' AS xsexe;
+							</sql>
+							<!-- PAV : Basculer sur la vue completeread et ajouter l'affichage des commentaires -->
+						</defautValue>
+					</champsTexte>
+					<!-- _________________ SQL d'alimentation des listes de références _________________________ -->
+					<listesReference>
+						<xcategorie>
+							<sql>SELECT Name,LibelleLong FROM nmpejugefonction;</sql>
+							<valueCol>Name</valueCol>
+							<!-- indique la colonne dont les valeurs seront enregistrées -->
+							<labelCol>LibelleLong</labelCol>
+							<!-- indique la colonne dont les valeurs seront affichées -->
+						</xcategorie>
+						<xsexe>
+							<sql>SELECT Name,LibelleLong FROM nmsexe ORDER BY LibelleLong;</sql>
+							<valueCol>Name</valueCol>
+							<!-- indique la colonne dont les valeurs seront enregistrées -->
+							<labelCol>LibelleLong</labelCol>
+							<!-- indique la colonne dont les valeurs seront affichées -->
+						</xsexe>
+						<xcivilite>
+							<sql>SELECT Name,LibelleLong FROM nmcivilite ORDER BY LibelleLong;</sql>
+							<valueCol>Name</valueCol>
+							<!-- indique la colonne dont les valeurs seront enregistrées -->
+							<labelCol>LibelleLong</labelCol>
+							<!-- indique la colonne dont les valeurs seront affichées -->
+						</xcivilite>
+						<rs_tribunal>
+							<sql>SELECT IFNULL(if(LEFT(a.CP,2)=97,LEFT(a.CP,3),LEFT(a.CP,2)),'00') AS Dep, t.ID AS Id, t.Denomination AS Denomination
+              FROM petribunalinstance t
+              LEFT JOIN tr_adresse a ON (a.id=t.fkAdrParDefaut)
+              WHERE t.fkClient=%SESSION_ClientId% OR t.fkClient=0
+              ORDER BY a.CP,t.Denomination;</sql>
+							<group>Dep</group>
+							<valueCol>Id</valueCol>
+							<labelCol>Denomination</labelCol>
+						</rs_tribunal>
+						<e_Cabinet>
+							<sql>Select Null AS Cabinet UNION select DISTINCT Cabinet from obmesureprotection_shortread where fkclient=%SESSION_ClientId% ORDER BY Cabinet;</sql>
+							<valueCol>Cabinet</valueCol>
+							<labelCol>Cabinet</labelCol>
+						</e_Cabinet>
+					</listesReference>
+				</defaultValues>
+
+				<!-- ______________________	SQL d'alimentation des liens __________________________________ -->
+				<!--	<liens>
+				</liens>		-->
+
+				<!-- ______________________	SQL d'execution des actions ___________________________________ -->
+				<actions>
+					<submitValider>
+						<validation>
+							<sql>CALL PS_PeJugeInstance_Create_Val(
+								%SESSION_UserId%, %SESSION_ClientId%, %SESSION_DossierId%, @xml
+								, 'PeJugeInstance'
+								, %FIELD_xsexe%, %FIELD_xcivilite%
+								, %FIELD_prenom%, %FIELD_nomusage%
+								, %FIELD_nomnaissance% 
+								, %FIELD_rs_tribunal%, %FIELD_rs_commentaires%
+								, %FIELD_coo_valeur1%, %FIELD_coo_commentaires1%
+								, %FIELD_coo_valeur2%, %FIELD_coo_commentaires2%
+								, %FIELD_coo_valeur3%, %FIELD_coo_commentaires3%
+								, %FIELD_xcategorie%, %FIELD_e_Cabinet% );
+                					SELECT @xml;
+							</sql>
+						</validation>
+					</submitValider>
+				</actions>
+			</formConfigSql>
+
+			<!-- _________________________________________________________________________
+							Mise en page du formulaire
+			______________________________________________________________________________ -->
+			<formConfigLayout>
+				<zone titre="Identité" id="zone1">
+					<groupement alignement="vertical">
+						<input id="xcategorie" />
+						<input id="xsexe" />
+						<input id="xcivilite" />
+						<input id="prenom" taille ="moyen" />
+						<input id="nomusage" taille="large" />
+						<input id="nomnaissance" taille="large"/>
+						<input id="rs_tribunal" taille="large" />
+						<input id="e_Cabinet" />
+						<input id="rs_commentaires" taille="xl" />
+					</groupement>
+				</zone>
+				<zone titre="Coordonnées" id="zone4">
+					<groupement>
+						<input id="coo_valeur1" taille="moyen"/>
+						<input id="coo_commentaires1" taille="large"/>
+					</groupement>
+					<groupement>
+						<input id="coo_valeur2" taille="moyen"/>
+						<input id="coo_commentaires2" taille="large"/>
+					</groupement>
+					<groupement>
+						<input id="coo_valeur3" taille="moyen"/>
+						<input id="coo_commentaires3" taille="large"/>
+					</groupement>
+				</zone>
+			</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

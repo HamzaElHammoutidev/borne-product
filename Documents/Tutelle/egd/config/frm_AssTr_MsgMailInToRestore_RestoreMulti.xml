@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><!-- Le nom de la balise principale n'a pas d'impact -->
+  <localhost><!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+    <user><!-- On pourra réduire d'un niveau ici -->
+
+      <!-- ****** Preambule : variables de session, etc. ****** -->
+      <passageSession>
+        <nom></nom>
+        <valeur></valeur>
+      </passageSession>
+
+      <!-- ______________________________________________________
+            Configuration Zend du formulaire
+      ___________________________________________________________ -->
+      <formConfig>
+        <name>frm_AssTr_MsgMailInToRestore_RestoreMulti</name><!-- L'id html du formulaire : <form id="...  -->
+        <method>post</method>
+        <elements>
+          <variables_session>
+            <type>textarea</type>
+            <options>
+              <readonly/>
+              <value>Var session = ?</value>
+              <cols>100</cols> <rows>1</rows>
+            </options>
+          </variables_session>
+
+          <!-- Les boutons de niveau formulaire -->
+          <submitValider>
+            <type>submit</type>
+            <options>
+              <label>Restaurer</label>
+            </options>
+          </submitValider>
+          <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Annuler</label>
+            </options>
+          </submitAnnuler>
+        </elements>
+      </formConfig>
+
+      <!-- ________________ Configuration "métier" spécifique du formulaire ______________________ -->
+      <formConfigSql>
+        <defaultValues>
+          <!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+          <champsTexte></champsTexte>
+          <!-- _________________ SQL d'alimentation des listes de références _________________________ -->
+          <listesReference>
+          </listesReference>
+        </defaultValues>
+
+        <defautValuesHtml>
+          <defautValue for="MessageSuppression">
+            <sql>
+            SELECT CONCAT('le',IF(count(m.Id)>1,CONCAT('s ',count(m.Id),' '),' '),'mail',IF(count(m.Id)>1,'s ',' '),'suivant',IF(count(m.Id)>1,'s ',' ')) AS e_Note
+                 , GROUP_CONCAT('&lt;li&gt; Dossier : &lt;b&gt;', m.Protege, '&lt;/b&gt; / Mail : &lt;b&gt;', m.Mail,'&lt;/b&gt;' SEPARATOR '&lt;/li&gt;') AS e_Liste
+            FROM (
+                  SELECT m.Id
+                      , CONCAT(REPLACE(SUBSTR(m.from, INSTR(m.from, '&lt;') + 1), '&gt;', ''), ' : ', IFNULL(m.subject, 'Pas d\'objet')) AS Mail, IFNULL(pe.Denomination_NP, '*** GLOBAL ***') AS 'Protege'
+                    FROM msg_mail m
+                    LEFT JOIN msg_mail_attach a ON a.fkclient=m.fkclient AND a.fkdossier=m.fkdossier AND a.fkMail=m.Id
+                    LEFT JOIN peprotegee_shortread pe ON (pe.fkClient=m.fkClient AND pe.fkDossier=m.fkDossier)
+                    WHERE m.fkClient=%SESSION_ClientId% AND m.TopSuppr = 1
+                    AND FIND_IN_SET(m.Id, '%SESSION_ctxActAssTr_MsgMailInToRestore_RestoreMulti%')
+                    GROUP BY m.Id
+                  )m
+            </sql>
+            <html>
+              <div class="font_warning_color warning">
+                <fieldset>
+                  <legend><b>ATTENTION</b></legend>
+                  <p>Vous êtes sur le point de <b>restaurer <var>e_Note</var></b> :</p>
+                  <ul class="font_default_color"><var>e_Liste</var></ul>
+                  <br/>
+                  <p>Pour confirmer cette opération, cliquez sur le bouton "Restaurer", sinon "Annuler".</p>
+                </fieldset>
+              </div>
+            </html>
+            </defautValue>
+        </defautValuesHtml>
+
+        <!-- ______________________	SQL d'alimentation des liens __________________________________ -->
+        <!--	<liens>
+        </liens>		-->
+
+        <!-- ______________________	SQL d'execution des actions ___________________________________ -->
+        <actions>
+          <submitValider>
+            <validation>
+              <sql>
+                CALL PS_Restore_Generique_Val(@xml, %SESSION_UserId%, %SESSION_ClientId%
+                                                    , 'frm_AssTr_MsgMailInToRestore_RestoreMulti', 'act_AssTr_MsgMailInToRestore_RestoreMulti'
+                                                    , 'MsgMailIn'
+                                                    , '%SESSION_ctxActAssTr_MsgMailInToRestore_RestoreMulti%');
+                SELECT @xml;
+              </sql>
+            </validation>
+          </submitValider>
+        </actions>
+      </formConfigSql>
+
+      <!-- _________________________________________________________________________
+              Mise en page du formulaire
+      ______________________________________________________________________________ -->
+      <formConfigLayout>
+        <zone titre="Suppression" id="zone1">
+          <groupement type="static">
+            <html id="MessageSuppression" />
+          </groupement>
+        </zone>
+      </formConfigLayout>
+    </user>
+  </localhost>
+</form>

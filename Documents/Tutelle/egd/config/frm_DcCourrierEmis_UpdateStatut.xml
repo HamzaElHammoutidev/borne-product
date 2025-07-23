@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<form>
+	<localhost>
+		<user>
+
+			<!-- ______________________________________________________
+
+						Configuration Zend du formulaire
+			______________________________________________________ -->
+
+			<formConfig>
+				<name>frm_DcCourrierEmis_UpdateStatut</name><!-- L'id html du formulaire : <form
+				id="...  -->
+				<method>post</method>
+				<elements>
+
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly />
+							<value>Var session = ?</value>
+							<cols>100</cols>
+							<rows>1</rows>
+						</options>
+					</variables_session>
+					<!-- DKH 08/02/2023: Ajout d'un champs pour renseigner le motif de refus -->
+					<e_Motif>
+						<type>textarea</type>
+						<options>
+							<label>Motif de refus</label>
+							<cols>80</cols>
+							<rows>4</rows>
+						</options>
+					</e_Motif>
+					<!-- DKH 08/02/2023: Fin -->
+
+					<!-- Les boutons de niveau formulaire -->
+					<submitValider>
+						<type>submit</type>
+						<options>
+							<label>Valider</label>
+						</options>
+					</submitValider>
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>
+				</elements>
+			</formConfig>
+
+			<!-- ________________ Configuration "métier" spécifique du formulaire
+			______________________ -->
+			<formConfigSql>
+				<defaultValues>
+					<!-- _________________ SQL de lecture du (ou des) objet(s) existant
+					__________________________ -->
+					<champsTexte>
+					</champsTexte>
+					<!-- _________________ SQL d'alimentation des listes de références
+					_________________________ -->
+					<listesReference>
+					</listesReference>
+				</defaultValues>
+				<defautValuesHtml>
+					<defautValue for="note">
+						<html>
+							<div>
+								<p>
+									<b>Attention vous êtes sur le point de refuser l'envoi de ce
+										courrier.</b>
+								</p>
+							</div>
+						</html>
+					</defautValue>
+				</defautValuesHtml>
+
+				<!-- ______________________	SQL d'alimentation des liens
+				__________________________________ -->
+				<!--	<liens>
+				</liens>		-->
+
+				<!-- ______________________	SQL d'execution des actions
+				___________________________________ -->
+				<actions>
+					<submitValider>
+						<validation>
+							<sql>
+								<!-- DKH 08/02/2023: Remplacer PS_DcCourrierEmis_UpdateStatut_Val_V2 -->
+
+								CALL PS_DcCourrier_RefusCourrier_Val(@xml,
+								%SESSION_UserId%,
+								%SESSION_ClientId%,
+								%SESSION_DossierId%,
+								%POST_id2update%,
+								%FIELD_e_Motif%);
+
+								SELECT @xml;
+								
+								<!-- DKH 08/02/2023: Fin -->
+							</sql>
+						</validation>
+					</submitValider>
+				</actions>
+			</formConfigSql>
+
+			<!-- _________________________________________________________________________
+							Mise en page du formulaire
+			______________________________________________________________________________ -->
+			<formConfigLayout>
+				<zone titre="Refuser courrier" id="zone1">
+					<groupement>
+						<html id="note" />
+					</groupement>
+					<groupement alignement="vertical">
+						<input id="e_Motif" taille="large" />
+					</groupement>
+				</zone>
+			</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

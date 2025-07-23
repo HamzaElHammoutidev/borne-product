@@ -1,0 +1,202 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+			<!-- ___________________________________________________________
+
+					Configuration Zend du formulaire 
+			__________________________________________________________________ -->
+
+			<formConfig>
+		 		<name>frm_DcCourrierEmis_ChoixEnvoiMAIL</name> 
+				<method>post</method>
+				<elements> 
+
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+					<note_01>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Choisissez les options d'envoi du Mail.</value>
+							<cols>145</cols>
+							<rows>1</rows>
+						</options>
+					</note_01>
+
+					<e_mail_To>
+						<type>textarea</type>
+						<options>
+							<label>À  </label>
+							<required>True</required>
+							<cols>50</cols> <rows>1</rows>
+						</options>
+					</e_mail_To>
+
+					<e_mail_Cc> 
+						<type>textarea</type>
+						<options>
+							<label>Cc</label>
+							<cols>50</cols> <rows>1</rows>
+						</options>
+					</e_mail_Cc>
+
+					<e_mail_Cci>
+						<type>textarea</type>
+						<options>
+							<label>Cci</label>
+							<cols>50</cols> <rows>1</rows>
+						</options>
+					</e_mail_Cci>
+					
+					<e_mail_Objet>
+						<type>Text</type>
+						<options>
+							<label>Objet du mail</label>
+						</options>
+					</e_mail_Objet>
+					
+					<e_mail_Corps>
+						<type>textarea</type>
+						<options>
+							<label>Corps du texte</label>
+							<cols>50</cols> <rows>5</rows>
+						</options>
+					</e_mail_Corps>
+					
+					<e_mail_Signature>
+						<type>textarea</type>
+						<options>
+							<label>Signature</label>
+							<cols>50</cols> <rows>1</rows>
+						</options>
+					</e_mail_Signature>
+					
+					<note_multimail>
+						<type>textarea</type>
+								<options>
+									<readonly/>
+									<value>Si vous avez plusieurs correspondants, mettez une virgule pour séparer les adresses e-mail.
+									</value>
+									<cols>145</cols>
+									<rows>1</rows>
+								</options>
+					</note_multimail>
+					
+				<!--_________________   ZONE DE TABLEAU CLIQUABLE _____________________ -->
+					<!-- listeTableau va contenir par la suite le tableau.
+					 Il faut toujours mettre une balise <type>, contenant l'information "textarea" -->
+
+					<submitValider>
+						<type>submit</type>
+						<options>
+							<label>Valider</label>
+						</options>
+					</submitValider>
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>
+				</elements>
+			</formConfig>
+			
+			<!-- ______________________________________________________________________
+
+					Configuration "métier" spécifique du formulaire
+			____________________________________________________________________________ -->
+
+			<formConfigSql>
+				<!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+				<defaultValues>
+					<!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+					<champsTexte>
+						<defautValue>
+							<sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+								, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+								, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+								, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+								, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+						<!--		, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')	-->
+							) AS variables_session;
+							</sql>
+						</defautValue>
+						<defautValue>
+							<sql>SELECT c.mail_To AS e_mail_To,
+										c.mail_Cc AS e_mail_Cc,
+										c.mail_Cci AS e_mail_Cci,
+									    c.mail_Objet AS e_mail_Objet,
+									    c.mail_Corps AS e_mail_Corps,
+									    c.mail_Signature AS e_mail_Signature
+								  FROM    dccourrieremis_shortread c
+								  WHERE c.fkClient=%SESSION_ClientId% AND c.Id=%SESSION_DocumentId%;
+							</sql>					
+						</defautValue>
+						<!-- Dans le cadre d'une liste, le tag "for" indiquant la zone où écrire est indispensable,
+						 et le tag liste contenant "liste" permet d'indiquer qu'il s'agit d'une liste à afficher  -->
+					</champsTexte>
+
+					<!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+					<listesReference>
+						
+					</listesReference>
+				</defaultValues>
+				
+				<!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+				<liens>
+			</liens>
+
+				<!-- _________________________________    SQL des actions     _____________________________________________ -->
+				<actions>
+					<submitValider>
+						<validation>
+							<sql>
+								CALL PS_DcCourrierEmis_ChoixEnvoi_Mail(@xml, %SESSION_UserId%, %SESSION_ClientId%, %SESSION_DossierId%, %SESSION_DocumentId%
+								, %FIELD_e_mail_To%, %FIELD_e_mail_Cc%, %FIELD_e_mail_Cci%
+								, %FIELD_e_mail_Objet%, %FIELD_e_mail_Corps%, %FIELD_e_mail_Signature%);
+								SELECT @xml;
+							</sql>
+						</validation>
+					</submitValider>
+				</actions>
+			</formConfigSql>
+			
+			<!-- ______________________________________________________________________
+
+							Mise en page du formulaire
+			_________________________________________________________________________ -->
+			<formConfigLayout>
+				<gauche>
+					<nouvellesActions>
+					</nouvellesActions>
+					<dossiers>
+					</dossiers>
+	 			</gauche>
+	 			<zone titre="Destinataires du Mail" id="zone1">
+					<groupement>
+						<input id="note_multimail" type="note"/>
+					</groupement>
+					<groupement alignement="vertical">
+						<input id="e_mail_To" taille="xl"/>
+						<input id="e_mail_Cc" taille="xl" />
+						<input id="e_mail_Cci" taille="xl" />
+					</groupement>
+				</zone>
+	 			<zone titre="Options du mail" id="zone1">
+					<groupement alignement="vertical">
+						<input id="e_mail_Objet" taille="xl"/>
+						<input id="e_mail_Corps" taille="xl" />
+						<input id="e_mail_Signature" taille="xl" />
+					</groupement>
+				</zone>
+			</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

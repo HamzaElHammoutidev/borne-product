@@ -1,0 +1,407 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><localhost><user>
+
+<!-- ****************************************************
+*********  Configuration Zend du formulaire  ************
+********************************************************* -->
+<formConfig>
+	<name>frm_DoDossier_Transfert_Masse_1</name>
+	<method>post</method>
+	<elements>
+		<!-- Elements -->
+		<variables_session>
+			<type>textarea</type>
+			<options>
+				<readonly/>
+				<value>Var session = ?</value>
+				<cols>100</cols> <rows>1</rows>
+			</options>
+		</variables_session>
+
+		<e_fkEntite>
+	    <type>text</type>
+	    <options>
+				<label>Entité</label>
+	    </options>
+    </e_fkEntite>
+
+		<e_fkGroupe>
+	    <type>text</type>
+	    <options>
+				<label>Equipe</label>
+	    </options>
+    </e_fkGroupe>
+
+		<e_fkEtat>
+	    <type>text</type>
+	    <options>
+				<label>Etat</label>
+	    </options>
+    </e_fkEtat>
+
+		<e_fkUserTuteur>
+	    <type>text</type>
+	    <options>
+				<label>Mandataire</label>
+	    </options>
+    </e_fkUserTuteur>
+
+		<e_fkUserAdmin>
+	    <type>text</type>
+	    <options>
+				<label>Administratif</label>
+	    </options>
+    </e_fkUserAdmin>
+
+		<e_fkUserCompta>
+	    <type>text</type>
+	    <options>
+				<label>Comptabilité</label>
+	    </options>
+    </e_fkUserCompta>
+
+		<e_fkUserPatrim>
+	    <type>text</type>
+	    <options>
+				<label>Patrimoine</label>
+	    </options>
+    </e_fkUserPatrim>
+
+		<e_fkUserJuridi>
+	    <type>text</type>
+	    <options>
+				<label>Juridique</label>
+	    </options>
+    </e_fkUserJuridi>
+
+		<submitSauver>
+			<type>submit</type>
+			<options>
+				<label>Choisir</label>
+			</options>
+		</submitSauver>
+
+		<submitAnnuler>
+			<type>submit</type>
+			<options>
+				<label>Annuler</label>
+			</options>
+		</submitAnnuler>
+
+	</elements>
+</formConfig>
+
+
+<!-- **************************************************
+*******  Comportement "metier" du formulaire    *******
+******************************************************* -->
+
+<formConfigSql>
+  <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+  <defaultValues>
+    <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+            , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+            , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+            ) AS variables_session;
+        </sql>
+      </defautValue>
+      <!-- Dans le cadre d'une liste, le tag "for" indiquant la zone où écrire est indispensable,
+       et le tag liste contenant "liste" permet d'indiquer qu'il s'agit d'une liste à afficher  -->
+
+		<defautValue for="e_fkEntite" liste="liste" execution="noExecution">
+			<sql>
+				SELECT en.Id AS Id, en.LibelleLong AS Libelle FROM do_entite en WHERE fkClient=%SESSION_ClientId%
+				ORDER BY Libelle;
+			</sql>
+			<valueCol>Id</valueCol>
+			<labelCol>Libelle</labelCol>
+			<pHolderLabel></pHolderLabel>
+			<pHolderValue>null</pHolderValue>
+		</defautValue>
+
+		<defautValue for="e_fkGroupe" liste="liste" execution="noExecution">
+			<sql>
+				SELECT Id,Libelle FROM (
+				SELECT 'isnull' AS Id,' Pas d''equipe' AS Libelle
+				UNION
+				SELECT
+				IF(gp.Id is null,'isnull',gp.Id) AS Id,
+        IF(gp.Id is null,' Pas d''equipe',gp.LibelleLong) AS Libelle
+				FROM do_dossier do
+				INNER JOIN peprotegee_completeread pe ON (do.fkClient=pe.fkClient AND do.Id=pe.fkDossier)
+				INNER JOIN do_entite e ON do.fkEntite=e.Id
+				LEFT JOIN bp_groupe gp ON (gp.fkClient = do.fkClient AND gp.Id = do.fkGrpEquipe)
+				WHERE do.fkClient=%SESSION_ClientId%
+				GROUP BY gp.Id,gp.LibelleLong
+				) t
+				GROUP BY Id,Libelle
+				ORDER BY Libelle;
+			</sql>
+			<valueCol>Id</valueCol>
+			<labelCol>Libelle</labelCol>
+		</defautValue>
+
+		<defautValue for="e_fkEtat" liste="liste" execution="noExecution">
+			<sql>
+				SELECT 0 AS Id, 'Actif' AS Libelle
+				UNION
+				SELECT 1 AS Id, 'Archivé' AS Libelle;
+			</sql>
+			<valueCol>Id</valueCol>
+			<labelCol>Libelle</labelCol>
+			<pHolderLabel></pHolderLabel>
+			<pHolderValue>null</pHolderValue>
+		</defautValue>
+
+    <defautValue for="e_fkUserTuteur" liste="liste" execution="noExecution">
+			<sql>
+				SELECT Val, Id, Libelle,cadregroup FROM (
+				SELECT 'fkUserTuteur' as Val, j.jos_users_id AS Id
+								, IF(j.uti_si_actif=0
+									, CONCAT('&lt;FONT color="#D05"&gt;', j.Denomination_NP_initiale , '&lt;/FONT&gt;')
+									, j.Denomination_NP_initiale) AS Libelle
+								, IF(uti_si_actif=0, 'Utilisateur archivé', j.fon_libelle) AS cadregroup
+									FROM peusers j
+									INNER JOIN (
+										SELECT N.fkUser, N.Id, N.LibelleLong, N.nombre
+										FROM (
+												SELECT L.fkUser, L.Id, L.LibelleLong, count(L.fkUser) AS 'nombre'
+												FROM (
+													  SELECT do.fkUserTuteur AS fkUser, EN.Id, EN.LibelleLong
+													  FROM do_dossier do
+														INNER JOIN do_entite EN ON EN.Id = do.fkEntite
+													  WHERE do.fkclient=%SESSION_ClientId%
+												  ) L
+											  GROUP BY L.fkUser, L.Id, L.LibelleLong
+											  ORDER BY L.fkUser, nombre desc
+											) N
+										GROUP BY N.fkUser) M ON M.fkUser=j.jos_users_id
+									WHERE j.fkClient=%SESSION_ClientId%
+									AND (%SESSION_UserId% IN (SELECT pe.jos_users_id FROM peusers pe WHERE pe.fkclient=%SESSION_ClientId% AND pe.fon_id IN(1,3,4,6,109,111,112,114))
+										OR IF(FIND_IN_SET('HAB','%SESSION_Options%') > 0, 1, 0)
+										-- // cas des clients avec habilitations : toujours autorisé car c est l habilitation qui définit les autorisations
+										)
+				) t where Val='fkUserTuteur'
+				 ORDER BY cadregroup, Libelle;
+			</sql>
+			<group>cadregroup</group>
+			<valueCol>Id</valueCol>
+			<labelCol>Libelle</labelCol>
+			<pHolderLabel></pHolderLabel>
+			<pHolderValue>null</pHolderValue>
+		</defautValue>
+
+    <defautValue for="e_fkUserAdmin" liste="liste" execution="noExecution">
+			<sql>
+				SELECT Val, Id, Libelle,cadregroup FROM (
+				SELECT 'fkUserAdmin' as Val, j.jos_users_id AS Id
+								, IF(j.uti_si_actif=0
+									, CONCAT('&lt;FONT color="#D05"&gt;', j.Denomination_NP_initiale , '&lt;/FONT&gt;')
+									, j.Denomination_NP_initiale) AS Libelle
+								, IF(uti_si_actif=0, 'Utilisateur archivé', j.fon_libelle) AS cadregroup
+									FROM peusers j
+									INNER JOIN (
+										SELECT N.fkUser, N.Id, N.LibelleLong, N.nombre
+										FROM (
+												SELECT L.fkUser, L.Id, L.LibelleLong, count(L.fkUser) AS 'nombre'
+												FROM (
+													  SELECT do.fkUserAdmin AS fkUser, EN.Id, EN.LibelleLong
+													  FROM do_dossier do
+														INNER JOIN do_entite EN ON EN.Id = do.fkEntite
+													  WHERE do.fkclient=%SESSION_ClientId%
+												  ) L
+											  GROUP BY L.fkUser, L.Id, L.LibelleLong
+											  ORDER BY L.fkUser, nombre desc
+											) N
+										GROUP BY N.fkUser) M ON M.fkUser=j.jos_users_id
+									WHERE j.fkClient=%SESSION_ClientId%
+									AND (%SESSION_UserId% IN (SELECT pe.jos_users_id FROM peusers pe WHERE pe.fkclient=%SESSION_ClientId% AND pe.fon_id IN(1,3,4,6,109,111,112,114))
+										OR IF(FIND_IN_SET('HAB','%SESSION_Options%') > 0, 1, 0)
+										-- // cas des clients avec habilitations : toujours autorisé car c est l habilitation qui définit les autorisations
+										)
+				) t where Val='fkUserAdmin'
+				 ORDER BY cadregroup, Libelle;
+			</sql>
+			<group>cadregroup</group>
+			<valueCol>Id</valueCol>
+			<labelCol>Libelle</labelCol>
+			<pHolderLabel></pHolderLabel>
+			<pHolderValue>null</pHolderValue>
+		</defautValue>
+
+		<defautValue for="e_fkUserCompta" liste="liste" execution="noExecution">
+			<sql>
+				SELECT Val, Id, Libelle,cadregroup FROM (
+				SELECT 'fkUserCompta' as Val, j.jos_users_id AS Id
+								, IF(j.uti_si_actif=0
+									, CONCAT('&lt;FONT color="#D05"&gt;', j.Denomination_NP_initiale , '&lt;/FONT&gt;')
+									, j.Denomination_NP_initiale) AS Libelle
+								, IF(uti_si_actif=0, 'Utilisateur archivé', j.fon_libelle) AS cadregroup
+									FROM peusers j
+									INNER JOIN (
+										SELECT N.fkUser, N.Id, N.LibelleLong, N.nombre
+										FROM (
+												SELECT L.fkUser, L.Id, L.LibelleLong, count(L.fkUser) AS 'nombre'
+												FROM (
+													  SELECT do.fkUserCompta AS fkUser, EN.Id, EN.LibelleLong
+													  FROM do_dossier do
+														INNER JOIN do_entite EN ON EN.Id = do.fkEntite
+													  WHERE do.fkclient=%SESSION_ClientId%
+												  ) L
+											  GROUP BY L.fkUser, L.Id, L.LibelleLong
+											  ORDER BY L.fkUser, nombre desc
+											) N
+										GROUP BY N.fkUser) M ON M.fkUser=j.jos_users_id
+									WHERE j.fkClient=%SESSION_ClientId%
+									AND (%SESSION_UserId% IN (SELECT pe.jos_users_id FROM peusers pe WHERE pe.fkclient=%SESSION_ClientId% AND pe.fon_id IN(1,3,4,6,109,111,112,114))
+										OR IF(FIND_IN_SET('HAB','%SESSION_Options%') > 0, 1, 0)
+										-- // cas des clients avec habilitations : toujours autorisé car c est l habilitation qui définit les autorisations
+										)
+				) t where Val='fkUserCompta'
+				 ORDER BY cadregroup, Libelle;
+			</sql>
+			<group>cadregroup</group>
+			<valueCol>Id</valueCol>
+			<labelCol>Libelle</labelCol>
+			<pHolderLabel></pHolderLabel>
+			<pHolderValue>null</pHolderValue>
+		</defautValue>
+
+		<defautValue for="e_fkUserPatrim" liste="liste" execution="noExecution">
+			<sql>
+				SELECT Val, Id, Libelle,cadregroup FROM (
+				SELECT 'fkUserPatrim' as Val, j.jos_users_id AS Id
+								, IF(j.uti_si_actif=0
+									, CONCAT('&lt;FONT color="#D05"&gt;', j.Denomination_NP_initiale , '&lt;/FONT&gt;')
+									, j.Denomination_NP_initiale) AS Libelle
+								, IF(uti_si_actif=0, 'Utilisateur archivé', j.fon_libelle) AS cadregroup
+									FROM peusers j
+									INNER JOIN (
+										SELECT N.fkUser, N.Id, N.LibelleLong, N.nombre
+										FROM (
+												SELECT L.fkUser, L.Id, L.LibelleLong, count(L.fkUser) AS 'nombre'
+												FROM (
+													  SELECT do.fkUserPatrim AS fkUser, EN.Id, EN.LibelleLong
+													  FROM do_dossier do
+														INNER JOIN do_entite EN ON EN.Id = do.fkEntite
+													  WHERE do.fkclient=%SESSION_ClientId%
+												  ) L
+											  GROUP BY L.fkUser, L.Id, L.LibelleLong
+											  ORDER BY L.fkUser, nombre desc
+											) N
+										GROUP BY N.fkUser) M ON M.fkUser=j.jos_users_id
+									WHERE j.fkClient=%SESSION_ClientId%
+									AND (%SESSION_UserId% IN (SELECT pe.jos_users_id FROM peusers pe WHERE pe.fkclient=%SESSION_ClientId% AND pe.fon_id IN(1,3,4,6,109,111,112,114))
+										OR IF(FIND_IN_SET('HAB','%SESSION_Options%') > 0, 1, 0)
+										-- // cas des clients avec habilitations : toujours autorisé car c est l habilitation qui définit les autorisations
+										)
+				) t where Val='fkUserPatrim'
+				 ORDER BY cadregroup, Libelle;
+			</sql>
+			<group>cadregroup</group>
+			<valueCol>Id</valueCol>
+			<labelCol>Libelle</labelCol>
+			<pHolderLabel></pHolderLabel>
+			<pHolderValue>null</pHolderValue>
+		</defautValue>
+
+		<defautValue for="e_fkUserJuridi" liste="liste" execution="noExecution">
+			<sql>
+				SELECT Val, Id, Libelle,cadregroup FROM (
+				SELECT 'fkUserJuridi' as Val, j.jos_users_id AS Id
+								, IF(j.uti_si_actif=0
+									, CONCAT('&lt;FONT color="#D05"&gt;', j.Denomination_NP_initiale , '&lt;/FONT&gt;')
+									, j.Denomination_NP_initiale) AS Libelle
+								, IF(uti_si_actif=0, 'Utilisateur archivé', j.fon_libelle) AS cadregroup
+									FROM peusers j
+									INNER JOIN (
+										SELECT N.fkUser, N.Id, N.LibelleLong, N.nombre
+										FROM (
+												SELECT L.fkUser, L.Id, L.LibelleLong, count(L.fkUser) AS 'nombre'
+												FROM (
+													  SELECT do.fkUserJuridi AS fkUser, EN.Id, EN.LibelleLong
+													  FROM do_dossier do
+														INNER JOIN do_entite EN ON EN.Id = do.fkEntite
+													  WHERE do.fkclient=%SESSION_ClientId%
+												  ) L
+											  GROUP BY L.fkUser, L.Id, L.LibelleLong
+											  ORDER BY L.fkUser, nombre desc
+											) N
+										GROUP BY N.fkUser) M ON M.fkUser=j.jos_users_id
+									WHERE j.fkClient=%SESSION_ClientId%
+									AND (%SESSION_UserId% IN (SELECT pe.jos_users_id FROM peusers pe WHERE pe.fkclient=%SESSION_ClientId% AND pe.fon_id IN(1,3,4,6,109,111,112,114))
+										OR IF(FIND_IN_SET('HAB','%SESSION_Options%') > 0, 1, 0)
+										-- // cas des clients avec habilitations : toujours autorisé car c est l habilitation qui définit les autorisations
+										)
+				) t where Val='fkUserJuridi'
+				 ORDER BY cadregroup, Libelle;
+			</sql>
+			<group>cadregroup</group>
+			<valueCol>Id</valueCol>
+			<labelCol>Libelle</labelCol>
+			<pHolderLabel></pHolderLabel>
+			<pHolderValue>null</pHolderValue>
+		</defautValue>
+
+
+    </champsTexte>
+
+    <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+
+  <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+  <liens>
+  </liens>
+
+  <!-- _________________________________    SQL des actions     _____________________________________________ -->
+  <actions>
+    <submitSauver>
+      <validation>
+							<sql>
+								CALL PS_Charge_4_VariableSession_Val(@xml
+								, 'FiltreName'
+								, CONCAT_WS('|'
+												,IFNULL(%FIELD_e_fkEntite%,'')
+												,IFNULL(%FIELD_e_fkGroupe%,'')
+												,IFNULL(%FIELD_e_fkUserTuteur%,'')
+												,IFNULL(%FIELD_e_fkUserAdmin%,'')
+												,IFNULL(%FIELD_e_fkUserCompta%,'')
+												,IFNULL(%FIELD_e_fkUserPatrim%,'')
+												,IFNULL(%FIELD_e_fkUserJuridi%,'')
+												,IFNULL(%FIELD_e_fkEtat%,'')
+												,-1
+												)
+								, NULL, NULL
+								, NULL, NULL
+								, NULL, NULL);
+								SELECT @xml;
+							</sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+<!-- ****************************************************
+*************  Mise en page du formulaire  **************
+********************************************************* -->
+<formConfigLayout>
+	<zone titre="Filtre des dossiers actifs" id="zone1">
+		<groupement  alignement="vertical">
+			<input id="e_fkEntite" 						taille="large" 	class="ListeAutoComplete" />
+			<input id="e_fkGroupe"  					taille="large" 	class="ListeAutoComplete" />
+			<input id="e_fkEtat"  	 					taille="large" 	class="ListeAutoComplete" />
+			<input id="e_fkUserTuteur"  			taille="xl" 		class="ListeAutoComplete" />
+			<input id="e_fkUserAdmin"  				taille="xl" 		class="ListeAutoComplete" />
+			<input id="e_fkUserCompta"  			taille="xl" 		class="ListeAutoComplete" />
+			<input id="e_fkUserPatrim"  			taille="xl" 		class="ListeAutoComplete" />
+			<input id="e_fkUserJuridi"  			taille="xl" 		class="ListeAutoComplete" />
+		</groupement>
+	</zone>
+</formConfigLayout>
+</user></localhost></form>

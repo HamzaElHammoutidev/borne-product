@@ -1,0 +1,264 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><!-- Le nom de la balise principale n'a pas d'impact -->
+	<localhost><!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+		<user><!-- On pourra réduire d'un niveau ici -->
+		
+			<!-- ______________________________________________________
+
+						Configuration Zend du formulaire
+			
+			______________________________________________________ -->
+			
+			<formConfig>
+				<name>frm_DoDossier_Gestion</name><!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method>
+				<elements>
+					<!-- ______________________________________________________
+								FICHE PERSONNE
+					______________________________________________________ -->
+					
+					<delegue><!-- L'id html du champ -->
+						<type>select</type>
+						<options>
+							<label>Mandataire</label>
+						</options>
+					</delegue>
+					<gestion>
+						<type>select</type>
+						<options>
+							<label>Gestion administrative</label>
+						</options>
+					</gestion>
+					<comptabilite>
+						<type>select</type>
+						<options>
+							<label>Comptabilité</label>
+						</options>
+					</comptabilite>
+					<reference>
+						<type>text</type>
+						<options>
+							<label>Référence interne (facultative)</label>
+						</options>
+					</reference>
+					<dossier>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<cols>100</cols><!-- KLEE: A ne pas changer -->
+							<rows>2</rows>
+						</options>
+					</dossier>
+					<archivage>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<cols>100</cols><!-- KLEE: A ne pas changer -->
+							<rows>2</rows>
+						</options>
+					</archivage>
+					<note_01>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>   L'option d'archivage considère que le dossier n'est plus géré par le mandataire. Le dossier est donc :
+
+   - masqué sur la page d'accueil (il reste accessible via le menu violet "Personnes Protégées")
+   - masqué dans les différents écrans et rapports globaux</value>
+							<cols>100</cols>
+							<rows>4</rows>
+						</options>
+					</note_01>
+					<note_02>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>   Fichiers autorisés : jpg, jpeg, gif, png.
+   Résolution idéale : Hauteur 55px - Largeur 43px.
+   Les fichiers de résolution supérieure seront automatiquement redimensionnés mais risquent de perdre en qualité.
+   Seule la photo en haut de liste sera affichée.</value>
+							<cols>100</cols>
+							<rows>4</rows>
+						</options>
+					</note_02>
+					<listePhotos>
+						<type>textarea</type>
+					</listePhotos>
+					
+					<ajoutPhotoProtege>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<cols>100</cols>
+							<rows>3</rows>
+						</options>
+					</ajoutPhotoProtege>
+					
+					<submitValider>
+						<type>submit</type>
+						<options>
+							<label>Valider</label>
+						</options>
+					</submitValider>
+				</elements>
+			</formConfig>
+			
+			<!-- ______________________________________________________
+
+					Configuration "métier" spécifique du formulaire
+			
+			______________________________________________________ -->
+
+			<formConfigSql><!-- Exemple d'architecture pour les requêtes SQL -->
+			
+				<!-- _____________________________________________
+							Alimentation des champs
+				_____________________________________________ -->
+				<defaultValues>
+					<champsTexte>
+						<defautValue>
+							<sql> SELECT fkUserTuteur AS delegue
+							,fkUserAdmin AS gestion
+							,fkUserCompta AS comptabilite
+							,Ref AS reference
+							,CONCAT('Dossier créé le : ',DATE_FORMAT(DCreation, '%%d%/%%m%/%%Y')
+							,'\nInformation technique (à communiquer à notre support en cas de besoin) : '
+							,IFNULL(%SESSION_ClientId%,'-'),'-',IFNULL(%SESSION_UserId%,'-'),'-',IFNULL(%SESSION_DossierId%,'-'),'-',IFNULL(%SESSION_PersonneProtegeeId%,'-')) AS dossier
+							, IF(topArchive=1,'Le dossier est ARCHIVÉ','Le dossier est ACTIF') AS archivage
+							FROM do_dossier
+							WHERE Id=%SESSION_DossierId% and fkClient=%SESSION_ClientId%;
+							</sql>
+						</defautValue>
+						
+						<defautValue for="listePhotos" liste="liste">
+							<sql>	SELECT Id AS photoId
+									, Intitule AS 'Intitulé'
+									, DATE_FORMAT(DCreation, '%%d%/%%m%/%%Y') AS 'Date de chargement'
+									, TailleFichier AS 'Taille(ko)'
+									, IF(xFormatFichier IN('jpg', 'jpeg', 'gif', 'png'), xFormatFichier, 'Invalide') AS 'Extension'
+									, CONCAT('DOWN:act_DcGenerique_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', d.Id) AS 'META_NAVIGATION_DELETE'
+									FROM tr_document d
+									WHERE fkDossier=%SESSION_DossierId%
+									AND xType = 'DcMedia'
+									AND xNature = 'Photo'
+									AND TopSuppr != 1
+									ORDER BY DCreation DESC;
+							</sql>
+							<!-- Il faut mettre encore deux balises "liste" la donnée que l'on veut passer en paramètre pour plus tard
+							 ET QUI NE SERA PAS AFFICHEE dans le tableau ( par exemple l'ID d'une personne)
+							Cette donnée servira dans le fichier XML indiqué dans la mise en page du formulaire sous le tag 'lien' (cf plus bas),
+							 et sera récupérée sous la forme %POST_donneeListe% -->
+							<liste>photoId</liste>
+						</defautValue>
+					</champsTexte>
+					<!-- _____________________________________________
+								Champs simples
+					_____________________________________________ -->
+					
+					<!-- _____________________________________________
+								Liste de références
+					_____________________________________________ -->
+					<listesReference><!-- Liste des champs devant faire l'objet d'une requête SQL pour alimentation -->
+						<delegue>
+							<sql>(SELECT null AS id, '-- Choisir un intervenant --' AS completeName)
+              UNION
+							(SELECT j.jos_users_id AS id, CONCAT(IFNULL(CONCAT(j.civilite, ' '), ''),IFNULL(CONCAT(j.firstname, ' '), ''),IFNULL(CONCAT(j.name, ''), '')) AS completeName from peusers j where j.fkClient=%SESSION_ClientId% order by j.name);</sql>
+							<valueCol>id</valueCol>
+							<labelCol>completeName</labelCol>
+						</delegue>	
+						<gestion>
+							<sql>(SELECT null AS id, '-- Choisir un intervenant --' AS completeName)
+              UNION
+              (SELECT j.jos_users_id AS id, CONCAT(IFNULL(CONCAT(j.civilite, ' '), ''),IFNULL(CONCAT(j.firstname, ' '), ''),IFNULL(CONCAT(j.name, ''), '')) AS completeName from peusers j where j.fkClient=%SESSION_ClientId% order by j.name);</sql>
+							<valueCol>id</valueCol>
+							<labelCol>completeName</labelCol>
+						</gestion>	
+						<comptabilite>
+							<sql>(SELECT null AS id, '-- Choisir un intervenant --' AS completeName)
+              UNION
+              (SELECT j.jos_users_id AS id, CONCAT(IFNULL(CONCAT(j.civilite, ' '), ''),IFNULL(CONCAT(j.firstname, ' '), ''),IFNULL(CONCAT(j.name, ''), '')) AS completeName from peusers j where j.fkClient=%SESSION_ClientId% order by j.name);</sql>
+							<valueCol>id</valueCol>
+							<labelCol>completeName</labelCol>
+						</comptabilite>	
+					</listesReference>
+				</defaultValues>
+
+				<liens>
+				</liens>
+				<!-- _____________________________________________
+								SQL des actions
+				_____________________________________________ -->
+				<actions>
+					<submitValider>
+						<validation>
+							<sql>call PS_Dossier_Orga_Update_Val(%SESSION_UserId%, %SESSION_ClientId%, %SESSION_DossierId%, @xml, %FIELD_delegue%, %FIELD_gestion%, %FIELD_comptabilite%, %FIELD_reference%);SELECT @xml;</sql>
+						</validation>
+					</submitValider>
+				</actions>
+			</formConfigSql>
+			
+			<!-- ______________________________________________________
+
+					Mise en page du formulaire
+			
+			______________________________________________________ -->
+			<formConfigLayout>
+				<!-- Dans ce genre de formulaire avec des boutons popup, il est important d'indiquer quel est le numéro de la zone où on se trouve: cela servira à positionner le bouton -->
+				<zone titre="Archivage du dossier" id="zone1">
+	 				<groupement type="static">
+						<input id="archivage" bouton="zone">
+							<lienPopup libelle=">Archiver / Désarchiver le dossier" url="NOPOPUP" idForm="act_DoDossier_Archive">
+								<params>
+									<param>
+										<paramName>id2archive</paramName>
+										<paramValue>%SESSION_DossierId%</paramValue>
+									</param>
+								</params>
+							</lienPopup>
+						</input>
+					</groupement>
+					<groupement alignement="vertical">
+						<input id="note_01" type="note"/>
+					</groupement>
+				</zone>
+				<zone titre="Informations sur le dossier" id="zone1">
+	 				<groupement type="static">
+						<input id="dossier" bouton="zone">
+							<lienPopup libelle=">Supprimer le dossier" url="NOPOPUP" idForm="act_DoDossier_Delete">
+								<params>
+									<param>
+										<paramName>id2delete</paramName>
+										<paramValue>%SESSION_DossierId%</paramValue>
+									</param>
+								</params>
+							</lienPopup>
+						</input>
+					</groupement>
+				</zone>
+				<zone titre="Photos du dossier">
+					<groupement alignement="vertical">
+						<input id="note_02" type="note"/>
+					</groupement>
+					<groupement>
+						<input id="listePhotos" liste="liste" />
+					</groupement>
+					<groupement>
+						<input id="ajoutPhotoProtege" bouton="bas">
+							<lienPopup libelle="Charger une photo" url="#" idForm="DOWN:act_DcDocRecus_Chargement?SESSION_UploadDcDocType=DcMedia#et#SESSION_UploadDcDocNature=Photo#et#POST_Popup=true" />							
+						</input>
+					</groupement>
+				</zone>
+				<zone titre="Organisation du dossier" id="zone2">
+					<groupement alignement="vertical">
+						<input id="delegue" />
+						<input id="gestion" />
+						<input id="comptabilite" />
+						<input id="reference" taille="large"/>
+					</groupement>
+				</zone>
+				
+			</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

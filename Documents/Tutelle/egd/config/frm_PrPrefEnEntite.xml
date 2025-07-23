@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<form>
+  <localhost>
+    <user>
+
+      <passageSession>
+        <nom>PersonneId,ObligationId,BienId,CompteBancaireId</nom>
+        <valeur>null,null,null,null</valeur>
+      </passageSession>
+
+      <!-- ______________________________________________________
+						Configuration Zend du formulaire
+			______________________________________________________ -->
+      <formConfig>
+        <name>frm_PrPrefEnEntite</name>
+        <!-- L'id html du formulaire : <form id="...  -->
+        <method>post</method>
+        <elements>
+          <!-- Eléments de la zone ZONE1  -->
+          <variables_session>
+            <type>textarea</type>
+            <options>
+              <readonly />
+              <value>Var session = ?</value>
+              <cols>100</cols>
+              <rows>1</rows>
+            </options>
+          </variables_session>
+          <note_02>
+            <type>textarea</type>
+            <options>
+              <readonly />
+              <value></value>
+              <cols>100</cols>
+              <rows>10</rows>
+            </options>
+          </note_02>
+
+        </elements>
+      </formConfig>
+      <!-- ________________ Configuration "métier" spécifique du formulaire ________________________ -->
+      <formConfigSql>
+        <defaultValues>
+          <!-- _________________ SQL de lecture du (ou des) objet(s) existant
+          __________________________ -->
+          <champsTexte>
+            <defautValue>
+              <sql>
+                <!-- ATTENTION Tous les champs rapportes par le SELECT doivent avoir un element de
+                meme nom --> SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null') , ' ;
+                UserId=',IFNULL(%SESSION_UserId%,'null') , ' ;
+                DossierId=',IFNULL(%SESSION_DossierId%,'null') , ' ;
+                PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null') , ' ;
+                PersonneId=',IFNULL(%SESSION_PersonneId%,'null') , ' ; ObligationId=',
+                IFNULL(%SESSION_ObligationId%,'null') ) AS variables_session; </sql>
+            </defautValue>
+          </champsTexte>
+          <!-- _________________ SQL d'alimentation des listes de références
+          _________________________ -->
+
+        </defaultValues>
+         <defautValuesHtml>
+    <defautValue for="nomComplet">
+      <sql>SELECT e.LibelleLong AS v_denom
+        FROM do_entite e
+        WHERE e.fkClient=%SESSION_ClientId% AND e.Id=%SESSION_ctxEntiteId%;
+      </sql>
+      <html>
+        <div class="font_default_color">
+          <fieldset>
+            <strong>Dénomination :</strong> <var>v_denom</var><br/>
+          </fieldset>
+        </div>
+      </html>
+    </defautValue>
+    </defautValuesHtml>
+        <!-- ______________________	SQL d'alimentation des liens __________________________________ -->
+        <!--	<liens>
+				</liens>		-->
+        <!-- ______________________	SQL d'execution des actions ___________________________________ -->
+        <actions>
+          <submitValider>
+            <validation>
+            </validation>
+          </submitValider>
+        </actions>
+      </formConfigSql>
+      <!-- _________________________________________________________________________
+							Mise en page du formulaire
+			______________________________________________________________________________ -->
+      <formConfigLayout>
+      	<gauche>
+     <sql>
+   SELECT  'Courriers / Rapports'                  AS groupement
+         , 'Préf. des courriers'                      AS libelle
+         , 'DOWN:/act_CliPrefCourrier'             AS lien
+         , ''                                      AS infoBulle
+         ,  0                                      AS popup
+  UNION                                            
+   SELECT  'Courriers / Rapports'                  AS groupement
+         , 'Préf. signataires rapports'            AS libelle
+         , 'DOWN:/act_PrPrefEnEntiteRapport'       AS lien
+         , ''                                      AS infoBulle
+         ,  0                                      AS popup     
+  ;
+    </sql>
+	 	</gauche>
+        <zone titre="Préférences de l'entité" id="zone1">
+        <groupement>
+          <html  id="nomComplet"/>
+        </groupement>
+        </zone>
+
+      </formConfigLayout>
+    </user>
+  </localhost>
+</form>

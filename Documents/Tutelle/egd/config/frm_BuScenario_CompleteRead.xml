@@ -1,0 +1,240 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><!-- Le nom de la balise principale n'a pas d'impact -->
+	<localhost><!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+		<user><!-- On pourra réduire d'un niveau ici -->
+			
+			<!-- ****** Preambule : variables de session, etc. ****** -->
+	
+			<!-- ______________________________________________________
+						Configuration Zend du formulaire
+			___________________________________________________________ -->
+			<formConfig>
+				<name>frm_BuScenario_CompleteRead</name><!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method>
+				<elements>
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>2</rows>
+						</options>
+					</variables_session>
+					<!-- ______________________________________________________
+								ETABLISSEMENT BANCAIRE
+					___________________________________________________________ -->
+					<titre_du_compte>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<cols>100</cols> <rows>7</rows>
+						</options>
+					</titre_du_compte>
+					<!-- ______________________________________________________
+								ZONE RELEVES DE COMPTE
+					___________________________________________________________ -->
+
+					<liste_tableau>
+						<type>textarea</type>
+					</liste_tableau>
+					<e_ajoutComp>
+						<type>textarea</type>
+						<options>
+							<readonly/><cols>100</cols><rows>3</rows>
+						</options>
+					</e_ajoutComp>
+
+					<!-- <submitSauver>
+						<type>submit</type>
+						<options>
+							<label>Sauver</label>
+						</options>
+					</submitSauver> -->
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>
+				</elements>
+			</formConfig>
+			
+			<!-- **************************************************************************
+			____________   Configuration "métier" spécifique du formulaire    ___________
+			_______________________________________________________________________________ -->
+
+			<formConfigSql>
+				<defaultValues>
+					<!-- Lecture de l'objet présenté par le formulaire  -->
+					<champsTexte>
+						<defautValue>
+							<sql>
+							<!-- ATTENTION Tous les champs rapportes par le SELECT doivent avoir un element de meme nom -->
+							SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+												, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+												, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+												, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+												, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+												, ' ; ObligationId=', IFNULL(%SESSION_ObligationId%,'null')
+												, ' ; CompteBancaireId=', IFNULL(%SESSION_CompteBancaireId%,'null')
+												, ' ; SESSION_BudgetId=', IFNULL(%SESSION_BudgetId%,'null')
+												) AS variables_session;
+							</sql>
+				 		</defautValue>
+
+						<defautValue for="liste_tableau" liste="liste">
+							<sql>	
+			(	SELECT bc.Id AS id2update
+						, bc.xCleComptable AS Rubrique
+						, CONCAT(bc.Intitule, '|', IFNULL(bc.Commentaires, '')) AS `Intitulé|Commentaires`
+						, CONCAT(IFNULL(bc.MontantUnitaire,'0.00'), ' ', IFNULL(f.LibelleLong,'0')) AS `Echéancier`
+						, IF(LEFT(bc.xCleComptable,1)='6', FormaterMontant((bc.MontantUnitaire * bc.Frequence)), '') AS 'Charges'
+						, IF(LEFT(bc.xCleComptable,1)='7', FormaterMontant((bc.MontantUnitaire * bc.Frequence)), '') AS 'Revenus'
+						, bc.xStatut AS 'Statut'
+						, CONCAT('DOWN:act_',IF(bc.xType='BuPrevisionnel','BuComposante',bc.xType),'_Update') AS META_NAVIGATION
+						, CONCAT('DOWN:act_',IF(bc.xType='BuPrevisionnel','BuComposante',bc.xType),'_Update') AS META_NAVIGATION_UPDATE
+						, CONCAT('DOWN:act_BuGenerique_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', bc.Id) AS META_NAVIGATION_DELETE
+						, '' AS 'CSS_STYLE'
+				FROM cpta_budget_composante bc
+						LEFT JOIN cpta_plancomptable_completeread p ON (p.fkClient=bc.fkClient AND p.fkdossier=bc.fkdossier AND p.CleComptable=bc.xCleComptable)
+						LEFT JOIN nmfrequenceannuelle f ON f.Name=bc.Frequence
+				WHERE bc.fkClient=%SESSION_ClientId% AND bc.fkDossier=%SESSION_DossierId% 
+						AND bc.fkBudget=%SESSION_BudgetId%
+				ORDER BY bc.xCleComptable, bc.Intitule
+			)
+		UNION
+			(
+				SELECT '','','','','','','', Null, Null, Null, Null
+			)
+		UNION
+			( SELECT Id AS id2update
+						, '' AS Rubrique
+						, 'TOTAL ANNUEL' AS `Intitulé|Commentaires`
+						, '=' AS `Echéancier`
+						, FormaterMontant(SUM(IF(LEFT(xCleComptable,1)='6',(MontantUnitaire * Frequence),0))) AS 'Charges'
+						, FormaterMontant(SUM(IF(LEFT(xCleComptable,1)='7',(MontantUnitaire * Frequence),0))) AS 'Revenus'
+						, CONCAT('(',FormaterMontantSigne(SUM(IF(LEFT(xCleComptable,1)='7',(MontantUnitaire * Frequence),0)) - SUM(IF(LEFT(xCleComptable,1)='6',(MontantUnitaire * Frequence),0))),')') AS 'Statut'
+						, Null AS META_NAVIGATION
+						, Null AS META_NAVIGATION_UPDATE
+						, Null AS META_NAVIGATION_DELETE
+						, CONCAT('{"all":"font-weight:bold", "Statut" : "'
+							,IF(SUM(IF(LEFT(xCleComptable,1)='7',(MontantUnitaire * Frequence),0)) - SUM(IF(LEFT(xCleComptable,1)='6',(MontantUnitaire * Frequence),0)) #inf# 0
+								,'color:red'
+								,'color:green')
+							,'"}') AS 'CSS_STYLE'
+				FROM cpta_budget_composante
+				WHERE fkClient=%SESSION_ClientId% AND fkDossier=%SESSION_DossierId% 
+						AND fkBudget=%SESSION_BudgetId%
+				GROUP BY fkBudget
+			)
+		UNION
+			( SELECT Id AS id2update
+						, '' AS Rubrique
+						, 'TOTAL MENSUEL' AS `Intitulé|Commentaires`
+						, '=' AS `Echéancier`
+						, FormaterMontant(SUM(IF(LEFT(xCleComptable,1)='6',(MontantUnitaire * Frequence)/12,0))) AS 'Charges'
+						, FormaterMontant(SUM(IF(LEFT(xCleComptable,1)='7',(MontantUnitaire * Frequence)/12,0))) AS 'Revenus'
+						, CONCAT('(',FormaterMontantSigne(SUM(IF(LEFT(xCleComptable,1)='7',(MontantUnitaire * Frequence)/12,0)) - SUM(IF(LEFT(xCleComptable,1)='6',(MontantUnitaire * Frequence)/12,0))),')') AS 'Statut'
+						, Null AS META_NAVIGATION
+						, Null AS META_NAVIGATION_UPDATE
+						, Null AS META_NAVIGATION_DELETE
+						, CONCAT('{"Statut" : "'
+							,IF(SUM(IF(LEFT(xCleComptable,1)='7',(MontantUnitaire * Frequence)/12,0)) - SUM(IF(LEFT(xCleComptable,1)='6',(MontantUnitaire * Frequence)/12,0)) #inf# 0
+								,'color:red@'
+								,'color:green@')
+							,'"}') AS 'CSS_STYLE'
+				FROM cpta_budget_composante
+				WHERE fkClient=%SESSION_ClientId% AND fkDossier=%SESSION_DossierId% 
+						AND fkBudget=%SESSION_BudgetId%
+				GROUP BY fkBudget
+			);
+							</sql>
+							<liste>id2update</liste>
+						</defautValue>
+
+					</champsTexte>
+
+					<!-- _______  Liste de références  _____________ -->
+					<listesReference><!-- Liste des champs devant faire l'objet d'une requête SQL pour alimentation -->
+					</listesReference>
+					
+				</defaultValues>
+				<defautValuesHtml>
+				  <defautValue for="Intitule_du_budget">
+				    <sql>
+			SELECT b.Annee AS b_Annee
+					, b.Intitule AS b_Intitule
+					, IFNULL(FormaterMontant(SUM(IF(LEFT(bc.xCleComptable,1)='6',(bc.MontantUnitaire * bc.Frequence),0))),'0,00') AS b_ChargesAnnuelles
+					, IFNULL(FormaterMontant(SUM(IF(LEFT(bc.xCleComptable,1)='7',(bc.MontantUnitaire * bc.Frequence),0))),'0,00') AS b_RevenusAnnuels
+					, IFNULL(FormaterMontantSigne(SUM(IF(LEFT(bc.xCleComptable,1)='7',(bc.MontantUnitaire * bc.Frequence),0)) - SUM(IF(LEFT(bc.xCleComptable,1)='6',(bc.MontantUnitaire * bc.Frequence),0))),'0,00') AS b_EquilibreAnnuel
+					, IFNULL(FormaterMontant(SUM(IF(LEFT(bc.xCleComptable,1)='6',(bc.MontantUnitaire * bc.Frequence)/12,0))),'0,00') AS b_ChargesMensuelles
+					, IFNULL(FormaterMontant(SUM(IF(LEFT(bc.xCleComptable,1)='7',(bc.MontantUnitaire * bc.Frequence)/12,0))),'0,00') AS b_RevenusMensuels
+					, IFNULL(FormaterMontantSigne(SUM(IF(LEFT(bc.xCleComptable,1)='7',(bc.MontantUnitaire * bc.Frequence)/12,0)) - SUM(IF(LEFT(bc.xCleComptable,1)='6',(bc.MontantUnitaire * bc.Frequence)/12,0))),'0,00') AS b_EquilibreMensuel
+					, b.Commentaires AS b_Commentaires
+					, b.xStatut AS b_Statut
+			FROM cpta_budget_scenario b
+					LEFT JOIN cpta_budget_composante bc
+					ON (    (bc.fkClient = b.fkClient)
+							 AND (bc.fkDossier = b.fkDossier)
+							 AND (bc.fkBudget = b.Id))
+			WHERE b.fkClient=%SESSION_ClientId% AND b.fkDossier=%SESSION_DossierId% AND b.Id=%SESSION_BudgetId%;
+				    </sql>
+				    <html>
+				      <div class="font_default_color">
+								<fieldset id="Intitule_du_budget">
+									<legend><strong>Budget <var>b_Annee</var> : "<var>b_Intitule</var>"</strong></legend>
+									<table>
+										<tr><td></td><td>Charges</td><td>Revenus</td><td>Equilibre</td></tr>
+										<tr><td>Total annuel</td><td><strong><var>b_ChargesAnnuelles</var></strong></td><td><strong><var>b_RevenusAnnuels</var></strong></td><td><strong><var>b_EquilibreAnnuel</var></strong></td></tr>
+										<tr><td>Total mensuel</td><td><strong><var>b_ChargesMensuelles</var></strong></td><td><strong><var>b_RevenusMensuels</var></strong></td><td><strong><var>b_EquilibreMensuel</var></strong></td></tr>
+									</table> <br/>
+									<p>Commentaires : <strong><var>b_Commentaires</var></strong></p><br/>
+									<p>Statut : <strong><var>b_Statut</var></strong></p><br/>
+								</fieldset>
+				      </div>
+				    </html>
+				  </defautValue>
+				</defautValuesHtml>
+
+
+				<!-- ________	SQL des actions  ______________ -->
+				<actions>
+					<submitSauver>
+						<validation>
+							<sql></sql>
+						</validation>
+					</submitSauver>
+				</actions>
+			</formConfigSql>
+			
+			<!-- ______________________________________________________
+					Mise en page du formulaire
+			______________________________________________________ -->
+			<formConfigLayout update="DOWN:act_BuScenario_Update?POST_id2update=%SESSION_BudgetId%">
+				<gauche>
+					<nouvellesActions>
+						<input libelle="Nouvelle ligne budgétaire" lien="act_BuComposante_Create" />
+					</nouvellesActions>
+					<dossiers>
+					</dossiers>
+				</gauche>
+				<zone titre="Scénario budgétaire" id="zone1">
+					<groupement type="static">
+	<!--					<input id="variables_session" type="note" /> -->
+		        <html id="Intitule_du_budget" />
+					</groupement>
+				</zone>
+				<zone titre="Détails" id="zone1">
+					<groupement>
+						<input id="liste_tableau" liste="liste" popup="true" droite="4,5" espaceColonne="1" autoPagination="toutes"/>
+						<input id="e_ajoutComp" bouton="bas">
+							<lienPopup libelle="+ Créer une nouvelle ligne" url="#" idForm="act_BuComposante_Create">
+							</lienPopup>
+						</input>
+					</groupement>
+				</zone>
+			</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

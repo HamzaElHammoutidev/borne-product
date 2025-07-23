@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+		
+			<!-- ______________________________________________________
+
+						Configuration Zend du formulaire
+			______________________________________________________ -->
+			
+			<formConfig>
+				<name>frm_BpTacheDoc_Traite</name><!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method>
+				<elements>
+
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+
+					<e_Denomination>
+            <type>textarea</type>
+            <options>
+              <readonly/>
+              <cols>100</cols><!-- KLEE: A ne pas changer -->
+							<rows>6</rows>
+            </options>
+          </e_Denomination>
+
+					<xType>
+						<type>hidden</type>
+					</xType>
+
+				<!-- Les boutons de niveau formulaire -->
+					<submitValider>
+						<type>submit</type>
+						<options>
+							<label>Confirmer</label>
+						</options>
+					</submitValider>
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>
+				</elements>
+			</formConfig>
+			
+			<!-- ________________ Configuration "métier" spécifique du formulaire ______________________ -->
+			<formConfigSql>
+				<defaultValues>
+					<!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+					<champsTexte>
+						<defautValue>
+							<sql>
+SELECT CONCAT('Voulez-vous vraiment placer ce document en statut "'
+              , IF( bp.xStatut='NonTraite'
+                  , 'Traité'
+                  , 'Non traité')
+							, '" ?'
+							) AS e_Denomination
+  FROM bp_tache bp
+    LEFT JOIN nmbptachedocstatut nm ON (nm.Name=bp.xStatut)
+  WHERE bp.fkclient=%SESSION_ClientId% AND bp.Id=%SESSION_BpId%;
+							</sql>
+						</defautValue>
+					</champsTexte>
+					<!-- _________________ SQL d'alimentation des listes de références _________________________ -->
+					<listesReference>
+					</listesReference>
+				</defaultValues>
+
+				<defautValuesHtml>
+				  <defautValue for="DocRecus">
+				    <sql>
+SELECT IFNULL(doc.Intitule,' ? ') AS d_Intitule
+      , IFNULL(doc.xNature_LibelleLong,' ? ') AS d_Nature
+      , IFNULL(DATE_FORMAT(doc.DateReelle, '%%d%/%%m%/%%Y'),' ? ') AS d_DateReelle
+      , IFNULL(ob.Intitule,' ? ') AS ob_Intitule
+      , IFNULL(ob.Reference,' ? ') AS ob_Ref
+      , IF(pe.Denomination='inconnu',' ? ',pe.Denomination) AS pe_Denomination
+      , IFNULL(bi.Intitule,' ? ') AS bi_Denomination
+      , CONCAT('Trace : ', 'bp.fkclient=', IFNULL(bp.fkclient,'Null')
+              , ' ; bp.fkdossier=', IFNULL(bp.fkdossier,'Null')
+              , ' ; bp.fkDocument=', IFNULL(bp.fkDocument,'Null')
+              , ' ; do.Id=', IFNULL(do.Id,'Null')
+              , ' ; doc.Id=', IFNULL(doc.Id,'Null')
+              , ' ; doc.fkdossier=', IFNULL(doc.fkdossier,'Null')
+              ) AS trace
+  FROM bp_tache bp
+    LEFT JOIN dcdocrecus doc ON (doc.fkClient=bp.fkClient AND doc.Id=bp.fkDocument AND doc.TopSuppr=0)
+<!--  ATTENTION : bp.fkDossier souvent pas à jour (anomalie) donc pour l'instant jointure impérativement sur doc.fkDossier !!!     -->
+    LEFT JOIN do_dossier do ON (do.fkclient = bp.fkclient AND do.Id = doc.fkdossier)
+    LEFT JOIN ob_obligation ob ON (ob.Id=doc.fkOblig)
+    LEFT JOIN pegenerique_shortread pe ON (pe.Id=doc.fkPersonne)
+    LEFT JOIN bi_bien bi ON (bi.Id=doc.fkBien)
+  WHERE bp.fkclient=%SESSION_ClientId% AND bp.Id=%SESSION_BpId%;
+  				    </sql>
+				    <html>
+				      <div class="font_default_color">
+                <fieldset>
+                  <legend><strong><var>d_Intitule</var></strong></legend>
+                  <strong>Nature :</strong> <var>d_Nature</var><br/>
+                  <strong>Date Réelle :</strong> <var>d_DateReelle</var><br/><br/>
+                  <strong>Contrat associé :</strong> <var>ob_Intitule</var> - <var>ob_Ref</var><br/>
+                  <strong>Correspondant Associé :</strong> <var>pe_Denomination</var><br/>
+                  <strong>Bien associé :</strong> <var>bi_Denomination</var><br/>
+  <!--                <var>trace</var>    -->
+                </fieldset>
+				      </div>
+				    </html>
+				  </defautValue>
+				</defautValuesHtml>
+				<!-- ______________________	SQL d'alimentation des liens __________________________________ -->
+			<!--	<liens>
+				</liens>		-->
+
+				<!-- ______________________	SQL d'execution des actions ___________________________________ -->
+				<actions>
+					<submitValider>
+						<validation>
+              <sql>
+CALL PS_BpTacheDoc_TraiteMulti(@Xml, %SESSION_UserId%, %SESSION_ClientId%, %SESSION_BpId%);
+SELECT @xml;
+							</sql>
+						</validation>
+					</submitValider>
+				</actions>
+			</formConfigSql>
+			
+			<!-- _________________________________________________________________________
+							Mise en page du formulaire
+			______________________________________________________________________________ -->
+			<formConfigLayout>
+				<zone titre="Caractéristiques du document" id="zone1">
+					<groupement type="static">
+	<!--					<input id="variables_session" type="note" />
+	-->					<html id="DocRecus" />
+					</groupement>
+				</zone>
+				<zone titre="Confirmation" id="zone2">
+					<groupement type="static">
+						<input id="e_Denomination"/>
+					</groupement>
+				</zone>
+			</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

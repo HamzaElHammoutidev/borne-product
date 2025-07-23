@@ -1,0 +1,267 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+			<passageSession>
+				<nom></nom>
+				<valeur></valeur>
+			</passageSession>
+			
+		<!--*****************************************************************************
+			*********  Partie 1 (formConfig): Configuration Zend du formulaire  *********-->
+			<formConfig>
+				<name>frm_SrcChapitreDIPM-1-Ident_Update</name>
+				<method>post</method>
+				<elements>
+
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+					
+					<note_intro>
+		  				<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Ce chapitre inclut déjà la personne protégée ainsi que le mandataire. Si éventuellement une personne proche est présente, merci de l'indiquer en remplissant les champs ci-dessous :</value>
+							<cols>100</cols>
+							<rows>2</rows>
+						</options>
+		  			</note_intro>
+
+					<e_xType>
+						<type>hidden</type>
+						<options> <readonly/> </options>
+					</e_xType>
+					<e_fkDocument>
+						<type>hidden</type>
+						<options> <readonly/> </options>
+					</e_fkDocument>
+					<e_xNature>
+						<type>hidden</type>
+						<options> <readonly/> </options>
+					</e_xNature>
+					<e_Ordre>
+						<type>hidden</type>
+						<options> <readonly/> </options>
+					</e_Ordre>
+
+					<e_TopActif>
+						<type>Select</type>
+						<options>
+							<label>Voulez-vous que ce chapitre soit inclus dans le rapport ?</label>
+						</options>
+					</e_TopActif>
+					
+					<e_proche_id>
+						<type>Text</type>
+						<options>
+							<label>Proche</label>
+						</options>
+					</e_proche_id>
+					
+					<proche_nom>
+						<type>text</type>
+						<options>
+							<label>Nom</label>
+						</options>
+					</proche_nom>
+
+					<proche_prenom>
+						<type>text</type>
+						<options>
+							<label>Prénom</label>
+						</options>
+					</proche_prenom>
+
+					<proche_adresse>
+						<type>text</type>
+						<options>
+							<label>Adresse</label>
+						</options>
+					</proche_adresse>
+
+					<proche_lien>
+						<type>text</type>
+						<options>
+							<label>Lien</label>
+						</options>
+					</proche_lien>
+
+					<proche_tel>
+						<type>text</type>
+						<options>
+							<label>Tél.</label>
+						</options>
+					</proche_tel>
+
+					<proche_email>
+						<type>text</type>
+						<options>
+							<label>Email</label>
+						</options>
+					</proche_email>
+					
+				<!-- Les boutons de niveau formulaire -->
+					<submitSauver>
+						<type>submit</type>
+						<options>
+							<label>Valider</label>
+						</options>
+					</submitSauver>
+					
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>
+
+				</elements>
+			</formConfig>
+			
+		<!--*******************************************************************************************
+			*******  Partie 2 (formConfigSql): Configuration "métier" spécifique du formulaire  *******-->
+			<formConfigSql><!-- Exemple d'architecture pour les requêtes SQL -->
+			<!--******** Si aiguillage statique **********-->
+			<!--****** SQL d'alimentation des champs *****-->
+				<defaultValues>
+					<!-- Lecture de l'objet présenté par le formulaire  -->
+					<champsTexte>
+						<defautValue>
+							<sql>
+							SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+								, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+								, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+								, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+								, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+								, ' ; POST_id2update=',IFNULL(%POST_id2update%,'null')
+							) AS variables_session ;
+							</sql>
+						</defautValue>
+						<defautValue>
+							<sql>	SELECT xType AS e_xType, fkDocument AS e_fkDocument, xNature AS e_xNature
+										, w_LIRE_ENCADRE(Texte1, '&lt;proche_nom&gt;', '&lt;/proche_nom&gt;', 1)         AS proche_nom
+										, w_LIRE_ENCADRE(Texte1, '&lt;proche_prenom&gt;', '&lt;/proche_prenom&gt;', 1)   AS proche_prenom
+										, w_LIRE_ENCADRE(Texte1, '&lt;proche_adresse&gt;', '&lt;/proche_adresse&gt;', 1) AS proche_adresse
+										, w_LIRE_ENCADRE(Texte1, '&lt;proche_lien&gt;', '&lt;/proche_lien&gt;', 1)       AS proche_lien
+										, w_LIRE_ENCADRE(Texte1, '&lt;proche_tel&gt;', '&lt;/proche_tel&gt;', 1)         AS proche_tel
+										, w_LIRE_ENCADRE(Texte1, '&lt;proche_email&gt;', '&lt;/proche_email&gt;', 1)     AS proche_email
+										, TopActif AS e_TopActif, Ordre AS e_Ordre
+								FROM tr_doc_source
+								WHERE fkClient=%SESSION_ClientId% AND id=%POST_id2update%;
+							</sql>
+						</defautValue>
+						
+						<defautValue for="e_proche_id" liste="liste" execution="noExecution">
+							<sql>
+								SELECT p.Id AS Id
+									 , p.Id AS JsBase_Compare
+									 , p.NomUsage AS proche_nom_input
+									 , p.Prenom AS proche_prenom_input
+ 									 , p.Denomination AS Denomination
+									 , nm.LibelleCourt AS proche_lien_input
+									 , IFNULL(coord.Email,'') AS proche_email_input
+									 , ad.Adresse AS proche_adresse_input
+									 , IFNULL(coord.Tel_Fixe,IFNULL(ad.tel_fixe,'')) AS proche_tel_input
+								FROM peproche_completeread p
+								LEFT JOIN pe_relationsociale rs ON rs.fkPE1=p.ID
+								LEFT JOIN nmlienprochetype nm ON (nm.Name=rs.xNature)
+								<!-- 202103003_Denormalisation_pe_coordonnee : table dénormaliée pe_coordonnee_c -->
+								<!-- 202103003_Denormalisation_pe_coordonnee : permet d'eviter les produits cartésiens entre plusieurs tables pe_coordonnee -->								
+								LEFT JOIN pe_coordonnee_c coord ON (coord.fkclient=p.fkclient AND coord.fkPers=p.Id)
+								LEFT JOIN tr_adresse ad
+									ON (ad.Id=p.fkAdrParDefaut)
+								WHERE p.fkClient=%SESSION_ClientId% AND p.fkDossier=%SESSION_DossierId%
+								GROUP BY p.ID
+								ORDER BY p.Denomination;
+							</sql>
+							<valueCol>Id</valueCol>
+							<labelCol>Denomination</labelCol>
+							<pHolderLabel></pHolderLabel>
+							<pHolderValue>null</pHolderValue>
+						</defautValue>
+					</champsTexte>
+
+					<!-- 	Contenu des listes de références -->
+					<listesReference>
+						<!-- Liste des champs devant faire l'objet d'une requête SQL pour alimentation -->
+						<e_TopActif>
+							<sql>
+								SELECT Name, LibelleLong
+								FROM nmouinonbooleen ORDER BY Groupe, Ordre;
+							</sql>
+							<valueCol>Name</valueCol>
+							<labelCol>LibelleLong</labelCol>
+						</e_TopActif>
+					</listesReference>
+				</defaultValues>
+				
+			<!--********** SQL des actions **********-->
+				<actions>
+					<submitSauver>
+						<prevalidation>
+						</prevalidation>
+						<validation>
+							<sql>
+								CALL PS_SrcChapitre_Update_Val_v3(@xml, %SESSION_UserId%, %SESSION_ClientId%, %SESSION_DossierId%
+								, %POST_id2update%, %FIELD_e_xType%, %FIELD_e_fkDocument%, %FIELD_e_xNature%, NULL
+								, CONCAT( '&lt;proche_nom&gt;', IFNULL(%FIELD_proche_nom%, ''), '&lt;/proche_nom&gt;'
+										, '&lt;proche_prenom&gt;', IFNULL(%FIELD_proche_prenom%, ''), '&lt;/proche_prenom&gt;'
+										, '&lt;proche_adresse&gt;', IFNULL(%FIELD_proche_adresse%, ''), '&lt;/proche_adresse&gt;'
+										, '&lt;proche_lien&gt;', IFNULL(%FIELD_proche_lien%, ''), '&lt;/proche_lien&gt;'
+										, '&lt;proche_tel&gt;', IFNULL(%FIELD_proche_tel%, ''), '&lt;/proche_tel&gt;'
+										, '&lt;proche_email&gt;', IFNULL(%FIELD_proche_email%, ''), '&lt;/proche_email&gt;')
+								, NULL, %FIELD_e_TopActif%, %FIELD_e_Ordre%);
+							 	SELECT @xml;
+							</sql>
+						</validation>
+					</submitSauver>
+				</actions>
+			</formConfigSql>
+
+		<!--*****************************************************************************
+			*********  Partie 3 (formConfigLayout): Mise en page du formulaire  *********-->
+			<formConfigLayout>
+				<zone titre="DIPM - Contenu du chapitre">
+			<!--		<groupement>
+						<input id="variables_session" type="note" />
+					</groupement>		-->
+					<groupement >
+						<input id="e_xType" />
+						<input id="e_fkDocument" />
+						<input id="e_xNature" />
+						<input id="e_Ordre" />
+					</groupement>
+					<groupement>
+						<input id="note_intro" type="note"/>
+					</groupement>
+					<groupement>
+						<input id="e_TopActif" />
+					</groupement>
+					<groupement alignement="vertical">
+						<input id="e_proche_id" taille="large" class="ListeAutoComplete" />
+					</groupement>
+					<groupement>
+						<input id="proche_lien" taille="large"/>
+					</groupement>
+					<groupement>
+					  <input id="proche_nom" taille="large"/>
+					  <input id="proche_prenom" taille="large"/>
+					</groupement>
+					<groupement>
+					  <input id="proche_adresse" taille="xl"/>
+					</groupement>
+					<groupement>
+					  <input id="proche_tel" taille="large"/>
+					  <input id="proche_email" taille="large"/>
+					</groupement>
+				</zone>
+			</formConfigLayout>
+			
+		</user>
+	</localhost>
+</form>

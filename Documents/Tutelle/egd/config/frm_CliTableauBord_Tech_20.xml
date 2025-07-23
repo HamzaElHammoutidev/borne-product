@@ -1,0 +1,193 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+  <localhost>
+    <user>
+
+	<passageSession>
+		<nom>PersonneId,ObligationId,BienId,CompteBancaireId</nom>
+		<valeur>0,0,0,0</valeur>
+	</passageSession>
+
+<!-- ****************************************************
+*********  Configuration Zend du formulaire  ************
+********************************************************* -->
+<formConfig>
+	<name>frm_CliTableauBord_Tech_20</name>
+	<method>post</method>
+	<elements>
+		<!-- Elements -->
+		<variables_session>
+			<type>textarea</type>
+			<options>
+				<readonly/>
+				<value>Var session = ?</value>
+				<cols>100</cols> <rows>1</rows>
+			</options>
+		</variables_session>
+    <liste_tableau>
+      <type>textarea</type>
+    </liste_tableau>
+
+		<!--<submitSauver>
+			<type>submit</type>
+			<options>
+				<label>Valider</label>
+			</options>
+		</submitSauver>-->
+
+		<submitAnnuler>
+			<type>submit</type>
+			<options>
+				<label>Annuler</label>
+			</options>
+		</submitAnnuler>
+
+	</elements>
+</formConfig>
+
+
+<!-- **************************************************
+*******  Comportement "metier" du formulaire    *******
+******************************************************* -->
+<formConfigSql>
+
+	<defaultValues>
+		<!-- ______  SQL de lecture de l'objet affiche  ___________ -->
+		<champsTexte>
+			<!-- "for" indique la zone a ecrire (indispensable) et le tag "liste" (='liste') indique qu'il s'agit d'une liste a afficher  -->
+			<defautValue>
+				<sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+					, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+					, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+					, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+					, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+					) AS variables_session;
+				</sql>
+			</defautValue>
+      <defautValue for="liste_tableau" liste="liste" >
+        <sql>
+            SELECT ccl_id                                        AS donneeListe,
+                   ccl_id                                        AS NoClient
+                 , ccl_raison_sociale                            AS 'Raison sociale'
+                 , ccl_statut_reg                                AS Statut
+                 , DATE_FORMAT(ccl_date_creation,'%%d/%%m/%%Y')  AS 'Créé le'
+                 , DATE_FORMAT(fact_datedebut,'%%d/%%m/%%Y')     AS 'Début fact.'
+                 , DATE_FORMAT(fact_datefin,'%%d/%%m/%%Y')       AS 'Fin fact.'
+                 , DATE_FORMAT(ccl_date_fermeture,'%%d/%%m/%%Y') AS 'Arrêt le.'
+                 ,IFNULL(mp.mop_libelle,'')                      AS 'mode de paiement'
+                 -- , IFNULL(ot.fta_libelle_long,'')             AS 'Type d''abonnement'
+            FROM   ecommerce.compte_client ccl
+            LEFT JOIN ecommerce.mode_de_paiement mp ON mp.mop_id=ccl.mode_de_paiement
+            -- LEFT JOIN ecommerce.offre_tarifaire ot ON ot.fta_id=ccl.fta_id
+            WHERE ccl.fta_id = 1
+              AND ccl.ccl_IsTAQ = 0
+              AND fact_datedebut > DATE_SUB(now(), INTERVAL 2 MONTH)
+              AND %SESSION_ClientId% in (100384,10000054)
+            ORDER BY fact_datedebut DESC, fact_datefin DESC, ccl_raison_sociale ASC
+
+        </sql>
+        <tri>
+          <champ libelle="NoClient" >
+            <champsql  ordre="croissant">ccl_id ASC</champsql>
+            <champsql ordre="decroissant">ccl_id DESC</champsql>
+          </champ>
+          <champ libelle="Raison sociale" >
+            <champsql  ordre="croissant">ccl_raison_sociale ASC</champsql>
+            <champsql ordre="decroissant">ccl_raison_sociale DESC</champsql>
+          </champ>
+          <champ  libelle="Statut">
+            <champsql  ordre="croissant">ccl_statut_reg ASC</champsql>
+            <champsql  ordre="decroissant">ccl_statut_reg DESC</champsql>
+          </champ>
+          <champ  libelle="Créé le">
+            <champsql  ordre="croissant">ccl_date_creation ASC</champsql>
+            <champsql  ordre="decroissant">ccl_date_creation DESC</champsql>
+          </champ>
+          <champ  libelle="Début fact.">
+            <champsql  ordre="croissant">fact_datedebut ASC</champsql>
+            <champsql  ordre="decroissant">fact_datedebut DESC</champsql>
+          </champ>
+          <champ  libelle="Fin fact.">
+            <champsql  ordre="croissant">fact_datefin ASC</champsql>
+            <champsql  ordre="decroissant">fact_datefin DESC</champsql>
+          </champ>
+        </tri>
+        <liste>donneeListe</liste>
+        <!-- Indiquer la donnée que l'on veut passer en paramètre au formulaire
+       ET QUI NE SERA PAS AFFICHEE dans le tableau ( par exemple l'ID d'une personne) -->
+      </defautValue>
+		</champsTexte>
+
+    <!-- _______  SQL d'alimentation des listes deroulantes  ________ -->
+    <listesReference>
+		</listesReference>
+	</defaultValues>
+
+	<defautValuesHtml>
+		<!--<defautValue for="Filtre">
+			<sql>
+      SELECT IFNULL(cc.ccl_id,'') as Id, concat(cc.ccl_id, ' - ', cc.ccl_raison_sociale) as LibelleLong, cc.mode_de_paiement,
+      IFNULL(mp.mop_libelle,'') as mop_libelle, IF(mp.mop_description is null,concat('(',mop_description,')'),'') as mop_description
+      FROM ecommerce.compte_client cc
+      LEFT JOIN ecommerce.mode_de_paiement mp ON cc.mode_de_paiement=mp.mop_id
+      WHERE cc.ccl_id=%FIELD_e_ClientId%;
+			</sql>
+			<html>
+				<div class="font_default_color">
+					<p>Client sélectionné :</p>
+					<table style="width:80%;border-collapse:collapse; border: 0px solid; margin:auto;">
+						<tr>
+							<td style="width:30%;padding:5px;">Identifiant : <b><var>Id</var></b></td>
+							<td style="width:30%;padding:5px;">Nom : <b><var>LibelleLong</var></b></td>
+							<td style="width:30%;padding:5px;">Mode de paiement : <b><var>mop_libelle</var></b><i></i></td>
+						</tr>
+					</table>
+				</div>
+			</html>
+		</defautValue>-->
+	</defautValuesHtml>
+
+	<!-- ________  SQL de definition des listes de liens  _____ -->
+	<liens>
+	</liens>
+
+	<!-- ________   SQL des actions   _________ -->
+	<actions>
+		<!--<submitSauver>
+			<validation>
+        <sql>
+			    CALL PS_Tech_ModePaiement_Update_Val(@xml, %FIELD_e_ClientId%, %FIELD_e_ModePaiement%); SELECT @xml;
+        </sql>
+			</validation>
+		</submitSauver>-->
+	</actions>
+
+</formConfigSql>
+
+
+<!-- ****************************************************
+*************  Mise en page du formulaire  **************
+********************************************************* -->
+<formConfigLayout>
+	<zone titre="Clients non facturés ou facturés depuis moins de 2 mois" id="zone1">
+		<groupement>
+			<!--<html id="Filtre" />-->
+     <input id="liste_tableau" liste="liste"/>
+		</groupement>
+    <!--
+		<groupement type="static">
+			<input id="e_ModifClient" bouton="bas">
+				<lienPopup libelle="Modifier le client" url="#" idForm="frm_CliTableauBord_Tech_6_1" />
+			</input>
+		</groupement>
+		<groupement>
+			<input id="e_ClientId" />
+      <input id="e_ModePaiement" taille="large" class="ListeAutoComplete"/>
+		</groupement>
+  -->
+	</zone>
+</formConfigLayout>
+
+    </user>
+  </localhost>
+</form>

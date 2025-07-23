@@ -1,0 +1,291 @@
+<?php
+include_once("php2js.php");
+require_once "../application/classes/listeFonction.php";
+
+echo $this->docType();
+// Base de l'url pour les images
+$baseUrl = $this->baseUrl();
+$listeComptes = $this->listeComptes;
+$listeCategorieComptable = $this->listeCategorieComptable;
+$listeModePaiement = $this->listeModePaiement;
+$listeContrat = $this->listeContrat;
+$listeBiens = $this->listeBiens;
+$listeDonnees = $this->listeDonnees;
+$listeCorrespondant = $this->listeCorrespondant;
+
+include_once 'entete.phtml';
+//include_once 'menu.phtml';
+if(!empty($session->DossierId))
+{ include_once 'menu.phtml';
+}
+else
+{
+?>
+</div><!-- a enlever si rajout menu.phtml-->
+<?php
+}
+?>
+<script type="text/javascript">
+	function filtrer(valeurFiltre)
+	{ document.getElementById('filtreSelected').value=valeurFiltre;
+		document.getElementById('actionToDo').value="filtrer";
+		document.getElementById('form').submit();
+		return true;
+	}
+
+	function trier()
+	{ if(document.getElementById('orderBy').value=="DESC")
+			document.getElementById('orderBy').value="ASC";
+		else
+			document.getElementById('orderBy').value="DESC";
+		document.getElementById('actionToDo').value="trier";
+		document.getElementById('form').submit();
+		return true;
+	}
+
+	function submitEtRedirect(adresse)
+	{ document.getElementById('adresseChangement').value = adresse;
+		document.getElementById('form').submit();
+	}
+
+	function affecteContrat(idContrat, ligne)
+	{ if(idContrat!=0)
+		{ document.getElementById('form')["fkTiers"+ligne].value = tabContrat[idContrat]["ValAuto_Tiers"];
+			document.getElementById('form')["xModePaiement"+ligne].value = tabContrat[idContrat]["ValAuto_MP"];
+			document.getElementById('form')["xCleComptable"+ligne].value = tabContrat[idContrat]["ValAuto_CC"];
+			document.getElementById('form')["fkBien"+ligne].value = tabContrat[idContrat]["ValAuto_Bien"];
+		}
+	}
+	var tabContrat = new Array();
+<?php
+	foreach($listeContrat as $contrat)
+	{ ?>
+  tabContrat[<?php echo($contrat["Id"]);?>] = {
+    "ValAuto_Tiers" : "<?php echo is_null($contrat['ValAuto_Tiers']) ? '0' : $contrat['ValAuto_Tiers']; ?>",
+    "ValAuto_CC" : "<?php echo is_null($contrat['ValAuto_CC']) ? '0' : $contrat['ValAuto_CC']; ?>",
+    "ValAuto_MP" : "<?php echo is_null($contrat['ValAuto_MP']) ? '0' : $contrat['ValAuto_MP']; ?>",
+    "ValAuto_Bien" : "<?php echo is_null($contrat['ValAuto_Bien']) ? '0' : $contrat['ValAuto_Bien']; ?>",
+  };
+<?php
+	} ?>
+	function checkAll(item)
+	{ $(':checkbox').attr('checked', item.checked);
+		item.title = (item.checked==true)? 'Tout déselectionner' : 'Tout sélectionner';
+	}
+
+	function show(id)
+	{ document.getElementById(id).style.display = "block";
+	}
+
+	function hide(id)
+	{ document.getElementById(id).style.display = "none";
+	}
+
+  function populateLists()
+  {
+    var sourceList = [], sourceName, source;
+    $('select[data-source]').each(function(select)
+    {
+      sourceName = $(this).attr('data-source');
+      if (sourceList[sourceName] == undefined)
+        sourceList[sourceName] = $('#hiddenLists select#HL_'+sourceName).html();
+      source = sourceList[sourceName];
+      $(this).html(source);
+			const dataSelect = $(this).attr('data-select');
+			if (dataSelect)
+      	$('option[value="'+dataSelect+'"]', $(this)).attr('selected', 'selected');
+    });
+  }
+
+</script>
+
+	<div id="corps">
+		<div class="englobeFormulaire"></div>
+		<div id="colcentregrand">
+			<h3 class="vert">Affectation comptable des écritures télétransmises ou téléchargées</h3>
+			<div class="zone">
+				<div class="intzone">
+<?php
+  if(!empty($this->messErreur))
+  { echo($this->messErreur."<br>");
+  }
+  else
+  {
+?>
+          <?php if(!empty($this->messRetour)) echo($this->messRetour."<br>"); ?>
+          <form id="form" action="" method="post">
+            <input type="hidden" name="adresseChangement" id="adresseChangement" value="">
+            <input type="hidden" name="page" value="<?php echo $this->page?>">
+            <input type="hidden" name="actionToDo" id="actionToDo" value="">
+            <input type="hidden" name="orderBy" id="orderBy" value="<?php echo($session->rapprochementComptable["orderBy"]);?>">
+            <input type="hidden" name="filtreSelected" id="filtreSelected" value="<?php echo($session->rapprochementComptable["filtreSelected"]);?>">
+            <!-- Modifications diverses (chgt ordre, styles) LCH 09.10.2013 pour affichage en ligne des boutons d'action -->
+            <div class="clear"></div>
+            <div class="left">Filtre : </div>
+            <div class="left" style="padding-top:0">
+              <select name="filtre" id="filtre" class="selectautoadjust" onChange="javascript:filtrer(this.value);">
+                <option value='0'>Toutes les écritures non rapprochées</option>
+                <option value='99999' <?php if($session->rapprochementComptable["filtreSelected"]=='99999'){echo "selected='selected'";}?>>Toutes les écritures non affectées (99999)</option>
+        <?php
+        foreach($listeComptes as $element)
+        { ?>
+                <option value='<?php echo $element["IDLISTE"];?>'<?php if($session->rapprochementComptable["filtreSelected"]==$element["IDLISTE"]){echo ' selected="selected"';}?>><?php echo $element["LIBELLE"];?></option>
+        <?php
+        } ?>
+              </select>
+            </div>
+            <div class='clear h10'></div>
+            <div class='left'>Actions : </div>
+            <!-- Début Ajout GBA 15.01.2010 - Nouveau bouton valider sans rapprocher -->
+            <div class='boutonsSpecial left' style='padding:0'>
+              <div class='bouton'>
+                <input type='submit' value='Enregistrer les modifications SANS rapprocher' onclick="document.getElementById('actionToDo').value='valider2';">
+              </div>
+            </div>
+            <!-- Fin Ajout GBA 15.01.2010 -->
+            <div class='boutonsSpecial'>
+              <div class='bouton'>
+                <input type='submit' value='Enregistrer les modifications ET rapprocher' onclick="document.getElementById('actionToDo').value='valider';">
+              </div>
+            </div>
+            <div class='clear h10'></div>
+            <br>
+            <div class="load" style="background-position:center center;height:80px"><p style="padding-top:50px">Chargement en cours</p></div>
+            <div id="hiddenLists" style="display:none">
+              <select id="HL_Contrat">
+                <option value='0'>-- Choisir --</option>
+                <?php foreach($listeContrat as $contrat) : ?>
+                  <option value='<?php echo $contrat["Id"]?>' title='<?php echo htmlentities($contrat["Libelle"],ENT_QUOTES,"UTF-8")?>'><?php echo $contrat["Libelle"]?></option>
+                <?php endforeach; ?>
+              </select>
+              <select id="HL_Correspondant">
+                <option value='0'>-- Choisir --</option>
+                <?php $optgroup=""; ?>
+                <?php foreach($listeCorrespondant as $correspondant) : ?>
+                  <?php if($optgroup != $correspondant["Categorie"]) : ?>
+                    <?php if ($optgroup != "") : ?>
+                      </optgroup>
+                    <?php endif; ?>
+                    <?php $optgroup= $correspondant["Categorie"]; ?>
+                    <optgroup label="<?php echo $correspondant["Categorie"]?>">
+                  <?php endif;?>
+                  <option value='<?php echo $correspondant["Id"]?>' title="<?php echo htmlentities($correspondant["Denomination"],ENT_QUOTES,"UTF-8")?>"><?php echo $correspondant["Denomination"]?></option>
+                <?php endforeach; ?>
+              </select>
+              <select id="HL_Categorie">
+                <option value='0'>-- Choisir --</option>
+                <?php $optgroup=""; ?>
+                <?php foreach($listeCategorieComptable as $element) : ?>
+                  <?php if($element["cadre"] != $optgroup) : ?>
+                    <?php if ($optgroup != "") : ?>
+                      </optgroup>
+                    <?php endif; ?>
+                    <?php $optgroup= $element["cadre"]; ?>
+                    <optgroup label="<?php echo $element["cadre"]?>">
+                  <?php endif;?>
+                  <option value='<?php echo $element["Cle"]?>' title="<?php echo htmlentities($element["Libelle"],ENT_QUOTES,"UTF-8")?>"><?php echo $element["Libelle"]?></option>
+                <?php endforeach; ?>
+              </select>
+              <select id="HL_Biens">
+                <option value='0'>-- Choisir --</option>
+                <?php foreach($listeBiens as $bien) : ?>
+                  <option value='<?php echo $bien["Id"]?>' title="<?php echo htmlentities($bien["Libelle"],ENT_QUOTES,"UTF-8")?>"><?php echo $bien["Libelle"]?></option>
+                <?php endforeach; ?>
+              </select>
+              <select id="HL_Paiement">
+                <option value='0'>----</option>
+                <?php foreach($listeModePaiement as $modePaiement) : ?>
+                  <option value='<?php echo $modePaiement["Name"]?>' title="<?php echo htmlentities($modePaiement["Libelle"],ENT_QUOTES,"UTF-8")?>"><?php echo $modePaiement["Libelle"]?></option>
+                <?php endforeach; ?>
+              </select>
+            </div>
+
+            <div class='tableau'>
+              <div class='tr1000'>
+                <div class='fisrtTh size22'><input type='checkbox' style="float:left;margin-top:15px;" onclick="javascript:checkAll(this)" title="Tout sélectionner"></div>
+                <div class='th size65'><img src="<?php echo $this->baseUrl?>/img/transparent.gif" height="20" width="1" style="vertical-align:middle"></img><a href="#" onclick="javascript:trier();" id="dateClick">Date<br><?php if(strcmp($session->rapprochementComptable["orderBy"], "DESC")!=0){echo("<img src='".$this->baseUrl()."/img/icone_down.gif'>");}else{echo("<img src='".$this->baseUrl()."/img/icone_up.gif'>");}?></a></div>
+                <div class='th size200'>Libellé</div>
+                <div class='th size85'>Débit</div>
+                <div class='th size85'>Crédit</div>
+                <div class='th size105'>Contrat</div>
+                <div class='th size105'>Correspondant</div>
+                <div class='th size105'>Catégorie<br>comptable(*)</div>
+                <div class='th size65'>Mode<br>paiement</div>
+                <div class='lastTh size105'>Biens</div>
+              </div>
+<?php
+    if(!empty($this->listeDonnees) && count($this->listeDonnees)>0)
+    { $i=0;
+      foreach($listeDonnees as $id=>$donnees)
+      {
+?>
+              <input type="hidden" name="xtype[<?php echo($i);?>]" value="<?php echo($donnees["xtype"]);?>">
+              <input type="hidden" name="Id[<?php echo($i);?>]" value="<?php echo($donnees["Id"]);?>">
+              <input type="hidden" name="NumPiece[<?php echo($i);?>]" value="<?php echo($donnees["NumPiece"]);?>">
+              <div class='tr1000'>
+                <div class='specialTd size22'>
+                  <input type='checkbox' name='check[<?php echo($i);?>]' id='check<?php echo($i);?>' <?php if($donnees["checked"]){echo("checked='checked'");};?>>
+                </div>
+                <div class='normalPaddindOffTd size65'>
+                  <?php echo(conversionDateEGD($donnees["DateComptable"],false, 'long'));?>
+                </div>
+                <div class='normalPaddindOffTd size200'>
+                  <input class="classInputText200" type="text" name="Libelle[<?php echo($i);?>]" id="Libelle<?php echo($i);?>" onmouseOver="show('commentaire_<?php echo($i);?>')" onmouseOut="hide('commentaire_<?php echo($i);?>')" onChange="document.getElementById('check<?php echo($i);?>').checked='checked';" value="<?php echo(htmlentities($donnees["Libelle"], ENT_QUOTES,'UTF-8'));?>"/>
+                </div>
+                <div id="commentaire_<?php echo($i);?>" class="div_infobulle"><?php if ($donnees['Commentaires'] != ""){echo '<span class="commentaire_infobulle">'.$donnees['Commentaires'].'</span>';} ?></div>
+                <div class='normalPaddindOffTd size85'><?php echo($donnees["MontantDebit"]);?></div>
+                <div class='normalPaddindOffTd size85'><?php echo($donnees["MontantCredit"]);?></div>
+                <div class='normalPaddindOffTd size105'>
+                  <select class='classSelect' name="fkObligation[<?php echo($i);?>]" id="fkObligation<?php echo($i);?>" style="width:103px;margin-left:1px;" onChange="document.getElementById('check<?php echo($i);?>').checked='checked';affecteContrat(this.value, <?php echo($i);?>);" data-select="<?php echo $donnees['fkObligation']?>" data-source="Contrat">
+                  </select>
+                </div>
+                <div class='normalPaddindOffTd size105'>
+                  <select class='classSelect' name="fkTiers[<?php echo($i);?>]" id="fkTiers<?php echo($i);?>" style="width:103px;margin-left:1px;" onChange="document.getElementById('check<?php echo($i);?>').checked='checked';" data-source="Correspondant" data-select="<?php echo $donnees['fkTiers']?>">
+                  </select>
+                </div>
+                <div class='normalPaddindOffTd size105'>
+                  <select class='classSelect' name="xCleComptable[<?php echo($i);?>]" id="xCleComptable<?php echo($i);?>" style="width:103px;margin-left:1px;" onChange="document.getElementById('check<?php echo($i);?>').checked='checked';" data-source="Categorie" data-select="<?php echo $donnees['xCleComptable']?>">
+                  </select>
+                </div>
+                <div class='normalPaddindOffTd size65'>
+                  <select class='classSelect' name="xModePaiement[<?php echo($i);?>]" id="xModePaiement<?php echo($i);?>" style="width:63px;margin-left:1px;" onChange="document.getElementById('check<?php echo($i);?>').checked='checked';" data-source="Paiement" data-select="<?php echo $donnees["xModePaiement"]?>">
+                  </select>
+                </div>
+                <div class='normalEndPaddingOffTd size105'>
+                  <select class='classSelect' name="fkBien[<?php echo($i);?>]" id="fkBien<?php echo($i);?>" style="width:103px;margin-left:1px;" onChange="document.getElementById('check<?php echo($i);?>').checked='checked';" data-source="Biens" data-select="<?php echo $donnees["fkBien"]?>">
+                  </select>
+                </div>
+              </div>
+<?php
+        $i++;
+      }
+?>
+             <script>populateLists();</script>
+              <div class="clear h10"> </div>
+              <?php echo($listeDonnees); ?>
+<?php
+    }
+    else
+    {
+?>
+              <div class="clear h10"></div>
+              <div>Toutes les écritures sont rapprochées</div>
+<?php
+    }
+?>
+            </div>
+          </form>
+<?php
+	}
+?>
+				</div> <!-- intzone -->
+        <script>$('.load').remove();</script>
+				<div class="clear h10"></div>
+			</div> <!-- zone -->
+		</div> <!-- colcentregrand -->
+		<div class="clear"></div>
+	</div> <!-- corps -->
+
+	<?php include_once('PiedPage.phtml');?>
+</body>
+</html>

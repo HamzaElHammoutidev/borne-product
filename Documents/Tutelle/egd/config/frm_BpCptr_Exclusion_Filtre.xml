@@ -1,0 +1,339 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><localhost><user>
+
+<!-- ___________________________________________________________
+    Configuration Zend du formulaire
+__________________________________________________________________ -->
+
+<formConfig>
+  <name>frm_BpCptr_Exclusion_Filtre</name>
+  <method>post</method>
+  <elements>
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols>
+        <rows>1</rows>
+      </options>
+    </variables_session>
+
+  <!-- Critères organisationnels -->
+    <e_fkEquipe>
+      <type>Text</type>
+      <options>
+        <label>Equipe</label>
+      </options>
+    </e_fkEquipe>
+    <e_fkFonction>
+      <type>Text</type>
+      <options>
+        <label>Fonction des utilisateurs</label>
+      </options>
+    </e_fkFonction>
+    <e_fkUser>
+      <type>Text</type>
+      <options>
+        <label>OU Utilisateur</label>
+      </options>
+    </e_fkUser>
+    <!--<e_fkRole>
+      <type>Text</type>
+      <options>
+        <label>Rôle sur les dossiers</label>
+      </options>
+    </e_fkRole>-->
+    <e_fkDossier>
+      <type>Text</type>
+      <options>
+        <label>OU Protégé</label>
+      </options>
+    </e_fkDossier>
+    <e_fkTypGprCptr>
+      <type>Text</type>
+      <options>
+        <label>Famille de check-lists</label>
+      </options>
+    </e_fkTypGprCptr>
+    <e_fkTypCptr>
+      <type>Text</type>
+      <options>
+        <label>Type de check-lists</label>
+      </options>
+    </e_fkTypCptr>
+    <e_fkTypeChecklistDetail>
+      <type>Text</type>
+      <options>
+        <label>Type de contrôle</label>
+      </options>
+    </e_fkTypeChecklistDetail>
+
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Filtrer</label>
+      </options>
+    </submitSauver>
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Annuler</label>
+      </options>
+    </submitAnnuler>
+
+  </elements>
+</formConfig>
+
+<!-- ______________________________________________________________________
+    Configuration "métier" spécifique du formulaire
+____________________________________________________________________________ -->
+
+<formConfigSql>
+  <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+  <defaultValues>
+    <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+          SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+            , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+            , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+            ) AS variables_session;
+        </sql>
+      </defautValue>
+      <!-- Dans le cadre d'une liste, le tag "for" indiquant la zone où écrire est indispensable,
+       et le tag liste contenant "liste" permet d'indiquer qu'il s'agit d'une liste à afficher  -->
+      <!--
+       	  if(!isset($session->ctxActBpCptrListFiltreEquipe))  $session->ctxActBpCptrListFiltreEquipe 	= $session->GroupeId;
+       	  if(!isset($session->ctxActBpCptrListTypeGrpCptr)) 	$session->ctxActBpCptrListTypeGrpCptr 	= '';
+       	  if(!isset($session->ctxActBpCptrListTypeCptr)) 			$session->ctxActBpCptrListTypeCptr 			= '';
+           , IFNULL('%SESSION_ctxActBpCptrListFiltreRole%','')   AS e_fkRole
+      -->
+
+      <defautValue>
+        <sql>
+          SELECT  ExtractString('%SESSION_ctxActBpCptrListExclusionFiltre%', '|', 1)	AS e_fkEquipe
+                , ExtractString('%SESSION_ctxActBpCptrListExclusionFiltre%', '|', 2)	AS e_fkUser
+                , ExtractString('%SESSION_ctxActBpCptrListExclusionFiltre%', '|', 3)	AS e_fkFonction
+                , ExtractString('%SESSION_ctxActBpCptrListExclusionFiltre%', '|', 4)	AS e_fkDossier
+                , ExtractString('%SESSION_ctxActBpCptrListExclusionFiltre%', '|', 5)	AS e_fkTypGprCptr
+                , ExtractString('%SESSION_ctxActBpCptrListExclusionFiltre%', '|', 6)	AS e_fkTypCptr
+                , ExtractString('%SESSION_ctxActBpCptrListExclusionFiltre%', '|', 7)	AS e_fkTypeChecklistDetail;
+        </sql>
+      </defautValue>
+
+      <defautValue for="e_fkEquipe" liste="liste">
+        <sql>
+            SELECT 0 as Id, '-' as Libelle, 0 as ordre FROM do_dossier WHERE fkClient=%SESSION_ClientId% AND topArchive=0 AND (fkGrpEquipe IS NULL OR fkGrpEquipe=0) LIMIT 1
+            UNION
+            (
+            SELECT g.Id, CONCAT(IFNULL(g.LibelleCourt,''), ' - ', IFNULL(g.LibelleLong,'')) AS Libelle, 1 as ordre
+            FROM bp_groupe g
+            INNER JOIN peusers u ON (g.fkClient=u.fkClient AND g.id=u.grp_id)
+            WHERE g.fkClient=%SESSION_ClientId%
+            AND u.uti_si_actif=1
+            GROUP BY g.Id
+            ORDER BY CONCAT(IFNULL(g.LibelleCourt,''), ' - ', IFNULL(g.LibelleLong,''))
+            ) ORDER BY ordre,Libelle;
+        </sql>
+        <valueCol>Id</valueCol>
+        <labelCol>Libelle</labelCol>
+        <pHolderLabel>TOUTES</pHolderLabel>
+        <pHolderValue>-1</pHolderValue>
+      </defautValue>
+
+      <defautValue for="e_fkFonction" liste="liste" execution="noExecution">
+        <sql>
+            SELECT  IFNULL(fon_id,'') AS Id,
+            UPPER(IFNULL(fon_libelle,'')) AS Libelle
+            FROM lst_peusers
+            WHERE fkClient=%SESSION_ClientId%
+            AND ('@refList'=-1 or '@refList'=grp_id)
+            group by IFNULL(fon_id,'')
+            order by IFNULL(fon_libelle,'')
+        </sql>
+        <valueCol>Id</valueCol>
+        <labelCol>Libelle</labelCol>
+        <pHolderLabel>TOUTES</pHolderLabel>
+        <pHolderValue>-1</pHolderValue>
+      </defautValue>
+
+      <!--
+      <defautValue for="e_fkRole" liste="liste">
+        <sql>
+            select 'UserTuteur' as Id, 'Mandataire' as Libelle
+            UNION
+            select 'UserAdmin' as Id, 'Gestion' as Libelle
+            UNION
+            select 'UserCompta' as Id, 'Comptabilité' as Libelle
+            UNION
+            select 'UserPatrim' as Id, 'Patrimoine' as Libelle
+            UNION
+            select 'UserJuridi' as Id, 'Juridique' as Libelle
+        </sql>
+        <valueCol>Id</valueCol>
+        <labelCol>Libelle</labelCol>
+        <pHolderLabel>TOUS</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+      -->
+      <!--
+          ++> select grp_id,grp_LibelleCourt,fon_id,fon_libelle,uti_id,jos_users_id,denomination_NP from lst_peusers l where l.fkclient=100883 order by l.fon_libelle,denomination_NP ;
+      -->
+
+      <defautValue for="e_fkUser" liste="liste">
+        <sql>
+            SELECT jos_users_id Id
+            , CONCAT('*** ', UPPER(IFNULL(fon_libelle,'')), ' ***') AS Role
+            -- , concat(jos_users_id,' - ',IFNULL(denomination_NP,'')) AS Libelle
+            , IFNULL(denomination_NP,'') AS Libelle
+            FROM lst_peusers
+            WHERE fkClient=%SESSION_ClientId%
+            AND ('@refList'=-1 or '@refList'=grp_id)
+            ORDER BY fon_libelle,denomination_NP ;
+        </sql>
+        <group>Role</group>
+        <valueCol>Id</valueCol>
+        <labelCol>Libelle</labelCol>
+        <pHolderLabel>TOUS</pHolderLabel>
+        <pHolderValue>-1</pHolderValue>
+      </defautValue>
+
+      <defautValue for="e_fkDossier" liste="liste">
+        <sql>
+			SELECT d.Id
+      -- , concat(d.Id,'#et#nbsp;-#et#nbsp;', replace(ifnull(pp_Concat_Denomination_NP_v2(pe.xCivilite,pe.Prenom,pe.Nom,pe.NomUsage),''),' ','#et#nbsp;')) AS Libelle
+      , replace(ifnull(pp_Concat_Denomination_NP_v2(pe.xCivilite,pe.Prenom,pe.Nom,pe.NomUsage),''),' ','#et#nbsp;') AS Libelle
+			FROM do_dossier d
+			LEFT JOIN pe_personne pe ON pe.fkclient=d.fkClient AND pe.ID=d.fkPersProtegee
+            WHERE d.fkClient=%SESSION_ClientId%
+            AND ('@refList'=-1 or '@refList'=d.fkGrpEquipe)
+            ORDER BY ifnull(pp_Concat_Denomination_NP_v2(pe.xCivilite,pe.Prenom,pe.Nom,pe.NomUsage),'');
+        </sql>
+        <valueCol>Id</valueCol>
+        <labelCol>Libelle</labelCol>
+        <pHolderLabel>TOUS</pHolderLabel>
+        <pHolderValue>-1</pHolderValue>
+      </defautValue>
+
+      <defautValue for="e_fkTypGprCptr" liste="liste" execution="noExecution">
+        <sql>
+            -- SELECT gpcpt.Name as Id, gpcpt.Name, gpcpt.LibelleCourt as Libelle -- gpcpt.LibelleLong as Libelle
+            SELECT gpcpt.Name as Id, gpcpt.LibelleCourt as Libelle
+            FROM nmbpgrpcompteurdoss gpcpt
+            INNER JOIN nmbpcompteurdoss cpt ON cpt.Groupe=gpcpt.name
+            GROUP BY gpcpt.Name, gpcpt.LibelleCourt
+            -- GROUP BY gpcpt.Name, gpcpt.Name, gpcpt.LibelleCourt -- gpcpt.LibelleLong
+            -- ORDER BY gpcpt.Ordre;
+            ORDER BY gpcpt.LibelleCourt;
+            -- SELECT Name as Id, LibelleLong as Libelle FROM nmbpgrpcompteurdoss ORDER BY Ordre;
+        </sql>
+        <valueCol>Id</valueCol>
+        <labelCol>Libelle</labelCol>
+        <pHolderLabel>TOUS</pHolderLabel>
+        <pHolderValue></pHolderValue>
+      </defautValue>
+
+      <defautValue for="e_fkTypCptr" liste="liste" execution="noExecution">
+        <sql>
+            SELECT cpt.Name as Id, CONCAT(gpcpt.LibelleCourt,' - ',cpt.LibelleLong) as Libelle FROM nmbpcompteurdoss cpt
+            LEFT JOIN nmbpgrpcompteurdoss gpcpt ON gpcpt.name=cpt.Groupe
+            WHERE cpt.Groupe = IF(''@refList''='', cpt.Groupe, ''@refList'')
+            -- ORDER BY gpcpt.Ordre,cpt.Ordre;
+            ORDER BY gpcpt.LibelleCourt,cpt.LibelleLong;
+        </sql>
+        <valueCol>Id</valueCol>
+        <labelCol>Libelle</labelCol>
+        <pHolderLabel>TOUS</pHolderLabel>
+        <pHolderValue></pHolderValue>
+      </defautValue>
+
+      <defautValue for="e_fkTypeChecklistDetail" liste="liste" execution="noExecution">
+        <sql>
+            SELECT Name,LibelleLong as Libelle FROM tr_nomenclatures
+            WHERE ("'@refList'"='RenouvellementMesure' AND xType='NmBpRenouvMes')
+              OR  ("'@refList'"='MesureSsPapIdentite'  AND xType='NmBpMesSsPapIdentite')
+              OR  ("'@refList'"='MesureEnAnomalie'     AND xType='NmBpMesEnAnomalie')
+            ORDER BY LibelleLong;
+        </sql>
+        <valueCol>Name</valueCol>
+        <labelCol>Libelle</labelCol>
+        <pHolderLabel>TOUS</pHolderLabel>
+        <pHolderValue></pHolderValue>
+      </defautValue>
+
+    </champsTexte>
+
+    <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+
+  <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+  <liens>
+  </liens>
+
+  <!-- _________________________________    SQL des actions     _____________________________________________ -->
+  <actions>
+    <submitSauver>
+      <validation>
+        <sql>
+            CALL PS_Charge_4_VariableSession_Val( @xml
+                                              , 'ctxActBpCptrListExclusionFiltre'
+                                              , CONCAT_WS('|'
+                                                        , IFNULL(%FIELD_e_fkEquipe%,    '-1')
+                                                        , IF(IFNULL(%FIELD_e_fkUser%,   '-1')!=-1 AND IFNULL(%FIELD_e_fkDossier%,  '-1')!=-1,-1,IFNULL(%FIELD_e_fkUser%,  '-1')) -- On donne la priorité a FIELD_e_fkDossier s'il est renseigné en même temps que FIELD_e_fkFonction
+                                                        , IF(IFNULL(%FIELD_e_fkUser%,   '-1')!=-1 AND IFNULL(%FIELD_e_fkFonction%,  '-1')!=-1,-1,IFNULL(%FIELD_e_fkFonction%,  '-1')) -- On donne la priorité a FIELD_e_fkUser s'il est renseigné en même temps que FIELD_e_fkFonction
+                                                        , IFNULL(%FIELD_e_fkDossier%,   '-1')
+                                                        , IF(%FIELD_e_fkTypGprCptr% is null or %FIELD_e_fkTypGprCptr%=-1,'',%FIELD_e_fkTypGprCptr%)
+                                                        , IF(%FIELD_e_fkTypCptr% is null or %FIELD_e_fkTypCptr%=-1,'',%FIELD_e_fkTypCptr%)
+                                                        , IFNULL(%FIELD_e_fkTypeChecklistDetail%,    '')
+                                                        )
+                                              , NULL, NULL
+                                              , NULL, NULL
+                                              , NULL, NULL);
+              SELECT @xml;
+        </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+<!--
+*/ ______________________________________________________________________
+
+        Mise en page du formulaire
+_________________________________________________________________________ -->
+<formConfigLayout>
+  <zone titre="Critères de filtre" id="zone1">
+    <!--<groupement alignement="vertical" >
+      <input id="e_AgregatUser" taille="large" class="ListeAutoComplete"/>
+    </groupement>-->
+    <!--
+    <groupement alignement="vertical">
+        <input id="e_fkEquipe"           taille="large" class="ListeAutoComplete"/>
+        <input id="e_fkUser"             taille="large" class="ListeAutoComplete" reference="e_fkEquipe"/>
+        <input id="e_fkRole"             taille="large" class="ListeAutoComplete"/>
+        <input id="e_fkDossier"          taille="large" class="ListeAutoComplete" reference="e_fkEquipe"/>
+        <input id="e_fkTypGprCptr"       taille="large" class="ListeAutoComplete"/>
+        <input id="e_fkTypCptr"          taille="large" class="ListeAutoComplete" reference="e_fkTypGprCptr" />
+    </groupement>
+    -->
+    <groupement alignement="vertical">
+      <input id="e_fkEquipe"              taille="large" class="ListeAutoComplete"/>
+    </groupement>
+    <groupement alignement="vertical">
+      <input id="e_fkFonction"            taille="large" class="ListeAutoComplete" reference="e_fkEquipe"/>
+      <input id="e_fkUser"                taille="large" class="ListeAutoComplete" reference="e_fkEquipe"/>
+      <input id="e_fkDossier"             taille="large" class="ListeAutoComplete" reference="e_fkEquipe"/>
+    </groupement>
+    <groupement alignement="vertical">
+      <input id="e_fkTypGprCptr"          taille="large" class="ListeAutoComplete"/>
+      <input id="e_fkTypCptr"             taille="large" class="ListeAutoComplete" reference="e_fkTypGprCptr" />
+      <input id="e_fkTypeChecklistDetail" taille="large" class="ListeAutoComplete" reference="e_fkTypCptr"/>
+    </groupement>
+  </zone>
+</formConfigLayout>
+
+</user></localhost></form>

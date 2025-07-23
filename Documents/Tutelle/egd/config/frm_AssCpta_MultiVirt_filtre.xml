@@ -1,0 +1,303 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><localhost><user>
+
+<!-- ___________________________________________________________
+    Configuration Zend du formulaire 
+__________________________________________________________________ -->
+
+<formConfig>
+  <name>frm_AssCpta_MultiVirt_filtre</name> 
+  <method>post</method>
+  <elements>
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols>
+        <rows>1</rows>
+      </options>
+    </variables_session>
+
+    <e_ObxTypeNature>
+      <type>text</type>
+      <options>
+        <label>Type de contrat</label>
+      </options>
+    </e_ObxTypeNature>
+    
+	<tiers_relation>
+		<type>text</type>
+		<options>
+			<label>Correspondant</label>
+		</options>
+	</tiers_relation>
+					
+    <e_xSitDossier>
+      <type>Text</type>
+      <options>
+        <label>Situation du dossier</label>
+      </options>
+    </e_xSitDossier>
+
+  <!-- Critères organisationnels -->
+    <e_fkEntite>
+      <type>Text</type>
+      <options>
+        <label>de l'entité</label>
+      </options>
+    </e_fkEntite>
+    
+    <e_fkUser>
+      <type>Text</type>
+      <options>
+        <label>suivis par</label>
+      </options>
+    </e_fkUser>
+
+
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Filtrer</label>
+      </options>
+    </submitSauver>
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Annuler</label>
+      </options>
+    </submitAnnuler>
+
+  </elements>
+</formConfig>
+
+<!-- ______________________________________________________________________
+    Configuration "métier" spécifique du formulaire
+____________________________________________________________________________ -->
+
+<formConfigSql>
+  <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+  <defaultValues>
+    <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+            , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+            , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+            , ' ; ctxActAssCptaMultiVirtFiltre=',IFNULL('%SESSION_ctxActAssCptaMultiVirtFiltre%','null')
+            ) AS variables_session;
+        </sql>
+      </defautValue>
+      <!-- Dans le cadre d'une liste, le tag "for" indiquant la zone où écrire est indispensable,
+       et le tag liste contenant "liste" permet d'indiquer qu'il s'agit d'une liste à afficher  -->
+      
+      <defautValue>
+        <sql>
+SELECT  ExtractString('%SESSION_ctxActAssCptaMultiVirtFiltre%', '|', 1) AS e_fkEntite
+      , ExtractString('%SESSION_ctxActAssCptaMultiVirtFiltre%', '|', 2) AS e_fkUser
+      , CONCAT(ExtractString('%SESSION_ctxActAssCptaMultiVirtFiltre%', '|', 3)
+              , '|'
+              , ExtractString('%SESSION_ctxActAssCptaMultiVirtFiltre%', '|', 4)) AS e_ObxTypeNature
+      , ExtractString('%SESSION_ctxActAssCptaMultiVirtFiltre%', '|', 5) AS e_xSitDossier;
+        </sql>
+      </defautValue>
+      
+      <defautValue for="e_ObxTypeNature" liste="liste">
+        <sql>
+SELECT UPPER(u.LibelleLong) AS Univers
+     , tmp.Groupe
+     , CONCAT('ObGenerique|', tmp.Name) AS TypeEtNature
+     , tmp.LibelleLong
+     , tmp.Ordre
+  FROM
+      ( SELECT nat.Name
+             , nat.LibelleLong
+             , nat.Groupe
+             , nat.Ordre
+             , UnivPub.Obj2_NameComp AS xUnivers
+          FROM nmobnature nat
+            LEFT JOIN tr_reglecompatibilite UnivPub
+                ON    UnivPub.fkClient=0 AND UnivPub.xType='Rc2ObUniv' AND UnivPub.xNature='ObligUniv'
+                  AND (UnivPub.Obj1_xTypeComp='ObGenerique' OR UnivPub.Obj1_xTypeComp='*')
+                  AND (UnivPub.Obj1_xNatureComp=nat.Name OR UnivPub.Obj1_xNatureComp='*')
+          WHERE (nat.Filtre = "ObGenerique" OR Filtre = "*")
+            AND TopObsolete = 0
+      ) tmp
+      LEFT JOIN tr_nomenclatures u
+        ON    u.fkClient = 0
+          AND u.xType = 'NmDcUnivers'
+          AND u.Name = tmp.xUnivers
+      
+  ORDER BY Univers, Groupe, Ordre, LibelleLong;
+        </sql>
+        <valueCol>TypeEtNature</valueCol>
+        <labelCol>LibelleLong</labelCol>
+          <groupList>
+            <group>Univers</group>
+            <group>Groupe</group>
+          </groupList>
+        <pHolderLabel> --- Choisir un type de contrat ---</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+	
+	  <defautValue for="tiers_relation" liste="liste">     
+		<sql>
+			(SELECT p.Id AS Id
+			, CONCAT( p.LibList_NPAd, ' (', COUNT(rs.Id), ' doss.)') AS Denomination
+			, IF( p.xType = 'PeFournisseur', n.LibelleCourt, p.LibelleCourt ) AS Groupe 
+			FROM pegenerique_completeread p
+			LEFT JOIN nmcatfournastel n ON (p.xCategorie = n.Name)
+			  <!-- 202003005_pegenerique_Groupe - Les tables mm_entite et tr_adresse font déjà partie de la vue pegenerique_completeread --> 
+			  <!-- utilisation de p.libellecourt à la place de m.libellecourt -->
+			<!-- LEFT JOIN mm_entite m ON (p.xType = m.Name)
+			LEFT JOIN tr_adresse ad ON (p.fkClient = ad.fkClient AND p.fkAdrParDefaut = ad.Id) -->
+			LEFT JOIN pe_relationsociale rs ON (rs.fkClient = %SESSION_ClientId% AND rs.fkPE1 = p.Id AND rs.xType NOT IN ('RsLienProche','RsHierarchique'))
+			WHERE (   p.fkClient = %SESSION_ClientId%
+			AND (   p.xType NOT IN ('PeProche','PeProtegee') 
+				OR (p.xType ='PeProche' AND p.fkDossier=%SESSION_DossierId%) 
+				OR (p.xType ='Peprotegee' AND p.fkDossier=%SESSION_DossierId%)
+				)
+			AND IF('@keySearch'='*'
+				  , 1
+				  , (   RetirePonctu(SupprEspaceTous(p.Denomination_NP)) LIKE CONCAT('%%',RetirePonctu(SupprEspaceTous('@keySearch')),'%%')
+					OR IF( p.xType = 'PeFournisseur'
+						  , RetirePonctu(SupprEspaceTous(n.LibelleCourt)) LIKE CONCAT('%%',RetirePonctu(SupprEspaceTous('@keySearch')),'%%')
+						  , RetirePonctu(SupprEspaceTous(p.LibelleCourt)) LIKE CONCAT('%%',RetirePonctu(SupprEspaceTous('@keySearch')),'%%')  )
+					)
+				  )
+			)
+			GROUP BY p.Id
+			)
+			UNION
+			(SELECT p.ID AS Id
+			, p.LibList_NPAd AS Denomination
+			, 'Tribunal d''Instance' AS Groupe 
+			FROM pegenerique_completeread p
+			LEFT JOIN pe_relationsociale rs ON (p.ID = rs.fkPE1)
+			LEFT JOIN tr_adresse ad ON (p.fkClient = ad.fkClient AND p.fkAdrParDefaut = ad.Id)
+			WHERE (p.fkClient =%SESSION_ClientId%
+			OR (rs.fkClient =%SESSION_ClientId% AND rs.xType IN ('RsJustice','RsCommerce')))
+			AND p.xType='PeTribunalInstance'
+			AND IF('@keySearch'='*'
+				  , 1
+				  , RetirePonctu(SupprEspaceTous(p.Denomination_NP)) LIKE CONCAT('%%',RetirePonctu(SupprEspaceTous('@keySearch')),'%%')
+				  ))
+			ORDER BY Groupe,Denomination;
+	  </sql>
+	  <group>Groupe</group>
+	  <valueCol>Id</valueCol>
+	  <labelCol>Denomination</labelCol>
+	  <pHolderLabel>Pour rechercher dans l'annuaire, saisir 3 caractères minimum (ou * pour tous) puis touche "Entrée"</pHolderLabel>
+	  <pHolderValue>null</pHolderValue>
+	  <defautLoad>Empty</defautLoad>
+	  <searchMinChar>3</searchMinChar>
+	  <searchAll>True</searchAll>
+	</defautValue>
+      <defautValue for="e_fkUser" liste="liste" execution="noExecution">
+        <sql>
+SELECT usr.jos_users_id AS id
+     , usr.denomination_NP AS Name
+     , usr.fon_libelle AS Fonction
+  FROM lst_peusers usr
+  WHERE usr.fkClient=%SESSION_ClientId%
+  ORDER BY usr.fon_id, Name;
+        </sql>
+        <valueCol>id</valueCol>
+        <labelCol>Name</labelCol>
+        <group>Fonction</group>
+        <pHolderLabel>TOUS</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+
+      <defautValue for="e_fkEntite" liste="liste">
+        <sql>
+SELECT en.Id AS id, en.LibelleCourt AS Libelle
+  FROM do_entite en
+  WHERE en.fkClient=%SESSION_ClientId%;
+        </sql>
+        <valueCol>id</valueCol>
+        <labelCol>Libelle</labelCol>
+        <pHolderLabel>TOUTES</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+
+      <defautValue for="e_xSitDossier" liste="liste">
+        <sql>SELECT Name, LibelleLong FROM nmassconrgltsitdoss;</sql>
+        <valueCol>Name</valueCol>
+        <labelCol>LibelleLong</labelCol>
+        <pHolderLabel>TOUTES</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+    </champsTexte>
+
+    <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+
+  <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+  <liens>
+  </liens>
+
+  <!-- _________________________________    SQL des actions     _____________________________________________ -->
+  <actions>
+    <submitSauver>
+      <validation>
+        <sql>	CALL PS_Charge_6_VariableSession_Val(@xml
+              						, 'ctxActAssCptaMultiVirtFiltre', CONCAT_WS('|'
+											  , IFNULL(%FIELD_e_fkEntite%,'')
+                                              , IFNULL(%FIELD_e_fkUser%,'')
+                                              , IFNULL(%FIELD_e_ObxTypeNature%,'|') -- on concatene Type|Nature
+                                              , IFNULL(%FIELD_e_xSitDossier%,'')
+											  , IFNULL(%FIELD_tiers_relation%,'')										)
+									  , NULL, NULL
+									  , NULL, NULL
+									  , NULL, NULL
+									  , 'ctxActAssCptaMultiVirtFiltre_sqlString', fn_Cpta_ExtractStringToSQL('frm_AssCpta_MultiVirt_filtre', CONCAT_WS('|'
+											  , IFNULL(%FIELD_e_fkEntite%,'')
+                                              , IFNULL(%FIELD_e_fkUser%,'')
+                                              , IFNULL(%FIELD_e_ObxTypeNature%,'|') -- on concatene Type|Nature
+                                              , IFNULL(%FIELD_e_xSitDossier%,'')
+											  , IFNULL(%FIELD_tiers_relation%,'')	
+										))
+									  , 'ctxActAssCptaMultiVirtFiltreHaving_sqlString', fn_Cpta_ExtractStringToSQL('frm_AssCpta_MultiVirt_filtre_Having', CONCAT_WS('|'
+											  , IFNULL(%FIELD_e_fkEntite%,'')
+                                              , IFNULL(%FIELD_e_fkUser%,'')
+                                              , IFNULL(%FIELD_e_ObxTypeNature%,'|') -- on concatene Type|Nature
+                                              , IFNULL(%FIELD_e_xSitDossier%,'')
+											  , IFNULL(%FIELD_tiers_relation%,'')	
+										))
+									  );
+									  SELECT @xml;
+        </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+<!-- ______________________________________________________________________
+
+        Mise en page du formulaire
+_________________________________________________________________________ -->
+<formConfigLayout>
+  <zone titre="Critères de filtre" id="zone1">
+<!--      <groupement>
+      <input id="variables_session" type="note" />
+    </groupement>  -->
+    <groupement libelle="Dossiers" alignement="horizontal" position="top">
+      <input id="e_fkEntite" taille="moyen" class="ListeAutoComplete"/>
+      <input id="e_fkUser" taille="large" class="ListeAutoComplete"/>
+    </groupement>
+    <groupement alignement="vertical">
+      <input id="e_ObxTypeNature" taille="large" class="ListeAutoComplete"/>
+	  <input id="tiers_relation" taille="xl" class="ListeAutoComplete" />
+    </groupement>
+    <groupement>
+      <input id="e_xSitDossier" taille="large" class="ListeAutoComplete"/>
+    </groupement>
+  </zone>
+</formConfigLayout>
+
+</user></localhost></form>

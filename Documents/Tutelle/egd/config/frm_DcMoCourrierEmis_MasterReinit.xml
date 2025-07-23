@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+  <passageSession>
+    <nom></nom>
+    <valeur></valeur>
+  </passageSession>
+
+  <!-- ****** Preambule : variables de session, etc. ****** -->
+
+  <!-- ______________________________________________________
+   Configuration Zend du formulaire
+   ___________________________________________________________ -->
+  <formConfig>
+    <name>frm_DcMoCourrierEmis_MasterReinit</name>
+    <!-- L'id html du formulaire : <form id="...  -->
+    <method>post</method>
+    <elements>
+      <variables_session>
+        <type>textarea</type>
+        <options>
+          <readonly/>
+          <value>Var session = ?</value>
+          <cols>100</cols> <rows>1</rows>
+        </options>
+      </variables_session>
+      <e_MasterRef>
+        <type>text</type>
+        <options>
+          <label>Choix</label>
+          <required>Oui</required>
+        </options>
+      </e_MasterRef>
+      <submitSauver>
+        <type>submit</type>
+        <options>
+          <label>Confirmer</label>
+        </options>
+      </submitSauver>
+        <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Annuler</label>
+            </options>
+        </submitAnnuler>
+
+    </elements>
+
+  </formConfig>
+
+  <!-- **************************************************************************
+   ____________   Configuration "métier" spécifique du formulaire    ___________
+   _______________________________________________________________________________ -->
+
+  <formConfigSql>
+    <defaultValues>
+      <!-- Lecture de l'objet présenté par le formulaire  -->
+      <champsTexte>
+        <defautValue>
+          <sql>
+            <!-- ATTENTION Tous les champs rapportes par le SELECT doivent avoir un element de meme nom -->
+            SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+            , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+            , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+            , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+            , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+            , ' ; ObligationId=', IFNULL(%SESSION_ObligationId%,'null')
+            ) AS variables_session;
+          </sql>
+        </defautValue>
+        <defautValue>
+          <sql>
+            <!-- ATTENTION Tous les champs rapportes par le SELECT doivent avoir un element de meme nom -->
+            SELECT CopyId AS e_MasterRef
+              FROM cor_ct_modele
+              WHERE fkClient = %SESSION_ClientId%
+              AND xNature = 'Master'
+              LIMIT 1;
+          </sql>
+        </defautValue>
+        <defautValue for="e_MasterRef" liste="liste">
+          <sql>
+      SELECT v.Id
+           , v.Description
+        FROM cor_ct_modele m
+        LEFT JOIN cor_ct_variante v
+          ON v.fkClient = m.fkClient
+          AND v.xModele = m.Name
+        WHERE m.fkClient = 0
+        AND m.xNature = 'Master';
+          </sql>
+          <valueCol>Id</valueCol>
+          <labelCol>Description</labelCol>
+          <pHolderLabel>--- Choississez votre type de modèle de référence ---</pHolderLabel>
+          <pHolderValue>0</pHolderValue>
+        </defautValue>
+      </champsTexte>
+
+    </defaultValues>
+
+    <defautValuesHtml>
+      <defautValue for="noteMaster">
+        <html>
+          <div class="font_default_color">
+Vous êtes sur le point de procéder à la <b>réinitialisation</b> du modèle de référence de vos courriers.<br />
+Les propriétés du document ainsi que les contenus de l'entête et du pied de page par défaut vont être rétablis.<br /><br />
+<i><b>Vous devrez personnaliser à nouveau votre modèle de référence avant d'appliquer les changements sur vos modèles de courriers.</b></i><br /><br /><br />
+          </div>
+        </html>
+      </defautValue>
+      <defautValue for="e_Titre">
+        <html>
+          <div class="zoneInfo font_default_color">
+            <p class="title"><span class="label bold">Choix du type de modèle de référence</span></p>
+            <hr/> 
+          </div>
+        </html>
+      </defautValue>
+    </defautValuesHtml>
+
+    <!-- ________	SQL des actions  ______________ -->
+    <actions>
+      <submitSauver>
+        <validation>
+          <sql>
+    CALL PS_DcMoCourrierEmisCat_ChoixMaster_Val( @xml
+                                               , %SESSION_UserId%
+                                               , 'frm_DcMoCourrierEmis_MasterReinit'
+                                               , 'act_DcMoCourrierEmis_MasterReinit'
+                                               , %SESSION_ClientId%
+                                               , 0
+                                               , %FIELD_e_MasterRef%
+                                               );
+    SELECT @xml;
+          </sql>
+        </validation>
+      </submitSauver>
+    </actions>
+
+  </formConfigSql>
+
+
+  <!-- ______________________________________________________
+   Mise en page du formulaire
+   ______________________________________________________ -->
+  <formConfigLayout >
+
+    <zone titre="Réinitialisation du modèle de référence">
+      <groupement>
+        <html id="noteMaster" />
+      </groupement>
+      <groupement>
+        <html id="e_Titre"/>
+        <input id="e_MasterRef" taille="xlarge" class="ListeAutoComplete"/>
+      </groupement>
+    </zone>
+
+  </formConfigLayout>
+
+
+</user>
+</localhost>
+</form>

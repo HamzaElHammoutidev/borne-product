@@ -1,0 +1,217 @@
+<?xml version="1.0" encoding="utf-8"?>
+<form>
+  <localhost>
+    <user>
+      <!-- *********** XML genere le 2009-04-13 21:16:23 avec la version 1 de tools_ConstruireXml ******** -->
+      <!-- ****** Preambule : variables de session, etc. ****** -->
+      <!-- Pas de preambule requis pour ce formulaire -->
+      <!-- ****** Configuration Zend du formulaire ******* -->
+      <formConfig>
+        <name>frm_PeOrgPublicAgence_Update</name>
+        <method>post</method>
+        <elements>
+          <e_RaisonSociale>
+            <type>text</type>
+            <options>
+              <label>Caisse / Guichet</label>
+              <required>True</required>
+            </options>
+          </e_RaisonSociale>
+          <e_organisme>
+            <type>textarea</type>
+            <options>
+              <readonly/>
+							<cols>100</cols> <rows>2</rows>
+            </options>
+          </e_organisme>
+          <e_SIRET>
+            <type>text</type>
+            <options>
+              <label>SIRET</label>
+            </options>
+          </e_SIRET>
+	   <e_fkadrpardefaut>
+	   	<type>select</type>
+		<options>
+			<label>Adresse par défaut</label>
+		</options>
+	   </e_fkadrpardefaut>
+          <e_commentaires>
+            <type>textarea</type>
+            <options>
+              <label>Commentaires</label>
+              <cols>40</cols> <rows>2</rows>
+            </options>
+          </e_commentaires>
+
+          <e_NomBanque>
+            <type>text</type>
+            <options>
+              <label>Nom banque</label>
+            </options>
+          </e_NomBanque>
+          <e_CodeBanque>
+            <type>text</type>
+            <options>
+              <label>Code banque</label>
+              <validators>
+                <Lenght>
+                  <validator>StringLength</validator>
+                  	<options>
+											<min>5</min>
+											<max>5</max>
+										</options>
+                </Lenght>
+              </validators>
+            </options>
+          </e_CodeBanque>
+          <e_CodeGuichet>
+            <type>text</type>
+            <options>
+              <label>Code guichet</label>
+              <validators>
+                <Lenght>
+                  <validator>StringLength</validator>
+                  	<options>
+											<min>5</min>
+											<max>5</max>
+										</options>
+                </Lenght>
+              </validators>
+            </options>
+          </e_CodeGuichet>
+          <e_NumCompte>
+            <type>text</type>
+            <options>
+              <label>Num de compte</label>
+              <validators>
+                <Lenght>
+                  <validator>StringLength</validator>
+                  	<options>
+											<min>11</min>
+											<max>11</max>
+										</options>
+                </Lenght>
+              </validators>
+            </options>
+          </e_NumCompte>
+          <e_CleRIB>
+            <type>text</type>
+            <options>
+              <label>Cle RIB</label>
+              <validators>
+                <Lenght>
+                  <validator>StringLength</validator>
+                  	<options>
+											<min>2</min>
+											<max>2</max>
+										</options>
+                </Lenght>
+              </validators>
+            </options>
+          </e_CleRIB>
+          <note_01>
+		  					<type>textarea</type>
+									<options>
+										<readonly/>
+										<value>NB : Saisir Banque et Indicatif sur 5 chiffres, N° de compte sur 11 chiffres ou lettres, Clé sur 2 chiffres</value>
+										<cols>100</cols>
+										<rows>1</rows>
+									</options>
+		  				</note_01>
+          <submitSauver>
+            <type>submit</type>
+            <options>
+              <label>Valider</label>
+            </options>
+          </submitSauver>
+          <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Annuler</label>
+            </options>
+          </submitAnnuler>
+        </elements>
+      </formConfig>
+      <!-- ****** Configuration metier du formulaire ******* -->
+      <formConfigSql>
+        <defaultValues>
+          <!-- SQL de lecture du (ou des) objet(s) existant -->
+          <champsTexte>
+            <defautValue>
+              <sql>SELECT RaisonSociale AS e_RaisonSociale, SIRET AS e_SIRET
+				, fkAdrParDefaut AS e_fkadrpardefaut, Commentaires AS e_commentaires
+				, RibNomBanque AS e_NomBanque, RibCodeBanque AS e_CodeBanque, RibCodeGuichet AS e_CodeGuichet
+				, RibNumCompte AS e_NumCompte, RibCle AS e_CleRIB
+				, CONCAT('Organisme de rattachement : ', p2_Denomination) AS e_organisme
+				FROM peorgpublicagence
+				WHERE fkClient IN (0,%SESSION_ClientId%)
+				AND Id=%POST_id2update%;</sql>
+            </defautValue>
+          </champsTexte>
+          <!-- SQL d'alimentation des listes deroulantes  -->
+          <listesReference>
+		<e_fkadrpardefaut>
+			<sql>SELECT Id AS Id,Intitule AS Intitule FROM tr_adresse 
+				WHERE ((fkClient=0 OR fkClient=%SESSION_ClientId%) AND (fkDossier=0 OR fkDossier=%SESSION_DossierId%)
+					AND (fkPers=%POST_id2update%));</sql>
+			<valueCol>Id</valueCol>		<!-- indique la colonne dont les valeurs seront enregistrées -->
+			<labelCol>Intitule</labelCol>	<!-- indique la colonne dont les valeurs seront affichées -->
+		</e_fkadrpardefaut>
+          </listesReference>
+        </defaultValues>
+        <!-- SQL d'execution des actions -->
+        <actions>
+          <submitSauver>
+            <validation>
+              <sql>CALL PS_PeOrgPublicAgence_Update_Val(@xml, %SESSION_UserId%, %SESSION_ClientId%, %SESSION_DossierId%, %POST_id2update%, 'PeOrgPublicAgence', %FIELD_e_RaisonSociale%, 'CaisseMaladie', %FIELD_e_SIRET%, %FIELD_e_fkadrpardefaut%, %FIELD_e_commentaires%, %FIELD_e_NomBanque%, %FIELD_e_CodeBanque%, %FIELD_e_CodeGuichet%, %FIELD_e_NumCompte%, %FIELD_e_CleRIB%); SELECT @xml;</sql>
+            </validation>
+          </submitSauver>
+        </actions>
+      </formConfigSql>
+      <!-- *********** Mise en page du formulaire *********** -->
+      <formConfigLayout>
+        <!-- Début de formConfigLayout -->
+        <zone  id="zone1" titre="Mise a jour">
+        	<groupement type="vertical">
+						<input id="e_RaisonSociale" bouton="zone" taille="xl">
+							<lienPopup libelle=">Supprimer" url="#" idForm="act_PeGenerique_Delete">
+								<params>
+									<param>
+										<paramName>id2delete</paramName>
+										<paramValue>%POST_id2update%</paramValue>
+									</param>
+								</params>
+							</lienPopup>
+						</input>
+					</groupement>
+	   <groupement alignement="vertical">
+            <input id="e_organisme" type="note" />
+            <input id="e_SIRET" taille="large" />
+          </groupement>
+          <groupement  alignement="vertical">
+	      <input id="e_fkadrpardefaut" />
+          </groupement>
+	   <groupement>
+	      <input id="e_commentaires" />
+	   </groupement>
+	   </zone>
+			<zone titre="Références bancaires du correspondant (utilisé pour les émissions de virements)" id="zone2">
+     <groupement  libelle="RIB" alignement="horizontal" position="top">
+				<input id="e_CodeBanque"  />
+				<input id="e_CodeGuichet"  />
+				<input id="e_NumCompte"  />
+				<input id="e_CleRIB"  />
+			</groupement>
+			<groupement>
+				<input id="note_01" type="note"/>
+			</groupement>
+	   <groupement>
+            <input id="e_NomBanque" taille="large" />
+	   </groupement>
+        </zone>
+        <!-- Fin de formConfigLayout -->
+      </formConfigLayout>
+    </user>
+  </localhost>
+</form>

@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+	<passageSession>
+		<nom>PersonneId,ObligationId,BienId,CompteBancaireId</nom>
+		<valeur>0,0,0,0</valeur>
+	</passageSession>
+
+			<!-- _______________		Configuration Zend du formulaire
+			__________________________________________________________________ -->
+			
+			<formConfig>
+				<name>frm_CpTrGenerique_List</name>		<!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method>
+				<elements>
+				<!-- ____________________________   ZONE DE TABLEAU CLIQUABLE   ___________________________________ -->
+
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+
+					<!-- listeTableau va contenir par la suite le tableau.
+					 Il faut toujours mettre une balise type, contenant l'information "textarea" -->
+					<listeTableau>
+						<type>textarea</type>
+					</listeTableau>
+
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>
+				</elements>
+			</formConfig>
+			
+<!-- ______________________________________________________________________
+
+		Configuration "métier" spécifique du formulaire
+____________________________________________________________________________ -->
+
+<formConfigSql>
+	<!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+	<defaultValues>
+		<!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+		<champsTexte>
+			<defautValue>
+				<sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+					, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+					, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+					, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+					, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+			<!--		, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')	-->
+				) AS variables_session;
+				</sql>
+			</defautValue>
+			<!-- Dans le cadre d'une liste, le tag "for" indiquant la zone où écrire est indispensable,
+			 et le tag liste contenant "liste" permet d'indiquer qu'il s'agit d'une liste à afficher  -->
+
+			<defautValue for="listeTableau" liste="liste">
+			<sql>
+			SELECT ct.Id AS donneeListe
+					, ct.Id AS 'N°'
+					, CONCAT(IFNULL(ct.xType_LibelleCourt,'-'),IFNULL(CONCAT('/',ct.xNature_LibelleCourt),'')) AS 'Type'
+					, ct.Intitule AS 'Intitulé'
+					, ct.Montant AS 'Montant'
+					, ct.xStatut_LibelleCourt AS 'Statut'
+					, CONCAT('act_', ct.xType, '_CompleteRead') AS 'ACTION_FORM'
+			FROM cptrgenerique ct 
+			WHERE ct.fkClient=%SESSION_ClientId% AND ct.fkDossier=%SESSION_DossierId%
+				AND (CASE '%SESSION_FiltreName%'
+						WHEN 'CpTrAchRev' THEN (ct.xType='CpTrAchRev')
+						WHEN 'CpTrGenerique' THEN (ct.xType='CpTrGenerique')
+						WHEN 'CpTrTransfert' THEN (ct.xType='CpTrTransfert')
+						ELSE 1=1
+					END)
+			ORDER BY   (CASE '%SESSION_TriName%' 
+								WHEN 'xType' THEN ct.xType
+								WHEN 'xStatut' THEN ct.xStatut
+								ELSE 1
+							END) ASC
+						, (CASE '%SESSION_TriName%' 
+								WHEN 'xType' THEN ct.xStatut
+								WHEN 'xStatut' THEN ct.xType
+								ELSE 1
+							END) DESC
+						, ct.Id DESC;
+			</sql>
+			<liste>donneeListe</liste>
+			</defautValue>
+		</champsTexte>
+
+		<!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+		<listesReference>
+		</listesReference>
+	</defaultValues>
+	
+	<!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+	<liens>
+	</liens>
+
+	<!-- _________________________________    SQL des actions     _____________________________________________ -->
+	<actions>
+		<submitSauver>
+			<validation>
+			</validation>
+		</submitSauver>
+	</actions>
+</formConfigSql>
+
+<!-- _______________  Mise en page du formulaire   ____________________________________________ -->
+<formConfigLayout>
+	<gauche>
+		<nouvellesActions>
+<!--			<input libelle="Saisir une facture/un revenu" lien="DOWN:act_CpTrAchRev_Create" />
+			<input libelle="Saisir en mode bancaire" lien="DOWN:act_CpTrGenerique_Create_SaisieBancaire" />		-->
+		</nouvellesActions>
+		<dossiers>
+			<input libelle="Transactions" lien="TRANS:DossierMP//act_CpTrGenerique_List?SESSION_FiltreName=#et#SESSION_TriName=" />
+			<input libelle="Transactions Achats/Revenus" lien="TRANS:DossierMP//act_CpTrGenerique_List?SESSION_FiltreName=CpTrAchRev#et#SESSION_TriName=" />
+			<input libelle="Transactions Transferts" lien="TRANS:DossierMP//act_CpTrGenerique_List?SESSION_FiltreName=CpTrTransfert#et#SESSION_TriName=" />
+			<input libelle="Transactions V1" lien="TRANS:DossierMP//act_CpTrGenerique_List?SESSION_FiltreName=CpTrGenerique#et#SESSION_TriName=" />
+			<input libelle="Journal" lien="TRANS:DossierMP//act_EcGenerique_List?SESSION_FiltreName=#et#SESSION_TriName=" />
+<!--			<input libelle="Journal des Achats" lien="TRANS:DossierMP//act_EcGenerique_List?SESSION_FiltreName=Factures#et#SESSION_TriName=Date" />
+			<input libelle="Journal de Banque" lien="TRANS:DossierMP//act_EcGenerique_List?SESSION_FiltreName=Reglements#et#SESSION_TriName=Tiers" />
+-->
+			<input libelle="Grand Livre" lien="TRANS:DossierMP//act_EcComptable_List?SESSION_FiltreSql=#et#SESSION_TriSql=ORDER BY ec.xCleComptable ASC, ec.DateComptable DESC" />
+			<input libelle="Grand Livre Tiers" lien="TRANS:DossierMP//act_EcComptable_List?SESSION_FiltreSql=AND ec.xCleComptable LIKE '4____' #et#SESSION_TriSql=ORDER BY ec.xCleComptable ASC, ec.DateComptable DESC" />
+			<input libelle="Grand Livre Banque" lien="TRANS:DossierMP//act_EcComptable_List?SESSION_FiltreSql=AND ec.xCleComptable LIKE '5____' #et#SESSION_TriSql=ORDER BY ec.xCleComptable ASC, ec.DateComptable DESC" />
+			<input libelle="Grand Livre Achats" lien="TRANS:DossierMP//act_EcComptable_List?SESSION_FiltreSql=AND ec.xCleComptable LIKE '6____' #et#SESSION_TriSql=ORDER BY ec.xCleComptable ASC, ec.DateComptable DESC" />
+			<input libelle="Grand Livre Revenus" lien="TRANS:DossierMP//act_EcComptable_List?SESSION_FiltreSql=AND ec.xCleComptable LIKE '7____' #et#SESSION_TriSql=ORDER BY ec.xCleComptable ASC, ec.DateComptable DESC" />
+			<input libelle="Grand Livre Patrimoine" 
+					lien="TRANS:DossierMP//act_EcComptable_List?SESSION_FiltreSql=AND (ec.xCleComptable LIKE '1____' OR ec.xCleComptable LIKE '2____') #et#SESSION_TriSql=ORDER BY ec.xCleComptable ASC, ec.DateComptable DESC" />
+
+			<input libelle="Retour Compta V1" lien="TRANS:DossierMP//act_EcJournaux_List" />
+		</dossiers>
+	</gauche>
+	<zone titre="Liste des transactions" id="zone5">
+		<groupement>
+	<!--		<input id="variables_session" type="note" />
+	-->		<!-- Ici encore il faut indiquer que l'on traite une liste (par  liste="liste" )
+			 et il faut indiquer le fichier vers lequel on va se rediriger grace au tag "lien" -->
+			<input id="listeTableau" liste="liste" espace="0" popup="NOPOPUP" droite="4" espaceColonne="1" iconeSelection="false" />
+		</groupement>
+	</zone>
+</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

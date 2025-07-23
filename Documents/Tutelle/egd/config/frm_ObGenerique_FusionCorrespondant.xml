@@ -1,0 +1,486 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+  <localhost>
+    <user>
+      <passageSession>
+        <nom>PersonneId,ObligationId,BienId,CompteBancaireId</nom>
+        <valeur>0,0,0,0</valeur>
+      </passageSession>
+
+      <!-- ****************************************************
+      *********  Configuration Zend du formulaire  ************
+      ********************************************************* -->
+      ********************************************************* -->
+      <formConfig>
+        <name>frm_ObGenerique_FusionCorrespondant</name>
+        <method>post</method>
+        <elements>
+          <!-- Elements -->
+          <variables_session>
+            <type>textarea</type>
+            <options>
+              <readonly/>
+              <value>Var session = ?</value>
+              <cols>100</cols> <rows>1</rows>
+            </options>
+          </variables_session>
+
+          <PePerdante>
+            <type>text</type>
+            <options>
+              <label>Correspondant Perdant</label>
+              <required>true</required>
+            </options>
+          </PePerdante>
+
+          <PeGagnante>
+            <type>text</type>
+            <options>
+              <label>Correspondant Gagnant</label>
+              <required>true</required>
+            </options>
+          </PeGagnante>
+
+          <e_MajCoBancaires>
+            <type>checkbox</type>
+            <options>
+              <label>1.  Coordonnées bancaires</label>
+            </options>
+          </e_MajCoBancaires>
+
+          <e_MajCoPostales>
+            <type>checkbox</type>
+            <options>
+              <label>2.  Coordonnées postales</label>
+            </options>
+          </e_MajCoPostales>
+
+          <e_MajCoTelephonique>
+            <type>checkbox</type>
+            <options>
+              <label>3.  Coordonnées téléphoniques</label>
+            </options>
+          </e_MajCoTelephonique>
+
+          <e_Suppression>
+            <type>checkbox</type>
+            <options>
+              <label>Suppression du correspondant perdant</label>
+            </options>
+          </e_Suppression>
+
+          <e_DossiersArchives>
+            <type>checkbox</type>
+            <options>
+              <label>Dossiers archivés</label>
+            </options>
+          </e_DossiersArchives>
+
+          <submitSauver>
+            <type>submit</type>
+            <options>
+              <label>Valider</label>
+            </options>
+          </submitSauver>
+
+          <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Annuler</label>
+            </options>
+          </submitAnnuler>
+        </elements>
+      </formConfig>
+      <!-- **************************************************
+      *******  Comportement "metier" du formulaire    *******
+      ******************************************************* -->
+      <formConfigSql>
+        <defaultValues>
+          <!-- ______  SQL de lecture de l'objet affiche  ___________ -->
+          <champsTexte>
+            <!-- "for" indique la zone a ecrire (indispensable) et le tag "liste" (='liste') indique qu'il s'agit d'une liste a afficher  -->
+            <defautValue>
+              <sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+                , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+                , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+                , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+                , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+                ) AS variables_session;
+              </sql>
+            </defautValue>
+            <defautValue for="PePerdante" liste="liste">
+              <sql>
+                SELECT p.Id AS Id
+                  , CONCAT( p.LibList_NPAd, ' (', COUNT(rs.Id), ' doss.)') AS Denomination
+                  , IF( p.xType = 'PeFournisseur', n.LibelleCourt, p.LibelleCourt ) AS Groupe
+                FROM pegenerique_completeread p
+                <!-- 202003005_pegenerique_Groupe - Les tables pe_personne, mm_entite et tr_adresse font déjà partie de la vue pegenerique_completeread -->
+                <!-- utilisation de p.libellecourt à la place de m.libellecourt -->
+                <!-- JOIN pe_personne pfast ON (pfast.fkClient = p.fkClient AND pfast.Id=p.Id) -->
+                LEFT JOIN nmcatfournastel n ON (p.xCategorie = n.Name)
+                <!-- LEFT JOIN mm_entite m ON (p.xType = m.Name)
+                LEFT JOIN tr_adresse ad ON (p.fkClient = ad.fkClient AND p.fkAdrParDefaut = ad.Id) -->
+                LEFT JOIN pe_relationsociale rs ON (rs.fkClient = %SESSION_ClientId% AND rs.fkPE1 = p.Id AND rs.xType NOT IN ('RsLienProche','RsHierarchique'))
+                WHERE (   p.fkClient = %SESSION_ClientId%
+                  AND (   p.xType NOT IN ('PeProche','PeProtegee')
+                  OR (p.xType ='PeProche' AND p.fkDossier=%SESSION_DossierId%)
+                  OR (p.xType ='Peprotegee' AND p.fkDossier=%SESSION_DossierId%)
+                  )
+                  <!--
+                  AND IF('@keySearch'='*'
+                      , 1
+                      , (   RetirePonctu(SupprEspaceTous(p.Denomination_NP)) LIKE CONCAT('%%',RetirePonctu(SupprEspaceTous('@keySearch')),'%%')
+                      OR IF( p.xType = 'PeFournisseur'
+                          , RetirePonctu(SupprEspaceTous(n.LibelleCourt)) LIKE CONCAT('%%',RetirePonctu(SupprEspaceTous('@keySearch')),'%%')
+                          , RetirePonctu(SupprEspaceTous(m.LibelleCourt)) LIKE CONCAT('%%',RetirePonctu(SupprEspaceTous('@keySearch')),'%%')  )
+                      )
+                      )
+                  -->
+                  AND IF('@keySearch'='*'
+                      , 1
+                      , (   p.Denomination_NP LIKE CONCAT('%%','@keySearch','%%')
+                      OR IF( p.xType = 'PeFournisseur'
+                          , n.LibelleCourt LIKE CONCAT('%%','@keySearch','%%')
+                          , p.LibelleCourt LIKE CONCAT('%%','@keySearch','%%')  )
+                      )
+                      )
+                  )
+                GROUP BY p.Id
+                ORDER BY Groupe,Denomination;
+              </sql>
+              <group>Groupe</group>
+              <valueCol>Id</valueCol>
+              <labelCol>Denomination</labelCol>
+              <pHolderLabel>Pour rechercher dans l'annuaire, saisir 3 caractères minimum (ou * pour tous) puis touche "Entrée"</pHolderLabel>
+              <pHolderValue>null</pHolderValue>
+              <defautLoad>Empty</defautLoad>
+              <searchMinChar>3</searchMinChar>
+              <searchAll>True</searchAll>
+            </defautValue>
+
+
+            <defautValue for="PeGagnante" liste="liste">
+              <sql>
+                SELECT p.Id AS Id2
+                  , CONCAT( p.LibList_NPAd, ' (', COUNT(rs.Id), ' doss.)') AS Denomination
+                  , IF( p.xType = 'PeFournisseur', n.LibelleCourt, p.LibelleCourt ) AS Groupe
+                FROM pegenerique_completeread p
+                <!-- 202003005_pegenerique_Groupe - Les tables pe_personne, mm_entite et tr_adresse font déjà partie de la vue pegenerique_completeread -->
+                <!--JOIN pe_personne pfast ON (pfast.fkClient = p.fkClient AND pfast.Id=p.Id) -->
+                <!-- JOIN pe_personne pfast ON (pfast.fkClient = p.fkClient AND pfast.Id=p.Id) -->
+                LEFT JOIN nmcatfournastel n ON (p.xCategorie = n.Name)
+                <!-- LEFT JOIN mm_entite m ON (p.xType = m.Name)
+                LEFT JOIN tr_adresse ad ON (p.fkClient = ad.fkClient AND p.fkAdrParDefaut = ad.Id) -->
+                LEFT JOIN pe_relationsociale rs ON (rs.fkClient = %SESSION_ClientId% AND rs.fkPE1 = p.Id AND rs.xType NOT IN ('RsLienProche','RsHierarchique'))
+                WHERE (   p.fkClient = %SESSION_ClientId%
+                  AND (   p.xType NOT IN ('PeProche','PeProtegee')
+                    OR (p.xType ='PeProche' AND p.fkDossier=%SESSION_DossierId%)
+                    OR (p.xType ='Peprotegee' AND p.fkDossier=%SESSION_DossierId%)
+                    )
+                  <!--
+                  AND IF('@keySearch'='*'
+                      , 1
+                      , (   RetirePonctu(SupprEspaceTous(p.Denomination_NP)) LIKE CONCAT('%%',RetirePonctu(SupprEspaceTous('@keySearch')),'%%')
+                      OR IF( p.xType = 'PeFournisseur'
+                          , RetirePonctu(SupprEspaceTous(n.LibelleCourt)) LIKE CONCAT('%%',RetirePonctu(SupprEspaceTous('@keySearch')),'%%')
+                          , RetirePonctu(SupprEspaceTous(m.LibelleCourt)) LIKE CONCAT('%%',RetirePonctu(SupprEspaceTous('@keySearch')),'%%')  )
+                      )
+                      )
+                  -->
+                  AND IF('@keySearch'='*'
+                      , 1
+                      , (   p.Denomination_NP LIKE CONCAT('%%','@keySearch','%%')
+                      OR IF( p.xType = 'PeFournisseur'
+                          , n.LibelleCourt LIKE CONCAT('%%','@keySearch','%%')
+                          , p.LibelleCourt LIKE CONCAT('%%','@keySearch','%%')  )
+                      )
+                      )
+                  )
+                GROUP BY p.Id
+                ORDER BY Groupe,Denomination;
+              </sql>
+              <group>Groupe</group>
+              <valueCol>Id2</valueCol>
+              <labelCol>Denomination</labelCol>
+              <pHolderLabel>Pour rechercher dans l'annuaire, saisir 3 caractères minimum (ou * pour tous) puis touche "Entrée"</pHolderLabel>
+              <pHolderValue>null</pHolderValue>
+              <defautLoad>Empty</defautLoad>
+              <searchMinChar>3</searchMinChar>
+              <searchAll>True</searchAll>
+            </defautValue>
+          </champsTexte>
+          <!-- _______  SQL d'alimentation des listes deroulantes  ________ -->
+          <listesReference></listesReference>
+        </defaultValues>
+
+        <defautValuesHtml>
+          <defautValue for="note">
+            <sql> SELECT 1;
+            </sql>
+            <html>
+              <div class="font_warning_color">
+                <p><b>Cet écran est utilisé pour la fusion de deux correspondants.</b></p>
+              </div>
+              <div class="font_default_color">
+                <p>Cette fusion consiste en un transfert de la personne perdante vers la personne gagnante de :</p>
+                <p>--    1) tous les contrats</p>
+                <p>--    2) toutes les écritures comptables</p>
+                <p>--    3) tous les documents</p><br/>
+                <p><b>Remarque :</b> vous avez la possibilité de voir le correspondant le moins utilisé dans la liste déroulante (nombre de dossiers)</p><br/>
+                <p><b>Veuillez choisir ci dessous les deux correspondants concernés :</b></p>
+              </div>
+            </html>
+          </defautValue>
+          <defautValue for="opt1">
+            <sql> SELECT 1;
+            </sql>
+            <html>
+              <div class="font_warning_color">
+                <p><b>Voulez-vous transférer également les données suivantes ?</b></p>
+              </div>
+            </html>
+          </defautValue>
+          <defautValue for="opt2">
+            <sql> SELECT 1;
+            </sql>
+            <html>
+              <div class="font_warning_color">
+                <p><b>Voulez-vous fusionner les correspondants des dossiers archivés ?</b></p>
+              </div>
+            </html>
+          </defautValue>
+          <defautValue for="opt3">
+            <sql> SELECT 1;
+            </sql>
+            <html>
+              <div class="font_warning_color">
+                <p><b>Voulez-vous supprimer le correspondant Perdant une fois la fusion terminée ?</b></p>
+              </div>
+              <div class="font_default_color">
+                <p><b>Attention :</b> Si vous souhaitez supprimer le correspondant perdant, vous devez obligatoirement cocher les options <b>"Coordonnées bancaires"</b> et <b>"Dossiers archivés"</b>. A défaut, si le RIB du correspondant perdant a déjà utilisé, la suppression ne sera pas effective.</p>
+              </div>
+            </html>
+          </defautValue>
+        </defautValuesHtml>
+
+        <!-- ________  SQL de definition des listes de liens  _____ -->
+        <liens>
+        </liens>
+
+        <!-- ________   SQL des actions   _________ -->
+        <actions>
+          <submitSauver>
+            <validation>
+              <sql>
+              CALL PS_ObGenerique_FusionTiers_Val(@xml, %SESSION_UserId%, %SESSION_ClientId%
+              , %FIELD_PePerdante%, %FIELD_PeGagnante%
+              , %FIELD_e_MajCoBancaires%, %FIELD_e_MajCoPostales%, %FIELD_e_MajCoTelephonique%
+              , %FIELD_e_Suppression%, %FIELD_e_DossiersArchives%
+              );
+              SELECT @xml;
+              </sql>
+            </validation>
+          </submitSauver>
+        </actions>
+
+      </formConfigSql>
+      <!-- ****************************************************
+      *************  Mise en page du formulaire  **************
+      ********************************************************* -->
+      <formConfigLayout>
+        <gauche>
+          <sql>
+            SELECT
+              "Fusion" AS groupement
+              , CONCAT('Annuaire - Correspondants') AS libelle
+              , 'TRANS:/../act_ObGenerique_FusionCorrespondant' AS lien
+              , 'Permet de fusionner deux correspondants de l''annuaire' AS infoBulle
+              , 0 AS popup
+            UNION
+            <!-- SELECT -->
+              <!-- "Correspondances" AS groupement -->
+              <!-- , CONCAT('Codes comptables') AS libelle -->
+              <!-- , 'DOWN:/../act_CorrespCpta_CodesComptables_List?SESSION_ctxCorrespCpta_CodesComptables_ListFiltre=||||||#et#SESSION_ctxCorrespCpta_CodesComptables_ListFiltre_sqlString=' AS lien -->
+              <!-- , 'Permet de gérer la correspondance entre les anciens codes nature et codes comptable Proxima' AS infoBulle -->
+              <!-- , 0 AS popup -->
+              <!-- FROM (select 1) a where %SESSION_ClientId% in (54,10100332,10000054,101475,101483,101480,101476,101474,101478,101467) -->
+            <!-- UNION -->
+            SELECT
+              "Fusion" AS groupement
+              , CONCAT('Fusionner des documents') AS libelle
+              , 'TRANS:MonBureau/act_CliBoiteOutils/act_Asstr_DcDocFusion_Filtre' AS lien
+              , 'Permet de fusionner plusieurs documents entre eux' AS infoBulle
+              , 0 AS popup
+            UNION
+            SELECT
+              "Correspondances" AS groupement
+              , CONCAT('Nature des correspondants de l''annuaire') AS libelle
+              , 'TRANS:/../act_CorrespPeNatureCorrespondants_List?' AS lien
+              , 'Permet de gérer la correspondance des correspondants de l''annuaire' AS infoBulle
+              , 0 AS popup
+              FROM (select 1) a where %SESSION_ClientId% in (54,10100332,10000054,101475,101483,101480,101476,101474,101478,101467)
+            UNION
+            SELECT
+              "Correspondances" AS groupement
+              , CONCAT('Nature de contrats') AS libelle
+              , 'TRANS:/../act_CorrespObNatureContrats_List?' AS lien
+              , 'Permet de gérer la correspondance des natures de contrat' AS infoBulle
+              , 0 AS popup
+              FROM (select 1) a where %SESSION_ClientId% in (54,10100332,10000054,101475,101483,101480,101476,101474,101478,101467)
+            UNION
+            SELECT
+              "Transfert" AS groupement
+              , CONCAT('Dossiers') AS libelle
+              , 'TRANS:/../act_DoDossier_Transfert' AS lien
+              , 'Permet de transférer tous les dossiers actifs d''un utilisateur vers un autre' AS infoBulle
+              , 0 AS popup
+            UNION
+            SELECT
+              "Transfert" AS groupement
+              , CONCAT('Dossiers en masse') AS libelle
+              , 'TRANS:/../act_DoDossier_Transfert_Masse' AS lien
+              , 'Permet de transférer en masse des dossiers avec options avancées à partir de critères de filtre' AS infoBulle
+              , 0 AS popup
+            UNION
+            SELECT
+              "Gestion corbeille" AS groupement
+              , CONCAT('Courriers émis') AS libelle
+              , "TRANS:/act_CliBoiteOutils/act_AssTr_DcCourrierEmisToRestore_List?SESSION_ctxActAssTr_DcCourrierEmisToRestoreFiltre=%SESSION_ctxActAssTr_DcCourrierEmisToRestoreFiltreInit%#et#SESSION_ctxActAssTrDcCourrierEmisToRestoreFiltre_sqlString=%SESSION_ctxActAssTrDcCourrierEmisToRestoreFiltre_sqlStringInit%" AS lien
+              , 'Permet de restaurer un courrier supprimé depuis - de 30 jours' AS infoBulle
+              , 0 AS popup
+            UNION
+            SELECT
+              "Gestion corbeille" AS groupement
+              , CONCAT('Documents chargés') AS libelle
+              , "TRANS:/act_CliBoiteOutils/act_AssTr_DcDocRecusToRestore_List?SESSION_ctxActAssTr_DcDocRecusToRestoreFiltre=%SESSION_ctxActAssTr_DcDocRecusToRestoreFiltreInit%#et#SESSION_ctxActAssTrDcDocRecusToRestoreFiltre_sqlString=%SESSION_ctxActAssTrDcDocRecusToRestoreFiltre_sqlStringInit%" AS lien
+              , 'Permet de restaurer un document supprimé depuis - de 30 jours' AS infoBulle
+              , 0 AS popup
+            UNION
+            SELECT
+              "Gestion corbeille" AS groupement
+              , CONCAT('Rapports') AS libelle
+              , "TRANS:/../act_AssTr_DcRapportToRestore_List?SESSION_ctxActAssTr_DcRapportToRestoreFiltre=%SESSION_ctxActAssTr_DcRapportToRestoreFiltreInit%#et#SESSION_ctxActAssTrDcRapportToRestoreFiltre_sqlString=%SESSION_ctxActAssTrDcRapportToRestoreFiltre_sqlStringInit%" AS lien
+              , 'Permet de restaurer un rapport supprimé depuis - de 30 jours' AS infoBulle
+              , 0 AS popup
+            UNION
+            SELECT
+              "Gestion corbeille" AS groupement
+              , CONCAT('Mails reçus') AS libelle
+              , 'TRANS:/act_CliBoiteOutils/act_AssTr_MsgMailInToRestore_List' AS lien
+              , 'Permet de restaurer un mail MP supprimé depuis - de 30 jours' AS infoBulle
+              , 0 AS popup
+            UNION
+            SELECT
+              "Suppression" AS groupement
+              , CONCAT('Dossiers archivés') AS libelle
+              , "TRANS://..//act_AssTr_PeProtegeeToDelete_List?SESSION_ProcessName=prc_AssTr_PeProtegeeToDelete#et#SESSION_ctxActAssTr_PeProtegeeToDeleteFiltre=%SESSION_ctxActAssTr_PeProtegeeToDeleteFiltreInit%#et#SESSION_ctxActAssTr_PeProtegeeToDeleteFiltre_sqlString=%SESSION_ctxActAssTr_PeProtegeeToDeleteFiltre_sqlStringInit%" AS lien
+              , 'Permet de supprimer en masse des dossiers archivés à partir de critères de filtre' AS infoBulle
+              , 0 AS popup
+            UNION
+            SELECT
+              "Suppression" AS groupement
+              , CONCAT('Documents chargés') AS libelle
+              , "TRANS://..//act_AssTr_DcDocRecusToDelete_List?SESSION_ProcessName=prc_AssTr_DcDocRecusToDelete#et#SESSION_ctxActAssTr_DcDocRecusToDeleteFiltre=%SESSION_ctxActAssTr_DcDocRecusToDeleteFiltreInit%#et#SESSION_ctxActAssTr_DcDocRecusToDeleteFiltre_sqlString=%SESSION_ctxActAssTr_DcDocRecusToDeleteFiltre_sqlStringInit%" AS lien
+              , 'Permet de supprimer en masse des documents chargés à partir de critères de filtre' AS infoBulle
+              , 0 AS popup
+            UNION
+            SELECT
+              "Suppression" AS groupement
+              , CONCAT('Courriers émis') AS libelle
+              , "TRANS://..//act_AssTr_DcCourrierEmisToDelete_List?SESSION_ProcessName=prc_AssTr_DcCourrierEmisToDelete#et#SESSION_ctxActAssTr_DcCourrierEmisToDeleteFiltre=%SESSION_ctxActAssTr_DcCourrierEmisToDeleteFiltreInit%#et#SESSION_ctxActAssTr_DcCourrierEmisToDeleteFiltre_sqlString=%SESSION_ctxActAssTr_DcCourrierEmisToDeleteFiltre_sqlStringInit%" AS lien
+              , 'Permet de supprimer en masse des courriers émis à partir de critères de filtre' AS infoBulle
+              , 0 AS popup
+            UNION
+            SELECT
+              "Participation MP" AS groupement
+              , CONCAT('Supp. Années de ressources') AS libelle
+              , 'TRANS://..//act_AssTr_SitAssiette_MultiDelete' AS lien
+              , 'Permet de supprimer en masse des années de ressources' AS infoBulle
+              , 0 AS popup
+            UNION
+            SELECT
+              "Participation MP" AS groupement
+              , CONCAT('Valid. Années de ressources') AS libelle
+              , 'TRANS://..//act_AssTr_SitAssiette_MultiValid' AS lien
+              , 'Permet de valider en masse des années de ressources' AS infoBulle
+              , 0 AS popup
+            UNION
+            SELECT
+              "Participation MP" AS groupement
+              , CONCAT('Supprimer des ressources') AS libelle
+              , 'TRANS://..//act_AssTr_RessAssiette_MultiDelete' AS lien
+              , 'Permet de supprimer en masse des ressources' AS infoBulle
+              , 0 AS popup
+            UNION
+            SELECT
+              "Participation MP" AS groupement
+              , CONCAT('Valider des ressources') AS libelle
+              , 'TRANS://..//act_AssTr_RessAssiette_MultiValid' AS lien
+              , 'Permet de valider en masse des ressources' AS infoBulle
+              , 0 AS popup
+            UNION
+            SELECT
+              "Participation MP" AS groupement
+              , CONCAT('Statuts des factures') AS libelle
+              , 'TRANS://..//act_AssTr_FactAssiette_MultiValid' AS lien
+              , 'Permet de valider en masse des factures' AS infoBulle
+              , 0 AS popup
+            UNION
+            SELECT
+              "Contrôle" AS groupement
+              , CONCAT('Dates incohérentes') AS libelle
+              , 'TRANS://..//act_AssTr_ObGeneriqueDateErreur_List' AS lien
+              , 'Tous les contrats ayant des dates incohérentes (inférieures à l\'an 1900)' AS infoBulle
+              , 0 AS popup
+            UNION
+            SELECT
+              "Contrôle" AS groupement
+              , CONCAT('Contrats/Docs incohérents') AS libelle
+              , 'TRANS:/act_CliBoiteOutils/act_AssTr_DcDocRecusNatureErreur_List' AS lien
+              , 'Documents dont le classement (univers, nature) est incohérent avec le contrat de rattachement' AS infoBulle
+              , 0 AS popup
+            UNION
+            SELECT
+              "Contrôle" AS groupement
+              , CONCAT('Publipostage') AS libelle
+              , 'TRANS:/../act_CliBoiteOutils_Publi' AS lien
+              , '' AS infoBulle
+              , 0 AS popup
+              FROM (select 1) a where %SESSION_ClientId% IN (10000054, 54, 101300);
+          </sql>
+        </gauche>
+        <zone titre="Fusion de deux correspondants" id="zone1">
+          <groupement>
+            <html id="note" />
+          </groupement>
+          <groupement alignement="vertical" >
+            <input id="PePerdante" taille="xl" ascenseur="oui" class="ListeAutoComplete" />
+            <input id="PeGagnante" taille="xl" ascenseur="oui" class="ListeAutoComplete" />
+          </groupement>
+        </zone>
+        <zone titre="Options de fusion" id="zone1">
+          <groupement>
+            <html id="opt1" />
+          </groupement>
+          <groupement alignement="vertical">
+            <input id="e_MajCoBancaires"/>
+            <input id="e_MajCoPostales"/>
+            <input id="e_MajCoTelephonique"/>
+          </groupement>
+          <groupement>
+            <html id="opt2" />
+          </groupement>
+          <groupement alignement="vertical">
+            <input id="e_DossiersArchives"/>
+          </groupement>
+          <groupement>
+            <html id="opt3" />
+          </groupement>
+          <groupement alignement="vertical">
+            <input id="e_Suppression"/>
+          </groupement>
+        </zone>
+      </formConfigLayout>
+    </user>
+  </localhost>
+</form>

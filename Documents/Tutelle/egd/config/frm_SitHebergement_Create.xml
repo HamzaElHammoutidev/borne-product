@@ -1,0 +1,178 @@
+<?xml version="1.0" encoding="utf-8"?>
+<form>
+  <localhost>
+    <user>
+      <!-- ****** Preambule : variables de session, etc. ****** -->
+      <!-- Pas de preambule requis pour ce formulaire -->
+      <!-- ****** Configuration Zend du formulaire ******* -->
+      <formConfig>
+        <name>frm_SitHebergement_Create</name>
+        <method>post</method>
+        <elements>
+          <e_xHebergement>
+            <type>select</type>
+            <options>
+              <label>Nature</label>
+              <required>True</required>
+            </options>
+          </e_xHebergement>
+          <e_xTypeEtab>
+            <type>text</type>
+            <options>
+              <label>Type établissement</label>
+            </options>
+          </e_xTypeEtab>
+          <e_DateDebut>
+            <type>customElement</type>
+            <options>
+              <validators>
+                <isDate>
+                  <validator>Date</validator>
+                </isDate>
+              </validators>
+              <label>Date de début (inclus)</label>
+            </options>
+          </e_DateDebut>
+          <e_DateFin>
+            <type>customElement</type>
+            <options>
+              <validators>
+                <isDate>
+                  <validator>Date</validator>
+                </isDate>
+              </validators>
+              <label>Date de fin (inclus)</label>
+            </options>
+          </e_DateFin>
+          <e_Commentaires>
+            <type>textarea</type>
+            <options>
+              <label>Commentaires</label>
+              <cols>47</cols> 
+              <rows>2</rows>
+              <maxlength>1000</maxlength>
+              <warningLimit>100</warningLimit>
+            </options>
+          </e_Commentaires>
+
+          <submitSauver>
+            <type>submit</type>
+            <options>
+              <label>Valider</label>
+            </options>
+          </submitSauver>
+          <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Annuler</label>
+            </options>
+          </submitAnnuler>
+        </elements>
+      </formConfig>
+
+      <!-- ****** Configuration métier du formulaire ******* -->
+      <formConfigSql>
+        <defaultValues>
+        
+          <champsTexte>
+            <defautValue for="e_xTypeEtab" liste="liste" >
+              <sql>
+SELECT Name AS Name
+    , LibelleLong AS Libelle
+    , Ordre
+    , Groupe
+  FROM nmsithebtypetab
+  WHERE TopObsolete=0
+  ORDER BY Ordre;
+              </sql>
+              <valueCol>Name</valueCol>
+              <labelCol>Libelle</labelCol>
+              <groupList>
+                <group>Groupe</group>
+              </groupList>
+              <pHolderLabel>Le cas échéant, préciser la nature de l'établissement</pHolderLabel>
+              <pHolderValue>Null</pHolderValue>
+            </defautValue>
+          </champsTexte> 
+          
+          <!-- SQL d'alimentation des listes deroulantes  -->
+          <listesReference>
+            <e_xHebergement>
+              <sql>
+			(	SELECT Null AS Name, "-- Indiquer le type d'hébergement --" AS Libelle, 0 AS Ordre
+			)
+		UNION
+			(	SELECT Name AS Name, LibelleLong AS Libelle, Ordre AS Ordre
+				FROM nmsithebergement 
+			)
+		ORDER BY Ordre, Name;
+              </sql>
+              <valueCol>Name</valueCol>
+              <labelCol>Libelle</labelCol>
+            </e_xHebergement>
+          </listesReference>
+        </defaultValues>
+
+				<defautValuesHtml>
+				  <defautValue for="e_Explications">
+				    <sql>
+SELECT 	CASE
+				WHEN COUNT(Id)=0 THEN
+						CONCAT( "Indiquez la situation actuelle d'hébergement du majeur protégé."
+									, "Pour cette première saisie il est inutile de préciser des dates. Par la suite vous pourrez ajouter des périodes supplémentaires."
+									)
+				WHEN COUNT(Id)>0 THEN
+						CONCAT( "Vous pouvez créer une nouvelle période au début ou à la fin des périodes existantes."
+									, "En laissant vide la date de début, la période créée sera la plus ancienne. Sa date de fin doit donc être antérieure à la fin des périodes déjà existantes."
+									, "En laissant vide la date de fin, la période créée sera la plus récente."
+									)
+				END			AS v_Texte
+	FROM asscon_situation 
+	WHERE fkClient=%SESSION_ClientId% AND fkDossier=%SESSION_DossierId%;
+						</sql>
+				    <html>
+				      <div class="font_default_color">
+								<p><var>v_Texte</var></p>
+				      </div>
+				    </html>
+				  </defautValue>
+				</defautValuesHtml>
+
+        <!-- SQL d'execution des actions -->
+        <actions>
+          <submitSauver>
+            <validation>
+              <sql>
+CALL PS_SitHebergement_Create_Val_v2(@xml, %SESSION_UserId%, %SESSION_ClientId%, %SESSION_DossierId%
+        , 'SitHebergement', %FIELD_e_xHebergement%, %FIELD_e_xTypeEtab%
+        , %FIELD_e_DateDebut%, DATE_ADD(%FIELD_e_DateFin%, INTERVAL 1 DAY), %FIELD_e_Commentaires%);
+SELECT @xml;
+              </sql>
+            </validation>
+          </submitSauver>
+        </actions>
+      </formConfigSql>
+      <!-- *********** Mise en page du formulaire *********** -->
+      <formConfigLayout>
+        <!-- Début de formConfigLayout -->
+        <zone titre="Nouveau mode d'hébergement" id="zone1">
+          <groupement>
+            <html id="e_Explications" />  
+          </groupement>
+          <groupement alignement="vertical">
+            <input id="e_xHebergement"  taille="large" />
+          </groupement>
+          <groupement alignement="vertical">
+            <input id="e_xTypeEtab" taille="large" class="ListeAutoComplete"/>
+          </groupement>
+          <groupement alignement="vertical">
+            <input id="e_DateDebut"  date="both" />
+            <input id="e_DateFin" date="both" />
+            <input id="e_Commentaires"  taille="xl" />
+          </groupement>
+        </zone>
+        <!-- Fin de formConfigLayout -->
+      </formConfigLayout>
+    </user>
+  </localhost>
+</form>

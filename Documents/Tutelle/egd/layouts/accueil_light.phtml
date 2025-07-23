@@ -1,0 +1,381 @@
+<?php 
+$session=Zend_Registry::get('session');
+function format_francais($date)
+{
+	$pos = strpos($date, " ");
+	$heure = "";
+	$dateAConvertir = $date;
+	if ($pos !== false) 
+	{
+		$array = explode(" ",$date);
+		$heure = $array[1];
+		$dateAConvertir = $array[0];
+	}
+	
+	$arrayDate = explode("-",$dateAConvertir);
+	$dateFinale = $arrayDate[2]."/".$arrayDate[1]."/".$arrayDate[0];
+	if(!empty($heure))
+	{
+		$dateFinale .= " ".$heure;
+	}
+	return $dateFinale;
+}
+function jour_francais($jour)
+{
+	$ret = $jour;
+	if($jour=="Monday")
+	{
+		$ret = "Lundi";
+	}
+	if($jour=="Tuesday")
+	{
+		$ret = "Mardi";
+	}
+	if($jour=="Wednesday")
+	{
+		$ret = "Mercredi";
+	}
+	if($jour=="Thursday")
+	{
+		$ret = "Jeudi";
+	}
+	if($jour=="Friday")
+	{
+		$ret = "Vendredi";
+	}
+	if($jour=="Saturday")
+	{
+		$ret = "Samedi";
+	}
+	if($jour=="Sunday")
+	{
+		$ret = "Dimanche";
+	}
+	return $ret;
+}
+
+echo $this->docType();
+// Base de l'url pour les images
+$baseUrl = $this->baseUrl();
+$dossierClient=$session->dossierClient;
+unset($session->dossierClient);
+$listeAction = $session->actions;
+unset($session->actions);
+// Initialisation du tableau contenant l'action et le controller à utiliser pour les fichiers XML
+$arrayLien = array('action'=>'index','controller'=>'index');
+?>
+
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="fr" lang="fr">
+<head>
+<title>Espace de gestion</title>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+<link rel="stylesheet" type="text/css" href="<?php echo $this->baseUrl(); ?>/css/styles.css" media="screen" />
+<!--[if lte IE 6.5]> <link type='text/css' rel='stylesheet' href='<?php echo $baseUrl; ?>/css/styles_ie6.css' /> <![endif]-->
+<script type="text/javascript" src="<?php echo $this->baseUrl(); ?>/js/scripts.js"></script>
+<script type="text/javascript">
+	function chargerPage(page)
+	{
+		window.location.replace(page);
+	}	
+</script>
+<script type="text/javascript" src="<?php echo $this->baseUrl(); ?>/js/prototype.js"></script>
+<script type="text/javascript" src="<?php echo $this->baseUrl(); ?>/js/scriptaculous.js"></script>
+<script type="text/javascript" src="<?php echo $this->baseUrl(); ?>/js/effects.js"></script>
+</head>
+<body>
+<div id="conteneur">
+	<div id="entete">
+		<a href="<?php echo path_portail;?>" class="map"></a>
+		<img src="<?php echo $this->baseUrl(); ?>/img/titre_espace_gestion.gif" alt="Espace gestion" class="titre"/>
+		<div id="menuentete">
+			<div class="accueil on">
+				<div>
+				<?php 
+				$xml_accueil = base64_encode(urlencode("TRANS:ACCUEIL/act_pageAccueil"));
+				?>
+				<a href="<?php echo $this->url(array('action'=>'index','controller'=>'index','xml'=>$xml_accueil));?>">Accueil</a>
+				</div>
+			</div>
+			<div class="recherche off">
+				<div>
+				<img src="<?php echo $this->baseUrl(); ?>/img/separateur_entete_li1.gif" alt="|" />
+				<?php 
+				$xml_listeProteges = base64_encode(urlencode("TRANS:MonBureau?SESSION_DossierId=0&SESSION_PersonneProtegeeId=0/act_PeProtegee_List?SESSION_FiltreName="));
+				?>
+				<a href="<?php echo $this->url(array('action'=>'index','controller'=>'index','xml'=>$xml_listeProteges)); ?>">Personnes prot&eacute;g&eacute;es</a>
+				</div>
+			</div>
+			<?php
+			
+				$annuaire = array_merge($arrayLien,array('xml'=>base64_encode(urlencode('TRANS:MonBureau?SESSION_DossierId=0&SESSION_PersonneProtegeeId=0/act_CliGestionTiers_List'))));
+				$suiviGeneral = array_merge($arrayLien,array('xml'=>base64_encode(urlencode('TRANS:MonBureau?SESSION_DossierId=0&SESSION_PersonneProtegeeId=0/act_CliTableauBord'))));
+				$documents = array_merge($arrayLien,array('xml'=>base64_encode(urlencode('TRANS:MonBureau?SESSION_DossierId=0&SESSION_PersonneProtegeeId=0/act_DcGenerique_List'))));
+				$references = array_merge($arrayLien,array('xml'=>base64_encode(urlencode('TRANS:MonBureau?SESSION_DossierId=0&SESSION_PersonneProtegeeId=0/act_CliGestionCourrier_List'))));
+				$banque = array_merge($arrayLien,array('xml'=>base64_encode(urlencode('TRANS:MonBureau?SESSION_DossierId=0&SESSION_PersonneProtegeeId=0/act_CliGesBanque_List'))));
+			?>
+			<div class="bureau off">
+			<img src="<?php echo $baseUrl; ?>/img/separateur_entete_li1.gif" alt="|" />
+			<div>
+				<ul id="ulbureau">
+				<li onmouseover="javascript:onmenu('libureau');" onmouseout="javascript:offmenu('libureau');">
+					<a href="#">Mon bureau</a>
+					<div id="libureau" style="display:none;">
+						<div ><!--[if lte IE 6.5]><iframe src="javascript:false"></iframe><![endif]-->
+							<ul id="navbureau">
+								<li><a href="<?php echo $this->url($annuaire);?>" >Annuaire</a></li>
+								<li><a href="<?php echo $this->url($suiviGeneral); ?>" >Tableau de bord</a></li>
+								<li><a href="<?php echo $this->url($documents);?>" >Documents</a></li>
+								<li><a href="<?php echo $this->url($banque);?>" >Mes comptes bancaires</a></li>
+								<li><a href="<?php echo $this->url($references);?>" >Préférences</a></li>
+							</ul>
+						</div>
+					</div>
+				</li>
+				</ul>
+			</div>
+			</div>
+			<?php 
+				$classement = array_merge($arrayLien,array('xml'=>base64_encode(urlencode('TRANS:MonBureau?SESSION_DossierId=0&SESSION_PersonneProtegeeId=0/act_DcDocRecus_Classement_Global'))));
+				$envoipostal = array_merge($arrayLien,array('xml'=>base64_encode(urlencode('TRANS:MonBureau?SESSION_DossierId=0&SESSION_PersonneProtegeeId=0/act_AssCourrierEnvoi'))));
+				$teletrans = array_merge($arrayLien,array('xml'=>base64_encode(urlencode('TRANS:MonBureau?SESSION_DossierId=0&SESSION_PersonneProtegeeId=0/act_CliGestionTeletrans'))));
+				$courrier = array_merge($arrayLien,array('xml'=>base64_encode(urlencode('TRANS:MonBureau?SESSION_DossierId=0&SESSION_PersonneProtegeeId=0/act_AssTr_DcCourrierEmis_List'))));
+				$rapport = array_merge($arrayLien,array('xml'=>base64_encode(urlencode('TRANS:MonBureau?SESSION_DossierId=0&SESSION_PersonneProtegeeId=0//act_AssTr_DcRapport_ChoixModele'))));
+			?>
+			<div class="ged off">
+			<img src="<?php echo $baseUrl; ?>/img/separateur_entete_li1.gif" alt="|" />
+			<div>
+				<ul id="ulassistant">
+				<li onmouseover="javascript:onmenu('liassistant');" onmouseout="javascript:offmenu('liassistant');">
+					<a href="#">Assistant</a>
+					<div id="liassistant" style="display:none;background-image:none;">
+						<div style="background-image:none;"><!--[if lte IE 6.5]><iframe src="javascript:false"></iframe><![endif]-->
+							<ul id="navassistant">
+								<li><a href="<?php echo $this->url($classement);?>" >Classement de documents</a></li>
+								<li><a href="<?php echo $this->url($rapport);?>" >Rapports</a></li>
+								<li><a href="<?php echo $this->url($courrier);?>" >Courriers</a></li>
+								<li><a href="<?php echo $this->url($teletrans);?>" >Télétransmission</a></li>
+								<!--<li><a href="<?php echo $this->url($envoipostal);?>" >Envoi Postal</a></li>-->
+							</ul>
+						</div>
+					</div>
+				</li>
+				</ul>
+			</div>
+			</div>
+			<div class="gestion">
+				<a href="<?php echo adresseEcommerce?>">Mon compte</a>
+			</div>
+			<div class="deconnexion">
+				<a href="<?php echo $this->baseUrl(); ?>/deconnexion">Déconnexion</a>
+			</div>
+			<img class="sep" src="<?php echo $this->baseUrl(); ?>/img/separateur_entete_li1.gif" alt="|" />
+			<div class='aide off'>
+			<div  onmouseover="javascript:onmenu('liaide');" onmouseout="javascript:offmenu('liaide');">
+				<ul id="ulaide">
+				<li>
+					<a class='lienaide' href="#"><img src='<?php echo $baseUrl; ?>/img/aide.png'/></a>
+					<div id="liaide" style="display:none;">
+						<div ><!--[if lte IE 6.5]><iframe src="javascript:false"></iframe><![endif]-->
+							<ul id="navaide">
+								
+
+						<?php
+						function executeRequete2($table)
+						{
+							$session = Zend_Registry::get('session');
+							$db = Zend_Db_Table_Abstract::getDefaultAdapter();
+							$logger = Zend_Registry::get('logger');
+							$requete = "SELECT Libelle, InfoBulle, Url FROM $table WHERE xAction='".$session->ActionName."' AND xProfil='".$session->Profil."' ORDER BY Poids ASC";
+							if($table == 'liassistance')
+							{
+								$requete.=" LIMIT 3";
+							}
+							$logger->debug('Liens utiles et assistance : Execution de la requête : '.$requete);
+							// Récupération de la liste des éléments (liens utiles ou assistance) :
+							$resultat = $db->fetchAll($requete);
+							foreach($resultat AS $infos)
+							{
+								$libelle = $infos['Libelle'];
+								
+								$infobulle = $infos['InfoBulle'];
+								// Traitement des quotes :
+								$infobulle = str_replace("'","’",$infobulle);
+								
+								$url = $infos['Url'];
+								// Traitement du remplacement des mots clés dans l'url
+								$url = str_replace('$aide$',aide_lienUtile,$url);
+								$url = str_replace('$espace_gestion$',espace_gestion_lienUtile,$url);
+								$url = str_replace('$espace_editorial$',espace_editorial_lienUtile,$url);
+								$url = str_replace('$espace_solution$',espace_solution_lienUtile,$url);
+								// Fin traitement
+								
+								echo "<li><a href='$url' title='$infobulle' target='_blank'>$libelle</a></li>";
+							}
+								
+						}?>
+								<?php executeRequete2('liassistance'); ?>
+								
+								
+							</ul>
+						</div>
+					</div>
+				</li>
+				</ul>
+			</div>
+			</div>
+			<img class="sep" src="<?php echo $this->baseUrl(); ?>/img/separateur_entete_li1.gif" alt="|" />
+			<div style="clear:both;"></div>
+		</div>
+		<?php 
+		$style = "";
+		if (ereg("MSIE 6", $_SERVER["HTTP_USER_AGENT"])) 
+		{
+			$style = " style='margin-top:-5px;zoom:1'";
+		} 
+		?>
+		<div id="chemin"<?php echo $style?>><a href="#">Accueil</a>&nbsp;&gt;&nbsp;<span style="padding:0 3px;">Ma synthèse</span></div>
+	</div>
+	<div id="corps" class="adjust">
+		<div id="colgauche">
+			<div class="bloc">
+				<div class="debut"></div>
+				<h3 class="blanc">LISTE DES DOSSIERS</h3>
+				<div class="overflgauche">
+					<table class="table">
+						<?php 
+						$i=0;
+						foreach ($dossierClient AS $cle=>$tableau)
+						{
+							$id=base64_encode($tableau['id']);
+							$nomPersonne = $tableau['NomComplet'];
+							
+							//$nomPersonne = $tableau['nomPersonne'];
+							if($nomPersonne!= NULL)
+							{
+								$class="";
+								//Zend_debug::dump($i);
+								if(!($i%2))
+								{
+									$class=" class=\"pair\"";
+								}
+								$i++;
+								//$encodeDossier = base64_encode("DossierNumero");
+								$xml = base64_encode(urlencode('TRANS:DossierMP?SESSION_PersonneProtegeeId='.$tableau['id'].'/act_Peprotegee_Synthese'));
+								//$arrayDossier = array('action'=>'index','controller'=>'protege',$encodeDossier=>$id);
+								$arrayDossier = array('action'=>'index','controller'=>'index','xml'=>$xml);
+								echo '<tr'.$class.' onClick=\'chargerPage("'.$this->url($arrayDossier).'");\'>';
+								echo '<td class="td1">'.$nomPersonne.'</td>';
+								echo '</tr>';
+							}
+							//Zend_debug::dump($nomPersonne);
+						}
+						
+						/****************** EXEMPLE AVEC TREFLE ET COEUR ********************/
+						/*<tr>
+							<td class="td1">M. B</td>
+							<td><img src="<?php echo $this->baseUrl(); ?>/img/trefle.gif" alt="" /></td>
+							<td class="td3">90%</td>
+							<td class="td3">0/2</td>
+						</tr>
+						<tr class="pair">
+							<td class="td1">Mme C</td>
+							<td><img src="<?php echo $this->baseUrl(); ?>/img/coeur.gif" alt="" /></td>
+							<td class="td3">100%</td>
+							<td class="td3">1/6</td>
+						</tr>*/
+						/*******************************************************************/
+						
+						?>
+					</table>
+				</div>
+				<div class="boutons">
+					<?php 
+					//$nom_etat_civil = trouver("CV01");
+					$nom_etat_civil = base64_encode(urlencode("act_NouveauDossierEtape1"));
+					?>
+					<div class="bouton"><input type="submit" value="Créer un nouveau dossier" onClick="javascript:location.href='<?php echo $this->url(array('action'=>'index', 'controller'=>'index', 'xml'=>$nom_etat_civil));?>'"/></div>
+				</div>
+				<div class="clear"></div>
+			</div>
+		</div>
+		<?php 
+					setlocale(LC_TIME, "fr_FR", "fra");
+					$jour_cartouche = jour_francais(strftime("%A"));
+					$today = $jour_cartouche." ".strftime("%d/%m/%y");
+					$heure = strftime("%Hh%M");
+					//$today = date("l d/m/y");
+					?>
+		<div id="colcentreaccueil" class="autres">
+				
+				<div class="bloc">
+					<form>
+					<div class="cartouchedate"><span class="date"><?php echo ucwords($today);?></span><span class="heure"><?php echo " ".$heure?></span></div>
+					</form>
+					<div style="height:400px;" class="overflcentre" >
+						
+						<div class="blocbas">
+							<div style="height:20px" class="clear"></div>
+							<table class="table" style="width:100%;">
+								<?php 
+								if(!empty($listeAction))
+								{
+									if (!empty($_SERVER['HTTP_USER_AGENT'])) 
+									{ 
+										$HTTP_USER_AGENT = $_SERVER['HTTP_USER_AGENT']; 
+									} 
+									elseif (!empty($HTTP_SERVER_VARS['HTTP_USER_AGENT'])) 
+									{ 
+										$HTTP_USER_AGENT = $HTTP_SERVER_VARS['HTTP_USER_AGENT']; 
+									} 
+									elseif (!isset($HTTP_USER_AGENT)) 
+									{ 
+										$HTTP_USER_AGENT = ''; 
+									}  
+									 
+									foreach($listeAction AS $action)
+									{
+										$image = $action['image'];
+										$texte = $action['texte'];
+										$titre = $action['titre'];
+										$lien = $action['ACTION_FORM'];
+										$ParamName = $action['ParamName'];
+										$ParamValue = $action['ParamValue'];
+										if(!empty($ParamName) && !empty($ParamValue))
+										{
+											$lien .= "/".$ParamName."/".$ParamValue;
+										}
+										$adresseImage = $this->baseUrl().'/fichier_client'.DIRECTORY_SEPARATOR.$image;
+										$adresseImageDirecte = root_doc_client.$image;
+										list($width, $height, $type, $attr) = getimagesize($adresseImageDirecte);
+										
+										$nouvelle_width = $width*3/5;
+										$nouvelle_height = $height*3/5;
+										$taille = ' width="'.$nouvelle_width.'px" height="'.$nouvelle_height.'px"';
+										$arrayLien = array('controller'=>'index','action'=>'index','xml'=>base64_encode(urlencode($lien)));
+										$ahref = '<a href="'.$this->url($arrayLien).'">';
+										$img = '<img src="'.$adresseImage.'"'.$taille.'/>';
+										//echo "<tr><td align='center'>".$img."</td><td>".$ahref.$texte.'</a></td></tr>';
+										echo "<tr><td align='center' ><div style='margin-left:-30px;margin-right:5px;'>$ahref"."$img</a></div></td>";
+										echo '<td align="left" style="width:450px;">';
+										echo "$ahref<b><u>$titre</u></b></a>";
+										echo "<br />$texte</td>";
+										echo '<td align="left" style="width:3%;">&nbsp;&nbsp;'.$ahref."<img src='".$this->baseUrl()."/img/plus.gif'\" alt=\"Cliquez\" /></a></td></tr>";
+									}
+			
+								}
+								else
+								{
+									echo "<tr><td>Aucune information disponible</td></tr>";
+								}
+								?>
+							</table>
+						</div>
+					</div>
+					
+					<div class="clear"></div> 
+				</div>
+		</div>
+<?php include_once("lienEtPiedPage.phtml");?>
+</div>
+</body>
+</html>

@@ -1,0 +1,174 @@
+<?php 
+echo $this->docType();
+include_once 'entete.phtml';
+include_once 'menu.phtml';
+?>
+<script type="text/javascript">
+
+window.onload = Load;
+
+function Load() 
+{
+
+    var dateClick = document.getElementById("dateClick");
+  	var destinataireClick = document.getElementById("destinataireClick");
+  	var objetClick = document.getElementById("objetClick");
+  	
+    if (dateClick && destinataireClick && objetClick) 
+    {
+    	dateClick.onclick = changeOrdreDate;
+		destinataireClick.onclick = changeOrdreDestinataire;
+    	objetClick.onclick = changeOrdreObjet;
+	}
+}
+
+function submitEtRedirect(adresse)
+{
+	document.getElementById('adresseChangement').value = adresse;
+	document.getElementById('form').submit();
+}
+
+
+function setIdCourrier(idCourrier)
+{
+	document.getElementById('idCourrier').value = idCourrier;
+	document.forms[0].submit();
+	return true;
+}
+
+/*function checkCase(idCourrier)
+{
+	document.getElementById('caseCochee').value = idCourrier;
+	document.forms[0].submit();
+	return true;
+}*/
+
+function changeOrdreDate()
+{
+	document.getElementById('changeOrdre').value = 'date';
+	document.forms[0].submit();
+	return true;
+}
+function changeOrdreDestinataire()
+{
+	document.getElementById('changeOrdre').value = 'destinataire';
+	document.forms[0].submit();
+	return true;
+}
+function changeOrdreObjet()
+{
+	document.getElementById('changeOrdre').value = 'objet';
+	document.forms[0].submit();
+	return true;
+}
+</script>
+<?php 
+$icone = $this->icone;
+$decroissant = $this->decroissant;
+$croissant = $this->croissant;
+$actif = $this->actif;
+?>
+	<div id="corps">
+		<div id="colgauche">
+			<?php echo $this->render("gauche.phtml") ?>
+		</div>
+		<div id="colcentre">
+			<h3 class="vert">liste des courriers en préparation</h3>
+			<form id="form" enctype="application/x-www-form-urlencoded" method="post" action="" style="background-image:none;">
+			<div class="zone">
+					<div class="intzone">
+			
+				<input type='hidden' name='idCourrier' id='idCourrier' value=''>
+				<input type="hidden" name='decroissant' value="<?php echo $decroissant?>">
+				<input type="hidden" name='croissant' value="<?php echo $croissant?>">
+				<input type="hidden" name="actif" value="<?php echo $actif?>">
+				<input type="hidden" name="changeOrdre" id="changeOrdre" value="">
+				<input type="hidden" name="adresseChangement" id="adresseChangement" value="">
+			
+				<?php //zend_debug::dump($session->courrierCoche);
+					$listeCourrier = $this->listeCourrier;
+					$compte = 0;
+					foreach($listeCourrier as $infos)
+					{
+						$compte ++;
+					}
+						
+					if($compte != 0)
+					{
+						if(!empty($this->message))
+						{
+							echo "<div align='center'><b><font color='red'>".$this->message."</font></b></div><br>";
+						}
+				?>
+						<table class='tableau' style="border:1px solid black;width:560px;">
+						<tr style="font-weight:bold;height:25px;padding-left:1px;font-family:arial;font-size:11px;">
+							<th style="width:15px;">&nbsp;</th>
+							<th style="width:25px;"><a href='#' id="dateClick">Date</a> <?php echo ($actif=='date'?$icone:'');?></th>
+							<th style="width:225px;"><a href='#' id="destinataireClick">Destinataire</a> <?php echo ($actif=='destinataire'?$icone:'');?></th>
+							<th style="width:225px;"><a href='#' id="objetClick">Objet</a> <?php echo ($actif=='objet'?$icone:'');?></th>
+						</tr>
+			
+				<?php 
+						
+						$numeroLigne=0;
+						foreach($listeCourrier as $infos)
+						{
+							$style = '';
+							$styleTr = '';
+							if ( strpos($_SERVER['HTTP_USER_AGENT'], 'MSIE' ) !== FALSE ) 
+							{ 
+								$style = ' style="padding-left:4px;"';
+								$styleTr = ' style="height:9px;"';
+							}
+							
+							$classFirstTd = 'specialTd';
+							
+							$checked='';
+							$page = $this->numeroPage;
+							if(!empty($session->courrierCoche[$page]))
+							{
+								foreach ($session->courrierCoche[$page] as $cle=>$numero)
+								{
+									if($numero == $infos['id'])
+									{
+										$checked=' checked="checked"';
+									}
+								}
+							}
+							
+							//echo "<tr><td style=\"width:15px;\"><input type='checkbox' class='nowidth' name='check[".$infos['id']."]' $checked onclick='checkCase(".$infos['id'].")'></td>";			
+							echo "<tr><td style=\"width:15px;\"><input type='checkbox' class='nowidth' name='check[".$infos['id']."]' $checked></td>";			
+							echo "<td style=\"font-family:arial;font-size:11px;width:25px;\"><a href='#' onClick='javascript:setIdCourrier(".$infos['id'].");'>".$infos['date']."</a></td>";
+							echo "<td style=\"font-family:arial;font-size:11px;width:225px;\"><a href='#' onClick='javascript:setIdCourrier(".$infos['id'].");'>".$infos['destinataire']."</a></td>";
+							echo "<td style=\"font-family:arial;font-size:11px;width:225px;\"><a href='#' onClick='javascript:setIdCourrier(".$infos['id'].");'>".$infos['objet']."</a></td></tr>";
+							$numeroLigne++;
+						}
+						echo "</table><div class='clear'></div><div style=\"text-align:center;\">".$this->listeCourrier."</div>";
+				?>
+						<div class="boutons">
+							<div class="bouton">
+								<input type="submit" name="supprimer" id="supprimer" value="Supprimer" />
+							</div>
+							<div class="bouton">
+								<input type="submit" name="envoyer" id="envoyer" value="Valider pour envoi" />
+							</div>		
+						</div><!-- fin de <div class="boutons"> -->
+				<?php 
+					}
+					else
+					{
+						echo "<div style=\"text-align:center;\">Aucun courrier en cours</div>";
+					}
+				
+				?>		
+				<div class="clear"></div>
+				</div>
+				</div>
+				</form>
+			</div>	
+		
+		
+<?php include_once('lienEtPiedPage.phtml');?>
+</div>
+</body>
+</html>

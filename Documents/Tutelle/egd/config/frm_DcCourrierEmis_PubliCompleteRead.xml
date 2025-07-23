@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+<passageSession>
+<nom></nom>
+<valeur></valeur>
+</passageSession>
+
+<!-- ****** Preambule : variables de session, etc. ****** -->
+
+<!-- ______________________________________________________
+      Configuration Zend du formulaire
+___________________________________________________________ -->
+<formConfig>
+  <name>frm_DcCourrierEmis_PubliCompleteRead</name><!-- L'id html du formulaire : <form id="...  -->
+  <method>post</method>
+  <elements>
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+
+    <!-- ______________________________________________________
+          ZONE RELEVES DE COMPTE
+    ___________________________________________________________ -->
+
+    <listeVariante>
+      <type>textarea</type>
+    </listeVariante>
+    <ajoutSource>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>100</cols><!-- KLEE: A ne pas changer -->
+        <rows>3</rows>
+      </options>
+    </ajoutSource>
+
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Suivant</label>
+      </options>
+    </submitSauver>
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Retour</label>
+      </options>
+    </submitAnnuler>
+  </elements>
+</formConfig>
+
+<!-- **************************************************************************
+____________   Configuration "métier" spécifique du formulaire    ___________
+_______________________________________________________________________________ -->
+
+<formConfigSql>
+  <defaultValues>
+    <!-- Lecture de l'objet présenté par le formulaire  -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+        <!-- ATTENTION Tous les champs rapportes par le SELECT doivent avoir un element de meme nom -->
+        SELECT
+        CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+          , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+          , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+          , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+          , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+          , ' ; ObligationId=', IFNULL(%SESSION_ObligationId%,'null')
+          , ' ; DocumentId=', IFNULL(%SESSION_DocumentId%,'null')
+        ) AS variables_session;
+        </sql>
+      </defautValue>
+
+      <defautValue for="listeVariante" liste="liste">
+        <sql>
+          SELECT v.Id AS donneeListe
+               , IFNULL(v.Intitule, ' - ') AS 'Nom de la variante'
+               , CONCAT( '{'
+                       , '"icon":['
+					   , CONCAT('{"type" : "COURUPDATE" , "action" : "DOWN:act_DcMoCorEmisVariante_UpdateTexteCollabora?SESSION_ODTName=%SESSION_ClientId%_cor_ct_variante_', v.Id, '.odt", "class":"iconCourrierUpdate", "legend" : "Editer le modèle de courrier", "mode" : "popup"}')
+                       , ']}'
+                       ) AS 'ICON_ACTION'
+		FROM cor_ct_variante v
+		WHERE v.Id=%SESSION_id2update% AND v.xStatut="Temporaire";
+        </sql>
+        <liste>donneeListe</liste>
+      </defautValue>
+	  
+	  
+<!-- SELECT 1 as donneeListeVariante, 1 as toto, 2 as titi; -->
+
+    </champsTexte>
+    <!-- _______  Liste de références  _____________ -->
+    <listesReference><!-- Liste des champs devant faire l'objet d'une requête SQL pour alimentation -->
+    </listesReference>
+
+  </defaultValues>
+
+
+  <defautValuesHtml>
+    <defautValue for="InfosVariante">
+      <sql>
+		SELECT IFNULL(m.Intitule, ' - ') AS m_Intitule
+             , IFNULL(m.Description, ' - ') AS m_Description
+             , IFNULL(m.Objet, ' - ') AS m_Objet
+             , IF(m.DoubleSignature=1, "&lt;strong&gt;- Modèle double signature -&lt;/strong&gt;","") AS m_DblSign
+             , IFNULL(v.Intitule, ' - ') AS v_Intitule
+			 , IFNULL(v.Description, ' - ') AS v_Description
+			 , IF(v.AfficheEntete=1,'Oui','Non') AS v_AfficheEntete
+			 , IF(v.AffichePiedDePage=1,'Oui','Non') AS v_AffichePiedDePage
+		FROM cor_ct_variante v
+		JOIN cor_ct_modele m ON m.fkClient=v.fkClient AND m.Name=v.xModele AND m.topCollabora=1
+		WHERE v.Id=%SESSION_id2update% AND v.xStatut="Temporaire";
+        </sql>
+        <html>
+          <div class="font_default_color">
+            <fieldset style="width:47%; height:100%; float:left; min-height:70px;">
+              <legend><strong>Caractéristiques du modèle</strong></legend>
+              <strong>Intitulé :</strong> <var>m_Intitule</var><br/>
+              <strong>Description :</strong> <var>m_Description</var><br/>
+              <strong>Objet du courrier par défaut : </strong> <var>m_Objet</var><br/><br/>
+              <var>m_DblSign</var>
+            </fieldset>
+             <fieldset style="width:47%; height:100%; float:right; min-height:7x;">
+              <legend><strong>Caractéristiques de la variante</strong></legend>
+              <strong>Intitulé :</strong> <var>v_Intitule</var><br/>
+              <strong>Description :</strong> <var>v_Description</var><br/>
+              <strong>En-tête :</strong> <var>v_AfficheEntete</var><br/>
+              <strong>Pied-de-page :</strong> <var>v_AffichePiedDePage</var><br/>
+              <br/>
+            </fieldset>
+          </div>
+        </html>
+    </defautValue>
+		
+	<defautValue for="InfoFonctionnementVariante">
+    <sql>select 1;
+    </sql>
+    <html>
+       <div class="font_default_color noteEncadre">
+		  Pour <b>modifier le contenu du modèle (éditer)</b> : veuillez cliquer sur l'icône <img src ="/img/mail-edit-icon.png" align="absmiddle"/> du tableau ci-dessous.
+       </div>
+    </html>
+    </defautValue>
+
+  </defautValuesHtml>
+
+  <liens>
+  </liens>
+
+  <!-- ________	SQL des actions  ______________ -->
+  <actions>
+    <submitSauver>
+      <validation><sql>CALL PS_void_RetourOk_Val(@xml); SELECT @xml;</sql></validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+<!-- ______________________________________________________
+    Mise en page du formulaire
+______________________________________________________ -->
+<formConfigLayout>
+
+  <zone titre="Caractéristiques du modèle de courrier sélectionné" id="zone1">
+    <groupement type="static">
+<!--						<input id="variables_session" type="note" /> -->
+      <html id="InfosVariante" />
+    </groupement>
+  </zone>
+  <zone titre="Visualisation et modification du modèle de courrier" id="zone2" >
+    <groupement>
+      <html id="InfoFonctionnementVariante" />
+      <input id="listeVariante" liste="liste"  disableExport="true"/>
+    </groupement>
+  </zone>
+
+</formConfigLayout>
+
+</user>
+</localhost>
+</form>

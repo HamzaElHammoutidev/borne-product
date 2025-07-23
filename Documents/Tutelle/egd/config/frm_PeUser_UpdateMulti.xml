@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><!-- Le nom de la balise principale n'a pas d'impact -->
+<localhost><!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+<user><!-- On pourra réduire d'un niveau ici -->
+
+<!-- ****** Preambule : variables de session, etc. ****** -->
+<passageSession>
+  <nom></nom>
+  <valeur></valeur>
+</passageSession>
+
+<!-- ______________________________________________________
+      Configuration Zend du formulaire
+___________________________________________________________ -->
+<formConfig>
+  <name>frm_PeUser_UpdateMulti</name><!-- L'id html du formulaire : <form id="...  -->
+  <method>post</method>
+  <elements>
+
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+
+  <!-- Les boutons de niveau formulaire -->
+    <submitValider>
+      <type>submit</type>
+      <options>
+        <label>Valider</label>
+      </options>
+    </submitValider>
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Annuler</label>
+      </options>
+    </submitAnnuler>
+  </elements>
+</formConfig>
+
+<!-- ________________ Configuration "métier" spécifique du formulaire ______________________ -->
+<formConfigSql>
+  <defaultValues>
+    <!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+    <champsTexte>
+    </champsTexte>
+    <!-- _________________ SQL d'alimentation des listes de références _________________________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+
+  <defautValuesHtml>
+    <defautValue for="Filtre">
+      <sql>
+          SELECT  IF(COUNT(jos_users_id)>0,
+                   CONCAT('Voulez-vous vraiment &lt;b&gt;'
+                          , CASE (ExtractString('%SESSION_ctxActPeUser_UpdateMulti%', '|', 2))
+                              WHEN (-1) THEN
+                                'activer &lt;/b&gt;'
+                              WHEN (-2) THEN
+                                'archiver &lt;/b&gt;'
+                              WHEN (-3) THEN
+                                'bloquer &lt;/b&gt;'
+                              WHEN (-4) THEN
+                                'débloquer &lt;/b&gt;'
+                              WHEN (-5) THEN
+                                'activer la double authentification pour &lt;/b&gt;'
+                              WHEN (-6) THEN
+                                'désactiver la double authentification pour &lt;/b&gt;'
+                            END
+                          ,IF(COUNT(jos_users_id)>1,CONCAT('les ',COUNT(jos_users_id),'utilisateurs  suivants ? '), CONCAT('l\'utilisateur suivant ? ')))
+                    , FN_GET_CODE_RETOUR_MESSAGE('404'))as v_Question
+                 , IF(COUNT(jos_users_id)>0
+                      , CONCAT( ' - '
+                              , GROUP_CONCAT(CONCAT('Utilisateur : '
+                                                    , t.Profil
+                                                    , ' --- '
+                                                    , ' Fonction : '
+                                                    , t.Fonction
+                                                    , ' ---  Statut actuel : '
+                                                    , t.Statut
+                                                    )
+                                            SEPARATOR '&lt;br/&gt; - '
+                                            )
+                              )
+                      , '')	AS v_Profil
+          FROM (
+            SELECT  j.jos_users_id
+                  , j.denomination_NP AS 'Profil'
+                  , j.fon_libelle AS 'Fonction'
+                  , CONCAT(IFNULL(j.si_actif_LibelleLong,''),IFNULL(IF(j.block=1,'| (Cpte bloqué)',''),'')) AS 'Statut'
+            FROM peusers j
+            WHERE j.fkClient = %SESSION_ClientId%
+            AND FIND_IN_SET(j.jos_users_id, ExtractString('%SESSION_ctxActPeUser_UpdateMulti%', '|', 1))
+            )t
+          
+          
+          
+          ;
+      </sql>
+      <html>
+        <div class="font_default_color">
+          <table style="width:80%;border-collapse:collapse; border: 0px solid; margin:auto;">
+            <tr>
+              <var>v_Question</var>
+              <br/>
+              <var>v_Profil</var>
+            </tr>
+          </table>
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+  <!-- ______________________	SQL d'alimentation des liens __________________________________ -->
+<!--	<liens>
+  </liens>		-->
+
+  <!-- ______________________	SQL d'execution des actions ___________________________________ -->
+  <actions>
+    <submitValider>
+      <validation>
+        <sql>
+          CALL PS_PeUser_UpdateMulti_Val( @xml
+                                      , %SESSION_UserId%
+                                      , %SESSION_ClientId%
+                                      , ExtractString('%SESSION_ctxActPeUser_UpdateMulti%', '|', 1)
+                                      , ExtractString('%SESSION_ctxActPeUser_UpdateMulti%', '|', 2)
+                                     );
+          SELECT @xml;
+        </sql>
+      </validation>
+    </submitValider>
+  </actions>
+</formConfigSql>
+
+<!-- _________________________________________________________________________
+        Mise en page du formulaire
+______________________________________________________________________________ -->
+<formConfigLayout>
+  <zone titre="Validation" id="zone1">
+    <groupement type="static">
+      <html id="Filtre" />
+    </groupement>
+  </zone>
+</formConfigLayout>
+
+</user>
+</localhost>
+</form>
+
+<!--
+<sql>CALL PS_OpGenerique_DeleteMulti(@xml, %SESSION_UserId%, %SESSION_ClientId%, %FIELD_selection%);
+  SELECT @xml;</sql>-->

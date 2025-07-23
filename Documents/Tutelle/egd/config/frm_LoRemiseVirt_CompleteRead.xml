@@ -1,0 +1,198 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+      
+      <passageSession>
+			<nom>LoId</nom>
+            <valeur>%POST_donneeListe%</valeur>
+		</passageSession>
+      
+      <!-- ****** Preambule : variables de session, etc. ****** -->
+      
+      <!-- ______________________________________________________
+	   Configuration Zend du formulaire
+	   ___________________________________________________________ -->
+      <formConfig>
+	<name>frm_LoRemiseVirt_CompleteRead</name>
+	<!-- L'id html du formulaire : <form id="...  -->
+        <method>post</method>
+	<elements>
+	  <variables_session>
+	    <type>textarea</type>
+	    <options>
+	      <readonly/>
+	      <value>Var session = ?</value>
+	      <cols>143</cols> <rows>2</rows>
+	    </options>
+	  </variables_session>
+
+	  <listeVirements>
+	    <type>textarea</type>
+	  </listeVirements>
+	  
+	  <faxstatut>
+		<type>textarea</type>
+		<options>
+		  <readonly/>
+		  <cols>150</cols><!-- KLEE: A ne pas changer -->
+		  <rows>1</rows>
+		</options>
+	  </faxstatut>
+	
+	  <submitSauver>
+	  	<type>submit</type>
+	  	<options>
+	  		<label>Cliquez pour indiquer que la remise a été confirmée</label>
+	  	</options>
+	  </submitSauver>
+					
+	  <submitAnnuler>
+	    <type>submit</type>
+	    <options>
+	      <label>Annuler</label>
+	    </options>
+	  </submitAnnuler>
+	</elements>
+      </formConfig>
+      
+      <!-- **************************************************************************
+	   ____________   Configuration "métier" spécifique du formulaire    ___________
+	   _______________________________________________________________________________ -->
+      <formConfigSql>
+	<defaultValues>
+	  <!-- Lecture de l'objet présenté par le formulaire  -->
+	  <champsTexte>
+	    <defautValue>
+	      <sql>
+		<!-- ATTENTION Tous les champs rapportes par le SELECT doivent avoir un element de meme nom -->
+		SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+		, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+		, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+		, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+		, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+		) AS variables_session;
+	      </sql>
+	    </defautValue>
+		
+		<defautValue>
+			<sql> SELECT IF(xStatut='Envoye','Le fax de confirmation de cette remise a été envoyé',UPPER('! Attention ! Le fax de confirmation de cette remise n''a pas été envoyé !')) AS faxstatut
+			FROM dcrapport
+			WHERE fkClient=%SESSION_ClientId% AND xNature='RpFaxConfirmVirement' AND Rapport_param02 = %SESSION_LoId%;
+			</sql>
+		</defautValue>
+	    
+	    <defautValue for="listeVirements" liste="liste">
+              <sql>
+              	SELECT DISTINCT v.Id AS donneeListeVir
+				, DATE_FORMAT(v.DateEmission,'%%d/%%m/%%Y') AS 'Date de valeur\nsouhaitée'
+				, v.EntiteLibelleCourt AS Entité
+				, CONCAT(v.EmetteurDenomination,'\n',v.RibEmetteurBanque,'-',v.RibEmetteurGuichet,'-',v.RibEmetteurCompte,'-',v.RibEmetteurCle) AS 'Emetteur'
+				, CONCAT(v.BeneficiaireDenomination,'\n',FormaterIBAN(v.RibBeneficiaireIBAN)) AS 'Bénéficiaire'
+				, v.Montant AS 'Montant'
+				, v.LibelleEmetteur AS Libellé
+				FROM virement_completeread v
+				WHERE v.fkclient=%SESSION_ClientId% AND v.fkLotId=%SESSION_LoId%
+				ORDER BY v.DCreation DESC;
+	      </sql>
+	      <liste>donneeListeVir</liste>
+	    </defautValue>
+
+			</champsTexte>
+	  
+	  <!-- _______  Liste de références  _____________ -->
+	  <listesReference><!-- Liste des champs devant faire l'objet d'une requête SQL pour alimentation -->
+	  </listesReference>
+	  
+	</defaultValues>
+	
+	<defautValuesHtml>
+	  <defautValue for="Remise">
+	    <sql>SELECT 'Intitule' AS d_Intitule
+	      , CONCAT('Détail') AS d_Detail
+	      , IFNULL(l.Ref, ' Aucune ') as d_Ref
+		  , IFNULL(l.Montant,0) as d_Montant
+		  , IFNULL(l.Quantite,0) as d_Quantite
+	      , IFNULL(DATE_FORMAT(l.DateEmission, '%%d%/%%m%/%%Y'), '?') AS d_DateEmission
+		  , IFNULL(DATE_FORMAT(l.DateEmission,'%%H:%%i'), '?') AS d_HeureEmission
+		  , IF(l.fkAgent=null, CONCAT(l.CodeBanque,'-',l.CodeGuichet,'-',l.NumCompte), l.NumCompte) AS d_RefContrat
+	      FROM loremisevirt l
+	      WHERE l.fkClient=%SESSION_ClientId% AND l.Id=%SESSION_LoId%;
+	    </sql>
+	    <html>
+	      <div class="font_default_color">
+		<fieldset title="Remise">
+		  <legend><strong>Remise n° <var>d_Ref</var></strong></legend>
+		  Contrat de télétransmission : <strong><var>d_RefContrat</var></strong><br /><br />
+		  Virements remis le  <strong><var>d_DateEmission</var></strong> à <strong><var>d_HeureEmission</var> </strong><br /><br />
+		  Cette remise comporte <strong><var>d_Quantite</var> virement(s)</strong> pour un montant total de <strong><var>d_Montant</var> €</strong><br />
+		</fieldset>
+	      </div>
+	    </html>
+	  </defautValue>
+	</defautValuesHtml>
+
+	<liens>
+		<lien id="Download">
+			<sql>	SELECT doc.Doc_nom as nom, doc.Url_Zoho AS adresse, doc.xStockage, doc.TailleFichier, doc.Id FROM loremisevirt l LEFT JOIN dcrapport doc ON (doc.fkClient=l.fkClient AND doc.Id = l.fkFaxConfirmation)
+					WHERE l.fkclient=%SESSION_ClientId% AND l.Id=%SESSION_LoId%;</sql>
+		</lien>
+		<lien id="Download2">
+			<sql>	SELECT doc.Doc_nom as nom, doc.Url_Zoho AS adresse, doc.xStockage, doc.TailleFichier, doc.Id FROM loremisevirt l LEFT JOIN dcrapport doc ON (doc.fkClient=l.fkClient AND doc.Id = l.fkFaxConfirmDetail)
+					WHERE l.fkclient=%SESSION_ClientId% AND l.Id=%SESSION_LoId%;</sql>
+		</lien>
+		<lien id="Download3">
+			<sql>	SELECT CONCAT(doc.Doc_nom,'.',doc.xFormatFichier) as nom, doc.URL_acces_doc AS adresse, doc.xStockage, doc.TailleFichier, doc.Id FROM loremisevirt l LEFT JOIN tr_document doc ON (doc.fkClient=l.fkClient AND doc.Id = l.fkDcExportVirtEbics)
+					WHERE l.fkclient=%SESSION_ClientId% AND l.Id=%SESSION_LoId%;</sql>
+		</lien>
+	</liens>
+	
+	<!-- ________	SQL des actions  ______________ -->
+	<actions>
+		<submitSauver>
+			<prevalidation>
+			</prevalidation>
+			<validation>
+				<sql> CALL PS_DcRapport_UpdateStatut_Val(@xml, %SESSION_UserId%, %SESSION_ClientId%, 0
+				, (SELECT l.fkFaxConfirmation from cpta_lot l WHERE l.fkclient=%SESSION_ClientId% AND l.Id = %SESSION_LoId%)
+				, 'Envoye');
+				 SELECT @xml;
+				</sql>
+			</validation>
+		</submitSauver>
+	</actions>
+      </formConfigSql>
+      
+      <!-- ______________________________________________________
+	   Mise en page du formulaire
+	   ______________________________________________________ -->
+      <formConfigLayout>
+	
+	<zone titre="Détail de la remise" id="zone1">
+	  <groupement type="static">
+	    	<!--<input id="variables_session" type="note" />-->
+	    <html id="Remise" />
+	  </groupement>
+	</zone>
+	<zone titre="Fax de confirmation" id="zone2">
+	  <groupement type="static">
+	    <input id="faxstatut"/>
+	  </groupement>
+	  <groupement>
+		<liens libelle="Télécharger le fax >>> " id="Download" typeLien='rapport'/>
+	  </groupement>
+	  <groupement>
+		<liens libelle="Télécharger le fax détaillé >>> " id="Download2" typeLien='rapport'/>
+	  </groupement>
+	</zone>
+	<zone titre="Liste des virements de cette remise" id="zone3">
+	  <groupement>
+	    <input id="listeVirements" liste="liste"/>
+	  </groupement>
+	</zone>
+	<zone titre="Fichier technique (à utiliser pour les envois manuels)" id="zone4">
+	  <groupement>
+	    <liens libelle="" id="Download3"/>
+	  </groupement>
+	</zone>
+      </formConfigLayout>
+      
+</user> </localhost> </form>

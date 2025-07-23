@@ -1,0 +1,472 @@
+<?xml version="1.0" encoding="utf-8"?>
+<form>
+<localhost>
+<user>
+<passageSession>
+  <nom/>
+  <valeur/>
+</passageSession>
+<formConfig>
+  <name>frm_DcDocRecus_Recherche</name>
+  <method>post</method>
+  <elements>
+    <e_fkEntite>
+      <type>Text</type>
+      <options>
+        <label>Entité</label>
+      </options>
+    </e_fkEntite>
+    
+    <e_fkUserTuteur>
+      <type>Text</type>
+      <options>
+        <label>Mjpm</label>
+      </options>
+    </e_fkUserTuteur>
+    
+    <e_Date>
+      <type>customElement</type>
+      <options>
+        <validators>
+          <isDate>
+            <validator>Date</validator>
+          </isDate>
+        </validators>
+        <label>Date fixe</label>
+      </options>
+    </e_Date>
+    <e_DateMin>
+      <type>customElement</type>
+      <options>
+        <required>True</required>
+        <validators>
+          <isDate>
+            <validator>Date</validator>
+          </isDate>
+        </validators>
+        <label>entre</label>
+      </options>
+    </e_DateMin>
+    <e_DateMax>
+      <type>customElement</type>
+      <options>
+        <required>True</required>
+        <validators>
+          <isDate>
+            <validator>Date</validator>
+          </isDate>
+        </validators>
+        <label>et</label>
+      </options>
+    </e_DateMax>
+    
+    <NumChrono>
+      <type>text</type>
+      <options>
+        <label>N° chrono</label>
+      </options>
+    </NumChrono>
+
+    <e_fkDossier>
+      <type>Text</type>
+      <options>
+        <label>Dossier</label>
+      </options>
+    </e_fkDossier>
+          
+    <Emetteur>
+      <type>Text</type>
+      <options>
+        <label>Emetteur (e-mail)</label>
+      </options>
+    </Emetteur>
+    
+    <xNature>
+      <type>text</type>
+      <options>
+        <label>Nature</label>
+      </options>
+    </xNature>
+
+    <xUnivers>
+      <type>text</type>
+      <options>
+        <label>Univers</label>
+      </options>
+    </xUnivers>
+
+    <xProcessType>
+      <type>text</type>
+      <options>
+        <label>Processus</label>
+      </options>
+    </xProcessType>
+    <e_xOrigin>
+      <type>text</type>
+      <options>
+        <label>Source</label>
+      </options>
+    </e_xOrigin>
+    <xStatut>
+      <type>text</type>
+      <options>
+        <label>Statut</label>
+      </options>
+    </xStatut>
+    <Intitule>
+      <type>text</type>
+      <options>
+        <label>Intitulé / Réf. lot</label>
+      </options>
+    </Intitule>
+
+    <e_fkObligation>
+      <type>text</type>
+      <options>
+        <label>Contrat</label>
+      </options>
+    </e_fkObligation>
+    <e_fkPersonne>
+      <type>text</type>
+      <options>
+        <label>Correspondant</label>
+      </options>
+    </e_fkPersonne>
+    <e_fkBien>
+      <type>text</type>
+      <options>
+        <label>Bien</label>
+      </options>
+    </e_fkBien>
+
+    <e_fkMotCle>
+      <type>text</type>
+      <options>
+        <label>Mot-clé</label>
+      </options>
+    </e_fkMotCle>
+
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Valider</label>
+      </options>
+    </submitSauver>
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Annuler</label>
+      </options>
+    </submitAnnuler>
+  </elements>
+</formConfig>
+<!-- ****** Configuration metier du formulaire ******* -->
+<formConfigSql>
+  <defaultValues>
+    <!-- SQL de lecture du (ou des) objet(s) existant -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+          SELECT DATE_FORMAT(IF(ExtractString('%SESSION_ctxActDcDocRecusRecherche%', '|', 4)='',CURDATE(),ExtractString('%SESSION_ctxActDcDocRecusRecherche%', '|', 4)), '%%d%/%%m%/%%Y') AS e_DateMin
+          , DATE_FORMAT(IF(ExtractString('%SESSION_ctxActDcDocRecusRecherche%', '|', 5)='',CURDATE(),ExtractString('%SESSION_ctxActDcDocRecusRecherche%', '|', 5)), '%%d%/%%m%/%%Y') AS e_DateMax
+          , IF (ExtractString('%SESSION_ctxActDcDocRecusRecherche%', '|', 14) = '' AND ExtractString('%SESSION_ctxActDcDocRecusRecherche%', '|', 12) != '-1',ExtractString('%SESSION_ctxActDcDocRecusRecherche%', '|', 12),'-1') AS e_fkEntite
+          , IF (ExtractString('%SESSION_ctxActDcDocRecusRecherche%', '|', 14) = '' AND ExtractString('%SESSION_ctxActDcDocRecusRecherche%', '|', 13) != '-1',ExtractString('%SESSION_ctxActDcDocRecusRecherche%', '|', 13),'-1') AS e_fkUserTuteur
+          , IF (ExtractString('%SESSION_ctxActDcDocRecusRecherche%', '|', 14) = '' AND ExtractString('%SESSION_ctxActDcDocRecusRecherche%', '|', 1) != '-1', ExtractString('%SESSION_ctxActDcDocRecusRecherche%', '|', 1),'-1') AS e_fkDossier
+          , IF (ExtractString('%SESSION_ctxActDcDocRecusRecherche%', '|', 14) = '' AND ExtractString('%SESSION_ctxActDcDocRecusRecherche%', '|', 2) != '', ExtractString('%SESSION_ctxActDcDocRecusRecherche%', '|', 2),'') AS Intitule
+          , IF (ExtractString('%SESSION_ctxActDcDocRecusRecherche%', '|', 14) = '' AND ExtractString('%SESSION_ctxActDcDocRecusRecherche%', '|', 6) != '-1', ExtractString('%SESSION_ctxActDcDocRecusRecherche%', '|', 6),'-1') AS xUnivers
+          , IF (ExtractString('%SESSION_ctxActDcDocRecusRecherche%', '|', 14) = '' AND ExtractString('%SESSION_ctxActDcDocRecusRecherche%', '|', 7) != '-1', ExtractString('%SESSION_ctxActDcDocRecusRecherche%', '|', 7),'-1') AS xNature
+          , IF (ExtractString('%SESSION_ctxActDcDocRecusRecherche%', '|', 14) = '' AND ExtractString('%SESSION_ctxActDcDocRecusRecherche%', '|', 8) != '-1', ExtractString('%SESSION_ctxActDcDocRecusRecherche%', '|', 8),'-1') AS xProcessType
+          , IF (ExtractString('%SESSION_ctxActDcDocRecusRecherche%', '|', 14) = '' AND ExtractString('%SESSION_ctxActDcDocRecusRecherche%', '|', 9) != '-1', ExtractString('%SESSION_ctxActDcDocRecusRecherche%', '|', 9),'-1') AS e_fkObligation
+          , IF (ExtractString('%SESSION_ctxActDcDocRecusRecherche%', '|', 14) = '' AND ExtractString('%SESSION_ctxActDcDocRecusRecherche%', '|', 10) != '-1',ExtractString('%SESSION_ctxActDcDocRecusRecherche%', '|', 10),'-1') AS e_fkPersonne
+          , IF (ExtractString('%SESSION_ctxActDcDocRecusRecherche%', '|', 14) = '' AND ExtractString('%SESSION_ctxActDcDocRecusRecherche%', '|', 11) != '-1',ExtractString('%SESSION_ctxActDcDocRecusRecherche%', '|', 11),'-1') AS e_fkBien
+          , IF (ExtractString('%SESSION_ctxActDcDocRecusRecherche%', '|', 14) != '',ExtractString('%SESSION_ctxActDcDocRecusRecherche%', '|', 14),'') AS NumChrono
+          , IF (ExtractString('%SESSION_ctxActDcDocRecusRecherche%', '|', 14) = '' AND ExtractString('%SESSION_ctxActDcDocRecusRecherche%', '|', 15) != '',ExtractString('%SESSION_ctxActDcDocRecusRecherche%', '|', 15),'') AS Emetteur
+          , IF (ExtractString('%SESSION_ctxActDcDocRecusRecherche%', '|', 14) = '' AND ExtractString('%SESSION_ctxActDcDocRecusRecherche%', '|', 16) != '-1',ExtractString('%SESSION_ctxActDcDocRecusRecherche%', '|', 16),'-1') AS xStatut
+          , IF (ExtractString('%SESSION_ctxActDcDocRecusRecherche%', '|', 14) = '' AND ExtractString('%SESSION_ctxActDcDocRecusRecherche%', '|', 17) NOT IN ('-1',''),ExtractString('%SESSION_ctxActDcDocRecusRecherche%', '|', 17),'-1') AS e_xOrigin
+          , IF (ExtractString('%SESSION_ctxActDcDocRecusRecherche%', '|', 14) = '' AND ExtractString('%SESSION_ctxActDcDocRecusRecherche%', '|', 18) NOT IN ('-1',''),ExtractString('%SESSION_ctxActDcDocRecusRecherche%', '|', 18),'-1') AS e_fkMotCle
+          ;
+        </sql>
+      </defautValue>
+      
+      <defautValue for="e_fkEntite" liste="liste">
+        <sql>
+          SELECT en.Id AS id, en.LibelleCourt AS Libelle
+          FROM do_entite en
+          WHERE en.fkClient = %SESSION_ClientId%;
+        </sql>
+        <valueCol>id</valueCol>
+        <labelCol>Libelle</labelCol>
+        <pHolderLabel>Toutes</pHolderLabel>
+        <pHolderValue>-1</pHolderValue>
+      </defautValue>
+      
+      <defautValue for="e_fkUserTuteur" liste="liste">
+        <sql>
+          SELECT j.jos_users_id AS id, j.denomination_NP AS Name, j.fon_libelle AS cadregroup
+          FROM peusers j WHERE j.fkClient=%SESSION_ClientId% order by j.fon_id,j.name;
+        </sql>
+        <valueCol>id</valueCol>
+        <labelCol>Name</labelCol>
+        <group>cadregroup</group>
+        <pHolderLabel>Tous</pHolderLabel>
+        <pHolderValue>-1</pHolderValue>
+      </defautValue>
+      
+      <defautValue for="e_fkDossier" liste="liste">
+        <sql>
+          SELECT A.Id, A.Intitule, A.cadregroup
+          FROM
+          (
+            SELECT 0 AS Id
+            , 'Non affecté' AS Intitule
+            , '' AS cadregroup
+            UNION
+            SELECT do.Id AS Id
+            , CONCAT(pe.Denomination_NP, IFNULL(CONCAT(' (',do.ref,')'),'')) AS Intitule
+            , IF(do.TopArchive=0,'Actif','Archivé') AS cadregroup
+            FROM peprotegee_shortread pe
+            JOIN do_dossier do ON (do.fkClient=pe.fkClient AND do.Id=pe.fkDossier)
+            JOIN hab_user_acces_c hab ON hab.fkClient=do.fkClient AND hab.fkUser=%SESSION_UserId% AND hab.xType='habUsrDosAcces' AND topListeTrans='1' AND hab.fkDossier=do.Id
+            WHERE pe.fkClient=%SESSION_ClientId%
+          ) A
+          ORDER BY A.cadregroup,A.Intitule;
+        </sql>
+          <valueCol>Id</valueCol>
+        <labelCol>Intitule</labelCol>
+        <group>cadregroup</group>
+        <pHolderLabel>Tous</pHolderLabel>
+        <pHolderValue>-1</pHolderValue>
+      </defautValue>
+      
+      <defautValue for="xUnivers" liste="liste">
+        <sql>SELECT Name, LibelleLong , IF(fkClient=0, 'Proxima (public)', 'Client (privé)') AS cadregroup FROM nmdcunivers WHERE fkClient IN (0,%SESSION_ClientId%);</sql>
+        <valueCol>Name</valueCol>
+        <labelCol>LibelleLong</labelCol>
+        <group>cadregroup</group>
+        <pHolderLabel>Tous</pHolderLabel>
+        <pHolderValue>-1</pHolderValue>
+      </defautValue>
+      
+      <defautValue for="xNature" liste="liste">
+        <sql>SELECT Groupe, Ordre, LibelleLong, Name FROM nmdocnature ORDER BY Groupe,Ordre,LibelleLong;</sql>
+        <valueCol>Name</valueCol>
+        <labelCol>LibelleLong</labelCol>
+        <group>Groupe</group>
+        <pHolderLabel>Toutes</pHolderLabel>
+        <pHolderValue>-1</pHolderValue>
+      </defautValue>
+      
+      <defautValue for="xStatut" liste="liste">
+        <sql>
+          SELECT 'Classe' AS Name, 'Classé' AS LibelleLong
+          UNION
+          SELECT 'NonClasse' AS Name, 'Non classé' AS LibelleLong
+        </sql>
+        <valueCol>Name</valueCol>
+        <labelCol>LibelleLong</labelCol>
+        <pHolderLabel>Tous</pHolderLabel>
+        <pHolderValue>-1</pHolderValue>
+      </defautValue>
+
+      <defautValue for="xProcessType" liste="liste">
+        <sql>SELECT Name, LibelleLong FROM nmdcprocesstype WHERE fkClient=%SESSION_ClientId%;</sql>
+        <valueCol>Name</valueCol>
+        <labelCol>LibelleLong</labelCol>
+        <pHolderLabel>Tous</pHolderLabel>
+        <pHolderValue>-1</pHolderValue>
+      </defautValue>
+      <defautValue for="e_xOrigin" liste="liste">
+        <sql>
+    SELECT nm.Name AS Name
+         , nm.LibelleLong AS LibelleLong
+      FROM nmoriginedoc nm
+  UNION
+    SELECT  'None'       AS Name
+        , 'Autres'       AS LibelleLong;
+        </sql>
+        <valueCol>Name</valueCol>
+        <labelCol>LibelleLong</labelCol>
+        <pHolderLabel>TOUTES</pHolderLabel>
+        <pHolderValue>-1</pHolderValue>
+      </defautValue>
+      <defautValue for="e_fkObligation" liste="liste">
+        <sql>
+          SELECT Id AS Id, CONCAT(IFNULL(Intitule,''),' - ',IFNULL(Reference,'')) AS Libelle
+              , IF((ISNULL(ob.DateFin) OR ob.DateFin #sup# NOW()),'Contrats actifs','Contrats clos') AS Categorie
+              , Id AS JsBase_Compare, fkTiersRelation AS e_fkPeTiersId_input 
+          <!-- MAN_202005005_Optimisation_Pegenerique_lot3 obgenerique_shortread au lieu de obgenerique -->
+          FROM obgenerique_shortread ob
+          WHERE fkClient=%SESSION_ClientId% AND fkDossier='@refList' 
+          ORDER BY Categorie,Libelle;
+        </sql>
+        <group>Categorie</group>
+        <valueCol>Id</valueCol>
+        <labelCol>Libelle</labelCol>
+        <pHolderLabel>Tous</pHolderLabel>
+        <pHolderValue>-1</pHolderValue>
+      </defautValue>
+
+      <defautValue for="e_fkPersonne" liste="liste">
+        <sql>
+          SELECT IF(p.xType = 'PeFournisseur', n.LibelleLong, m.Libelle) AS Categorie
+                 , p.ID AS Id
+                 , p.Denomination AS Denomination
+          FROM (pe_relationsociale rs
+                <!-- MAN_202005005_Optimisation_Pegenerique_lot3 pegenerique_shortread au lieu de pegenerique -->
+                LEFT JOIN pegenerique_shortread p	ON (p.ID = rs.fkPE1	AND (p.fkClient = rs.fkClient OR p.fkClient = 0) AND (p.fkDossier = rs.fkDossier OR p.fkDossier = 0))
+                LEFT JOIN nmcatfournastel n	ON (p.xCategorie = n.Name)
+                LEFT JOIN mm_entite m	ON ( p.xType = m.Name ))
+          WHERE (rs.fkClient = %SESSION_ClientId% OR rs.fkClient = 0) AND rs.fkPE2 = (SELECT fkPersProtegee FROM do_dossier WHERE fkClient=%SESSION_ClientId% AND Id='@refList')
+          ORDER BY Categorie,Denomination;
+        </sql>
+        <group>Categorie</group>
+        <valueCol>Id</valueCol>
+        <labelCol>Denomination</labelCol>
+        <pHolderLabel>Tous</pHolderLabel>
+        <pHolderValue>-1</pHolderValue>
+      </defautValue>
+
+      <defautValue for="e_fkBien" liste="liste">
+        <sql>
+          SELECT b.Id AS Id, CONCAT(IFNULL(n.LibelleLong,''),' - ',IFNULL(b.Intitule,'')) AS Libelle 
+          FROM bi_bien b LEFT JOIN nmbiennature n ON (b.xNature=n.Name)
+          WHERE b.fkClient=%SESSION_ClientId% AND b.fkDossier='@refList'
+        </sql>
+        <valueCol>Id</valueCol>
+        <labelCol>Libelle</labelCol>
+        <pHolderLabel>Tous</pHolderLabel>
+        <pHolderValue>-1</pHolderValue>
+      </defautValue>
+
+      <defautValue for="e_fkMotCle" liste="liste">
+        <sql>
+          SELECT m.Id AS Id
+              , CONCAT(m.Libelle, IFNULL(CONCAT(' (', m.Explication, ')'), '')) AS Libelle
+          FROM tr_motcle m 
+          WHERE m.fkClient=%SESSION_ClientId% AND m.xType = 'McMotCle';
+        </sql>
+        <valueCol>Id</valueCol>
+        <labelCol>Libelle</labelCol>
+        <pHolderLabel>Tous</pHolderLabel>
+        <pHolderValue>-1</pHolderValue>
+      </defautValue>
+    </champsTexte>
+  </defaultValues>
+  <defautValuesHtml>
+    <!-- ______________________________  SQL d'alimentation du msg Note _______________________________________ -->
+    <defautValue for="e_Note">
+      <html>
+        <div class="font_default_color noteEncadre">
+          <p>Dans le cas où le N° chrono est saisi, les critères de recherche suivants ne seront pas pris en compte.
+          </p>
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+  
+  <!-- SQL d'execution des actions -->
+  <actions>
+    <submitSauver>
+      <validation>
+        <sql>	CALL PS_Charge_5_VariableSession_Val(@xml
+                    , 'ctxActDcDocRecusRecherche', CONCAT_WS('|'
+              ,IFNULL(%FIELD_e_fkDossier%,'-1') 
+              ,IFNULL(%FIELD_Intitule%,'')
+              ,IFNULL(%FIELD_e_Date%,'')
+              ,IFNULL(%FIELD_e_DateMin%,'')
+              ,IFNULL(%FIELD_e_DateMax%,'')
+              ,IFNULL(%FIELD_xUnivers%,'-1')
+              ,IFNULL(%FIELD_xNature%,'-1')
+              ,IFNULL(%FIELD_xProcessType%,'-1')
+              ,IFNULL(%FIELD_e_fkObligation%,'-1')
+              ,IFNULL(%FIELD_e_fkPersonne%,'-1')
+              ,IFNULL(%FIELD_e_fkBien%,'-1')
+              ,IFNULL(%FIELD_e_fkEntite%,'-1')
+              ,IFNULL(%FIELD_e_fkUserTuteur%,'-1')
+              ,IFNULL(%FIELD_NumChrono%,'')
+              ,IFNULL(%FIELD_Emetteur%,'')
+              ,IFNULL(%FIELD_xStatut%,'-1')
+              ,IFNULL(%FIELD_e_xOrigin%,'-1')
+              ,IFNULL(%FIELD_e_fkMotCle%,'-1')
+              )
+              , NULL, NULL
+              , NULL, NULL
+              , NULL, NULL
+              , 'ctxActDcDocRecusRecherche_sqlString'
+              , fn_DcDocRecus_ExtractStringToSQL( 'frm_DcDocRecus_Recherche', CONCAT_WS( '|'
+                                                                                       , IFNULL(%FIELD_e_fkDossier%,'-1') 
+                                                                                       , IFNULL(%FIELD_Intitule%,'')
+                                                                                       , IFNULL(%FIELD_e_Date%,'')
+                                                                                       , IFNULL(%FIELD_e_DateMin%,'')
+                                                                                       , IFNULL(%FIELD_e_DateMax%,'')
+                                                                                       , IFNULL(%FIELD_xUnivers%,'-1')
+                                                                                       , IFNULL(%FIELD_xNature%,'-1')
+                                                                                       , IFNULL(%FIELD_xProcessType%,'-1')
+                                                                                       , IFNULL(%FIELD_e_fkObligation%,'-1')
+                                                                                       , IFNULL(%FIELD_e_fkPersonne%,'-1')
+                                                                                       , IFNULL(%FIELD_e_fkBien%,'-1')
+                                                                                       , IFNULL(%FIELD_e_fkEntite%,'-1')
+                                                                                       , IFNULL(%FIELD_e_fkUserTuteur%,'-1')
+                                                                                       , IFNULL(%FIELD_NumChrono%,'')
+                                                                                       , IFNULL(%FIELD_Emetteur%,'')
+                                                                                       , IFNULL(%FIELD_xStatut%,'-1')
+                                                                                       , IFNULL(%FIELD_e_xOrigin%,'-1')
+                                                                                       , IFNULL(%FIELD_e_fkMotCle%,'-1')
+                                                                                       )
+                                                )
+              );
+              SELECT @xml;
+        </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+<!-- *********** Mise en page du formulaire *********** -->
+<formConfigLayout>
+  <!-- Début de formConfigLayout -->
+  <zone titre="Recherche par référence" id="zone1">
+    <groupement >
+      <input id="NumChrono" taille="large"/>
+    </groupement>
+      </zone>
+  <zone titre="Recherche multicritères" id="zone2">
+    <groupement>
+      <html id="e_Note" />
+    </groupement>
+    <groupement libelle="Date de création" alignement="horizontal" position="top">
+      <!--<input id="e_Date" date="both" />-->
+      <input id="e_DateMin" date="both"/>
+      <input id="e_DateMax" date="both"/>
+    </groupement>
+    <groupement>
+      <input id="Intitule" taille="xl" />
+    </groupement>
+    <groupement>
+      <input id="Emetteur" taille="xl" />
+    </groupement>
+    <groupement>
+      <input id="e_fkEntite" taille="moyen" class="ListeAutoComplete"/>
+      <input id="e_fkUserTuteur" taille="large" class="ListeAutoComplete"/>
+    </groupement>
+    <groupement>
+      <input id="e_fkDossier" taille="large" class="ListeAutoComplete" />
+      <input id="xStatut" taille="moyen" class="ListeAutoComplete"/>
+    </groupement>
+    <groupement libelle="Classement" alignement="horizontal"  position="top">
+      <input id="xUnivers" taille="moyen" class="ListeAutoComplete"/>
+      <input id="xNature" taille="moyen" class="ListeAutoComplete"/>
+      <input id="xProcessType" taille="moyen" class="ListeAutoComplete"/>
+      <input id="e_xOrigin" taille="large" class="ListeAutoComplete"/>
+    </groupement>
+    <groupement libelle="Rattachement" alignement="horizontal" position="top">
+      <input id="e_fkObligation" reference="e_fkDossier" taille="moyen" class="ListeAutoComplete" />
+      <input id="e_fkPersonne" reference="e_fkDossier" taille="moyen" class="ListeAutoComplete" />
+      <input id="e_fkBien" reference="e_fkDossier" taille="moyen" class="ListeAutoComplete" />
+      <input id="e_fkMotCle" taille="moyen" class="ListeAutoComplete" />
+    </groupement>
+  </zone>
+  <!-- Fin de formConfigLayout -->
+</formConfigLayout>
+</user>
+</localhost>
+</form>

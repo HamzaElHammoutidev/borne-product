@@ -1,0 +1,295 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+			<!-- ___________________________________________________________
+
+					Configuration Zend du formulaire 
+			__________________________________________________________________ -->
+
+			<formConfig>
+		 		<name>frm_BpTache_ChoixDoc</name> 
+				<method>post</method>
+				<elements> 
+
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+					<note_01>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Pour associer un ou plusieurs documents à votre tâche, sélectionnez-les (case à cocher en première colonne) puis validez avec le bouton "Associer les documents sélectionnés".
+Si plusieurs pages sont présentes, votre sélection est conservée d'une page à l'autre.
+							</value>
+							<cols>88</cols>
+							<rows>3</rows>
+						</options>
+					</note_01>
+          <e_Intitule>
+            <type>text</type>
+            <options>
+              <label>Intitulé</label>
+            </options>
+          </e_Intitule>
+					<e_ModifFiltre>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<cols>100</cols>
+							<rows>3</rows>
+						</options>
+					</e_ModifFiltre>
+	
+					<listeTableau>
+						<type>textarea</type>
+					</listeTableau>
+					
+					<selection>
+						<type>hidden</type>
+					</selection>
+						
+					<submitValider>
+						<type>submit</type>
+						<options>
+							<label>Attacher les documents sélectionnés</label>
+						</options>
+					</submitValider>
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>
+				</elements>
+			</formConfig>
+			
+			<!-- ______________________________________________________________________
+
+					Configuration "métier" spécifique du formulaire
+			____________________________________________________________________________ -->
+
+			<formConfigSql>
+				<!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+				<defaultValues>
+					<!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+					<champsTexte>
+						<defautValue>
+							<sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+								, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+								, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+								, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+								, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+                , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+							) AS variables_session;
+							</sql>
+						</defautValue>
+						<defautValue for="listeTableau" liste="liste">						
+							<sql>
+								SELECT DISTINCT d.Id AS donneeListeDoc
+									, DATE_FORMAT(IFNULL(d.DateReelle, d.DCreation), '%%d%/%%m%/%%y') AS 'Date'
+									, CONCAT(IFNULL(uni.LibelleCourt,''),'|',IFNULL(nat.LibelleCourt,'')) AS 'Univers|Nature'
+									, CONCAT(IFNULL(ob.Intitule,'-'),' ',IFNULL(ob.Reference,''),'|',IFNULL(pe.Denomination_NP,'-'),'|',IFNULL(bi.Intitule,'-')) AS 'Contrat|Correspondant|Bien'
+									, CONCAT(IFNULL(d.Intitule,''),'|', IFNULL(CONCAT('(',d.ChronoClientType,')'),'')) AS 'Intitulé'
+									, CONCAT(IFNULL(CONCAT(d.NbPages,' pg'),''),'|',IFNULL(CONCAT(d.TailleFichier,' ko'),'')) AS 'Nb pages|Taille'
+									, CONCAT(IFNULL(pr.LibelleCourt,''),'|',IFNULL(nm.LibelleCourt,''),'|',IFNULL(IF(ta.fkuserencharge=0,'-',j.trigramme),'')) AS 'Processus|Statut|En charge'
+									, CONCAT('{'
+										  ,IFNULL(CONCAT('"globalAction":"DOWN:act_',d.xType,'_CompleteRead?POST_donneeListeDoc=', d.Id, '&amp;SESSION_DocumentId=', d.Id, '&amp;SESSION_BpId=', IFNULL(ta.Id,'NULL'), '",'), '')
+										  ,'"icon":['
+										  ,IFNULL(CONCAT('{"type" : "READ" , "action" : "DOWN:act_',d.xType,'_CompleteRead?POST_donneeListeDoc=', d.Id, '&amp;SESSION_DocumentId=', d.Id, '&amp;SESSION_BpId=', IFNULL(ta.Id,'NULL'), '", "legend" : "Afficher le détail du document" , "mode" : "nopopup"}'),'{}')
+										  ,IFNULL(CONCAT(',{"type" : "UPDATE" , "action" : "DOWN:act_',d.xType,'_Update?POST_id2update=', d.Id, '&amp;SESSION_DocumentId=', d.Id, '&amp;SESSION_BpId=', IFNULL(ta.Id,'NULL'), '", "legend" : "Modifier les caractéristiques du document" , "mode" : "nopopup"}'),',{}')
+										  ,IFNULL(CONCAT(',{"type" : "DELETE" , "action" : "DOWN:act_',d.xType,'_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', d.Id, '", "legend" : "Supprimer le document" , "mode" : "popup"}'),',{}')
+										  ,IFNULL(CONCAT(',{"type" : "DOWNLOAD" , "action" : "NONE:act_DownloadFile?SESSION_id2download=', d.Id, '", "legend" : "Télécharger le document" , "mode" : "nopopup"}'),',{}')
+										  ,IF	(d.Favori=0
+											, IFNULL(CONCAT(',{"type" : "FAVORIADD" , "action" : "DOWN:act_DcGenerique_Favori?POST_id2update=', d.Id, '&amp;SESSION_FavoriMode=ADD", "class":"iconFavoriAdd", "legend" : "Mettre ce document en favori" , "mode" : "popup"}'),',{}')
+											, IFNULL(CONCAT(',{"type" : "FAVORIDEL" , "action" : "DOWN:act_DcGenerique_Favori?POST_id2update=', d.Id, '&amp;SESSION_FavoriMode=DEL", "class":"iconFavoriDel", "legend" : "Retirer ce document des favoris" , "mode" : "popup"}'),',{}')
+											)
+										  ,IF	(d.Favori=1
+											, IFNULL(CONCAT(',{"type" : "FAVORIDOWN" , "action" : "DOWN:act_DcGenerique_FavoriPoids?POST_id2update=', d.Id, '&amp;SESSION_FavoriMode=DOWN", "class":"iconDown", "legend" : "Descendre le favori" , "mode" : "popup"}'),',{}')
+											, ''
+											)
+										  ,IF	(d.Favori=1
+											, IFNULL(CONCAT(',{"type" : "FAVORIUP" , "action" : "DOWN:act_DcGenerique_FavoriPoids?POST_id2update=', d.Id, '&amp;SESSION_FavoriMode=UP", "class":"iconUp", "legend" : "Monter le favori" , "mode" : "popup"}'),',{}')
+											, ''
+											)
+										  ,']}'		) AS 'ICON_ACTION'
+									, CONCAT('{"all" : "',IF(d.Favori=1,'font-weight:bold',''),'"}') AS 'CSS_STYLE'
+									, CONCAT('{"all" : "',REPLACE(d.Commentaires,'"',"''"),'"}') AS 'INFO_BULLE'
+								FROM dcdocrecus_shortread d
+								LEFT JOIN nmdocnature nat ON (nat.Name=d.xNature)
+								LEFT JOIN nmdcprocesstype pr ON (pr.fkClient=%SESSION_ClientId% AND pr.Name=d.xProcessType)
+								LEFT JOIN bp_tache ta ON (ta.fkClient=d.fkClient AND ta.xType='BpTacheDoc' AND ta.fkDocument=d.Id)
+								LEFT JOIN nmbptachedocstatut nm ON (nm.Name=ta.xStatut)
+								LEFT JOIN ob_obligation ob ON (ob.fkClient=d.fkClient AND ob.fkDossier=d.fkDossier AND ob.Id=d.fkOblig)
+								LEFT JOIN tr_reglecompatibilite UnPub ON UnPub.fkClient=0 AND UnPub.xType='Rc2ObUniv' AND UnPub.xNature='ObligUniv'
+																	AND (UnPub.Obj1_xTypeComp=ob.xType OR UnPub.Obj1_xTypeComp='*')
+																	AND (UnPub.Obj1_xNatureComp=ob.xNature OR UnPub.Obj1_xNatureComp='*')
+								LEFT JOIN nmdcunivers uni ON (uni.Name= IFNULL(d.xUnivers, UnPub.Obj2_NameComp))
+								<!-- MAN_202005001_Optimisation_XML_pegenerique UTILISATION de pegenerique_shortread à la place de pegenerique  -->
+								LEFT JOIN pegenerique_shortread pe ON (pe.Id=d.fkPersonne)
+								LEFT JOIN bi_bien bi ON (bi.fkClient=d.fkClient AND bi.fkDossier=d.fkDossier AND bi.Id=d.fkBien)
+								<!-- MAN_202005001_Optimisation_XML_pegenerique UTILISATION de peusers_shortread à la place de peusers  -->
+								LEFT JOIN peusers_shortread j ON (j.jos_users_id=ta.fkuserencharge)
+								WHERE d.fkClient=%SESSION_ClientId%
+								AND d.fkDossier=%SESSION_DossierId%
+								%SESSION_ctxActBpTacheChoixDocListFiltre_sqlString%
+								ORDER BY d.Favori DESC, d.FavoriPoids, IFNULL(d.DateReelle, d.DCreation) DESC, nat.LibelleCourt ;
+							</sql>
+							<tri>
+								<champ  libelle="Date">
+									<champsql  ordre="croissant">IFNULL(d.DateReelle, d.DCreation) ASC</champsql>
+									<champsql  ordre="decroissant">IFNULL(d.DateReelle, d.DCreation) DESC</champsql>
+								</champ>
+								<champ  libelle="Contrat">
+									<champsql  ordre="croissant">ob.Intitule ASC</champsql>
+									<champsql  ordre="decroissant">ob.Intitule DESC</champsql>
+								</champ>
+								<champ  libelle="Correspondant">
+									<champsql  ordre="croissant">pe.Denomination_NP ASC</champsql>
+									<champsql  ordre="decroissant">pe.Denomination_NP DESC</champsql>
+								</champ>
+								<champ  libelle="Bien">
+									<champsql  ordre="croissant">bi.Intitule ASC</champsql>
+									<champsql  ordre="decroissant">bi.Intitule DESC</champsql>
+								</champ>
+								<champ  libelle="Nb pages">
+									<champsql  ordre="croissant">d.NbPages ASC</champsql>
+									<champsql  ordre="decroissant">d.NbPages DESC</champsql>
+								</champ>
+								<champ  libelle="Taille">
+									<champsql  ordre="croissant">d.TailleFichier ASC</champsql>
+									<champsql  ordre="decroissant">d.TailleFichier DESC</champsql>
+								</champ>
+								<champ  libelle="Processus">
+									<champsql  ordre="croissant">pr.LibelleCourt ASC</champsql>
+									<champsql  ordre="decroissant">pr.LibelleCourt DESC</champsql>
+								</champ>
+								<champ  libelle="Statut">
+									<champsql  ordre="croissant">nm.LibelleCourt ASC</champsql>
+									<champsql  ordre="decroissant">nm.LibelleCourt DESC</champsql>
+								</champ>
+								<champ  libelle="En charge">
+									<champsql  ordre="croissant">ta.fkuserencharge ASC</champsql>
+									<champsql  ordre="decroissant">ta.fkuserencharge DESC</champsql>
+								</champ>
+								<champ  libelle="Univers">
+									<champsql  ordre="croissant">uni.LibelleCourt ASC</champsql>
+									<champsql  ordre="decroissant">uni.LibelleCourt DESC</champsql>
+								</champ>
+								<champ  libelle="Nature">
+									<champsql  ordre="croissant">nat.LibelleCourt ASC</champsql>
+									<champsql  ordre="decroissant">nat.LibelleCourt DESC</champsql>
+								</champ>
+							</tri>
+							<liste>donneeListeDoc</liste>
+							<checktable id="unIdObligatoire" post="selection" libelle="Sél." position="gauche"/>
+						</defautValue>
+					</champsTexte>
+
+					<!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+					<listesReference>
+					</listesReference>
+				</defaultValues>
+  
+				<defautValuesHtml>
+					<defautValue for="Filtre">
+						<sql>
+							SELECT  IF(ExtractString('%SESSION_ctxActBpTacheChoixDocListFiltre%', '|', 9) IN ('-1',''), 'TOUS', ExtractString('%SESSION_ctxActBpTacheChoixDocListFiltre%', '|', 9)) AS v_Intitule
+									, IF(ExtractString('%SESSION_ctxActBpTacheChoixDocListFiltre%', '|', 7) IN ('-1',''), 'TOUS', DATE_FORMAT(ExtractString('%SESSION_ctxActBpTacheChoixDocListFiltre%', '|', 7),'%%d/%%m/%%Y')) AS v_DateMin
+									, IF(ExtractString('%SESSION_ctxActBpTacheChoixDocListFiltre%', '|', 8) IN ('-1',''), 'TOUS', DATE_FORMAT(ExtractString('%SESSION_ctxActBpTacheChoixDocListFiltre%', '|', 8),'%%d/%%m/%%Y')) AS v_DateMax
+									, IF(ExtractString('%SESSION_ctxActBpTacheChoixDocListFiltre%', '|', 1) IN ('-1',''), 'TOUS',
+										(SELECT UPPER(LibelleLong) FROM nmdcunivers WHERE Name = ExtractString('%SESSION_ctxActBpTacheChoixDocListFiltre%', '|', 1))) AS v_xUnivers
+									, IF(ExtractString('%SESSION_ctxActBpTacheChoixDocListFiltre%', '|', 2) IN ('-1',''), 'TOUS', 
+										(SELECT UPPER(LibelleLong) FROM nmdocnature WHERE Name = ExtractString('%SESSION_ctxActBpTacheChoixDocListFiltre%', '|', 2))) AS v_xNature
+									, IF(ExtractString('%SESSION_ctxActBpTacheChoixDocListFiltre%', '|', 3) IN ('-1',''), 'TOUS',
+										(SELECT UPPER(LibelleLong) FROM nmdcprocesstype WHERE fkClient = %SESSION_ClientId% AND Name = ExtractString('%SESSION_ctxActBpTacheChoixDocListFiltre%', '|', 3))) AS v_xProcessType
+									, IF(ExtractString('%SESSION_ctxActBpTacheChoixDocListFiltre%', '|', 4) IN ('-1',''), 'TOUS',
+										(SELECT UPPER(CONCAT(IFNULL(Intitule,''),' - ',IFNULL(Reference,''))) FROM obgenerique WHERE fkClient = %SESSION_ClientId% AND fkDossier=%SESSION_DossierId% AND Id = ExtractString('%SESSION_ctxActBpTacheChoixDocListFiltre%', '|', 4))) AS v_fkObligation
+									, IF(ExtractString('%SESSION_ctxActBpTacheChoixDocListFiltre%', '|', 5) IN ('-1',''), 'TOUS',
+										<!-- MAN_202005001_Optimisation_XML_pegenerique UTILISATION de pegenerique_shortread à la place de pegenerique  -->
+										(SELECT UPPER(Denomination) FROM pegenerique_shortread WHERE fkClient IN (0, %SESSION_ClientId%) AND Id = ExtractString('%SESSION_ctxActBpTacheChoixDocListFiltre%', '|', 5))) AS v_fkPersonne
+									, IF(ExtractString('%SESSION_ctxActBpTacheChoixDocListFiltre%', '|', 6) IN ('-1',''), 'TOUS',
+										(SELECT UPPER(IFNULL(CONCAT(n.LibelleLong,' - ',b.Intitule),'')) FROM bi_bien b LEFT JOIN nmbiennature n ON b.xNature=n.Name WHERE b.fkClient=%SESSION_ClientId% AND b.fkDossier=%SESSION_DossierId% AND b.Id = ExtractString('%SESSION_ctxActBpTacheChoixDocListFiltre%', '|', 6))) AS v_fkBien
+							;
+						</sql>
+						<html>
+							<div class="font_default_color">
+								<table style="width:80%;border-collapse:collapse; border: 0px solid; margin:auto;">
+									<tr>
+										<td style="width:30%;padding:5px;">Intitulé : <b><var>v_Intitule</var></b></td>
+										<td style="width:30%;padding:5px;">Date début : <b><var>v_DateMin</var></b></td>
+										<td style="width:30%;padding:5px;">Date fin : <b><var>v_DateMax</var></b></td>
+									</tr>
+									<tr>
+										<td style="width:30%;padding:5px;">Univers : <b><var>v_xUnivers</var></b></td>
+										<td style="width:30%;padding:5px;">Nature : <b><var>v_xNature</var></b></td>
+										<td style="width:30%;padding:5px;">Processus : <b><var>v_xProcessType</var></b></td>
+									</tr>
+									<tr>
+										<td style="width:30%;padding:5px;">Contrat : <b><var>v_fkObligation</var></b></td>
+										<td style="width:30%;padding:5px;">Correspondant : <b><var>v_fkPersonne</var></b></td>
+										<td style="width:30%;padding:5px;">Bien : <b><var>v_fkBien</var></b></td>
+									</tr>
+								</table>
+							</div>
+						</html>
+					</defautValue>
+				</defautValuesHtml>
+				
+				<!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+				<liens>
+			</liens>
+
+				<!-- _________________________________    SQL des actions     _____________________________________________ -->
+				<actions>
+					<submitValider>
+						<validation>
+							<sql>
+								CALL PS_RlGenerique_CreateMulti(@xml, %SESSION_UserId%, %SESSION_ClientId%, %SESSION_DossierId%, 'RlTacheEtape', 'BpTache', %SESSION_id2update%, 'DcGenerique', %FIELD_selection%, NULL);
+								SELECT @xml;
+							</sql>
+						</validation>
+					</submitValider>
+				</actions>
+			</formConfigSql>
+			
+			<!-- ______________________________________________________________________
+
+							Mise en page du formulaire
+			_________________________________________________________________________ -->
+			<formConfigLayout>
+				<gauche>
+					<nouvellesActions>
+					</nouvellesActions>
+					<dossiers>
+					</dossiers>
+	 			</gauche>
+				<zone titre="Associer un document PDF du majeur protégé" id="zone1">
+					<groupement>
+						<input id="note_01" type="note"/>
+					</groupement>
+					<groupement>
+					  <html id="Filtre" />
+					</groupement>
+					<groupement type="static">
+					  <input id="e_ModifFiltre" bouton="bas">
+						<lienPopup libelle="Modifier le filtre" url="NOPOPUP" idForm="DOWN:/act_BpTache_ChoixDoc_filtre?SESSION_id2update=%SESSION_id2update%" />
+					  </input>
+					</groupement>
+				</zone>
+	 			<zone titre="Documents PDF" id="zone2">
+					<displayButtons position="top">true</displayButtons>
+					<groupement>
+						<input id="selection" />
+						<input id="listeTableau" liste="liste"/>
+					</groupement>
+				</zone>
+			</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

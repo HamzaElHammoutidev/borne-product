@@ -1,0 +1,351 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+<passageSession>
+  <nom></nom>
+  <valeur></valeur>
+</passageSession>
+
+<!-- _______________	Configuration Zend du formulaire 
+__________________________________________________________________ -->
+
+<formConfig>
+  <name>frm_AssTr_TelAppelIn_List</name>   <!-- L'id html du formulaire : <form id="...  --> 
+  <method>post</method>
+  <elements>
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+    
+    <e_fkEntite>
+      <type>Text</type>
+      <options>
+        <label>Entité</label>
+      </options>
+    </e_fkEntite>
+    
+    <e_fkUser>
+      <type>Text</type>
+      <options>
+        <label>En charge</label>
+      </options>
+    </e_fkUser>
+    
+    <e_fkOwner>
+      <type>Text</type>
+      <options>
+        <label>Créateur</label>
+      </options>
+    </e_fkOwner>
+    
+    <e_xNature>
+      <type>Text</type>
+      <options>
+        <label>Nature</label>
+      </options>
+    </e_xNature>
+
+    <e_xStatut>
+      <type>Text</type>
+      <options>
+        <label>Statut</label>
+      </options>
+    </e_xStatut>
+    
+    <e_Importance>
+      <type>Text</type>
+      <options>
+        <label>Importance</label>
+      </options>
+    </e_Importance>
+    
+    <e_DateMin>
+      <type>customElement</type>
+      <options>
+        <validators>
+        <isDate>
+          <validator>Date</validator>
+        </isDate>
+        </validators>
+        <label>Début</label>
+      </options>
+    </e_DateMin>
+    
+    <e_DateMax>
+      <type>customElement</type>
+      <options>
+        <validators>
+        <isDate>
+          <validator>Date</validator>
+        </isDate>
+        </validators>
+        <label>Fin</label>
+      </options>
+      </e_DateMax>
+      
+    <e_FullDisplay>
+      <type>Text</type>
+      <options>
+        <label>Affichage</label>
+        <infoBulle>Permet d'afficher un résumé de la description de la tâche ou bien la totalité de la description</infoBulle>
+      </options>
+    </e_FullDisplay>
+    
+    <listeTableau>
+      <type>textarea</type>
+    </listeTableau>
+    <e_selection>
+      <type>hidden</type>
+    </e_selection>
+
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Créer les tâches</label>
+      </options>
+    </submitSauver>
+    
+  </elements>
+</formConfig>
+
+<!--  **********  Configuration "métier" spécifique du formulaire  **********  -->
+
+<formConfigSql>
+  <!--  ******   Alimentation des champs   ******  -->
+  <defaultValues>
+    <!--  ******    SQL de lecture de l'objet affiche  ******  -->
+    <champsTexte>
+      <defautValue>
+        <sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+          , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+          , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+          , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+          , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+        ) AS variables_session;
+        </sql>
+      </defautValue>
+      
+      <defautValue>
+        <sql>
+SELECT  ExtractString('%SESSION_FiltreName%', '|', 1) AS e_fkEntite
+      , ExtractString('%SESSION_FiltreName%', '|', 2) AS e_fkUser
+      , ExtractString('%SESSION_FiltreName%', '|', 3) AS e_fkOwner
+      , ExtractString('%SESSION_FiltreName%', '|', 4) AS e_xNature
+      , ExtractString('%SESSION_FiltreName%', '|', 5) AS e_xStatut
+      , ExtractString('%SESSION_FiltreName%', '|', 6) AS e_Importance
+      , ExtractString('%SESSION_FiltreName%', '|', 7) AS DATECONVERT_e_DateMin
+      , ExtractString('%SESSION_FiltreName%', '|', 8) AS DATECONVERT_e_DateMax
+      , ExtractString('%SESSION_FiltreName%', '|', 9) AS e_FullDisplay;
+        </sql>
+      </defautValue>
+      
+      <defautValue for="e_fkUser" liste="liste" execution="noExecution">
+        <sql>
+		(SELECT 'OTHER' AS id, 'TOUS (sauf moi)' AS Name, null AS cadregroup)
+		UNION
+		(SELECT  j.jos_users_id AS id
+      , j.denomination_NP AS Name
+      , j.fon_libelle AS cadregroup
+  FROM peusers_shortread_profil j
+  WHERE j.fkClient=%SESSION_ClientId% order by j.fon_id,j.name);
+        </sql>
+        <valueCol>id</valueCol>
+        <labelCol>Name</labelCol>
+        <group>cadregroup</group>
+        <pHolderLabel>TOUS</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+      
+      <defautValue for="e_fkOwner" liste="liste" execution="noExecution">
+        <sql>
+SELECT  j.jos_users_id AS id
+      , j.denomination_NP AS Name
+      , j.fon_libelle AS cadregroup
+  FROM peusers_shortread_profil j
+  WHERE j.fkClient=%SESSION_ClientId% order by j.fon_id,j.name;
+        </sql>
+        <valueCol>id</valueCol>
+        <labelCol>Name</labelCol>
+        <group>cadregroup</group>
+        <pHolderLabel>TOUT</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+      
+      <defautValue for="e_fkEntite" liste="liste" execution="noExecution">
+        <sql>
+SELECT en.Id AS id, en.LibelleCourt AS Libelle
+  FROM do_entite en
+  WHERE en.fkClient= %SESSION_ClientId%;
+        </sql>
+        <valueCol>id</valueCol>
+        <labelCol>Libelle</labelCol>
+        <pHolderLabel>TOUT</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+      
+      <defautValue for="e_xNature" liste="liste" execution="noExecution">
+        <sql>
+SELECT Name, LibelleLong, Name AS JsBase_Compare, LibelleLong AS e_Libelle_input
+  FROM nmbptachenature
+  WHERE fkClient IN (0, %SESSION_ClientId%);
+        </sql>
+        <valueCol>Name</valueCol>
+        <labelCol>LibelleLong</labelCol>
+        <pHolderLabel>TOUT</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+      
+      <defautValue for="e_xStatut" liste="liste" execution="noExecution">
+        <sql>
+(SELECT '1' AS Name, 'ACTIVE (non débutée, en cours ou à valider)' AS LibelleLong)
+UNION
+(SELECT Name, LibelleLong FROM nmbptachestatut)
+UNION
+(SELECT '0' AS Name, 'INACTIVE (validée, suspendue ou annulée)' AS LibelleLong)
+;
+        </sql>
+        <valueCol>Name</valueCol>
+        <labelCol>LibelleLong</labelCol>
+        <pHolderLabel>TOUT</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+      
+      <defautValue for="e_Importance" liste="liste" execution="noExecution">
+        <sql>
+SELECT Name, LibelleCourt FROM nmimportance;
+        </sql>
+        <valueCol>Name</valueCol>
+        <labelCol>LibelleCourt</labelCol>
+        <pHolderLabel>TOUT</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+      
+      <defautValue for="e_FullDisplay" liste="liste" execution="noExecution">
+        <sql>
+SELECT 1 AS Name, 'Complet' AS LibelleLong;
+        </sql>
+        <valueCol>Name</valueCol>
+        <labelCol>LibelleLong</labelCol>
+        <pHolderLabel>Résumé</pHolderLabel>
+        <pHolderValue>0</pHolderValue>
+      </defautValue>
+      
+      <defautValue for="listeTableau" liste="liste">
+        <sql>
+SELECT  ap.Id  AS id2update
+      , DATE_FORMAT(ap.DTAppel,'%%d/%%m/%%Y %%H:%%i:%%S')   AS Horodatage
+--      , ap.Ticket
+      , ap.NumAppele
+      , ap.NumAppelant
+--      , ap.RepProx
+      , ap.Ana_NbProx     AS NbDoss
+--      , ap.Ana_fkDossier
+      , CONCAT( IF(ap.Ana_NbProx=1, p.Denomination_Courante_NP, ''), '|', IFNULL(j.trigramme,'')) AS 'Personne protégée|MJPM'
+      , CONCAT(IFNULL(ap.Ana_xRegle,''),'|',IFNULL(CleanTelephone_PourAffichage(ap.Ana_Routage,' '),''))         AS 'Instruction|Vers'
+      , ap.Ana_Explication    AS 'Détails'
+      , IF( ap.fkBpTache IS NOT NULL
+          , CONCAT( '{'
+              , IFNULL(CONCAT('"globalAction":"DOWN:act_BpTache_Update?SESSION_BpId=', ap.fkBpTache,'",'), '')
+              , '"icon":['
+              , Nav_ICON_ACTION( CONCAT('DOWN:act_BpTache_Update?SESSION_BpId=', ap.fkBpTache)   -- in_action VARCHAR(50)
+                               , 'iconUpdate'                       -- in_class VARCHAR(20)
+                               , 'Permanent'                        -- in_comportement ENUM('Permanent','Fixe','Amovible')
+                               , 'Editer la tâche associée'         -- in_legend TEXT
+                               , 'popup'                            -- in_mode VARCHAR(20)
+                               )
+              , ']}'
+              )
+          , '')    AS 'ICON_ACTION'
+  FROM tel_appel ap
+      LEFT JOIN do_dossier do ON (do.fkClient=ap.fkClient AND do.Id=ap.Ana_fkDossier)
+      LEFT JOIN peusers_shortread j ON (j.jos_users_id=do.fkUserTuteur)
+      LEFT JOIN peusers_shortread j2 ON (j2.jos_users_id=do.fkUserAdmin)
+      LEFT JOIN peprotegee_shortread p ON (p.fkclient=do.fkclient AND p.Id=do.fkPersProtegee)
+
+  WHERE ap.fkclient=%SESSION_ClientId%
+      AND ap.xType='TelAppelIn'
+      AND ap.DTAppel #sup# DATE_SUB(now(), INTERVAL 1 MONTH)
+    ORDER BY ap.DTAppel DESC
+    ;
+      </sql>
+      <liste>id2update</liste>
+      <checktable id="unIdObligatoire" post="e_selection" libelle="Sél." />
+      </defautValue>
+    </champsTexte>
+
+    <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+  
+  <defautValuesHtml>
+    <defautValue for="Filtre">
+      <sql>SELECT IF('%SESSION_FiltreName%'!='','Filtre activé','') AS Filtre
+      </sql>
+      <html>
+        <div class="font_warning_color" style="text-align:center; font-weight:bold">
+        <span id="Filtre">
+          <var>Filtre</var>
+        </span>
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+  
+  <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+  <liens>
+  </liens>
+
+  <!-- _________________________________    SQL des actions     _____________________________________________ -->
+  <actions>
+    <submitSauver>
+      <validation>
+        <sql>
+CALL PS_BpTache_AutoTelCreateMulti_Val( @xml, %SESSION_UserId%, %SESSION_ClientId%
+                                    , %FIELD_e_selection%             -- IN in_AppelId_Liste TEXT
+                                    );
+SELECT @xml;
+        </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+<!-- ______________________________________________________________________
+
+        Mise en page du formulaire
+_________________________________________________________________________ -->
+<formConfigLayout>
+  <gauche>
+    <actions>
+    </actions>
+    <nouvellesActions>
+      <input libelle="Retour Tableau de Bord" lien="TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_CliTableauBord" />
+    </nouvellesActions>
+    <dossiers>
+      <input libelle="--------   TELEPHONIE   --------" lien="TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_CliTableauBord" />
+      <input libelle="Tous les appels reçus" lien="frm_AssTr_TelAppelIn_List" />
+      <input libelle="Répondeurs" lien="frm_TelRepondeur_List" />
+    </dossiers>
+    <archives>
+    </archives>
+  </gauche>
+  <zone titre="Appels reçus" id="zone1">
+    <groupement>
+      <html id="Filtre" />
+    </groupement>
+    <groupement>
+      <input id="e_selection" />
+      <input id="listeTableau" liste="liste" iconeSelection="true" />
+    </groupement>
+  </zone>
+</formConfigLayout>
+
+</user>
+</localhost>
+</form>

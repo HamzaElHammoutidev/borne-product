@@ -1,0 +1,205 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><!-- Le nom de la balise principale n'a pas d'impact -->
+	<localhost><!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+		<user><!-- On pourra réduire d'un niveau ici -->
+		<!--*****************************************************************************
+			*********  Partie 1 (formConfig): Configuration Zend du formulaire  *********-->
+			<formConfig>
+				<name>frm_BuScenario_Create</name><!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method>
+				<elements>
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+					<e_xType>
+						<type>hidden</type>
+						<options>
+							<readonly/>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</e_xType>
+					<e_xNature>
+						<type>hidden</type>
+						<options>
+							<readonly/>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</e_xNature>
+
+					<e_introduction>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Anomalie sur introduction à la création d'une assiette</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</e_introduction>
+
+					<e_Annee>
+						<type>Select</type>
+						<options>
+							<label>Année</label>
+							<required>True</required>
+						</options>
+					</e_Annee>
+          <e_Intitule>
+            <type>text</type>
+            <options>
+              <label>Intitule</label>
+              <required>True</required>
+            </options>
+          </e_Intitule>
+          <e_Commentaires>
+            <type>textarea</type>
+            <options>
+              <label>Commentaires</label>
+			  <cols>50</cols> <rows>1</rows>
+            </options>
+          </e_Commentaires>
+
+          <e_xStatut>
+            <type>Select</type>
+            <options>
+              <label>Statut</label>
+             </options>
+          </e_xStatut>
+		  
+		  <e_AfficheIP>
+			<type>Select</type>
+			<options>
+				<label>Affiché en synthèse et dans Inventaire</label>
+			</options>
+		  </e_AfficheIP>
+
+				<!-- Les boutons de niveau formulaire -->
+					<submitSauver>
+						<type>submit</type>
+						<options>
+							<label>Valider</label>
+						</options>
+					</submitSauver>
+					
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>
+
+				</elements>
+			</formConfig>
+			
+		<!--*******************************************************************************************
+			*******  Partie 2 (formConfigSql): Configuration "métier" spécifique du formulaire  *******-->
+			<formConfigSql><!-- Exemple d'architecture pour les requêtes SQL -->
+			<!--******** Si aiguillage statique **********-->
+			<!--****** SQL d'alimentation des champs *****-->
+				<defaultValues>
+					<!-- Lecture de l'objet présenté par le formulaire  -->
+					<champsTexte>
+						<defautValue>
+							<sql>
+							SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+								, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+								, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+								, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+								, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+							) AS variables_session ;
+							</sql>
+						</defautValue>
+          	<defautValue>
+              <sql>
+						SELECT xType AS e_xType
+								, xNature AS e_xNature
+								, Annee AS e_Annee
+								, Intitule AS e_Intitule
+								, Commentaires AS e_Commentaires
+								, xStatut AS e_xStatut
+								, AfficheIP AS e_AfficheIP
+						FROM cpta_budget_scenario
+                WHERE fkClient = %SESSION_ClientId% AND fkDossier=%SESSION_DossierId% AND Id = %POST_id2update%;
+              </sql>
+            </defautValue>
+					</champsTexte>
+						<!-- Rien puisqu'il s'agit d'un formulaire pour une création -->
+					<!-- 	Contenu des listes de références -->
+					<listesReference>
+						<!-- Liste des champs devant faire l'objet d'une requête SQL pour alimentation -->
+						<e_Annee>
+							<sql>
+								(	SELECT Null AS e_Annee, "-- Choisir l'année du budget à créer --" AS Libelle, 0 AS Ordre
+								)
+							UNION
+								(	SELECT Annee AS e_Annee, Annee AS Libelle, Annee AS Ordre
+									FROM tr_cal_an
+									WHERE 	(Annee #sup# (YEAR(now())-3))
+										AND (Annee #inf# (YEAR(now())+3))
+								)
+							ORDER BY Ordre;
+							</sql>
+							<valueCol>e_Annee</valueCol>
+							<labelCol>Libelle</labelCol>
+						</e_Annee>
+						<e_xStatut>
+						  <sql>	SELECT Name, LibelleLong 
+								FROM nmstatutinfo
+								ORDER BY Ordre, Name;
+						  </sql>
+						  <valueCol>Name</valueCol>
+						  <labelCol>LibelleLong</labelCol>
+						</e_xStatut>
+						<e_AfficheIP>
+							<sql>SELECT Name, LibelleLong FROM nmouinondisplayrp;</sql>
+							<valueCol>Name</valueCol>
+							<labelCol>LibelleLong</labelCol>
+						</e_AfficheIP>
+					</listesReference>
+				</defaultValues>
+				
+			<!--********** SQL des actions **********-->
+				<actions>
+					<submitSauver>
+						<prevalidation>
+							<!-- KLEE : NE PAS METTRE LES TAGS SQL QUAND IL N'Y A PAS DE REQUETE !!!!   -->
+							<!--<sql>-->
+				                <!-- PAV : Inclure ici l'appel à la PS -->
+							<!--</sql>-->
+						</prevalidation>
+						<validation>
+							<sql> CALL PS_BuScenario_Update_Val(@Xml, %SESSION_UserId%, %SESSION_ClientId%, %SESSION_DossierId%
+																	, %POST_id2update%, %FIELD_e_xType%, %FIELD_e_xNature%
+																	, %FIELD_e_Annee%, %FIELD_e_Intitule%
+																	, %FIELD_e_Commentaires%, %FIELD_e_xStatut%,0);
+							 SELECT @xml;
+							</sql>
+						</validation>
+					</submitSauver>
+				</actions>
+			</formConfigSql>
+
+		<!--*****************************************************************************
+			*********  Partie 3 (formConfigLayout): Mise en page du formulaire  *********-->
+			<formConfigLayout>
+				<zone titre="Modifier la description d'un budget">
+					<groupement alignement="vertical">
+<!--						<input id="variables_session" type="note" />
+-->
+						<input id="e_Annee" />
+						<input id="e_Intitule" taille="xl" />
+						<input id="e_Commentaires" taille="xl" />
+						<input id="e_xType" />
+						<input id="e_xStatut"/>
+						<input id="e_xNature" />
+						<!--<input id="e_AfficheIP" />-->
+					</groupement>
+				</zone>
+			</formConfigLayout>
+			
+		</user>
+	</localhost>
+</form>

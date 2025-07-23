@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+  <localhost>
+    <user>
+
+	<passageSession>
+		<nom>BienId,CompteBancaireId</nom>
+		<valeur>0,0</valeur>
+	</passageSession>
+
+<!-- ****************************************************
+*********  Configuration Zend du formulaire  ************
+********************************************************* -->
+<formConfig>
+	<name>frm_FcFinComp_Create</name>
+	<method>post</method>
+	<elements>
+		<!-- Elements -->
+
+		<e_ListeFacture>
+			<type>textarea</type>
+		</e_ListeFacture>
+		
+          <e_PerPrestMoisDebInc>
+            <type>select</type>
+            <options>
+              <label>Début (inclus)</label>
+            </options>
+          </e_PerPrestMoisDebInc>
+          <e_PerPrestMoisFinInc>
+            <type>select</type>
+            <options>
+              <label>Fin (inclus)</label>
+            </options>
+          </e_PerPrestMoisFinInc>
+
+		
+					<ajoutFacture>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<cols>100</cols><!-- KLEE: A ne pas changer -->
+							<rows>3</rows>
+						</options>
+					</ajoutFacture>
+
+		<!-- Boutons action -->
+		<submitSauver>
+			<type>submit</type>
+			<options>
+				<label>Sauver</label>
+			</options>
+		</submitSauver>
+		<submitAnnuler>
+			<type>submit</type>
+			<options>
+				<label>Annuler</label>
+			</options>
+		</submitAnnuler>
+
+	</elements>
+</formConfig>
+
+
+<!-- **************************************************
+*******  Comportement "métier" du formulaire    *******
+******************************************************* -->
+<formConfigSql>
+
+	<defaultValues>
+		<!-- ______  SQL de lecture de l'objet affiche  ___________ -->
+		<champsTexte>
+			<!-- "for" indique la zone a ecrire (indispensable) et le tag "liste" (='liste') indique qu'il s'agit d'une liste a afficher  -->
+            <defautValue for="e_ListeFacture" liste="liste">
+              		<sql>SELECT fkFacture AS donneeListe2
+						     , DATE_FORMAT(f_DEmission,'%%d/%%m/%%Y') AS Date
+						     , f_Intitule AS 'Intitulé'
+						     , SUM(Montant) AS 'Montant'
+						     , CONCAT('act_', f_xType, '_CompleteRead') AS 'ACTION_FORM'
+					FROM mjpm_factligne_completeread					
+					WHERE fkClient=%SESSION_ClientId%
+						AND fk_fkOb=%SESSION_ObligationId%
+					GROUP BY f_DEmission ASC, fkFacture;
+					</sql>
+		            <liste>donneeListe2</liste>
+			</defautValue>
+
+      	</champsTexte>
+
+          	<!-- _______  SQL d'alimentation des listes deroulantes  ________ -->
+       	<listesReference>
+            <e_PerPrestMoisDebInc>
+              <sql>SELECT Mois AS Mois1, DATE_FORMAT(DateDebut,'%%M %%Y') AS Libelle1 FROM tr_calendrier_mens WHERE Annee=2009;</sql>
+              <valueCol>Mois1</valueCol>
+              <labelCol>Libelle1</labelCol>
+            </e_PerPrestMoisDebInc>
+            <e_PerPrestMoisFinInc>
+              <sql>SELECT Mois AS Mois2, DATE_FORMAT(DateDebut,'%%M %%Y') AS Libelle2 FROM tr_calendrier_mens WHERE Annee=2009;</sql>
+              <valueCol>Mois2</valueCol>
+              <labelCol>Libelle2</labelCol>
+            </e_PerPrestMoisFinInc>
+		</listesReference>
+	</defaultValues>
+
+	<!-- ________  SQL de definition des listes de liens  _____ -->
+	<liens>
+	</liens>
+
+	<!-- ________   SQL des actions   _________ -->
+	<actions>
+		<submitSauver>
+			<validation>
+				<sql>CALL PS_Facture_Create_Val(@xml, %SESSION_UserId%, %SESSION_ClientId%
+                                                    , 'FcFinComp', %SESSION_DossierId%, 2009
+                                                    , %FIELD_e_PerPrestMoisDebInc%, %FIELD_e_PerPrestMoisFinInc%
+                                                    , 'Provisoire'); SELECT @xml;
+				</sql>
+			</validation>
+		</submitSauver>
+	</actions>
+
+</formConfigSql>
+
+
+<!-- ****************************************************
+*************  Mise en page du formulaire  **************
+********************************************************* -->
+<formConfigLayout>
+	 <gauche>
+		<nouvellesActions>
+		</nouvellesActions>
+		<dossiers>
+		</dossiers>
+	 </gauche>
+	<zone titre="Factures déjà émises pour les prestations 2009" id="zone1">
+		<groupement>
+			<input id="e_ListeFacture" liste="liste" nom="donneeListe2" espace="0" popup="true" espaceColonne="1" iconeSelection="true" />
+		</groupement>
+	</zone>
+	<zone titre="Facture d'une provision sur émoluments 2009" id="zone2">
+          <groupement libelle="Période facturée" alignement="horizontal" position="top">
+            <input id="e_PerPrestMoisDebInc"  taille="moyen"/>
+            <input id="e_PerPrestMoisFinInc" taille="moyen" />
+          </groupement>
+	</zone>
+</formConfigLayout>
+
+    </user>
+  </localhost>
+</form>

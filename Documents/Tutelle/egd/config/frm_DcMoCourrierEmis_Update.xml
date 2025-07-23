@@ -1,0 +1,228 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><!-- Le nom de la balise principale n'a pas d'impact -->
+<localhost><!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+<user><!-- On pourra réduire d'un niveau ici -->
+
+<!-- ______________________________________________________
+
+      Configuration Zend du formulaire
+______________________________________________________ -->
+
+<formConfig>
+  <name>frm_DcMoCourrierEmis_Update</name><!-- L'id html du formulaire : <form id="...  -->
+  <method>post</method>
+  <elements>
+
+  <!-- Eléments de la zone IDENTITE -->
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+    
+    <note_01>
+      <type>textarea</type>
+      <options>
+        <readonly />
+        <value>Note
+        </value>
+        <cols>150</cols>
+        <rows>5</rows>
+      </options>
+    </note_01>
+    <e_xNature>
+      <type>text</type>
+      <options>
+        <label>Catégorie</label>
+        <required>true</required>
+      </options>
+    </e_xNature>
+    <e_Intitule>
+      <type>text</type>
+      <options>
+        <label>Intitulé</label>
+        <required>true</required>
+      </options>
+    </e_Intitule>
+    <e_Description>
+      <type>text</type>
+      <options>
+        <label>Description</label>
+      </options>
+    </e_Description>
+    <e_Objet>
+      <type>text</type>
+      <options>
+        <label>Objet du courrier</label>
+      </options>
+    </e_Objet>
+    <e_topActif>
+      <type>text</type>
+      <options>
+        <label>Actif</label>
+        <required>true</required>
+      </options>
+    </e_topActif>
+    <e_topArchive>
+      <type>text</type>
+      <options>
+        <label>Archivé</label>
+        <required>true</required>
+      </options>
+    </e_topArchive>
+    
+  <!-- Les boutons de niveau formulaire -->
+    <submitValider>
+      <type>submit</type>
+      <options>
+        <label>Valider</label>
+      </options>
+    </submitValider>
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Annuler</label>
+      </options>
+    </submitAnnuler>
+  </elements>
+</formConfig>
+
+<!-- ________________ Configuration "métier" spécifique du formulaire ______________________ -->
+<formConfigSql>
+  <defaultValues>
+    <!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+        SELECT xNature AS e_xNature
+             , Intitule AS e_Intitule
+             , Description AS e_Description
+             , Objet AS e_Objet
+             , topActif AS e_topActif
+             , topArchive AS e_topArchive
+        FROM cor_ct_modele
+        WHERE fkClient=%SESSION_ClientId% AND Id=%POST_id2update%;
+        </sql>
+      </defautValue>
+      
+      <defautValue>
+        <sql>
+        SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+          , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+          , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+          , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+          , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+        ) AS variables_session ;
+        </sql>
+      </defautValue>
+      
+      <defautValue for="e_xNature" liste="liste">
+        <sql>
+          SELECT IF(n.fkClient=0,UPPER('------------ Catégorie de modèles disponibles ------------'),UPPER('------------ Catégories privées ------------')) AS Niveau,
+          n.Name,n.LibelleLong AS Intitule
+          FROM nmcorctmodelenature n
+          WHERE n.fkClient IN (0,%SESSION_ClientId%)
+          ORDER BY n.fkClient desc, n.LibelleLong;
+        </sql>
+        <valueCol>Name</valueCol>
+        <labelCol>Intitule</labelCol>
+        <groupList>
+          <group>Niveau</group>
+        </groupList>
+        <pHolderLabel>-- Choisir une catégorie --</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+      
+      <defautValue for="e_topActif" liste="liste">
+        <sql>
+          SELECT n.Name
+               , n.LibelleLong AS Intitule
+          FROM nmouinonbooleen n
+          WHERE IF( '@refList' = 1
+                , 0
+                , Name = 1
+                )
+          ;
+        </sql>
+        <valueCol>Name</valueCol>
+        <labelCol>Intitule</labelCol>
+        <pHolderLabel>Non</pHolderLabel>
+        <pHolderValue>0</pHolderValue>
+      </defautValue>
+
+      <defautValue for="e_topArchive" liste="liste">
+        <sql>
+          SELECT n.Name
+               , n.LibelleLong AS Intitule
+          FROM nmouinonbooleen n
+          ORDER BY n.Name DESC;
+        </sql>
+        <valueCol>Name</valueCol>
+        <labelCol>Intitule</labelCol>
+      </defautValue>
+    </champsTexte>
+  </defaultValues>
+
+  <!-- ______________________	SQL d'alimentation des liens __________________________________ -->
+<!--	<liens>
+  </liens>		-->
+
+  <!-- ______________________	SQL d'execution des actions ___________________________________ -->
+  <actions>
+    <submitValider>
+      <validation>
+        <sql>
+          CALL PS_DcMoCourrierEmis_Update_Val_v3( @xml
+                                                , %SESSION_UserId%
+                                                , %SESSION_ClientId%
+                                                , %POST_id2update%
+                                                , %FIELD_e_xNature%
+                                                , null
+                                                , %FIELD_e_Objet%
+                                                , %FIELD_e_Intitule%
+                                                , %FIELD_e_Description%
+                                                , null
+                                                , null
+                                                , 0
+                                                , %FIELD_e_topActif%
+                                                , %FIELD_e_topArchive%
+                                                ); 
+          SELECT @xml;
+        </sql>
+      </validation>
+    </submitValider>
+  </actions>
+</formConfigSql>
+
+<!-- _________________________________________________________________________
+        Mise en page du formulaire
+______________________________________________________________________________ -->
+<formConfigLayout>						
+  <zone titre="Modification d'un modèle de courrier" id="zone1">
+    <groupement alignement="vertical">
+      <input id="e_xNature" taille="xlarge" class="ListeAutoComplete"/>
+    </groupement>
+    <groupement alignement="vertical">
+      <input id="e_Intitule" taille ="xl"/>
+    </groupement>
+    <groupement alignement="vertical">
+      <input id="e_Description" taille ="xxxl"/>
+    </groupement>
+    <groupement alignement="vertical">
+      <input id="e_Objet" taille ="xxxl"/>
+    </groupement>
+    <groupement>
+      <input id="e_topActif" reference="e_topArchive" taille="medium" class="ListeAutoComplete"/>
+    </groupement>
+    <groupement>
+      <input id="e_topArchive" taille="medium" class="ListeAutoComplete"/>
+    </groupement>
+  </zone>
+</formConfigLayout>
+
+</user>
+</localhost>
+</form>

@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<form>
+  <localhost>
+    <user>
+      <!-- ****** Preambule : variables de session, etc. ****** -->
+          <passageSession>
+          </passageSession>
+
+      <!-- ****** Configuration Zend du formulaire ******* -->
+      <formConfig>
+        <name>frm_ChoixSrc_Maximum</name>
+        <method>post</method>
+        <elements>
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+					<note2>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<cols>100</cols> <rows>2</rows>
+						</options>
+					</note2>
+          <note3>
+              <type>textarea</type>
+		<options>
+			<readonly/>
+			<cols>100</cols> <rows>1</rows>
+		</options>
+          </note3>
+          <e_dossier_id>
+              <type>text</type>
+		<options>
+              	<label>Num dossier</label>
+			<readonly/>
+			<cols>100</cols> <rows>1</rows>
+		</options>
+          </e_dossier_id>
+
+        </elements>
+      </formConfig>
+
+     
+
+      <!-- ****** Configuration metier du formulaire ******* -->
+      <formConfigSql>
+        <defaultValues>
+
+          <!-- SQL de lecture du (ou des) objet(s) existant -->
+          <champsTexte>
+		<defautValue>
+			<sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+						, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+						, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+						, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+						, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+						, ' ; ObligationId=', IFNULL(%SESSION_ObligationId%,'null')
+						) AS variables_session;
+			</sql>
+		</defautValue>
+		<defautValue>
+			<sql> SELECT CONCAT('Date du jour = ', IFNULL(DATE_FORMAT(NOW(), '%%d%/%%m%/%%Y'), '?')
+						) AS note2
+					, IF	(%SESSION_DossierId%=0
+						, 'Non rattaché a un majeur protégé'
+						, CONCAT('Dossier no ', IFNULL(%SESSION_DossierId%, 'inconnu'))
+						) AS note3
+					, %SESSION_DossierId% AS e_dossier_id;
+  			</sql>
+		</defautValue>
+          </champsTexte>
+
+          <!-- SQL d'alimentation des listes deroulantes  -->
+          <listesReference>
+          </listesReference>
+        </defaultValues>
+
+        <!-- SQL d'execution des actions -->
+        <actions>
+          <submitSauver>
+            <validation>
+              <sql></sql>
+            </validation>
+          </submitSauver>
+        </actions>
+      </formConfigSql>
+      <!-- *********** Mise en page du formulaire *********** -->
+      <formConfigLayout>
+        <!-- Début de formConfigLayout -->
+        <zone titre="Anomalie sur notes successives" id="zone1">
+		<groupement>
+			<input id="variables_session" type="note" />
+			<input id="note2" type="note" />
+			<input id="note3" type="note" />
+			<input id="e_dossier_id" />
+		</groupement>
+        </zone>
+
+        <!-- Fin de formConfigLayout -->
+      </formConfigLayout>
+    </user>
+  </localhost>
+</form>

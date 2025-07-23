@@ -1,0 +1,153 @@
+<?php 
+echo $this->docType();
+include_once 'entete.phtml';
+include_once 'menu.phtml';
+?>
+<script type="text/javascript">
+function changeOrdre(element)
+{
+	document.getElementById('changeOrdre').value = element;
+	document.forms[0].submit();
+	return true;
+}
+
+window.onload = Load;
+
+function Load() 
+{
+
+    var dateClick = document.getElementById("dateClick");
+  	var destinataireClick = document.getElementById("destinataireClick");
+  	var objetClick = document.getElementById("objetClick");
+  	var statutClick = document.getElementById("statutClick");
+  	
+    if (dateClick && destinataireClick && objetClick && statutClick) 
+    {
+    	dateClick.onclick = changeOrdreDate;
+		destinataireClick.onclick = changeOrdreDestinataire;
+    	objetClick.onclick = changeOrdreObjet;
+    	statutClick.onclick = changeOrdreStatut;
+	}
+}
+
+function changeOrdreDate()
+{
+	document.getElementById('changeOrdre').value = 'date';
+	document.forms[0].submit();
+	return true;
+}
+function changeOrdreDestinataire()
+{
+	document.getElementById('changeOrdre').value = 'destinataire';
+	document.forms[0].submit();
+	return true;
+}
+function changeOrdreObjet()
+{
+	document.getElementById('changeOrdre').value = 'objet';
+	document.forms[0].submit();
+	return true;
+}
+
+function changeOrdreStatut()
+{
+	document.getElementById('changeOrdre').value = 'statut';
+	document.forms[0].submit();
+	return true;
+}
+
+function submitEtRedirect(adresse)
+{
+	document.getElementById('adresseChangement').value = adresse;
+	document.getElementById('form').submit();
+}
+</script>	
+<?php 
+$icone = $this->icone;
+$decroissant = $this->decroissant;
+$croissant = $this->croissant;
+$actif = $this->actif;
+?>
+	<div id="corps">
+		<div id="colgauche">
+			<?php echo $this->render("gauche.phtml") ?>
+		</div>
+		<div id="colcentre">
+			<h3 class="vert">confirmation de l'envoi des courriers</h3>
+			<form enctype="application/x-www-form-urlencoded" method="post" action="" style='background:none'>
+					
+			<div class="zone">
+				<a href="#"><img alt="Réduire" src="<?php echo $this->baseUrl() ?>/img/bt_moins.gif"/></a><h3>Liste des courriers envoyés</h3>
+				<div class="intzone">
+					<input type='hidden' name='caseCochee' id='caseCochee' value="">
+					<input type='hidden' name='actionToDo' id='actionToDo' value="">
+					<input type='hidden' name='idCourrier' id='idCourrier' value="">
+					<input type='hidden' name='typeOption' id='typeOption' value="">
+					<input type="hidden" name='decroissant' value="<?php echo $decroissant?>">
+					<input type="hidden" name='croissant' value="<?php echo $croissant?>">
+					<input type="hidden" name="actif" value="<?php echo $actif?>">
+					<input type="hidden" name="changeOrdre" id="changeOrdre" value="<?php echo $actif?>">
+					<input type='hidden' name='numeroOption' id='numeroOption' value="">
+					<table class='tableau' style="border:1px solid black;text-align:left;width:555px">
+						<tr style="font-weight:bold;height:25px;padding-left:1px;font-family:arial;font-size:11px;">
+							<th style="width:25px;"><a href='#' id="dateClick">Date</a> <?php echo ($actif=='date'?$icone:'');?></th>
+							<th style="width:155px;"><a href='#' id="destinataireClick">Destinataire</a> <?php echo ($actif=='destinataire'?$icone:'');?></th>
+							<th style="width:155px;"><a href='#' id="objetClick">intitulé</a> <?php echo ($actif=='objet'?$icone:'');?></th>
+							<th style="width:155px;"><a href='#' id="statutClick">Statut</a> <?php echo ($actif=='statut'?$icone:'');?></th>
+							
+							
+						</tr>
+			
+			<?php 
+			$listeCourrier = $this->listeCourrier;
+			//zend_debug::dump($listeCourrier);die();
+			$numeroLigne=0;
+			foreach($listeCourrier as $infos)
+			{
+				$style = '';
+				$styleTr = '';
+				if ( strpos($_SERVER['HTTP_USER_AGENT'], 'MSIE' ) !== FALSE ) 
+				{ 
+					$style = ' style="padding-left:4px;"';
+					$styleTr = ' style="height:9px;"';
+				}
+				
+				$classFirstTd = 'specialTd';
+				/*$checked='';
+				foreach ($session->courrierCoche as $numero)
+				{
+					if($numero == $infos['id'])
+					{
+						$checked='checked';
+					}
+				}*/
+				echo "<tr>";			
+				echo "<td style=\"font-family:arial;font-size:11px;\">".$infos['date']."</td>";
+				echo "<td style=\"font-family:arial;font-size:11px;\"><a href='#'>".$infos['destinataire']."</a></td>";
+				echo "<td style=\"font-family:arial;font-size:11px;\">".$infos['objet']."</td>";				
+				echo "<td style=\"font-family:arial;font-size:11px;\">".$infos['statut']."</td></tr>";
+				//echo "Erreur envoi :<br><a href='#' onClick='javascript:window.open(\"".$this->baseUrl()."/envoicourrier/erreur/\",\"popup\",\"width=600,height=200,location=no,resizable=no,scrollbar=no,directories=no,menubar=no,status=no,toolbar=no\")'>Voir le message d'erreur</a></td></tr>";
+				//echo "Envoi effectué</td>";
+				
+				$numeroLigne++;
+			}
+			echo "</table><div class='clear'></div><div style=\"text-align:center;\">".$this->listeCourrier."</div>";
+			?>
+			<div class='clear'></div>
+			
+				<div class="boutons">
+					<div class="bouton">
+						<input type="submit" name="retour" id="retour" value="Retour à la page d'accueil d'envoi des courriers" style="padding:4px 10px 9px 14px;"/>
+					</div>			
+				</div><!-- fin de <div class="boutons"> -->
+						
+				<div class="clear"></div>
+				
+				</div>
+			</div>	
+			</form>
+		</div>
+		<?php include_once('lienEtPiedPage.phtml');?>
+</div>
+</body>
+</html>

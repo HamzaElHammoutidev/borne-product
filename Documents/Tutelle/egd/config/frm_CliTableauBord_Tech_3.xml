@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+  <localhost>
+    <user>
+
+	<passageSession>
+		<nom>PersonneId,ObligationId,BienId,CompteBancaireId</nom>
+		<valeur>0,0,0,0</valeur>
+	</passageSession>
+
+<!-- ****************************************************
+*********  Configuration Zend du formulaire  ************
+********************************************************* -->
+<formConfig>
+	<name>frm_CliTableauBord_Tech_3</name>
+	<method>post</method>
+	<elements>
+		<!-- Elements -->
+		<variables_session>
+			<type>textarea</type>
+			<options>
+				<readonly/>
+				<value>Var session = ?</value>
+				<cols>100</cols> <rows>1</rows>
+			</options>
+		</variables_session>
+		
+		<e_ClientId>
+            <type>text</type>
+            <options>
+				<label>N° Client</label>
+				<required>True</required>
+            </options>
+        </e_ClientId>
+		
+		<e_TypeProduit>
+            <type>select</type>
+            <options>
+				<label>Type de produit</label>
+				<required>True</required>
+            </options>
+        </e_TypeProduit>
+		
+		<e_Montant>
+            <type>text</type>
+            <options>
+				<label>Montant</label>
+				<required>True</required>
+            </options>
+        </e_Montant>
+		
+		<e_BanqueCheque>
+            <type>text</type>
+            <options>
+				<label>Banque et N° de Chèque</label>
+				<required>True</required>
+            </options>
+        </e_BanqueCheque>
+		
+		<e_ModePaiement>
+            <type>select</type>
+            <options>
+				<label>Mode de paiement</label>
+				<required>True</required>
+            </options>
+        </e_ModePaiement>
+		
+		<e_Date>
+			<type>customElement</type>
+			<options>
+				<validators>
+					<isDate>
+					<validator>Date</validator>
+					</isDate>
+				</validators>
+				<label>Date de reception</label>
+				<required>True</required>
+			</options>
+		</e_Date>
+
+		<submitSauver>
+			<type>submit</type>
+			<options>
+				<label>Valider</label>
+			</options>
+		</submitSauver>
+		
+		<submitAnnuler>
+			<type>submit</type>
+			<options>
+				<label>Annuler</label>
+			</options>
+		</submitAnnuler>
+		 
+	</elements>
+</formConfig>
+
+
+<!-- **************************************************
+*******  Comportement "metier" du formulaire    *******
+******************************************************* -->
+<formConfigSql>
+
+	<defaultValues>
+		<!-- ______  SQL de lecture de l'objet affiche  ___________ -->
+		<champsTexte>
+			<!-- "for" indique la zone a ecrire (indispensable) et le tag "liste" (='liste') indique qu'il s'agit d'une liste a afficher  -->
+			<defautValue>
+				<sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+					, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+					, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+					, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+					, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+					) AS variables_session;
+				</sql>
+            </defautValue>
+		</champsTexte>
+
+          	<!-- _______  SQL d'alimentation des listes deroulantes  ________ -->
+       	<listesReference>
+            <e_TypeProduit>
+              <sql>SELECT Name AS Name, LibelleLong AS LibelleLong FROM nmtypeproduit;</sql>
+              <valueCol>Name</valueCol>
+              <labelCol>LibelleLong</labelCol>
+            </e_TypeProduit>
+            <e_ModePaiement>
+              <sql>SELECT Name AS Name, LibelleLong AS LibelleLong FROM nmmodepaiementtf;</sql>
+              <valueCol>Name</valueCol>
+              <labelCol>LibelleLong</labelCol>
+            </e_ModePaiement>
+		</listesReference>
+	</defaultValues>
+
+	<!-- ________  SQL de definition des listes de liens  _____ -->
+	<liens>
+	</liens>
+
+	<!-- ________   SQL des actions   _________ -->
+	<actions>
+		<submitSauver>
+			<validation>
+              <sql>
+				CALL ecommerce.PS_Tech_ReglementChequeTF(@xml
+										, %FIELD_e_ClientId%
+										, %FIELD_e_TypeProduit%
+										, %FIELD_e_Montant%
+										, %FIELD_e_BanqueCheque%
+										, %FIELD_e_ModePaiement%
+										, %FIELD_e_Date%)
+				; SELECT @xml;
+              </sql>				
+			</validation>
+		</submitSauver>
+	</actions>
+
+</formConfigSql>
+
+
+<!-- ****************************************************
+*************  Mise en page du formulaire  **************
+********************************************************* -->
+<formConfigLayout>
+	<zone titre="Règlement par chèque d'un TF" id="zone1">
+		<groupement  alignement="vertical">
+            <input id="e_ClientId" />
+            <input id="e_TypeProduit" />
+            <input id="e_Montant" />
+            <input id="e_BanqueCheque" />
+            <input id="e_ModePaiement" />
+            <input id="e_Date" date="both"/>
+		</groupement>
+	</zone>
+</formConfigLayout>
+
+    </user>
+  </localhost>
+</form>

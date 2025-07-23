@@ -1,0 +1,514 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><!-- Le nom de la balise principale n'a pas d'impact -->
+  <localhost><!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+    <user><!-- On pourra réduire d'un niveau ici -->
+    <!--*****************************************************************************
+      *********  Partie 1 (formConfig): Configuration Zend du formulaire  *********-->
+      <formConfig>
+        <name>frm_AssTr_SitAssiette_MultiDelete</name><!-- L'id html du formulaire : <form id="...  -->
+        <method>post</method>
+        <elements>
+          <variables_session>
+            <type>textarea</type>
+            <options>
+              <readonly/>
+              <value>Var session = ?</value>
+              <cols>100</cols> <rows>1</rows>
+            </options>
+          </variables_session>
+
+          <e_ModifFiltre>
+            <type>textarea</type>
+            <options>
+              <readonly/>
+              <cols>100</cols>
+              <rows>3</rows>
+            </options>
+          </e_ModifFiltre>
+
+          <e_Annee>
+            <type>text</type>
+            <options>
+              <label>Année</label>
+              <required>True</required>
+            </options>
+          </e_Annee>
+
+          <selection>
+            <type>hidden</type>
+          </selection>
+
+          <listeTableau>
+            <type>textarea</type>
+          </listeTableau>
+
+
+        <!-- Les boutons de niveau formulaire -->
+          <submitSauver>
+            <type>submit</type>
+            <options>
+              <label>Supprimer</label>
+            </options>
+          </submitSauver>
+
+          <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Annuler</label>
+            </options>
+          </submitAnnuler>
+
+        </elements>
+      </formConfig>
+
+<!--*******************************************************************************************
+  *******  Partie 2 (formConfigSql): Configuration "métier" spécifique du formulaire  *******-->
+<formConfigSql><!-- Exemple d'architecture pour les requêtes SQL -->
+<!--******** Si aiguillage statique **********-->
+<!--****** SQL d'alimentation des champs *****-->
+  <defaultValues>
+    <!-- Lecture de l'objet présenté par le formulaire  -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+          SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+            , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+            , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+            , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+            , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+            , ' ; ctxActSitAssietteCreateMultiFiltre=',IFNULL('%SESSION_ctxActSitAssietteCreateMultiFiltre%','null')
+          ) AS variables_session ;
+        </sql>
+      </defautValue>
+
+      <defautValue for="e_Annee" liste="liste">
+        <sql>
+          SELECT Annee AS e_Annee
+              , Annee AS LIBELLE
+              FROM tr_cal_an
+              WHERE   (Annee #sup# (YEAR(now())-5))
+                  AND (Annee #inf# (YEAR(now())+2))
+            ORDER BY Annee;
+        </sql>
+        <valueCol>e_Annee</valueCol>
+        <labelCol>LIBELLE</labelCol>
+        <pHolderLabel>Choisir l'année des ressources à supprimer</pHolderLabel>
+        <pHolderValue>Null</pHolderValue>
+      </defautValue>
+
+      <defautValue for="listeTableau" liste="liste">
+        <sql>
+            SELECT d_Id AS donneeListe
+                , CONCAT( IFNULL(en_LibelleCourt,' ')
+                        , '|', IFNULL(mjpm_trigramme,''),' ') AS 'Entité|MJPM'
+                , pp_Denomination_NP AS 'Majeur Protégé'
+                , TypeLibCourt AS 'Type'
+                , IFNULL(DATE_FORMAT(DateAudience,'%%d/%%m/%%Y'),'-') AS 'Date audience'
+                , GROUP_CONCAT( s_Annee
+                              , ' : ', IFNULL(FORMAT(Assiette,2),'')
+                              , ' - ', IFNULL(s_xValidationStatut,'')
+                              ORDER BY s_Annee DESC
+                              SEPARATOR '\n')   AS 'Ressources'
+                , CONCAT(MAX(s_Annee)
+                        , '|', RIGHT( MAX(CONCAT(s_Annee,s_xValidationStatut))
+                                    , CHAR_LENGTH(MAX(CONCAT(s_Annee,s_xValidationStatut)))-CHAR_LENGTH(s_Annee))
+                        ) AS '+ récentes :&lt;br&gt; Année|Statut'
+
+                , CAST(CONCAT('TRANS:DossierMP?SESSION_DossierId=', d_Id
+                                  , '#et#SESSION_PersonneProtegeeId=', PersProtegee
+                                  , '//act_AssCon_Contribution'
+                                  )
+                          AS CHAR) AS META_NAVIGATION
+            FROM
+            (
+              SELECT d.fkClient AS d_fkClient
+                    , d.Id AS d_Id
+                    , en.Id AS en_Id
+                    , d.fkPersProtegee as PersProtegee
+                    , en.LibelleCourt AS en_LibelleCourt
+                    , mjpm.trigramme AS mjpm_trigramme
+                    , pp.Id AS pp_Id
+                    , pp.Denomination_NP AS pp_Denomination_NP
+                    , s.Id AS s_Id
+                    , s.xType AS s_xType
+                    , s.xNature AS s_xNature
+                    , s.Annee AS s_Annee
+                    , s.Commentaires AS s_Commentaires
+                    , s.xValidationStatut AS s_xValidationStatut
+                    , SUM((r.Montant * ra_taux.Taux) / 100) AS Assiette
+                    , ob.xTypeLibCourt AS TypeLibCourt
+                    , ob.DateAudience AS DateAudience
+                FROM do_dossier d
+                    JOIN hab_user_acces_c hab ON hab.fkClient=d.fkClient AND hab.fkUser=%SESSION_UserId% AND hab.xType='habUsrDosAcces' AND topListeTrans='1' AND hab.fkDossier=d.Id
+                    LEFT JOIN do_entite en
+                      ON en.fkClient=d.fkClient AND en.Id=d.fkEntite
+                    LEFT JOIN peusers_shortread mjpm
+                      ON mjpm.fkClient=d.fkClient AND mjpm.jos_users_id = d.fkUserTuteur
+                    LEFT JOIN peprotegee_shortread pp
+                      ON pp.fkClient=d.fkClient AND pp.fkDossier=d.Id
+                    LEFT JOIN asscon_situation s
+                      ON s.fkClient = d.fkClient
+                      AND s.fkDossier = d.Id
+                      AND s.xType = 'SitAssiette'
+                    LEFT JOIN asscon_ressource r
+                      ON r.fkClient = s.fkClient AND r.fkDossier = s.fkDossier AND r.Annee = s.Annee
+                    LEFT JOIN asscon_regle ra_taux
+                      ON (ra_taux.xVersion = 'Ass2011-6' AND ra_taux.xType = 'RegTauxRessource'
+                      AND ra_taux.xCritere1 = r.xType AND ra_taux.xCritere2 = r.xNature)
+                    LEFT JOIN obmesureprotection_completeread ob
+                      ON ob.fkClient = d.fkClient AND ob.fkDossier = d.Id
+                WHERE d.fkClient=%SESSION_ClientId%
+                  AND d.topArchive=0
+                  AND (ISNULL(ob.DateLevee) OR ob.DateLevee> NOW())
+                  <!-- Critere Entite (position 1) -->
+                  AND (CASE
+                        WHEN ExtractString('%SESSION_ctxActSitAssietteDeleteMultiFiltre%', '|', 1) != ''
+                        THEN d.fkEntite = ExtractString('%SESSION_ctxActSitAssietteDeleteMultiFiltre%', '|', 1)
+                        ELSE 1 = 1
+                      END)
+                  <!-- Critere User (position 2) -->
+                  AND (CASE
+                        WHEN ExtractString('%SESSION_ctxActSitAssietteDeleteMultiFiltre%', '|', 2) != ''
+                        THEN d.fkUserTuteur = ExtractString('%SESSION_ctxActSitAssietteDeleteMultiFiltre%', '|', 2)
+                        ELSE 1 = 1
+                      END)
+                  <!-- Critere Année (position 3) -->
+                  AND (CASE
+                        WHEN ExtractString('%SESSION_ctxActSitAssietteDeleteMultiFiltre%', '|', 3) = '3ans'
+                          THEN (s.Annee #sup# (YEAR(now()) - 3) OR s.Annee IS NULL)
+                        WHEN IFNULL(ExtractString('%SESSION_ctxActSitAssietteDeleteMultiFiltre%', '|', 3),'')  NOT IN ('','-1','3ans')
+                          THEN (s.Annee = ExtractString('%SESSION_ctxActSitAssietteDeleteMultiFiltre%', '|', 3))
+                        ELSE 1 = 1
+                      END)
+                  <!-- Critere Type (position 4) -->
+                  AND (CASE
+                        WHEN ExtractString('%SESSION_ctxActSitAssietteDeleteMultiFiltre%', '|', 4) != ''
+                        THEN ob.xType = ExtractString('%SESSION_ctxActSitAssietteDeleteMultiFiltre%', '|', 4)
+                        ELSE 1 = 1
+                      END)
+                GROUP BY d.fkClient, d.Id, s.Id
+
+            ) tmp
+            GROUP BY d_fkClient, d_Id
+            ORDER BY  pp_Denomination_NP;
+          </sql>
+        <liste>donneeListe</liste>
+        <tri>
+          <champ  libelle="Entité">
+            <champsql  ordre="croissant">en_LibelleCourt ASC</champsql>
+            <champsql  ordre="decroissant">en_LibelleCourt DESC</champsql>
+          </champ>
+          <champ  libelle="MJPM">
+            <champsql  ordre="croissant">mjpm_trigramme ASC</champsql>
+            <champsql  ordre="decroissant">mjpm_trigramme DESC</champsql>
+          </champ>
+          <champ  libelle="Type">
+            <champsql  ordre="croissant">TypeLibCourt ASC</champsql>
+            <champsql  ordre="decroissant">TypeLibCourt DESC</champsql>
+          </champ>
+          <champ libelle="Date audience" >
+            <champsql  ordre="croissant">DateAudience ASC</champsql>
+            <champsql ordre="decroissant">DateAudience DESC</champsql>
+          </champ>
+          <champ  libelle="+ récentes :&lt;br&gt; Année">
+            <champsql  ordre="croissant">MAX(s_Annee) ASC</champsql>
+            <champsql  ordre="decroissant">MAX(s_Annee) DESC</champsql>
+          </champ>
+          <champ  libelle="Statut">
+            <champsql  ordre="croissant">
+              RIGHT( MAX(CONCAT(s_Annee,s_xValidationStatut))
+                  , CHAR_LENGTH(MAX(CONCAT(s_Annee,s_xValidationStatut)))-CHAR_LENGTH(s_Annee) ) ASC
+            </champsql>
+            <champsql  ordre="decroissant">
+              RIGHT( MAX(CONCAT(s_Annee,s_xValidationStatut))
+                  , CHAR_LENGTH(MAX(CONCAT(s_Annee,s_xValidationStatut)))-CHAR_LENGTH(s_Annee)  ) DESC
+            </champsql>
+          </champ>
+        </tri>
+        <checktable id="unIdObligatoire" post="selection" libelle="Sél." />
+      </defautValue>
+
+    </champsTexte>
+
+    <!-- 	Contenu des listes de références -->
+    <listesReference>
+      <!-- Liste des champs devant faire l'objet d'une requête SQL pour alimentation -->
+    </listesReference>
+  </defaultValues>
+
+  <defautValuesHtml>
+    <defautValue for="Filtre">
+      <sql>
+        SELECT IF( ExtractString('%SESSION_ctxActSitAssietteDeleteMultiFiltre%', '|', 1) = ''
+                , 'Toutes'
+                , (SELECT en.LibelleCourt
+                      FROM do_entite en
+                      WHERE en.fkClient = %SESSION_ClientId%
+                        AND en.Id = ExtractString('%SESSION_ctxActSitAssietteDeleteMultiFiltre%', '|', 1))
+                ) AS v_Libelle
+            , IF( ExtractString('%SESSION_ctxActSitAssietteDeleteMultiFiltre%', '|', 2) = ''
+                , 'Tous'
+                , (SELECT CONCAT(IFNULL(usr.trigramme,''), ' (', IFNULL(usr.denomination_NP,'-'),')')
+                      FROM peusers usr
+                      WHERE usr.fkClient = %SESSION_ClientId%
+                        AND usr.jos_users_id = ExtractString('%SESSION_ctxActSitAssietteDeleteMultiFiltre%', '|', 2))
+                ) AS v_Name
+            , (CASE
+                WHEN ExtractString('%SESSION_ctxActSitAssietteDeleteMultiFiltre%', '|', 3) = '3ans'
+                  THEN '3 dernières'
+                WHEN IFNULL(ExtractString('%SESSION_ctxActSitAssietteDeleteMultiFiltre%', '|', 3),'')  NOT IN ('','-1','3ans')
+                  THEN ExtractString('%SESSION_ctxActSitAssietteDeleteMultiFiltre%', '|', 3)
+                ELSE 'Toutes'
+              END) AS v_Annees
+              , CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+                  , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+                  , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+                  , ' ; ctxActSitAssietteDeleteMultiFiltre=', IFNULL('%SESSION_ctxActSitAssietteDeleteMultiFiltre%','null')
+                  ) AS v_session
+              , IF( ExtractString('%SESSION_ctxActSitAssietteDeleteMultiFiltre%', '|', 4) = ''
+                , 'Tous'
+                , (SELECT ob.xTypeLibLong
+                      FROM obmesureprotection_completeread ob
+                      WHERE ob.fkClient = %SESSION_ClientId%
+                        AND ob.xType = ExtractString('%SESSION_ctxActSitAssietteDeleteMultiFiltre%', '|', 4)
+                      LIMIT 1)
+                ) AS v_Type
+        ;
+      </sql>
+      <html>
+        <div class="font_default_color">
+          <p>Critères de filtre :</p>
+          <table style="width:80%;border-collapse:collapse; border: 0px solid; margin:auto;">
+            <tr>
+              <td style="width:30%;padding:10px;">Entité : <b><var>v_Libelle</var></b></td>
+              <td style="width:30%;padding:10px;">MJPM : <b><var>v_Name</var></b></td>
+            </tr>
+            <tr>
+              <td style="width:30%;padding:10px;">Type : <b><var>v_Type</var></b></td>
+              <td style="width:30%;padding:10px;">Années : <b><var>v_Annees</var></b></td>
+            </tr>
+          </table>
+<!--          <p><var>v_session</var></p>     -->
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+
+  <!--********** SQL des actions **********-->
+  <actions>
+    <submitSauver>
+      <prevalidation>
+        <!-- KLEE : NE PAS METTRE LES TAGS SQL QUAND IL N'Y A PAS DE REQUETE !!!!   -->
+        <!--<sql>-->
+                  <!-- PAV : Inclure ici l'appel à la PS -->
+        <!--</sql>-->
+      </prevalidation>
+      <validation>
+        <sql>
+          CALL PS_CheckAndCharge_Val ( @xml
+                             , 'frm_AssTr_SitAssiette_MultiDelete'
+                             , CONCAT_WS( '|'
+                                        , 'ctxActAssTr_selectedYear_DeleteMulti'
+                                        , 'ctxActAssTr_selectedDossiers_DeleteMulti'
+                                        , IFNULL(%FIELD_e_Annee%,'')
+                                        , IFNULL(%FIELD_selection%,'')
+                                        , %SESSION_ClientId%
+                                        )
+                             );
+              SELECT @xml;
+        </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+<!--*****************************************************************************
+*********  Partie 3 (formConfigLayout): Mise en page du formulaire  *********-->
+<formConfigLayout>
+  <gauche>
+          <sql>
+            SELECT
+              "Fusion" AS groupement
+              , CONCAT('Annuaire - Correspondants') AS libelle
+              , 'TRANS:/../act_ObGenerique_FusionCorrespondant' AS lien
+              , 'Permet de fusionner deux correspondants de l''annuaire' AS infoBulle
+              , 0 AS popup
+            UNION
+            <!-- SELECT -->
+              <!-- "Correspondances" AS groupement -->
+              <!-- , CONCAT('Codes comptables') AS libelle -->
+              <!-- , 'DOWN:/../act_CorrespCpta_CodesComptables_List?SESSION_ctxCorrespCpta_CodesComptables_ListFiltre=||||||#et#SESSION_ctxCorrespCpta_CodesComptables_ListFiltre_sqlString=' AS lien -->
+              <!-- , 'Permet de gérer la correspondance entre les anciens codes nature et codes comptable Proxima' AS infoBulle -->
+              <!-- , 0 AS popup -->
+              <!-- FROM (select 1) a where %SESSION_ClientId% in (54,10100332,10000054,101475,101483,101480,101476,101474,101478,101467) -->
+            <!-- UNION -->
+            SELECT
+              "Fusion" AS groupement
+              , CONCAT('Fusionner des documents') AS libelle
+              , 'TRANS:MonBureau/act_CliBoiteOutils/act_Asstr_DcDocFusion_Filtre' AS lien
+              , 'Permet de fusionner plusieurs documents entre eux' AS infoBulle
+              , 0 AS popup
+            UNION
+            SELECT
+              "Correspondances" AS groupement
+              , CONCAT('Nature des correspondants de l''annuaire') AS libelle
+              , 'TRANS:/../act_CorrespPeNatureCorrespondants_List?' AS lien
+              , 'Permet de gérer la correspondance des correspondants de l''annuaire' AS infoBulle
+              , 0 AS popup
+              FROM (select 1) a where %SESSION_ClientId% in (54,10100332,10000054,101475,101483,101480,101476,101474,101478,101467)
+            UNION
+            SELECT
+              "Correspondances" AS groupement
+              , CONCAT('Nature de contrats') AS libelle
+              , 'TRANS:/../act_CorrespObNatureContrats_List?' AS lien
+              , 'Permet de gérer la correspondance des natures de contrat' AS infoBulle
+              , 0 AS popup
+              FROM (select 1) a where %SESSION_ClientId% in (54,10100332,10000054,101475,101483,101480,101476,101474,101478,101467)
+            UNION
+            SELECT
+              "Transfert" AS groupement
+              , CONCAT('Dossiers') AS libelle
+              , 'TRANS:/../act_DoDossier_Transfert' AS lien
+              , 'Permet de transférer tous les dossiers actifs d''un utilisateur vers un autre' AS infoBulle
+              , 0 AS popup
+            UNION
+            SELECT
+              "Transfert" AS groupement
+              , CONCAT('Dossiers en masse') AS libelle
+              , 'TRANS:/../act_DoDossier_Transfert_Masse' AS lien
+              , 'Permet de transférer en masse des dossiers avec options avancées à partir de critères de filtre' AS infoBulle
+              , 0 AS popup
+            UNION
+            SELECT
+              "Gestion corbeille" AS groupement
+              , CONCAT('Courriers émis') AS libelle
+              , "TRANS:/act_CliBoiteOutils/act_AssTr_DcCourrierEmisToRestore_List?SESSION_ctxActAssTr_DcCourrierEmisToRestoreFiltre=%SESSION_ctxActAssTr_DcCourrierEmisToRestoreFiltreInit%#et#SESSION_ctxActAssTrDcCourrierEmisToRestoreFiltre_sqlString=%SESSION_ctxActAssTrDcCourrierEmisToRestoreFiltre_sqlStringInit%" AS lien
+              , 'Permet de restaurer un courrier supprimé depuis - de 30 jours' AS infoBulle
+              , 0 AS popup
+            UNION
+            SELECT
+              "Gestion corbeille" AS groupement
+              , CONCAT('Documents chargés') AS libelle
+              , "TRANS:/act_CliBoiteOutils/act_AssTr_DcDocRecusToRestore_List?SESSION_ctxActAssTr_DcDocRecusToRestoreFiltre=%SESSION_ctxActAssTr_DcDocRecusToRestoreFiltreInit%#et#SESSION_ctxActAssTrDcDocRecusToRestoreFiltre_sqlString=%SESSION_ctxActAssTrDcDocRecusToRestoreFiltre_sqlStringInit%" AS lien
+              , 'Permet de restaurer un document supprimé depuis - de 30 jours' AS infoBulle
+              , 0 AS popup
+            UNION
+            SELECT
+              "Gestion corbeille" AS groupement
+              , CONCAT('Rapports') AS libelle
+              , "TRANS:/../act_AssTr_DcRapportToRestore_List?SESSION_ctxActAssTr_DcRapportToRestoreFiltre=%SESSION_ctxActAssTr_DcRapportToRestoreFiltreInit%#et#SESSION_ctxActAssTrDcRapportToRestoreFiltre_sqlString=%SESSION_ctxActAssTrDcRapportToRestoreFiltre_sqlStringInit%" AS lien
+              , 'Permet de restaurer un rapport supprimé depuis - de 30 jours' AS infoBulle
+              , 0 AS popup
+            UNION
+            SELECT
+              "Gestion corbeille" AS groupement
+              , CONCAT('Mails reçus') AS libelle
+              , 'TRANS:/act_CliBoiteOutils/act_AssTr_MsgMailInToRestore_List' AS lien
+              , 'Permet de restaurer un mail MP supprimé depuis - de 30 jours' AS infoBulle
+              , 0 AS popup
+            UNION
+            SELECT
+              "Suppression" AS groupement
+              , CONCAT('Dossiers archivés') AS libelle
+              , "TRANS://..//act_AssTr_PeProtegeeToDelete_List?SESSION_ProcessName=prc_AssTr_PeProtegeeToDelete#et#SESSION_ctxActAssTr_PeProtegeeToDeleteFiltre=%SESSION_ctxActAssTr_PeProtegeeToDeleteFiltreInit%#et#SESSION_ctxActAssTr_PeProtegeeToDeleteFiltre_sqlString=%SESSION_ctxActAssTr_PeProtegeeToDeleteFiltre_sqlStringInit%" AS lien
+              , 'Permet de supprimer en masse des dossiers archivés à partir de critères de filtre' AS infoBulle
+              , 0 AS popup
+            UNION
+            SELECT
+              "Suppression" AS groupement
+              , CONCAT('Documents chargés') AS libelle
+              , "TRANS://..//act_AssTr_DcDocRecusToDelete_List?SESSION_ProcessName=prc_AssTr_DcDocRecusToDelete#et#SESSION_ctxActAssTr_DcDocRecusToDeleteFiltre=%SESSION_ctxActAssTr_DcDocRecusToDeleteFiltreInit%#et#SESSION_ctxActAssTr_DcDocRecusToDeleteFiltre_sqlString=%SESSION_ctxActAssTr_DcDocRecusToDeleteFiltre_sqlStringInit%" AS lien
+              , 'Permet de supprimer en masse des documents chargés à partir de critères de filtre' AS infoBulle
+              , 0 AS popup
+            UNION
+            SELECT
+              "Suppression" AS groupement
+              , CONCAT('Courriers émis') AS libelle
+              , "TRANS://..//act_AssTr_DcCourrierEmisToDelete_List?SESSION_ProcessName=prc_AssTr_DcCourrierEmisToDelete#et#SESSION_ctxActAssTr_DcCourrierEmisToDeleteFiltre=%SESSION_ctxActAssTr_DcCourrierEmisToDeleteFiltreInit%#et#SESSION_ctxActAssTr_DcCourrierEmisToDeleteFiltre_sqlString=%SESSION_ctxActAssTr_DcCourrierEmisToDeleteFiltre_sqlStringInit%" AS lien
+              , 'Permet de supprimer en masse des courriers émis à partir de critères de filtre' AS infoBulle
+              , 0 AS popup
+            UNION
+            SELECT
+              "Participation MP" AS groupement
+              , CONCAT('Supp. Années de ressources') AS libelle
+              , 'TRANS://..//act_AssTr_SitAssiette_MultiDelete' AS lien
+              , 'Permet de supprimer en masse des années de ressources' AS infoBulle
+              , 0 AS popup
+            UNION
+            SELECT
+              "Participation MP" AS groupement
+              , CONCAT('Valid. Années de ressources') AS libelle
+              , 'TRANS://..//act_AssTr_SitAssiette_MultiValid' AS lien
+              , 'Permet de valider en masse des années de ressources' AS infoBulle
+              , 0 AS popup
+            UNION
+            SELECT
+              "Participation MP" AS groupement
+              , CONCAT('Supprimer des ressources') AS libelle
+              , 'TRANS://..//act_AssTr_RessAssiette_MultiDelete' AS lien
+              , 'Permet de supprimer en masse des ressources' AS infoBulle
+              , 0 AS popup
+            UNION
+            SELECT
+              "Participation MP" AS groupement
+              , CONCAT('Valider des ressources') AS libelle
+              , 'TRANS://..//act_AssTr_RessAssiette_MultiValid' AS lien
+              , 'Permet de valider en masse des ressources' AS infoBulle
+              , 0 AS popup
+            UNION
+            SELECT
+              "Participation MP" AS groupement
+              , CONCAT('Statuts des factures') AS libelle
+              , 'TRANS://..//act_AssTr_FactAssiette_MultiValid' AS lien
+              , 'Permet de valider en masse des factures' AS infoBulle
+              , 0 AS popup
+            UNION
+            SELECT
+              "Contrôle" AS groupement
+              , CONCAT('Dates incohérentes') AS libelle
+              , 'TRANS://..//act_AssTr_ObGeneriqueDateErreur_List' AS lien
+              , 'Tous les contrats ayant des dates incohérentes (inférieures à l\'an 1900)' AS infoBulle
+              , 0 AS popup
+            UNION
+            SELECT
+              "Contrôle" AS groupement
+              , CONCAT('Contrats/Docs incohérents') AS libelle
+              , 'TRANS:/act_CliBoiteOutils/act_AssTr_DcDocRecusNatureErreur_List' AS lien
+              , 'Documents dont le classement (univers, nature) est incohérent avec le contrat de rattachement' AS infoBulle
+              , 0 AS popup
+            UNION
+            SELECT
+              "Contrôle" AS groupement
+              , CONCAT('Publipostage') AS libelle
+              , 'TRANS:/../act_CliBoiteOutils_Publi' AS lien
+              , '' AS infoBulle
+              , 0 AS popup
+              FROM (select 1) a where %SESSION_ClientId% IN (10000054, 54, 101300);
+          </sql>
+  </gauche>
+
+  <zone titre="Suppression des années de ressources en masse" id="zone1">
+    <groupement>
+<!--      <input id="variables_session" type="note" /> -->
+      <html id="Filtre" />
+    </groupement>
+    <groupement type="static">
+      <input id="e_ModifFiltre" bouton="bas">
+        <lienPopup libelle="Modifier" url="#" idForm="frm_AssTr_SitAssiette_MultiDelete_filtre" />
+      </input>
+    </groupement>
+    <groupement>
+      <input id="selection" />
+      <input id="listeTableau" liste="liste" autoPagination="20" nom="donneeListe" />
+    </groupement>
+  </zone>
+  <zone titre="Supprimer une année de ressources pour les personnes sélectionnées" id="zone2">
+    <groupement alignement="vertical">
+      <input id="e_Annee" taille="large" class="ListeAutoComplete"/>
+    </groupement>
+  </zone>
+</formConfigLayout>
+
+    </user>
+  </localhost>
+</form>

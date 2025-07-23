@@ -1,0 +1,239 @@
+<?xml version="1.0" encoding="utf-8"?>
+<form>
+  <localhost>
+    <user>
+	<passageSession>
+		<nom>CpTrGeneriqueId</nom>
+		<valeur>%POST_donneeListe%</valeur>
+	</passageSession>
+
+      <!-- ****** Configuration Zend du formulaire ******* -->
+      <formConfig>
+        <name>frm_CpTrAchRev_CompleteRead</name>
+        <method>post</method>
+        <elements>
+
+          <e_CpTrGenerique_resume>
+            <type>textarea</type>
+						<options>
+							<readonly/>
+							<cols>100</cols> <rows>2</rows>
+						</options>
+          </e_CpTrGenerique_resume>
+
+          <!-- ****** Zone Facture ******* -->
+			<e_factures_revenus>
+            <type>textarea</type>
+         </e_factures_revenus>
+			<e_ajoutEcFacRev>
+				<type>textarea</type>
+				<options>
+					<readonly/>
+					<cols>100</cols><!-- KLEE: A ne pas changer -->
+					<rows>3</rows>
+				</options>
+			</e_ajoutEcFacRev>
+
+
+         <!-- ****** Zone Règlement ******* -->
+         <e_reglements>
+            <type>textarea</type>
+         </e_reglements>
+			<e_ajoutEcReglement>
+				<type>textarea</type>
+				<options>
+					<readonly/>
+					<cols>100</cols><!-- KLEE: A ne pas changer -->
+					<rows>3</rows>
+				</options>
+			</e_ajoutEcReglement>
+
+          <!-- ****** Zone Ecriture Bancaire ******* -->
+			 <e_ecritures_bancaires>
+            <type>textarea</type>
+         </e_ecritures_bancaires>
+			<e_ajoutEcBancaire>
+				<type>textarea</type>
+				<options>
+					<readonly/>
+					<cols>100</cols><!-- KLEE: A ne pas changer -->
+					<rows>3</rows>
+				</options>
+			</e_ajoutEcBancaire>
+
+          <e_CpTrAchRev_xStatut>
+            <type>select</type>
+            <options>
+              <label>Statut</label>
+              <required>True</required>
+            </options>
+          </e_CpTrAchRev_xStatut>
+
+          <!-- ****** Boutons de validation du formulaire ******* -->
+          <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Fermer</label>
+            </options>
+          </submitAnnuler>
+        </elements>
+      </formConfig>
+
+      <!-- ****** Configuration metier du formulaire ******* -->
+      <formConfigSql>
+        <defaultValues>
+          <!-- SQL de lecture du (ou des) objet(s) existant -->
+          <champsTexte>
+            <defautValue>
+              <sql>SELECT CONCAT('Transaction n°',Id
+										,' de type ',IFNULL(xType_LibelleCourt,'-')
+										,IFNULL(CONCAT(' (',xType_LibelleLong,')'),'')
+										,'\nStatut : ',IFNULL(xStatut_LibelleCourt,'-')
+										,IFNULL(CONCAT(' (',xStatut_LibelleLong,')'),'')
+										) AS e_CpTrGenerique_resume
+								, xStatut AS e_CpTrAchRev_xStatut 
+							FROM cptrgenerique 
+							WHERE fkClient=%SESSION_ClientId% AND Id=%POST_donneeListe%;
+              </sql> 
+            </defautValue>
+				<defautValue liste="listeBouton">
+					<sql>
+						SELECT EcFR.Id AS DONNEE_e_factures_revenus
+						, CONCAT(IFNULL(DATE_FORMAT(EcFR.DateComptable, '%%d%/%%m%/%%y'),' '), ' : '
+									, IF((IFNULL(MontantDebit,0)>IFNULL(MontantCredit,0))
+										, CONCAT('Facture de ', (IFNULL(MontantDebit,0)-IFNULL(MontantCredit,0)), IFNULL(xCodeDevise,' '))
+										, CONCAT('Revenu de ', (IFNULL(MontantCredit,0)-IFNULL(MontantDebit,0)), IFNULL(xCodeDevise,' '))
+										)
+									, ' (', IFNULL(xStatut_LibelleCourt,' - '), ')') AS TITRE_e_factures_revenus
+						, CONCAT( 'Référence : ', IFNULL(Reference,'-'), ', Pièce comptable n°',IFNULL(NumPiece,' - ')
+									, '\nLibellé : ', IFNULL(Libelle,' - ')
+									, "\nDate d'échéance : ", IFNULL(DATE_FORMAT(EcFR.DateEcheance, '%%d%/%%m%/%%y'),'?')
+									, '\nTiers=', IFNULL(fkTiers,'?')
+									, ' - Obligation=', IFNULL(fkObligation,'?'), ' - Bien=', IFNULL(fkBien,'?')
+									, ' - fkDocument=', IFNULL(fkDocument,'?')
+<!--									, ' - DatePourAction=',IFNULL(DatePourAction,'?')			-->
+									, '\nCommentaires : ',IFNULL(Commentaires,'-')) AS CONTENU_e_factures_revenus
+						FROM ecgenerique EcFR
+						WHERE (EcFR.fkClient=%SESSION_ClientId%) AND (EcFR.fkTransaction=%POST_donneeListe%) AND (xType='EcFactRev');
+						
+					</sql>
+					<donneeNom>id2update</donneeNom>
+					<donneeValue>DONNEE_e_factures_revenus</donneeValue>
+				</defautValue>
+				<defautValue liste="listeBouton">
+					<sql>
+						SELECT Ec.Id AS DONNEE_e_reglements
+						, CONCAT( (IFNULL(MontantDebit,0)+IFNULL(MontantCredit,0))
+									, IFNULL(xCodeDevise,'-')
+									, ' réglés le ',IFNULL(DATE_FORMAT(Ec.DateComptable, '%%d%/%%m%/%%y'),'?')
+									, ' par ',IFNULL(xModePaiement,'?')
+									, ' (', IFNULL(xStatutOrdre_LibelleCourt,'?'), ')') AS TITRE_e_reglements
+						, CONCAT(  'Référence : ',IFNULL(Reference,'- '), ', Pièce comptable n°', IFNULL(NumPiece,' - ')
+									, '\nTiers = ', IFNULL(fkTiers,'?'), ' - Libellé : ',IFNULL(Libelle,'?')
+									, '\nCommentaires : ',IFNULL(Commentaires,'?')) AS CONTENU_e_reglements
+						FROM ecgenerique Ec
+						WHERE (Ec.fkClient=%SESSION_ClientId%) AND (Ec.fkTransaction=%POST_donneeListe%) AND (xType='EcReglement');
+					</sql>
+					<donneeNom>id2update</donneeNom>
+					<donneeValue>DONNEE_e_reglements</donneeValue>
+				</defautValue>
+
+				</champsTexte>
+          <!-- SQL d'alimentation des listes deroulantes  -->
+          <listesReference>
+            <e_CpTrAchRev_xStatut>
+              <sql>Select Name as Name, LibelleLong as LibelleLong FROM nmstatutecriture;</sql>
+              <valueCol>Name</valueCol>
+              <labelCol>LibelleLong</labelCol>
+            </e_CpTrAchRev_xStatut>
+          </listesReference>
+        </defaultValues>
+        <!-- SQL d'execution des actions -->
+        <actions>
+          <submitSauver>
+            <validation>
+					<sql>
+					</sql>
+				</validation>
+          </submitSauver>
+        </actions>
+      </formConfigSql>
+      <!-- *********** Mise en page du formulaire *********** -->
+      <formConfigLayout>
+        <!-- Début de formConfigLayout -->
+        <zone titre="Détail d'une transaction" id="zone1">
+			<groupement type="static">
+				<input id="e_CpTrGenerique_resume" bouton="zone">
+					<lienPopup libelle=">Modifier ou Supprimer" url="#" idForm="act_CpTrGenerique_Update">
+						<params>
+							<param>
+								<paramName>id2update</paramName>
+								<paramValue>%SESSION_CpTrGeneriqueId%</paramValue>
+							</param>
+						</params>
+					</lienPopup>
+				</input>
+			</groupement>
+        </zone>
+
+        <zone titre="Facture(s) ou justificatif(s) de revenu" id="zone2">
+				<groupement type="static" >
+					<input id="e_factures_revenus" bouton="droite" type="listeBouton"> 
+						<lienPopup libelle=">Détails" url="NOPOPUP" idForm="act_EcFactRev_CompleteRead">
+							<params>
+								<param>
+									<paramName>id2update</paramName>
+									<paramValue>%SESSION_id2update%</paramValue>
+								</param>
+							</params>
+						</lienPopup>
+					</input>
+					<input id="e_ajoutEcFacRev" bouton="bas">
+						<lienPopup libelle="+ Créer une nouvelle Facture ou Revenu" url="#" idForm="act_EcFactRev_Create">
+						</lienPopup>
+					</input>
+				</groupement>
+        </zone>
+
+        <zone titre="Règlement(s)" id="zone3">
+				<groupement type="static" >
+					<input id="e_reglements" bouton="droite" type="listeBouton">
+						<lienPopup libelle=">Modifier" url="#" idForm="act_EcReglement_Update">
+							<params>
+								<param>
+									<paramName>id2update</paramName>
+									<paramValue>%SESSION_id2update%</paramValue>
+								</param>
+							</params>
+						</lienPopup>
+					</input>
+					<input id="e_ajoutEcReglement" bouton="bas">
+						<lienPopup libelle="+ Créer un nouveau règlement" url="#" idForm="act_EcReglement_Create">
+						</lienPopup>
+					</input>
+				</groupement>
+        </zone>
+
+        <zone titre="Ecriture(s) bancaire(s)" id="zone4">
+				<groupement type="static" >
+					<input id="e_ecritures_bancaires" bouton="droite" type="listeBouton">
+						<lienPopup libelle=">Modifier" url="#" idForm="act_EcBancaire_Update">
+							<params>
+								<param>
+									<paramName>id2update</paramName>
+									<paramValue>%SESSION_id2update%</paramValue>
+								</param>
+							</params>
+						</lienPopup>
+					</input>
+					<input id="e_ajoutEcBancaire" bouton="bas">
+						<lienPopup libelle="+ Créer une nouvelle écriture bancaire" url="#" idForm="act_EcBancaire_Create">
+						</lienPopup>
+					</input>
+				</groupement>
+        </zone>
+        <!-- Fin de formConfigLayout -->
+      </formConfigLayout>
+    </user>
+  </localhost>
+</form>

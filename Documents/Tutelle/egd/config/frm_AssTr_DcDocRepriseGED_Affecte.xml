@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+			<!-- ______________________________________________________
+
+						Configuration Zend du formulaire
+			______________________________________________________ -->
+
+			<formConfig>
+				<name>frm_AssTr_DcDocRepriseGED_Affecte</name><!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method>
+				<elements>
+
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>110</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+
+					<e_fkDossier>
+						<type>Text</type>
+						<options>
+							<label>Dossier à rattacher</label>
+							<required>True</required>
+						</options>
+					</e_fkDossier>
+					
+				<!-- Les boutons de niveau formulaire -->
+					<submitSauver>
+						<type>submit</type>
+						<options>
+							<label>Valider</label>
+						</options>
+					</submitSauver>				
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Fermer</label>
+						</options>
+					</submitAnnuler>
+				</elements>
+			</formConfig>
+
+			<!-- ________________ Configuration "métier" spécifique du formulaire ______________________ -->
+			<formConfigSql>
+				<defaultValues>
+					<!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+					<champsTexte>
+						<defautValue for="e_fkDossier" liste="liste" execution="noExecution">
+							<sql>	
+							SELECT distinct do.Id AS Id
+								  , CONCAT(pe.Denomination_NP, IFNULL(CONCAT(' (',do.ref,')'),'')) AS Intitule
+								  , IF(do.TopArchive=0,'Actif','Archivé') AS cadregroup
+							  FROM do_dossier do
+								LEFT JOIN peprotegee_shortread pe
+									ON pe.fkClient=do.fkClient AND pe.fkDossier=do.Id
+								LEFT JOIN assged_bpUserEnCharge u
+									ON u.fkClient=do.fkClient
+									AND u.fkDossier=do.Id
+							  WHERE do.fkClient=%SESSION_ClientId%
+							  ORDER BY do.TopArchive, pe.Denomination_NP ;
+							</sql>
+							<valueCol>Id</valueCol>
+							<labelCol>Intitule</labelCol>
+							<group>cadregroup</group>
+							<pHolderLabel></pHolderLabel>
+							<pHolderValue>null</pHolderValue>
+						</defautValue>
+					</champsTexte>
+					<!-- _________________ SQL d'alimentation des listes de références _________________________ -->
+					<listesReference>
+					</listesReference>
+				</defaultValues>
+
+				<defautValuesHtml>
+					<defautValue for="e_document">
+						<sql>
+							SELECT  ExtractString('%SESSION_ctxAssTr_DcDocRepriseGED%', '|', 1)	AS Nom
+							, ExtractString('%SESSION_ctxAssTr_DcDocRepriseGED%', '|', 2)	AS Prenom
+							, IFNULL(d.Intitule,'') AS 'Intitule'
+							FROM egdarch.tr_document_repriseGED_%SESSION_ClientId% d
+							WHERE d.fkClient=%SESSION_ClientId%
+							AND d.ID = %SESSION_id2arch%;
+						</sql>
+						<html>
+							<div class="font_default_color">
+								A quel dossier voulez-vous rattacher le document :
+								<br/>
+								<br/>
+								Nom : <b><var>Nom</var></b>
+								<br/>
+								Prénom : <b><var>Prenom</var></b>
+								<br/>
+								Intitulé : <b><var>Intitule</var></b>
+								<br/>
+								<br/>
+							</div>
+						</html>
+					</defautValue>
+				</defautValuesHtml>
+				<!-- ______________________	SQL d'alimentation des liens __________________________________ -->
+			<!--	<liens>
+				</liens>		-->
+
+				<!-- ______________________	SQL d'execution des actions ___________________________________ -->
+				<actions>
+					<submitSauver>
+						<validation>
+								<sql>
+									Call PS_DcDocRepriseGED_Affecte_Dossier(@xml
+										, %SESSION_UserId%
+										, %SESSION_ClientId%
+										, %FIELD_e_fkDossier%
+										, %SESSION_id2arch%);
+									SELECT @xml;
+								</sql>
+						</validation>
+					</submitSauver>
+				</actions>
+			</formConfigSql>
+
+			<!-- _________________________________________________________________________
+							Mise en page du formulaire
+			______________________________________________________________________________ -->
+			<formConfigLayout>
+				<zone titre="Affectation du document">
+					<groupement type="static">
+						<html id="e_document" />  
+					</groupement>
+					<groupement>
+						<input id="e_fkDossier" taille="large" class="ListeAutoComplete" />
+					</groupement>
+				</zone>
+			</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

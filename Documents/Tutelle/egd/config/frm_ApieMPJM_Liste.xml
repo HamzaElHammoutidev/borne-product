@@ -1,0 +1,179 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+<!-- ___________________________________________________________
+
+    Configuration Zend du formulaire 
+__________________________________________________________________ -->
+
+<formConfig>
+  <name>frm_ApieMPJM_Liste</name> 
+  <method>post</method>
+  <elements> 
+
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+    
+    <e_gererCreation>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>100</cols>
+        <rows>3</rows>
+      </options>
+    </e_gererCreation>
+
+    <e_listeTableau2>
+      <type>textarea</type>
+    </e_listeTableau2>
+    
+    <!-- <submitSauver> -->
+      <!-- <type>submit</type> -->
+      <!-- <options> -->
+        <!-- <label>Filtrer</label> -->
+      <!-- </options> -->
+    <!-- </submitSauver> -->
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Retour</label>
+      </options>
+    </submitAnnuler>
+  </elements>
+</formConfig>
+
+<!-- ______________________________________________________________________
+
+    Configuration "métier" spécifique du formulaire
+____________________________________________________________________________ -->
+
+<formConfigSql>
+  <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+  <defaultValues>
+    <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+SELECT CONCAT(  'ClientId=',IFNULL(%SESSION_ClientId%,'null')
+              , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+              , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+              , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+              , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+              ) AS variables_session;
+        </sql>
+      </defautValue>
+
+
+      <defautValue for="e_listeTableau2" liste="liste">
+      <sql>
+    SELECT m.Id AS donneeListe2
+         , m.xStatut AS 'Statut'
+         , IFNULL(e.nature_mesure,'-') AS 'Nature de la mesure'
+         , m.annee_naissance AS 'Année de Naissance'
+         , m.numero_rg AS 'Numéro RG'
+         , m.civilite AS 'Civilité'
+         , CONCAT( '{"icon": [{"type": "READ", "action": "DOWN:act_eMjpmMesure_CompleteRead?SESSION_MesureIdex='
+                 , m.fkIdExterne
+                 , '", "legend": "Détail", "mode": "popup"}]}'
+                 ) AS 'ICON_ACTION'
+      FROM emjpm_mesures m 
+      LEFT JOIN emjpm_etats e
+        ON e.fkCLient = m.fkClient
+        AND e.fkIdMesExterne = m.fkIdExterne
+      LEFT JOIN emjpm_ressources r
+        ON r.fkCLient = m.fkClient
+        AND r.fkIdMesExterne = m.fkIdExterne
+      WHERE m.fkClient = %SESSION_ClientId%
+      AND m.xStatut = 'en_attente';
+      </sql>
+      <liste>donneeListe2</liste>
+      </defautValue>
+    </champsTexte>
+
+    <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+  <defautValuesHtml>
+    <defautValue for="html_notice">
+      <sql>
+      SELECT IF(COUNT(Id) > 0
+              , CONCAT('&lt;FONT color="green"&gt;', 'Votre compte Proxima est correctement configuré et a accès à vos données e-MJPM.', '&lt;/FONT&gt;')
+              , CONCAT('&lt;FONT color="red"&gt;', 'Vous n\'avez pas encore autorisé Proxima à accéder à votre compte e-MJPM. Veuillez procéder à l\'autorisation en cliquant sur le bouton ci-dessous pour continuer.', '&lt;/FONT&gt;')
+              ) AS c_Ref
+      FROM api_tokens 
+      WHERE fkclient = %SESSION_ClientId%
+        AND xType = 'e-mjpm' 
+        AND access_token != '';
+      </sql>
+      <html>
+        <div class="font_default_color">
+          <fieldset id="html_notice">
+             <strong> <var>c_Ref</var> </strong>
+          </fieldset>
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+  <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+  <liens>
+</liens>
+
+<!-- _________________________________    SQL des actions     _____________________________________________ -->
+  <actions>
+  <submitAnnuler><validation></validation></submitAnnuler>
+  <submitSauver>
+    <validation>
+      <sql>
+      </sql>
+    </validation>
+  </submitSauver>
+  </actions>
+</formConfigSql>
+
+<!-- ______________________________________________________________________
+
+        Mise en page du formulaire
+_________________________________________________________________________ -->
+<formConfigLayout>
+  <gauche>
+    <sql>
+	SELECT  'Actions'              AS groupement
+         , 'Raffraichir la liste des mesures'                                AS libelle
+         , 'DOWN:/act_eMjpmrafraichirDonnees'        AS lien
+         , ''                                      AS infoBulle
+         ,  0                                      AS popup
+     FROM api_tokens
+     WHERE fkClient = %SESSION_ClientId%
+     AND xType = 'e-mjpm';
+	</sql>
+  </gauche>
+  <zone titre="Autorisation E-MJPM" id="zone1">
+    <groupement>
+<!--      <input id="variables_session" type="note" />  -->
+      <html id="html_notice"/>
+      @###PRE_XML_IF condition =" SELECT IF(COUNT(Id) > 0,0,1) FROM api_tokens WHERE fkclient = %SESSION_ClientId% AND xType = 'e-mjpm' AND access_token != '';" ###@
+      <input id="e_gererCreation" bouton="bas">
+        <lienPopup libelle="Autoriser Proxima" url="NOPOPUP" idForm="DOWN:act_ApieMPJM_Demande">
+        </lienPopup>
+      </input>
+      @###PRE_XML_ELSE ###@
+      @###PRE_XML_END_IF ###@
+    </groupement>
+    <displayButtons>bottom</displayButtons>
+  </zone>
+  <zone titre="Liste des mesures" id="zone3">
+    <groupement>
+      <input id="e_listeTableau2" liste="liste" disableExport="true" autoPagination=""/>
+    </groupement>
+  </zone>
+</formConfigLayout>
+</user>
+</localhost>
+</form>

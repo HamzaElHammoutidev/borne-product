@@ -1,0 +1,360 @@
+<?xml version="1.0" encoding="utf-8"?>
+<form>
+  <localhost>
+    <user>
+      <!-- *********** XML genere le 2009-04-13 12:47:35 avec la version 1 de tools_ConstruireXml ******** -->
+      <!-- ****** Preambule : variables de session, etc. ****** -->
+          <passageSession>
+            <nom>CourrierId</nom>
+            <valeur>%POST_id2update%</valeur>
+          </passageSession>
+
+      <!-- ****** Configuration Zend du formulaire ******* -->
+      <formConfig>
+        <name>frm_ChoixSrc_Minimum</name>
+        <method>post</method>
+        <elements>
+		<variables_session>
+			<type>textarea</type>
+			<options>
+				<readonly/>
+				<value>Var session = ?</value>
+				<cols>100</cols> <rows>1</rows>
+			</options>
+		</variables_session>
+
+          <tout_sur_dccourrieremis>
+            <type>textarea</type>
+            <options>
+              <readonly/>
+              <cols>100</cols> <rows>2</rows>
+            </options>
+          </tout_sur_dccourrieremis>
+
+          <e_dossier_intitule>
+            <type>textarea</type>
+            <options>
+              <readonly/>
+              <cols>100</cols> <rows>1</rows>
+            </options>
+          </e_dossier_intitule>
+
+          <e_dossier_id>
+            <type>hidden</type>
+            <options> <readonly/> </options>
+          </e_dossier_id>
+          <e_dossier_objet_id>
+            <type>select</type>
+            <options>
+              <label>Dossier</label>
+            </options>
+          </e_dossier_objet_id>
+
+          <e_dest_pm_id>
+            <type>hidden</type>
+            <options> <readonly/> </options>
+          </e_dest_pm_id>
+          <e_dest_pm_objet_id>
+            <type>select</type>
+            <options>
+              <label>Destinataire</label>
+            </options>
+          </e_dest_pm_objet_id>
+          <e_dest_pm_adresse_id>
+            <type>select</type>
+            <options>
+              <label>Adresse</label>
+            </options>
+          </e_dest_pm_adresse_id>
+
+          <e_mesure_id>
+            <type>hidden</type>
+            <options> <readonly/> </options>
+          </e_mesure_id>
+          <e_mesure_objet_id>
+            <type>select</type>
+            <options>
+              <label>Mesure de protection</label>
+            </options>
+          </e_mesure_objet_id>
+
+          <e_listeSources>
+            <type>textarea</type>
+          </e_listeSources>
+          <e_ajoutSource>
+            <type>textarea</type>
+            <options>
+              <readonly/>
+              <cols>100</cols><!-- KLEE: A ne pas changer -->
+              <rows>3</rows>
+            </options>
+          </e_ajoutSource>
+
+          <e_emet_pp_id>
+            <type>hidden</type>
+            <options> <readonly/> </options>
+          </e_emet_pp_id>
+          <e_emet_pp_objet_id>
+            <type>select</type>
+            <options>
+              <label>Signataire du courrier </label>
+            </options>
+          </e_emet_pp_objet_id>
+ 		  
+          <submitSauver>
+            <type>submit</type>
+            <options>
+              <label>Valider</label>
+            </options>
+          </submitSauver>
+          <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Annuler</label>
+            </options>
+          </submitAnnuler>
+        </elements>
+      </formConfig>
+
+      <!-- ****** Configuration metier du formulaire ******* -->
+      <formConfigSql>
+        <defaultValues>
+
+          <!-- SQL de lecture du (ou des) objet(s) existant -->
+          <champsTexte>
+            <defautValue>
+              <sql>
+                SELECT CONCAT( 'ClientId=',IFNULL(%SESSION_ClientId%,'null')
+                             , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+                             , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+                             , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+                             , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+                             , ' ; ObligationId=', IFNULL(%SESSION_ObligationId%,'null')
+                             , ' ; POST_id2update=', IFNULL(%POST_id2update%,'null')
+                             ) AS variables_session;
+              </sql>
+            </defautValue>
+            <defautValue>
+              <sql> SELECT CONCAT(	  'Destinataire = '
+					, IFNULL(c.c_destinataire, 'inconnu')
+					, ' ; Maj le '
+					, IFNULL(DATE_FORMAT(c.DMaj, '%%d%/%%m%/%%Y'), '?')
+					, '\n'
+					, 'Basé sur : Modele "'
+					, IFNULL(c.m_Intitule, ' ? ')
+					, '" - Variante "'
+					, IFNULL(c.v_Intitule, ' ? ')
+					, '"'
+					, '\n'
+					, IF	(c.fkDossier=0
+						, 'Courrier non rattaché a un majeur protégé'
+						, CONCAT('Courrier dans le dossier de '
+							 , IFNULL(d.Denomination, 'Non inconnu')
+							 , CONCAT(' (',d.Ref,')')
+							 )
+						)
+					) AS tout_sur_dccourrieremis
+				, c.fkDossier AS e_dossier_objet_id
+			<!-- MAN_202005005_Optimisation_Pegenerique_lot3 dccourrieremis_shortread_libelle au lieu de dccourrieremis_completeread -->
+			FROM    dccourrieremis_shortread_entite c
+			LEFT JOIN synt_liste_dossiers d ON (d.Id=c.fkDossier AND d.fkClient=%SESSION_ClientId%)
+                WHERE c.Id=%POST_id2update%;
+              </sql>
+            </defautValue>
+            <defautValue>
+              <sql>	SELECT s.Id AS e_emet_pp_id, s.Objet_Id AS e_emet_pp_objet_id
+			FROM tr_doc_source s
+			WHERE s.fkClient=%SESSION_ClientId% AND s.fkDocument=%POST_id2update%
+				AND s.xType='Emet_pp';
+		</sql>
+            </defautValue>
+            <defautValue>
+              <sql>	SELECT s.Id AS e_dest_pm_id, s.Objet_Id AS e_dest_pm_objet_id
+			FROM tr_doc_source s
+			WHERE s.fkClient=%SESSION_ClientId% AND s.fkDocument=%POST_id2update%
+				AND s.xType='Dest_pm';
+		</sql>
+            </defautValue>
+            <defautValue>
+              <sql>	SELECT s.Id AS e_mesure_id, s.Objet_Id AS e_mesure_objet_id
+			FROM tr_doc_source s
+			WHERE s.fkClient=%SESSION_ClientId% AND s.fkDocument=%POST_id2update%
+				AND s.xType='Mesure';
+		</sql>
+            </defautValue>
+
+            <defautValue for="listeSources" liste="liste">
+              <sql>
+                SELECT s.Id AS donneeListe
+                     , s.xNature AS Nature
+                     , s.Objet_Id AS Objet_Id
+                     , CONCAT('act_', xType, '_Update') AS 'ACTION_FORM'
+                FROM tr_doc_source s
+                WHERE s.fkClient = %SESSION_ClientId%
+                  AND s.fkDossier = %SESSION_DossierId%
+                  AND s.fkDocument = %SESSION_CourrierId%
+                ORDER BY s.Ordre;
+              </sql>
+              <liste>donneeListe</liste>
+            </defautValue>
+          </champsTexte>
+
+          <!-- SQL d'alimentation des listes deroulantes  -->
+          <listesReference>
+            <e_emet_pp_objet_id>
+              <sql>
+			(SELECT null AS id, '-- Choisir un intervenant --' AS completeName)
+              UNION
+			(SELECT u.jos_users_id AS id
+                           , CONCAT(IFNULL(CONCAT(j.civilite, ' '), '')
+					, IFNULL(CONCAT(j.firstname, ' '), '')
+					, IFNULL(CONCAT(j.name, ''), '')) AS completeName
+			FROM ecommerce.utilisateur u 
+				LEFT JOIN sitedev.jos_users j ON (j.id=u.jos_users_id)
+			WHERE u.ccl_id=%SESSION_ClientId% order by j.name);
+		</sql>
+ 		<valueCol>id</valueCol>
+		<labelCol>completeName</labelCol>
+            </e_emet_pp_objet_id>
+
+            <e_dest_pm_objet_id>
+              <sql>	
+                 (	SELECT   IF(p.xType = 'PeFournisseur', c.LibelleLong, e.LibelleCourt) AS Categorie
+				, p.ID AS Id
+				, p.Denomination AS Denomination
+			FROM ((  tr_doc_source s 
+				LEFT JOIN tr_document d ON d.Id=s.fkDocument
+				)
+				LEFT JOIN cor_ct_source st ON (   st.xModele=d.Courrier_xModele 
+								   AND st.Source_xNature=s.xNature)
+				)
+			   , ((( pe_relationsociale rs
+				<!-- MAN_202005005_Optimisation_Pegenerique_lot3 pegenerique_shortread au lieu de pegenerique -->
+				LEFT JOIN pegenerique_shortread p ON (    p.ID = rs.fkPE1	
+								AND (p.fkClient = rs.fkClient OR p.fkClient = 0)
+								AND (p.fkDossier = rs.fkDossier OR p.fkDossier = 0)
+								)
+				)
+				LEFT JOIN nmcatfournastel c	  ON (c.Name = p.xCategorie)
+				)
+				LEFT JOIN mm_entite e   ON (e.Name = p.xType)
+				)
+			WHERE (rs.fkClient = %SESSION_ClientId% OR rs.fkClient = 0)
+					<!-- MAN_202005005_Optimisation_Pegenerique_lot3 tres lente, il manque la jointure sur fkclient pour utiliser l'index -->
+					AND rs.fkClient = s.fkClient 
+              		AND rs.fkDossier = s.fkDossier 
+              		AND s.fkDocument = %POST_id2update%
+				AND s.xNature='Dest_pm'
+              	<!--	AND EstFilleDe(p.xType,st.Objet_xType) -->
+					AND p.xType IN ( SELECT fille_name
+											FROM mm_entite_estfillede
+											WHERE Mere_Name = st.Objet_xType 
+											AND EstFilleDe = 1
+											)
+                )
+		  UNION
+                (	SELECT '--' AS Categorie
+                            , 0 AS Id
+                            , '-- Choisir un correspondant --' AS Libelle
+                )
+                ORDER BY Categorie,Denomination;
+		</sql>
+     		<group>Categorie</group>
+              <valueCol>Id</valueCol>
+              <labelCol>Denomination</labelCol>
+            </e_dest_pm_objet_id>
+            <e_mesure_objet_id>
+              <sql>	SELECT Id
+                          , CONCAT( xtypeLibLong, ' du ', IFNULL(DateAudience, '?')
+                                  , ' au ', IFNULL(DateFin, '?')
+                                  ) AS Intitule
+			<!-- MAN_202005005_Optimisation_Pegenerique_lot3 obmesureprotection_shortread_libelle au lieu de obmesureprotection_completeread -->
+			FROM obmesureprotection_shortread_entite
+			WHERE fkClient=%SESSION_ClientId%;
+              </sql>
+              <valueCol>Id</valueCol>
+              <labelCol>Intitule</labelCol>
+            </e_mesure_objet_id>
+          </listesReference>
+
+          <sessionJavascript> <!-- le nombre est OBLIGATOIRE A PARTIR DE 2 VARIABLES A METTRE EN SESSION !! -->
+            <nomSession nom="listeAdresse">
+              <sql>	SELECT ad.ID AS ID, ad.Intitule AS LIBELLE, ad.fkPers AS IDCOMPARAISON 
+			FROM adadresse ad
+			WHERE (ad.xType = 'AdAdresse' AND (ad.fkClient=%SESSION_ClientId% OR ad.fkClient=0)) 
+			ORDER BY LIBELLE;
+              </sql>
+            </nomSession>
+          </sessionJavascript>
+        </defaultValues>
+
+        <!-- SQL d'execution des actions -->
+        <actions>
+          <submitSauver>
+            <validation>
+              <sql></sql>
+            </validation>
+          </submitSauver>
+        </actions>
+      </formConfigSql>
+      <!-- *********** Mise en page du formulaire *********** -->
+      <formConfigLayout>
+        <!-- Début de formConfigLayout -->
+
+        <javascript> 
+          <titreFonctionJS>changerDest</titreFonctionJS>
+          <tableauInformation>%SESSION_listeAdresse%</tableauInformation>
+          <nomInputReference>e_dest_pm_objet_id</nomInputReference>
+          <nomInputDestination>e_dest_pm_adresse_id</nomInputDestination>
+          <messageInputReferenceZero>Choisissez un destinataire</messageInputReferenceZero>
+          <messageInputDestinationZero>Aucune adresse à afficher</messageInputDestinationZero>
+        </javascript>
+
+        <zone titre="Courrier simple" id="zone">
+		<groupement>
+			<input id="variables_session" type="note" />
+			<input id="tout_sur_dccourrieremis" />
+			<input id="e_dossier_id" />            
+          </groupement>
+        </zone>
+        <zone titre="Destinataire" id="zone1">
+          <groupement>
+            <input id="e_dest_pm_id" />
+            <input id="e_dest_pm_objet_id" javascript="reference" action="changerDest" />
+            <input id="e_dest_pm_adresse_id" javascript="destination" />
+          </groupement>
+        </zone>
+
+        <zone titre="Objet" id="zone2">
+          <groupement>
+            <input id="e_mesure_id" />
+            <input id="e_mesure_objet_id" />
+          </groupement>
+          <groupement>
+            <input id="e_listeSources" liste="liste" />
+            <input id="e_ajoutSource" bouton="bas">
+            <!-- Bouton qui permet l'ouverture du fichier destinataire ds une même page, sans popup : indiquer url="NOPOPUP" 
+								Fonctionne avec et sans passage de paramètres. -->
+              <lienPopup libelle="+ Saisir une nouvelle source" url="NOPOPUP" idForm="frm_SrcCourrier_Create">
+                <params>
+                  <param>
+                    <paramName>compte_id</paramName>
+                    <paramValue>%SESSION_CourrierId%</paramValue>
+                  </param>
+                </params>
+              </lienPopup>
+            </input>
+          </groupement>
+        </zone>
+
+        <zone titre="Signataire" id="zone3">
+          <groupement>
+            <input id="e_emet_pp_id" />
+            <input id="e_emet_pp_objet_id" />
+          </groupement>
+        </zone>
+        <!-- Fin de formConfigLayout -->
+      </formConfigLayout>
+    </user>
+  </localhost>
+</form>

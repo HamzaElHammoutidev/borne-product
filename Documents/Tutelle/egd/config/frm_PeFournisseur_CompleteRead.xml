@@ -1,0 +1,484 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><!-- Le nom de la balise principale n'a pas d'impact -->
+<localhost><!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+<user><!-- On pourra réduire d'un niveau ici -->
+<!-- ______________________________________________________
+
+      Configuration Zend du formulaire
+______________________________________________________ -->
+
+<formConfig>
+  <name>frm_PeFournisseur_CompleteRead</name><!-- L'id html du formulaire : <form id="...  -->
+  <method>post</method>
+  <elements>
+    <!-- ______________________________________________________
+          FICHE PERSONNE
+    ______________________________________________________ -->
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+    <e_RaisonSociale>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>100</cols> <rows>5</rows>
+      </options>
+    </e_RaisonSociale>
+
+    <adresses>
+      <type>textarea</type>
+    </adresses>
+
+    <ajoutAdresse>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>100</cols><!-- KLEE: A ne pas changer -->
+        <rows>3</rows>
+      </options>
+    </ajoutAdresse>
+
+    <coordonnees>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+      </options>
+    </coordonnees>
+
+    <ajoutCoordonnee>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>100</cols><!-- KLEE: A ne pas changer -->
+        <rows>3</rows>
+      </options>
+    </ajoutCoordonnee>
+
+    <rib>
+      <type>textarea</type>
+    </rib>
+
+    <ajoutRib>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>100</cols>
+        <rows>3</rows>
+      </options>
+    </ajoutRib>
+
+    <listeDocuments>
+      <type>textarea</type>
+    </listeDocuments>
+     <ajoutDocument>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>100</cols><!-- KLEE: A ne pas changer -->
+        <rows>3</rows>
+      </options>
+    </ajoutDocument>
+    <listeRattachements>
+      <type>textarea</type>
+    </listeRattachements>
+
+    <listeMails>
+      <type>textarea</type>
+    </listeMails>
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Retour</label>
+      </options>
+    </submitAnnuler>
+  </elements>
+</formConfig>
+
+<!-- ______________________________________________________
+
+    Configuration "métier" spécifique du formulaire
+______________________________________________________ -->
+
+<formConfigSql>
+  <!-- _____________ Alimentation du formulaire _____________________________ -->
+  <defaultValues>
+    <!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+          , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+          , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+          , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+          , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+        <!--	, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')		-->
+                                                 , ' ; SESSION_PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+          ) AS variables_session;
+        </sql>
+      </defautValue>
+      <defautValue>
+        <sql>SELECT CONCAT(IFNULL(RaisonSociale, '! Raison sociale inconnue !'), '\n', ' \n'
+            , 'Categorie : ', IFNULL(c.LibelleCourt,'?')
+              , IF((c.LibelleCourt=c.LibelleLong),'',CONCAT(' (', IFNULL(c.LibelleLong,'?'), ')')), '\n'
+            , '\n'
+            , 'Reference bancaire : ', IFNULL(RibNomBanque,''), ' - '
+            , IFNULL(RibCodeBanque,''), ' ', IFNULL(RibCodeGuichet,''), ' ', IFNULL(RibNumCompte,''), ' '
+            , IFNULL(RibCle,''))
+               AS e_RaisonSociale
+          FROM pe_personne p
+          JOIN tr_nomenclatures c ON c.Name=p.xCategorie and c.xType='nmCatFournAstel'
+          WHERE p.Id=%SESSION_PersonneId%;
+        </sql>
+        <!-- PAV : Basculer sur la vue completeread et ajouter l'affichage des commentaires -->
+      </defautValue>
+      <defautValue for="adresses" liste="liste">
+        <sql>
+        SELECT Id as id2update1
+          , Intitule as Intitulé
+          , CONCAT(IFNULL(Adresse,''),'\n','Tél. : ',IFNULL(tel_fixe,''),'\n','Commentaires : ',IFNULL(commentaires,'')) AS Adresse
+          , IF(ad.checkAdresse is null ,'',CONCAT( '&lt;FONT color="#fc7e1e"&gt;',' X','&lt;/FONT&gt;'))	AS 'NC'
+          , IF(ad.checkAdresse is null, '',
+              CONCAT('{"all":"", "NC" : "','  ADRESSE NON CONFORME POUR ENVOI POSTAL : \n',replace(check_adresse_explain(ad.fkClient,ad.id),'"','_'),'"}')
+            ) AS 'INFO_BULLE'
+          ,  if(ad.fkClient=%SESSION_ClientId%, CONCAT('DOWN:act_',xType,'PeTiers_Update?POST_id2update=', Id),'') AS 'META_NAVIGATION'
+          ,  if(ad.fkClient=%SESSION_ClientId%, CONCAT('DOWN:act_',xType,'PeTiers_Update?POST_id2update=', Id),'') AS 'META_NAVIGATION_UPDATE'
+          ,  if(ad.fkClient=%SESSION_ClientId%, CONCAT('DOWN:act_',xType,'PeTiers_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', Id),'') AS 'META_NAVIGATION_DELETE'
+          FROM tr_adresse ad
+          WHERE (ad.fkClient=%SESSION_ClientId% OR ad.fkClient=0)
+          AND ad.fkPers=%SESSION_PersonneId%;
+          </sql>
+        <liste>id2update1</liste>
+      </defautValue>
+      <defautValue for="coordonnees" liste="liste">
+        <sql>
+        SELECT c.Id as id2update2
+          , n.LibelleLong as Intitulé
+          , CONCAT(IFNULL(IF(c.xNature IN ('EmailPro','EmailPerso'),HtmlMailTo(c.valeur),c.valeur),'')) AS Coordonnée
+          , c.commentaires AS Commentaires
+          , if(c.fkClient=%SESSION_ClientId%, CONCAT('DOWN:act_',xType,'PeTiers_Update?POST_id2update=', Id),'') AS 'META_NAVIGATION'
+          , if(c.fkClient=%SESSION_ClientId%, CONCAT('DOWN:act_',xType,'PeTiers_Update?POST_id2update=', Id),'') AS 'META_NAVIGATION_UPDATE'
+          , if(c.fkClient=%SESSION_ClientId%, CONCAT('DOWN:act_',xType,'PeTiers_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', Id),'') AS 'META_NAVIGATION_DELETE'
+          FROM pe_coordonnee c LEFT JOIN nmcoordtype n ON (c.xNature = n.Name)
+          WHERE (c.fkClient=%SESSION_ClientId% OR c.fkClient=0)
+          AND c.fkPers=%SESSION_PersonneId%;
+          </sql>
+        <liste>id2update2</liste>
+      </defautValue>
+      <defautValue for="rib" liste="liste">
+        <sql>
+SELECT ri.Id as id2update3
+      , CONCAT(IFNULL(FormaterIBAN(ri.Iban),''),IFNULL(CONCAT('\nCommentaires : ', ri.Commentaires),'')) AS 'IBAN'
+      , ri.Bic AS 'code BIC/SWIFT'
+      , CONCAT(CONCAT_RIB(ri.RibCodeBanque,ri.RibCodeGuichet,ri.RibNumCompte,ri.RibCle),'\n',IFNULL(ri.RibNomBanque,'')) AS 'RIB\n(ancien format)'
+      , st.LibelleCourt AS 'Statut'
+      , CONCAT(IFNULL(FormaterMontant(ri.CptaVir_ValidSup), '-'), '|', IFNULL(FormaterMontant(ri.CptaChq_ValidSup), '-')) AS  'Max vir.|Max chq.'
+      , CONCAT(DATE_FORMAT(ri.DCreation,'%%d/%%m/%%Y'), '|', DATE_FORMAT(ri.DMAJ,'%%d/%%m/%%Y')) AS 'Création|Maj'
+      , CONCAT('{'
+        ,IFNULL(CONCAT('"globalAction":"DOWN:act_',ri.xType,'PeTiers_Update?POST_id2update=', ri.Id,'",'), '')
+        ,'"icon":['
+        ,IFNULL(CONCAT('{"type" : "UPDATE" , "action" : "DOWN:act_',ri.xType,'PeTiers_Update?POST_id2update=', ri.Id, '", "legend" : "Modifier" , "mode" : "popup"}'),'{}')
+        ,IFNULL(CONCAT(',{"type" : "DELETE" , "action" : "DOWN:act_',ri.xType,'_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', ri.Id, '", "legend" : "Supprimer" , "mode" : "popup"}'),'{}')
+        ,IF	(ri.Id=pe.fkRibParDefaut
+          , IFNULL(CONCAT(',{"type" : "FAVORI" , "class":"iconFavoriDel", "legend" : "Ce RIB est par défaut" , "mode" : "popup"}'),',{}')
+          , IFNULL(CONCAT(',{"type" : "FAVORIADD" , "action" : "DOWN:act_RiRibPeTiers_Defaut?POST_id2update=', ri.Id, '&amp;SESSION_FavoriMode=ADD", "class":"iconFavoriAdd", "legend" : "Mettre ce RIB par défaut" , "mode" : "popup"}'),',{}')
+          )
+        ,IF (ri.xStatut ='AValider'
+          , IFNULL(CONCAT(',{"type" : "AVALIDER" , "action" : "DOWN:act_',ri.xType,'_UpdateStatut?POST_id2update=', ri.Id, '", "class":"iconAValider",  "legend" : "Cliquer ici pour valider le RIB" , "mode" : "popup"}'),'{}')
+          , IFNULL(CONCAT(',{"type" : "VALIDE" , "action" : "DOWN:act_',ri.xType,'_UpdateStatut?POST_id2update=', ri.Id, '", "class":"iconValide",  "legend" : "Le RIB est valide" , "mode" : "popup"}'),'{}')
+          )
+        ,IF (!ISNULL(d.Id)
+          , CONCAT(',{"type" : "DOWNLOAD" , "action" : "NONE:act_DownloadFile?SESSION_id2download=',d.Id, '", "legend" : "Télécharger le fichier" , "mode" : "popup"}')
+          , ''
+          )
+      ,']}'		) AS 'ICON_ACTION'
+      , CONCAT('{"all" : "', IF(ri.xStatut='AValider','color:red',''),'"}') AS 'CSS_STYLE'
+    FROM cpta_rib ri
+    LEFT JOIN pe_personne pe ON (pe.fkClient=ri.fkClient AND pe.Id=ri.fkPers)
+    LEFT JOIN nmribstatut st ON (st.Name=ri.xStatut)
+    LEFT JOIN tr_document d ON (d.Id = ri.fkDoc)
+    WHERE (ri.fkClient=%SESSION_ClientId% OR ri.fkClient=0)
+    AND ri.fkPers=%SESSION_PersonneId%
+    ORDER BY IF(ri.Id!=pe.fkRibParDefaut,0,1) DESC;
+
+          </sql>
+        <liste>id2update3</liste>
+      </defautValue>
+      <!-- <defautValue for="listeDocuments" liste="liste"> -->
+    <!-- <sql> -->
+  <!-- SELECT  1 as 'donneeListeDoc' ,count(*) as 'Nombre des documents',  if(count(*)>0, CONCAT('DOWN:act_','','TiersPriveDocuments_List'),'') AS 'META_NAVIGATION'     -->
+    <!-- FROM dcgenerique d -->
+    <!-- JOIN hab_user_acces_c hab ON hab.fkClient=d.fkClient AND hab.fkUser=%SESSION_UserId% AND hab.xType='habUsrDosAcces' AND topListeTrans='1' AND hab.fkDossier=IFNULL(d.fkDossier,0) -->
+    <!-- WHERE d.fkClient=%SESSION_ClientId% -->
+    <!-- AND (CASE %SESSION_DossierId% WHEN 0 THEN True ELSE d.fkDossier IN(0,%SESSION_DossierId%) END) -->
+    <!-- AND d.fkPersonne=%SESSION_PersonneId% -->
+    <!-- AND d.TopSuppr = 0 -->
+    <!-- </sql> -->
+    <!-- <liste>donneeListeDoc</liste> -->
+
+      <!-- </defautValue> -->
+
+      <defautValue for="listeMails" liste="liste">
+        <sql>
+          SELECT	  m.Id AS 'donneeListeMail'
+              , IF(m.topRead=0, 'x', '') AS "Non lu"
+              , DATE_FORMAT(m.date, '%%d%/%%m%/%%y %%H:%%i') AS 'Date  '
+              , REPLACE(SUBSTR(m.from, INSTR(m.from, '&lt;') + 1), '&gt;', '') AS Emetteur
+              , CONCAT( LEFT(m.subject, 50)
+                      , '|'
+                      , '&lt;i&gt;'
+                      , LEFT(REPLACE(IF(m.text = '' OR ISNULL(m.text), '...',  HtmlToText_v2(m.text)), CHAR(10), ' '), 30)
+                      , '&lt;/i&gt;'
+                      ) AS 'Objet|Corps'
+              ,'&amp;nbsp;' AS '&amp;nbsp;'
+              <!-- , LEFT(m.subject, 50) AS 'Objet' -->
+              <!-- , LEFT(REPLACE(IF(m.text = '' OR ISNULL(m.text), '...',  HtmlToText_v2(m.text)), CHAR(10), ' '), 30) AS 'Corps' -->
+              , CONCAT( IFNULL(ob.Intitule,'-')
+                      , '|'
+                      , IF( ISNULL(pe.Denomination_NP) OR pe.Denomination_NP = ''
+                          , '-'
+                          , pe.Denomination_NP
+                          )
+                      , '|'
+                      , IFNULL(b.Intitule,'-')
+                      ) AS 'Contrat|Correspondant|Bien '
+              , CONCAT('{'
+                  ,IFNULL(CONCAT('"globalAction":"DOWN:act_MsgMailIn_CompleteReadMAIL_MP?SESSION_MailId=', m.Id,'",'), '')
+                  ,'"icon":['
+                  ,IFNULL(CONCAT('{"type" : "READ" , "action" : "DOWN:act_MsgMailIn_CompleteReadMAIL_MP?SESSION_MailId=', m.Id, '", "legend" : "Afficher le détail du mail" , "mode" : "nopopup"}'),'{}')
+                  ,IFNULL(CONCAT(',{"type" : "UPDATE" , "action" : "DOWN:act_MsgMailIn_UpdateRat_MP?SESSION_MailId=', m.Id, '", "legend" : "Modification" , "mode" : "nopopup"}'),'{}')
+                  ,IF(hab_UserEstAutorise(%SESSION_UserId%, %SESSION_ClientId%, IFNULL(0,0), IFNULL(%SESSION_DossierId%,0), 'act_MsgMailIn_DeleteMAIL_MP') in (2,3)
+                      , IFNULL(CONCAT(',{"type" : "DELETE" , "action" : "DOWN:act_MsgMailIn_DeleteMAIL_MP?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', m.Id, '#et#SESSION_DossierId=', m.fkDossier, '", "legend" : "Supprimer le mail" , "mode" : "popup"}'),'{}')
+                      , ''
+                     )
+                  ,']}'		) AS 'ICON_ACTION'
+              , CONCAT('{"all" : "',IF(m.topRead=0,'font-weight:bold',''),'",'
+                  ,'"Corps" : "',IF(m.topRead=0,'font-weight:normal',''),'"}'
+              ) AS 'CSS_STYLE'
+              , CONCAT( '{"&amp;nbsp;" : "'
+                      , IF(COUNT(a.Id)>0,'iconAttach','')
+                      , '"}'
+                      ) AS 'CSS_CLASS'
+          FROM msg_mail m
+          LEFT JOIN msg_mail_attach a
+            ON a.fkclient=m.fkclient
+            AND a.fkdossier=m.fkdossier
+            AND a.fkMail=m.Id
+          LEFT JOIN obgenerique_shortread ob
+            ON ob.fkClient = m.fkClient
+            AND ob.ID = m.fkObligation
+          LEFT JOIN pegenerique_shortread pe
+            ON (pe.fkClient = m.fkClient OR pe.fkClient = 0)
+            AND pe.Id = m.fkPersonne
+          LEFT JOIN bi_bien b
+            ON b.fkClient = m.fkClient
+            AND b.fkDossier = m.fkDossier
+            AND b.Id = m.fkBien
+          WHERE m.fkClient=%SESSION_ClientId%
+          AND m.fkDossier=%SESSION_DossierId%
+          AND m.TopSuppr = 0
+          AND m.fkPersonne = %SESSION_PersonneId%
+          GROUP BY m.Id
+          ORDER BY m.date DESC;
+        </sql>
+        <liste>donneeListeMail</liste>
+        <tri>
+          <champ  libelle="Non lu">
+            <champsql  ordre="croissant">m.topRead ASC</champsql>
+            <champsql  ordre="decroissant">m.topRead DESC</champsql>
+          </champ>
+          <champ  libelle="Date  ">
+            <champsql  ordre="croissant">m.date ASC</champsql>
+            <champsql  ordre="decroissant">m.date DESC</champsql>
+          </champ>
+          <champ  libelle="Emetteur">
+            <champsql  ordre="croissant">m.from ASC</champsql>
+            <champsql  ordre="decroissant">m.from DESC</champsql>
+          </champ>
+          <champ  libelle="Objet">
+            <champsql  ordre="croissant">m.subject ASC</champsql>
+            <champsql  ordre="decroissant">m.subject DESC</champsql>
+          </champ>
+          <champ  libelle="Corps">
+            <champsql  ordre="croissant">m.text ASC</champsql>
+            <champsql  ordre="decroissant">m.text DESC</champsql>
+          </champ>
+          <champ  libelle="Contrat">
+            <champsql  ordre="croissant">IFNULL(ob.Intitule,'-') ASC</champsql>
+            <champsql  ordre="decroissant">IFNULL(ob.Intitule,'-') DESC</champsql>
+          </champ>
+          <champ  libelle="Correspondant">
+            <champsql  ordre="croissant">IF( ISNULL(pe.Denomination_NP) OR pe.Denomination_NP = '', '-', pe.Denomination_NP) ASC</champsql>
+            <champsql  ordre="decroissant">IF( ISNULL(pe.Denomination_NP) OR pe.Denomination_NP = '', '-', pe.Denomination_NP) DESC</champsql>
+          </champ>
+          <champ  libelle="Bien ">
+            <champsql  ordre="croissant">IFNULL(b.Intitule,'-') ASC</champsql>
+            <champsql  ordre="decroissant">IFNULL(b.Intitule,'-') DESC</champsql>
+          </champ>
+        </tri>
+      </defautValue>
+
+
+      <!-- <defautValue for="listeObligation" liste="liste"> -->
+        <!-- <sql> -->
+    <!-- SELECT 1 as 'donneeListe', count(*) as 'Nombre des dossiers',  if(count(*)>0, CONCAT('DOWN:act_','','TiersPriveDossiers_List'),'') AS 'META_NAVIGATION'  -->
+    <!-- FROM -->
+      <!-- pe_relationsociale rs -->
+      <!-- LEFT JOIN obgenerique o ON (o.fkClient = rs.fkClient AND o.fkIdRelation = rs.Id) -->
+      <!-- JOIN hab_user_acces_c hab ON hab.fkClient=o.fkClient AND hab.fkUser=%SESSION_UserId% AND hab.xType='habUsrDosAcces' AND topListeTrans='1' AND hab.fkDossier=IFNULL(o.fkDossier,0) -->
+    <!-- WHERE -->
+      <!-- rs.fkClient = %SESSION_ClientId% AND rs.fkPE1 = %SESSION_PersonneId% AND rs.xType NOT IN ('RsLienProche','RsHierarchique') -->
+      <!-- ; -->
+        <!-- </sql> -->
+        <!-- <liste>donneeListe</liste> -->
+      <!-- </defautValue> -->
+
+      <defautValue for="listeRattachements" liste="liste">
+        <sql>
+            SELECT 1 as 'donneeListeRat' ,'Nombre d\'écritures' as '', count(ec.Id) as 'Nbr' ,  'DOWN:act_TiersPriveEcritures_List' AS 'META_NAVIGATION'
+            FROM pe_personne p
+            LEFT JOIN cpta_ecriturecomptable ec ON  ec.fkClient=p.fkClient
+                                                AND (CASE %SESSION_DossierId% WHEN 0 THEN True ELSE ec.fkDossier=%SESSION_DossierId% END)
+                                                AND ec.fkTiers=p.Id
+                                                AND LEFT(ec.xCleComptable,1) NOT IN('4','5')
+            JOIN do_dossier d ON (d.fkClient = ec.fkClient AND d.Id = ec.fkDossier AND d.xType != 'DoCabinet')
+            JOIN hab_user_acces_c hab ON hab.fkClient=d.fkClient AND hab.fkUser=%SESSION_UserId% AND hab.xType='habUsrDosAcces' AND topListeTrans='1' AND hab.fkDossier=d.Id
+            WHERE p.fkClient=%SESSION_ClientId% AND p.Id=%SESSION_PersonneId%
+            UNION
+            SELECT 2 as 'donneeListe','Nombre de dossiers' as '', count(IFNULL(o.Id,rs.Id)) as 'Nbr',  'DOWN:act_TiersPriveDossiers_List' AS 'META_NAVIGATION' 
+            FROM pe_personne p
+            LEFT JOIN pe_relationsociale rs ON  rs.fkClient = p.fkClient
+                                            AND rs.fkPE1 = p.Id
+                                            AND rs.xType NOT IN ('RsLienProche','RsHierarchique')
+						LEFT JOIN obgenerique o ON (o.fkClient = rs.fkClient AND o.fkIdRelation = rs.Id)
+            JOIN hab_user_acces_c hab ON hab.fkClient=rs.fkClient AND hab.fkUser=%SESSION_UserId% AND hab.xType='habUsrDosAcces' AND topListeTrans='1' AND hab.fkDossier=IFNULL(rs.fkDossier,0)
+            WHERE p.fkClient=%SESSION_ClientId% AND p.Id=%SESSION_PersonneId%
+            UNION
+            SELECT  3 as 'donneeListeDoc','Nombre de documents' as '' ,count(d.Id) as 'Nbr',  'DOWN:act_TiersPriveDocuments_List' AS 'META_NAVIGATION'    
+            FROM pe_personne p
+            LEFT JOIN dcgenerique d ON  d.fkClient=p.fkClient
+                                    AND (CASE %SESSION_DossierId% WHEN 0 THEN True ELSE d.fkDossier IN(0,%SESSION_DossierId%) END)
+                                    AND d.fkPersonne=p.Id
+            JOIN hab_user_acces_c hab ON hab.fkClient=d.fkClient AND hab.fkUser=%SESSION_UserId% AND hab.xType='habUsrDosAcces' AND topListeTrans='1' AND hab.fkDossier=IFNULL(d.fkDossier,0)
+            WHERE p.fkClient=%SESSION_ClientId% AND p.Id=%SESSION_PersonneId%
+            ;
+        </sql>
+        <liste>donneeListeRat</liste>
+
+      </defautValue>
+
+    </champsTexte>
+    <!-- _______________	SQL d'alimentation des listes de références ______________________ -->
+    <listesReference>
+      <!-- Liste des champs devant faire l'objet d'une requête SQL pour alimentation -->
+    </listesReference>
+  </defaultValues>
+
+
+  <defautValuesHtml>
+    <defautValue for="PeFournisseur">
+      <sql>SELECT IFNULL(p.Denomination_NP, 'Dénomination inconnue') AS denomination
+        , IFNULL(c.LibelleCourt,'?') AS categorie
+        , IF((c.LibelleCourt=c.LibelleLong)
+              , ''
+              , CONCAT(' (', IFNULL(c.LibelleLong,'?'), ')')
+            ) AS libelle
+        , IFNULL(CONCAT(Iban, IFNULL(CONCAT(' (', BIC, ')'),'')),'') AS ribBk
+      , p.Commentaires AS commentaires
+      <!-- MAN_202005001_Optimisation_XML_pegenerique UTILISATION de pegenerique_shortread_rib à la place de pegenerique  -->
+        FROM pegenerique_shortread_rib p
+        JOIN tr_nomenclatures c ON c.Name=p.xCategorie and c.xType='nmCatFournAstel'
+        WHERE p.fkClient IN(0,%SESSION_ClientId%) AND p.Id=%SESSION_PersonneId%;
+      </sql>
+      <html>
+        <div class="font_default_color">
+    <fieldset>
+      <legend><strong><var>denomination</var></strong></legend>
+      <br/>
+      <strong>Catégorie :</strong> <var>categorie</var> <var>libelle</var><br/><br />
+      <strong>Références Bancaires :</strong> <var>ribBk</var><br/><br />
+      <strong>Commentaires :</strong> <var>commentaires</var><br/>
+    </fieldset>
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+  <!-- ______________________	SQL d'alimentation des liens __________________________________ -->
+<!--	<liens>
+  </liens>		-->
+
+  <!-- ______________________	SQL d'execution des actions ___________________________________ -->
+  <actions>
+    <submitValider>
+      <validation>
+        <sql>call ps_app_put_log('simulation de validation SQL dans fichePersonneForm');</sql>
+      </validation>
+    </submitValider>
+  </actions>
+</formConfigSql>
+
+<!-- _________________________________________________________________________
+
+        Mise en page du formulaire
+______________________________________________________________________________ -->
+<formConfigLayout delete="DOWN:act_PeFournisseur_Delete?SESSION_HierarchiqueRetourN=1#et#POST_id2delete=%SESSION_PersonneId%" update="DOWN:act_PeFournisseur_Update?POST_id2update=%SESSION_PersonneId%" >
+  <!-- Dans ce genre de formulaire avec des boutons popup, il est important d'indiquer
+        quel est le numéro de la zone où on se trouve : cela servira à positionner le bouton -->
+  <zone titre="Identité" id="zone1">
+    <groupement type="static">
+      <!-- L'intitulé "bouton" permet d'indiquer où va se positionner le bouton:
+          soit dans la zone de titre général ( bouton="zone" )
+          soit à droite de la partie qui nous intéresse ( bouton="droite" )-->
+<!--				<input id="variables_session" type="note" />
+-->				<!--<input id="e_RaisonSociale" />-->
+       <html id="PeFournisseur" />
+    </groupement>
+  </zone>
+  <zone titre="Adresse(s)" id="zone2">
+    <groupement>
+      <input id="adresses" liste="liste" popup="true" nom="id2update1"/>
+      <input id="ajoutAdresse" bouton="bas">
+        <lienPopup libelle="+ Créer une nouvelle adresse" url="#" idForm="act_AdAdressePeTiers_Create">
+        </lienPopup>
+      </input>
+    </groupement>
+  </zone>
+  <zone titre="Coordonnée(s)" id="zone3">
+    <groupement>
+      <input id="coordonnees" liste="liste" popup="true" nom="id2update2"/>
+      <input id="ajoutCoordonnee" bouton="bas">
+        <lienPopup libelle="+ Créer une nouvelle coordonnée" url="#" idForm="act_CoCoordonneePeTiers_Create">
+        </lienPopup>
+      </input>
+    </groupement>
+  </zone>
+  <zone titre="Coordonnées bancaires" id="zone2">
+    <groupement>
+      <input id="rib" liste="liste" popup="true" nom="id2update3"/>
+      <input id="ajoutRib" bouton="bas">
+        <lienPopup libelle="+ Ajouter un RIB" url="#" idForm="act_RiRibPeTiers_Create">
+        </lienPopup>
+      </input>
+    </groupement>
+  </zone>
+
+  <zone titre="Mails du protégé rattachés" id="zone8">
+    <groupement>
+      <input id="listeMails" liste="liste" nom="donneeListeMail"/>
+    </groupement>
+  </zone>
+
+
+  <zone titre="Rattachement" id="zone6">
+    <groupement>
+    <input id="listeRattachements" liste="liste" nom="donneeListeRat"/>
+    </groupement>
+  </zone>
+</formConfigLayout>
+
+</user>
+</localhost>
+</form>

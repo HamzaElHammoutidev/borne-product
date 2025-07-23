@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+		
+			<!-- ______________________________________________________
+
+						Configuration Zend du formulaire
+			______________________________________________________ -->
+			
+			<formConfig>
+				<name>frm_DoDossier_Archive</name><!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method>
+				<elements>
+
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+
+					<e_Denomination>
+            <type>textarea</type>
+            <options>
+              <readonly/>
+              <cols>100</cols><!-- KLEE: A ne pas changer -->
+							<rows>6</rows>
+            </options>
+          </e_Denomination>
+
+					<xType>
+						<type>hidden</type>
+					</xType>
+
+				<!-- Les boutons de niveau formulaire -->
+					<submitValider>
+						<type>submit</type>
+						<options>
+							<label>Oui</label>
+						</options>
+					</submitValider>
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Non</label>
+						</options>
+					</submitAnnuler>
+				</elements>
+			</formConfig>
+			
+			<!-- ________________ Configuration "métier" spécifique du formulaire ______________________ -->
+			<formConfigSql>
+				<defaultValues>
+					<!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+					<champsTexte>
+						<defautValue>
+							<sql> SELECT CONCAT('! ! ! ATTENTION ! ! !\n\nLe dossier est actuellement '
+							,IF(d.topArchive=1,'ARCHIVÉ','ACTIF')
+							,'.\n\n'
+							'Etes-vous certain(e) de vouloir ',IF(d.topArchive=1,'DÉSARCHIVER','ARCHIVER'), ' le dossier de "'
+							,IFNULL(p.Denomination,'-Dénomination inconnue-'), '" ?'
+							) AS e_Denomination
+							, p.xType AS xType
+							FROM peprotegee_completeread p left join do_dossier d ON (d.Id=p.fkDossier and d.fkClient=p.fkClient)
+							WHERE p.fkClient = %SESSION_ClientId% AND p.fkDossier=%SESSION_DossierId%;
+							</sql>
+						</defautValue>
+					</champsTexte>
+					<!-- _________________ SQL d'alimentation des listes de références _________________________ -->
+					<listesReference>
+					</listesReference>
+				</defaultValues>
+
+				<defautValuesHtml>
+				  <defautValue for="ArchiverDossier">
+				    <sql> SELECT IF(d.topArchive=1,'ARCHIVÉ','ACTIF') AS d_Stat
+				      , IF(d.topArchive=1,'DÉSARCHIVER','ARCHIVER') AS d_Act
+				      ,IFNULL(p.Denomination,'-Dénomination inconnue-') AS d_Denomination
+				      , p.xType AS xType
+				      FROM peprotegee_completeread p left join do_dossier d ON (d.Id=p.fkDossier and d.fkClient=p.fkClient)
+				      WHERE p.fkClient = %SESSION_ClientId% AND p.fkDossier=%SESSION_DossierId%;
+				    </sql>
+				    <html>
+						<!--
+				    	<div class="font_warning_color">
+							<fieldset>
+					 			<legend><strong>ATTENTION</strong></legend>
+					  			<br />
+					  			Le dossier est actuellement <strong><var>d_Stat</var></strong><br/><br/>
+					  			Êtes-vous certain(e) de vouloir <strong><var>d_Act</var></strong> le dossier de <strong><var>d_Denomination</var></strong> ?
+							</fieldset>
+				      	</div>
+						-->
+					  	<div class="font_default_color warning">
+							<fieldset>
+								<legend><b>ATTENTION</b></legend>
+								<p>Le dossier de <b><var>d_Denomination</var></b> est actuellement <u><var>d_Stat</var></u>.
+								<br/><br/>Êtes-vous certain(e) de vouloir <b><var>d_Act</var></b> ce dossier ?</p>
+							</fieldset>
+						</div>
+				    </html>
+				  </defautValue>
+				</defautValuesHtml>
+
+				<!-- ______________________	SQL d'alimentation des liens __________________________________ -->
+			<!--	<liens>
+				</liens>		-->
+			
+				<!-- ______________________	SQL d'execution des actions ___________________________________ -->
+				<actions>
+				  <submitValider>
+						<validation>
+              					  <sql>CALL PS_DoDossier_Archive_Val(@xml, %SESSION_UserId%, %SESSION_ClientId%,
+						  %SESSION_DossierId%); 
+                					SELECT @xml;
+						</sql>
+						</validation>
+					</submitValider>
+				</actions>
+				</formConfigSql>
+			
+			<!-- _________________________________________________________________________
+							Mise en page du formulaire
+			______________________________________________________________________________ -->
+			<formConfigLayout>
+				<zone titre="Archivage / Désarchivage du dossier" id="zone1">
+					<groupement type="static">
+					        <html id="ArchiverDossier"/>
+
+					</groupement>
+				</zone>
+			</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

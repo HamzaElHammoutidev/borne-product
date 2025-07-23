@@ -1,0 +1,631 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+<passageSession>
+  <nom></nom>
+  <valeur></valeur>
+</passageSession>
+
+<formConfig>
+  <name>frm_CpEchGenerique_List</name>		<!-- L'id html du formulaire : <form id="...  -->
+  <method>post</method> <elements>
+
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+
+    <listeEcrituresPrev>
+      <type>textarea</type>
+    </listeEcrituresPrev>
+    <listeTableau1>
+      <type>textarea</type>
+    </listeTableau1>
+    
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Suivant</label>
+      </options>
+    </submitSauver>
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Fermer</label>
+      </options>
+    </submitAnnuler>
+  </elements>
+</formConfig>
+
+<!-- ***************  Configuration "métier" spécifique du formulaire   *************** -->
+
+<formConfigSql>
+  <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+  <defaultValues>
+    <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+          , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+          , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+          , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+          , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+        ) AS variables_session;
+        </sql>
+      </defautValue>
+      <!-- Dans le cadre d'une liste, le tag "for" indiquant la zone où écrire est indispensable,
+       et le tag liste contenant "liste" permet d'indiquer qu'il s'agit d'une liste à afficher  -->
+
+      <defautValue for="listeTableau1" liste="liste">
+        <sql>
+SELECT xCleComptable AS id2read
+    , IFNULL( Cat
+            , IFNULL( CONCAT('*** ', C2_Code, ' - ', C2_LibelleLong)
+                    , IFNULL( CONCAT('***** ', C1_Code, ' - ', UPPER(C1_LibelleLong))
+                            , '******** TOTAL GENERAL ********'))) AS Catégorie
+    , FormaterMontant0Blanc(M12) AS 'M-12'
+    , FormaterMontant0Blanc(M11) AS 'M-11'
+    , FormaterMontant0Blanc(M10) AS 'M-10'
+    , FormaterMontant0Blanc(M9) AS 'M-9'
+    , FormaterMontant0Blanc(M8) AS 'M-8'
+    , FormaterMontant0Blanc(M7) AS 'M-7'
+    , FormaterMontant0Blanc(M6) AS 'M-6'
+    , FormaterMontant0Blanc(M5) AS 'M-5'
+    , FormaterMontant0Blanc(M4) AS 'M-4'
+    , FormaterMontant0Blanc(M3) AS 'M-3'
+    , FormaterMontant0Blanc(M2) AS 'M-2'
+    , FormaterMontant0Blanc(M1) AS 'M-1'
+    , FormaterMontant0Blanc(M0) AS 'Mois\ncourant'
+    
+    , CASE
+        WHEN (C1_Code=1 OR C1_Code=2 OR C1_Code=5) THEN '{"all" : "font-weight:bold"}'
+        WHEN (Cat IS NULL AND C2_Code IS NOT NULL AND C1_Code=6) THEN '{"all" : "font-weight:bold @ color:#FF6666"}'
+        WHEN (Cat IS NULL AND C2_Code IS NULL AND C1_Code=6) THEN '{"all" : "font-weight:bold @ color:red"}'
+        WHEN (Cat IS NULL AND C2_Code IS NOT NULL AND C1_Code=7) THEN '{"all" : "font-weight:bold @ color:#33AD5C"}'
+        WHEN (Cat IS NULL AND C2_Code IS NULL AND C1_Code=7) THEN '{"all" : "font-weight:bold @ color:#009900"}'
+        WHEN C1_Code IS NULL THEN CONCAT('{"all" : "font-weight:bold"'
+                                        , '}')
+        ELSE ''
+      END   AS 'CSS_STYLE'
+    , CONCAT( '{'
+            , IFNULL(CONCAT(  '"globalAction":"DOWN:act_EcGenerique_RechercheResult?'
+                            , 'SESSION_DossierId=', fkDossier
+                            , '#et#SESSION_ctxActEcGeneriqueRecherche='
+                            , CONCAT_WS('|'
+                                    , '', '', ''        -- DateOperation, DateMin, DateMax
+                                    , '-1'              -- xCleComptaSource
+                                    , IFNULL(xCleComptable,'') -- xCleCompta
+                                    , ''                -- Libelle
+                                    , '', '', ''        -- MontantDebit, MontantDebitMin, MontantDebitMax
+                                    , '', '', ''        -- MontantCredit, MontantCreditMin, MontantCreditMax
+                                    , '-1', '', '-1'    -- xModePaiement, NumPiece, xStatut
+                                    , '-1', '-1', '-1'  -- fkObligation, fkPeTiersId, fkBien
+                                    , NULL, NULL
+                                    , NULL, NULL
+                                    , NULL, NULL)
+                            ,'",')
+                    , '')
+            , '"icon":['
+                      , IFNULL(CONCAT(  '{"type" : "READ", "action" : "DOWN:act_EcGenerique_RechercheResult?'
+                                      , 'SESSION_DossierId=', fkDossier
+                                      , '#et#SESSION_ctxActEcGeneriqueRecherche='
+                                      , CONCAT_WS('|'
+                                              , '', '', ''    -- DateOperation, DateMin, DateMax
+                                              , '-1'              -- xCleComptaSource
+                                              , IFNULL(xCleComptable,'') -- xCleCompta
+                                              , ''                -- Libelle
+                                              , '', '', ''        -- MontantDebit, MontantDebitMin, MontantDebitMax
+                                              , '', '', ''        -- MontantCredit, MontantCreditMin, MontantCreditMax
+                                              , '-1', '', '-1'    -- xModePaiement, NumPiece, xStatut
+                                              , '-1', '-1', '-1'  -- fkObligation, fkPeTiersId, fkBien
+                                              , NULL, NULL
+                                              , NULL, NULL
+                                              , NULL, NULL)
+                                    , '", "legend" : "Liste des opérations de cette catégorie", "mode" : "nopopup"}')
+                              , '{}')
+                  , ']'
+            , '}'
+            ) AS 'ICON_ACTION'
+
+FROM (
+SELECT ec.fkDossier
+    , C1_Code, C1_LibelleLong
+    , C2_Code, C2_LibelleLong
+    , ec.xCleComptable
+    , CONCAT(ec.xCleComptable, ' - ', ec.Cle_LibelleLong) AS Cat
+    , SUM(IF(ec.DateComptable BETWEEN tmp.M12D AND tmp.M12F, MontantCredit - MontantDebit, 0)) AS 'M12'
+    , SUM(IF(ec.DateComptable BETWEEN tmp.M11D AND tmp.M11F, MontantCredit - MontantDebit, 0)) AS 'M11'
+    , SUM(IF(ec.DateComptable BETWEEN tmp.M10D AND tmp.M10F, MontantCredit - MontantDebit, 0)) AS 'M10'
+    , SUM(IF(ec.DateComptable BETWEEN tmp.M9D AND tmp.M9F, MontantCredit - MontantDebit, 0)) AS 'M9'
+    , SUM(IF(ec.DateComptable BETWEEN tmp.M8D AND tmp.M8F, MontantCredit - MontantDebit, 0)) AS 'M8'
+    , SUM(IF(ec.DateComptable BETWEEN tmp.M7D AND tmp.M7F, MontantCredit - MontantDebit, 0)) AS 'M7'
+    , SUM(IF(ec.DateComptable BETWEEN tmp.M6D AND tmp.M6F, MontantCredit - MontantDebit, 0)) AS 'M6'
+    , SUM(IF(ec.DateComptable BETWEEN tmp.M5D AND tmp.M5F, MontantCredit - MontantDebit, 0)) AS 'M5'
+    , SUM(IF(ec.DateComptable BETWEEN tmp.M4D AND tmp.M4F, MontantCredit - MontantDebit, 0)) AS 'M4'
+    , SUM(IF(ec.DateComptable BETWEEN tmp.M3D AND tmp.M3F, MontantCredit - MontantDebit, 0)) AS 'M3'
+    , SUM(IF(ec.DateComptable BETWEEN tmp.M2D AND tmp.M2F, MontantCredit - MontantDebit, 0)) AS 'M2'
+    , SUM(IF(ec.DateComptable BETWEEN tmp.M1D AND tmp.M1F, MontantCredit - MontantDebit, 0)) AS 'M1'
+  --  , SUM(IF(ec.DateComptable BETWEEN tmp.M12D AND tmp.M1F, MontantCredit - MontantDebit, 0)) AS 'Total\n12 mois\ncomplets'
+  --  , ROUND(SUM(IF(ec.DateComptable BETWEEN tmp.M12D AND tmp.M1F, MontantCredit - MontantDebit, 0))/12,2) AS 'Moyenne\nmensuelle'
+    , SUM(IF(ec.DateComptable BETWEEN tmp.M0D AND tmp.t0, MontantCredit - MontantDebit, 0)) AS 'M0'
+
+  FROM eccomptable_completeread ec
+    JOIN (
+      SELECT  (LAST_DAY(DATE_SUB(DATE(NOW()),INTERVAL 12+1 MONTH)) + INTERVAL 1 DAY) AS M12D
+            , LAST_DAY(DATE_SUB(DATE(NOW()),INTERVAL 12 MONTH)) AS M12F
+            , (LAST_DAY(DATE_SUB(DATE(NOW()),INTERVAL 11+1 MONTH)) + INTERVAL 1 DAY) AS M11D
+            , LAST_DAY(DATE_SUB(DATE(NOW()),INTERVAL 11 MONTH)) AS M11F
+            , (LAST_DAY(DATE_SUB(DATE(NOW()),INTERVAL 10+1 MONTH)) + INTERVAL 1 DAY) AS M10D
+            , LAST_DAY(DATE_SUB(DATE(NOW()),INTERVAL 10 MONTH)) AS M10F
+            , (LAST_DAY(DATE_SUB(DATE(NOW()),INTERVAL 9+1 MONTH)) + INTERVAL 1 DAY) AS M9D
+            , LAST_DAY(DATE_SUB(DATE(NOW()),INTERVAL 9 MONTH)) AS M9F
+            , (LAST_DAY(DATE_SUB(DATE(NOW()),INTERVAL 8+1 MONTH)) + INTERVAL 1 DAY) AS M8D
+            , LAST_DAY(DATE_SUB(DATE(NOW()),INTERVAL 8 MONTH)) AS M8F
+            , (LAST_DAY(DATE_SUB(DATE(NOW()),INTERVAL 7+1 MONTH)) + INTERVAL 1 DAY) AS M7D
+            , LAST_DAY(DATE_SUB(DATE(NOW()),INTERVAL 7 MONTH)) AS M7F
+            , (LAST_DAY(DATE_SUB(DATE(NOW()),INTERVAL 6+1 MONTH)) + INTERVAL 1 DAY) AS M6D
+            , LAST_DAY(DATE_SUB(DATE(NOW()),INTERVAL 6 MONTH)) AS M6F
+            , (LAST_DAY(DATE_SUB(DATE(NOW()),INTERVAL 5+1 MONTH)) + INTERVAL 1 DAY) AS M5D
+            , LAST_DAY(DATE_SUB(DATE(NOW()),INTERVAL 5 MONTH)) AS M5F
+            , (LAST_DAY(DATE_SUB(DATE(NOW()),INTERVAL 4+1 MONTH)) + INTERVAL 1 DAY) AS M4D
+            , LAST_DAY(DATE_SUB(DATE(NOW()),INTERVAL 4 MONTH)) AS M4F
+            , (LAST_DAY(DATE_SUB(DATE(NOW()),INTERVAL 3+1 MONTH)) + INTERVAL 1 DAY) AS M3D
+            , LAST_DAY(DATE_SUB(DATE(NOW()),INTERVAL 3 MONTH)) AS M3F
+            , (LAST_DAY(DATE_SUB(DATE(NOW()),INTERVAL 2+1 MONTH)) + INTERVAL 1 DAY) AS M2D
+            , LAST_DAY(DATE_SUB(DATE(NOW()),INTERVAL 2 MONTH)) AS M2F
+            , (LAST_DAY(DATE_SUB(DATE(NOW()),INTERVAL 1+1 MONTH)) + INTERVAL 1 DAY) AS M1D
+            , LAST_DAY(DATE_SUB(DATE(NOW()),INTERVAL 1 MONTH)) AS M1F
+            , (LAST_DAY(DATE_SUB(DATE(NOW()),INTERVAL 1 MONTH)) + INTERVAL 1 DAY) AS M0D
+            , DATE(now()) AS T0
+          ) tmp
+  WHERE ec.fkClient = %SESSION_ClientId%
+    AND ec.fkDossier = %SESSION_DossierId%
+    AND ec.xCleComptable NOT LIKE '54___'
+    AND ec.DateComptable #sup# LAST_DAY(DATE_SUB(DATE(NOW()),INTERVAL 13 MONTH))
+  GROUP BY C1_Code, C2_Code, Cat WITH ROLLUP
+) base
+WHERE Cat IS NOT NULL OR C1_Code=6 OR C1_Code=7 OR C1_Code IS NULL;
+        </sql>
+        <liste>id2read</liste>
+      </defautValue>
+
+      <defautValue for="listeEcrituresPrev" liste="liste">
+        <sql>
+SELECT CONCAT(cal.Date_cal,'|',IFNULL(prev.fkPatEc,''),'|',IFNULL(prev.NumSeqPat,''),'|',IFNULL(prev.fkEc,'')) AS donneeListePrev
+    , CASE DATE_FORMAT(cal.Date_cal,'%%w')
+        WHEN 0 THEN 'D'
+        WHEN 1 THEN 'L'
+        WHEN 2 THEN 'M'
+        WHEN 3 THEN 'M'
+        WHEN 4 THEN 'J'
+        WHEN 5 THEN 'V'
+        WHEN 6 THEN 'S'
+      END                                                       AS 'J'
+    , DATE_FORMAT(cal.Date_cal,'%%d%/%%m%/%%y')                 AS 'Date '
+    , IFNULL( CASE
+              WHEN prev.xType = 'CpEchOpe' THEN
+                CONCAT(IFNULL(ecc.cOpxModePaiement,'Mvt cpta'),'|','Ordonné')
+              WHEN prev.xType IN ('CpEchPat','CpEchPatForcee') AND prev.xNature = 'APrevoir' THEN
+                'Mvt prévisionnel|Périodique'
+              WHEN prev.xType IN ('CpEchPat','CpEchPatForcee') AND prev.xNature = 'ACreer' THEN
+                CONCAT(IFNULL(pop.op_xModePaiement_Valeur,''),'|','Périodique')
+              ELSE
+                prev.xType
+              END
+            , IF(DATE_FORMAT(cal.Date_cal,'%%w') IN (0,6),'********',Null)    )         AS 'Motif|Nature'
+--    , DATE_FORMAT(prev.DateEcheance,'%%d%/%%m%/%%y')          AS 'Date Prev'
+      , IFNULL( CASE
+                WHEN prev.xType = 'CpEchOpe' THEN
+                  CONCAT(     IFNULL(ecc.cOpLibelle,'')
+                            , IFNULL(CONCAT('\n',ecc.cOpCommentaires),'')
+                        ,'|', 'Pièce n° ', IFNULL(ecc.cOpNumPiece,'')
+                        ,'|', 'Date initiale : ', DATE_FORMAT(ec.DateComptable,'%%d%/%%m%/%%y')
+                        ,'|', 'Statut : ', IFNULL(ecc.cOpxStatut, op.xStatut)
+                        ,'|', 'Imputation : ', IFNULL(ecc.cRestit_Categorie,'')
+                        )
+                WHEN prev.xType IS Null THEN
+                  Null
+                ELSE
+                  CONCAT(     'Libellé : ', IFNULL(pec.ec_Libelle_Valeur,'')
+                        )
+                END
+              , IF(DATE_FORMAT(cal.Date_cal,'%%w') IN (0,6),'*******************************',Null)    )         AS 'Détail'
+    , IF(prev.MontantCredit=0,'-',FormaterMontant(prev.MontantCredit)) AS 'Débit'
+    , IF(prev.MontantDebit=0,'-',FormaterMontant(prev.MontantDebit)) AS 'Crédit'
+--    , prev.CumulDebit
+--    , prev.CumulCredit
+    , FormaterMontant(prev.Solde)                               AS 'Solde prév'
+--    , prev.Trace
+--    , prev.DMaj
+
+      , CASE
+          WHEN prev.xType = 'CpEchPat' THEN
+            CONCAT( '{'
+              , Nav_ICON_ACTION_global( CONCAT(IFNULL(prev.fkPatEc,''),'|',IFNULL(prev.NumSeqPat,''))
+                                      , Null      -- nca.act_Global
+                                      , Null      -- nca.act_Read
+                                      , Null      -- nca.act_Update
+                                      , Null
+                                      )
+              , ','
+              , '"icon":['
+              <!-- 1ère colonne action = INFOS : toujours disponible -->
+              , Nav_ICON_ACTION_Std(  CONCAT(IFNULL(prev.fkPatEc,''),'|',IFNULL(prev.NumSeqPat,''))           -- in_objet_id BIGINT
+                                    , Null                    -- in_action VARCHAR(50)
+                                    , Null                    -- in_class VARCHAR(20)
+                                    , Null                    -- in_legend TEXT
+                                    , 'nopopup'   )           -- in_mode VARCHAR(20)
+              <!-- 2nde colonne action = MODIFICATION : update complet, partiel ou interdit selon nature et statut -->
+              , ','
+              , Nav_ICON_ACTION_Std(  CONCAT(IFNULL(prev.fkPatEc,''),'|',IFNULL(prev.NumSeqPat,''))           -- in_objet_id BIGINT
+                                    , 'act_CpEchPatForcee_Create'       -- in_action VARCHAR(50)
+                                    , 'iconUpdate'                          -- in_class VARCHAR(20)
+                                    , 'Déplacer cette échéance périodique'  -- in_legend TEXT
+                                    , Null        )                         -- in_mode VARCHAR(20)
+              <!-- 3ème colonne action = SUPPRESSION ou REJET selon nature et statut -->
+              , ','
+              , Nav_ICON_ACTION_Std(  CONCAT(IFNULL(prev.fkPatEc,''),'|',IFNULL(prev.NumSeqPat,''))           -- in_objet_id BIGINT
+                                    , Null                    -- in_action VARCHAR(50)
+                                    , Null                    -- in_class VARCHAR(20)
+                                    , 'Suppression'           -- in_legend TEXT
+                                    , Null        )           -- in_mode VARCHAR(20)
+              <!-- fin des colonnes action -->
+              , ']}'
+              )
+          WHEN prev.xType = 'CpEchPatForcee' THEN
+            CONCAT( '{'
+              , Nav_ICON_ACTION_global( CONCAT(IFNULL(prev.fkPatEc,''),'|',IFNULL(prev.NumSeqPat,''))
+                                      , Null      -- nca.act_Global
+                                      , Null      -- nca.act_Read
+                                      , Null      -- nca.act_Update
+                                      , Null
+                                      )
+              , ','
+              , '"icon":['
+              <!-- 1ère colonne action = INFOS : toujours disponible -->
+              , Nav_ICON_ACTION_Std(  CONCAT(IFNULL(prev.fkPatEc,''),'|',IFNULL(prev.NumSeqPat,''))  					-- in_objet_id BIGINT
+                                    , Null                    -- in_action VARCHAR(50)
+                                    , Null                    -- in_class VARCHAR(20)
+                                    , Null                    -- in_legend TEXT
+                                    , 'nopopup'   )           -- in_mode VARCHAR(20)
+              <!-- 2nde colonne action = MODIFICATION : update complet, partiel ou interdit selon nature et statut -->
+              , ','
+              , Nav_ICON_ACTION_Std(  CONCAT(IFNULL(prev.fkPatEc,''),'|',IFNULL(prev.NumSeqPat,''))           -- in_objet_id BIGINT
+                                    , 'act_CpEchPatForcee_Update'           -- in_action VARCHAR(50)
+                                    , 'iconUpdate'                          -- in_class VARCHAR(20)
+                                    , 'Modifier cette échéance'             -- in_legend TEXT
+                                    , Null        )                         -- in_mode VARCHAR(20)
+              <!-- 3ème colonne action = SUPPRESSION ou REJET selon nature et statut -->
+              , ','
+              , Nav_ICON_ACTION_Std(  CONCAT(IFNULL(prev.fkPatEc,''),'|',IFNULL(prev.NumSeqPat,''))           -- in_objet_id BIGINT
+                                    , Null                    -- in_action VARCHAR(50)
+                                    , Null                    -- in_class VARCHAR(20)
+                                    , 'Suppression'           -- in_legend TEXT
+                                    , Null        )           -- in_mode VARCHAR(20)
+              <!-- fin des colonnes action -->
+              , ']}'
+              )
+          WHEN prev.xType='CpEchOpe' THEN
+            CONCAT( '{'
+                  , Nav_ICON_ACTION_global( ecc.cAct_e_Id
+                                          , nca.act_Global
+                                          , nca.act_Read
+                                          , nca.act_Update
+                                          , Null
+                                          )
+                  , ','
+                  , '"icon":['
+                  <!-- 1ère colonne action = INFOS : toujours disponible -->
+                  , Nav_ICON_ACTION_Std(  ecc.cAct_e_Id  					-- in_objet_id BIGINT
+                                        , nca.act_Read						-- in_action VARCHAR(50)
+                                        , nca.class_Read					-- in_class VARCHAR(20)
+                                        , nca.info_Read						-- in_legend TEXT
+                                        , 'nopopup'			)					-- in_mode VARCHAR(20)
+                  <!-- 2nde colonne action = MODIFICATION : update complet, partiel ou interdit selon nature et statut -->
+                  , ','
+                  , Nav_ICON_ACTION_Std(  ecc.cAct_e_Id  					-- in_objet_id BIGINT
+                                        , nca.act_Update					-- in_action VARCHAR(50)
+                                        , nca.class_Update				-- in_class VARCHAR(20)
+                                        , nca.info_Update					-- in_legend TEXT
+                                        , Null					)					-- in_mode VARCHAR(20)
+                  <!-- 2bis colonne action = VENTILATION si option CPTA active    -->
+                  , IF( FIND_IN_SET('CPTA','%SESSION_Options%') = 0
+                      , ''
+                      , IF( (    ecc.cAct_e_Id = op.Id
+                            AND nca.act_Update IN ('act_EcGenerique_Update', 'act_OpGenerique_Update')
+                            AND ecc.cAct_e_xType IN ('OpGenerique','EcGenerique','OpDepRec','OpDepRecVent')
+                            )
+                          , CONCAT( ','
+                                  , Nav_ICON_ACTION_Std(  ecc.cAct_e_Id             -- in_objet_id BIGINT
+                                                        , 'act_OpGenerique_Update'  -- in_action VARCHAR(50)
+                                                        , 'iconVentil'              -- in_class VARCHAR(20)
+                                                        , 'Ventiler'                -- in_legend TEXT
+                                                        , Null          )           -- in_mode VARCHAR(20)
+                                  )
+                          , ',{"class" : "iconEmpty"}'
+                          )
+                      )
+
+                  <!-- 3ème colonne action = SUPPRESSION ou REJET selon nature et statut -->
+                  , ','
+                  , Nav_ICON_ACTION_Std(	ecc.cAct_e_Id  				-- in_objet_id BIGINT
+                                        , nca.act_Delete				-- in_action VARCHAR(50)
+                                        , nca.class_Delete			-- in_class VARCHAR(20)
+                                        , nca.info_Delete				-- in_legend TEXT
+                                        , Null					)				-- in_mode VARCHAR(20)
+                  <!-- vvvv 4ème colonne action = TELECHARCHEMENT doc attache vvvv -->
+                  , ','
+                  , IFNULL(CONCAT('{"type":"DOWNLOAD"'
+                                , ', "action":"NONE:act_DownloadFile?SESSION_id2download=', op.fkDocument, '"'
+                                , ', "legend" : "Visualiser le document rattaché" , "mode" : "nopopup"}')
+                          ,'{"class" : "iconEmpty"}')
+                  <!-- fin des colonnes action -->
+                  , ']}'
+                  )
+          ELSE ''
+        END        AS 'ICON_ACTION'
+      , CONCAT('{"all" : "',IF(DATE_FORMAT(cal.Date_cal,'%%w') IN (0,6),'color:blue',''),'"}') AS 'CSS_STYLE'
+  FROM
+    ( -- Si on a un solde bancaire, alors on commencera le prévisionnel le lendemain de ce solde.
+      -- Si on n'a pas de solde bancaire, alors on commencera le prévisionnel à aujourd'hui (y compris aujourd'hui)
+      -- On construit la liste des 60 jours suivant la date du solde bancaire (en commençant par le lendemain)
+      --    ou, en l'absence de solde bancaire, suivant le jour d'aujourd'hui (y compris aujourd'hui).
+      SELECT DATE_ADD(IFNULL(IFNULL(so.DateEbics,so.DateBancaire), DATE_SUB(DATE(now()), INTERVAL 1 DAY))
+                    , INTERVAL j.nb DAY) AS Date_cal
+        FROM cpta_solde so
+            JOIN tr_nombre j
+                ON j.nb #inf# 60
+                AND j.nb #sup# 0
+        WHERE so.fkClient = %SESSION_ClientId%
+          AND so.fkDossier  = %SESSION_DossierId% 
+          AND so.CleComptable = %SESSION_CompteBancaireCle%
+    ) cal
+    LEFT JOIN
+        (
+        SELECT  echc.fkClient
+              , echc.fkDossier
+              , GREATEST( echc.DatePrev
+                        , IFNULL( DATE_ADD(IFNULL(so.DateEbics,so.DateBancaire), INTERVAL 1 DAY)
+                                , DATE(now()) )
+                        )                         AS DatePrevActualisee
+              , echc.DatePrev                     AS DateEcheance
+              , echc.fkPatEc
+              , echc.NumSeqPat
+              , echc.fkEc
+              , echc.xType
+              , echc.xNature
+              , echc.MontantCredit
+              , echc.MontantDebit
+              , echc.xStatut
+              , SUM(echc2.MontantCredit)          AS CumulDebit
+              , SUM(echc2.MontantDebit)           AS CumulCredit
+              , IFNULL(so.SoldeEBics, so.SoldeBancaire) + SUM(echc2.MontantDebit) - SUM(echc2.MontantCredit) AS Solde
+              , echc.Trace
+              , echc.DMaj
+          FROM cpta_solde so
+            LEFT JOIN cpta_echeance_c echc
+                ON echc.fkClient = so.fkClient
+                AND echc.fkDossier = so.fkDossier
+                AND echc.xCleCompta = so.CleComptable
+                AND echc.xStatut = 'AVenir'
+-- Règle sur la date en attendant de procéder par reconnaissance
+                AND echc.DatePrev #sup# IFNULL( IFNULL(so.DateEbics,so.DateBancaire)
+                                              , DATE_SUB(DATE(now()), INTERVAL 1 DAY)    )
+            LEFT JOIN cpta_echeance_c echc2
+                ON echc2.fkClient = echc.fkClient
+                AND echc2.fkDossier = echc.fkDossier
+                AND echc2.xCleCompta = echc.xCleCompta
+                AND echc2.xStatut = 'AVenir'
+-- Règle sur la date en attendant de procéder par reconnaissance
+                AND echc2.DatePrev #sup# IFNULL( IFNULL(so.DateEbics,so.DateBancaire)
+                                               , DATE_SUB(DATE(now()), INTERVAL 1 DAY)    )
+                AND (echc2.DatePrev #inf# echc.DatePrev
+                    OR (    echc2.DatePrev = echc.DatePrev
+                        AND (   IFNULL(echc2.fkPatEc,0) #inf# IFNULL(echc.fkPatEc,0)
+                             OR IFNULL(echc2.fkPatEc,0) = IFNULL(echc.fkPatEc,0)   )
+                        AND (  IFNULL(echc2.fkEc,0) #inf# IFNULL(echc.fkEc,0)
+                            OR IFNULL(echc2.fkEc,0) = IFNULL(echc.fkEc,0)   )
+                        )
+                    )
+          WHERE so.fkClient = %SESSION_ClientId%
+            AND so.fkDossier = %SESSION_DossierId% 
+            AND so.CleComptable = %SESSION_CompteBancaireCle%
+          GROUP BY echc.fkPatEc, echc.NumSeqPat, echc.fkEc
+        ) prev
+      ON prev.DatePrevActualisee = cal.Date_cal
+    LEFT JOIN cpta_pattern_ec pec
+        ON  pec.fkClient  = prev.fkClient
+        AND pec.fkDossier = prev.fkDossier
+        AND pec.Id = prev.fkPatEc
+    LEFT JOIN cpta_pattern_op pop
+        ON  pop.fkClient = pec.fkClient
+        AND pop.fkDossier = pec.fkDossier
+        AND pop.Id = pec.fkPatternOp
+    LEFT JOIN cpta_pattern pat
+        ON  pat.fkClient = pop.fkClient
+        AND pat.fkDossier = pop.fkDossier
+        AND pat.Id = pop.fkPattern
+    LEFT JOIN cpta_ecriturecomptable ec
+        ON  ec.fkClient = prev.fkClient
+        AND ec.fkDossier = prev.fkDossier
+        AND ec.Id = prev.fkEc
+    LEFT JOIN cpta_ecriturecomptable_c ecc
+        ON  ecc.fkClient=ec.fkClient
+        AND ecc.fkDossier=ec.fkDossier
+        AND ecc.Id=ec.Id
+    LEFT JOIN cpta_ecriture op
+        ON  op.fkClient=ec.fkClient
+        AND op.fkDossier = ec.fkDossier
+        AND op.Id = ec.fkEcriturePrincipale
+    LEFT JOIN nav_cpta_actions nca
+        ON  nca.fkClient=0 
+        AND nca.xType='McxCptaMacro' 
+        AND nca.e_xType=ecc.cAct_e_xType
+        AND (nca.e_xStatut IS NULL OR nca.e_xStatut='*' OR nca.e_xStatut=ecc.cAct_e_xStatut)
+        AND nca.e_TopLettre=ecc.cAct_e_TopLet
+        AND nca.e_TopRappro=ecc.cAct_e_TopRap
+
+  ORDER BY  cal.Date_cal ASC
+          , prev.fkPatEc ASC
+          , prev.fkEc ASC;
+          </sql>
+        <liste>donneeListePrev</liste>
+      </defautValue>
+
+    </champsTexte>
+
+    <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+  
+  <defautValuesHtml>
+    <defautValue for="Dossier">
+      <sql>SELECT mp.Denomination_Courante_NP AS Dossier
+      FROM peprotegee_shortread mp
+      WHERE   mp.fkClient=%SESSION_ClientId%
+          AND mp.fkDossier=%SESSION_DossierId%;
+      </sql>
+      <html>
+        <div class="font_warning_color" style="text-align:center; font-weight:bold">
+        <span id="Dossier">
+          <var>Dossier</var>
+        </span>
+        </div>
+      </html>
+    </defautValue>
+    <defautValue for="Intitule_du_compte">
+      <sql>
+SELECT CONCAT(IFNULL(pc.CleComptable,'-----'), ' - ', IFNULL(pc.LibelleCourt, ' ? ')) AS pc_Intitule
+      , IFNULL(pc.LibelleLong, ' - ') AS pc_LibelleLong
+      , IFNULL(c.Intitule, ' ? ') AS c_Intitule
+      , IFNULL(ct.LibelleLong, ' # Nature inconnue #') AS c_Libelle
+      , IFNULL(c.Banque, 'Banque inconnue') AS c_Bank
+      , IFNULL(CONCAT(c.Agence, ' - ', IFNULL(ad.AdresseLigne,''), ' - ', IFNULL(ad.tel_fixe,'')), 'Agence inconnue') AS c_Agence
+      , IF(!ISNULL(c.IBAN),IFNULL(c.RIB_Concat,'-'),'-') AS c_Rib
+      , IF(FormaterIBAN(c.IBAN)='','-',FormaterIBAN(c.IBAN)) AS c_Iban
+      , IFNULL(c.BIC,'-') AS c_Bic
+      , IF(ISNULL(c.IBAN),c.RIB,'-') AS c_Ref
+      , IFNULL(DATE_FORMAT(c.DateDebut, '%%d%/%%m%/%%Y'), '?') AS c_DateOpen
+      , IFNULL(CONCAT('Cloturé le ', DATE_FORMAT(c.DateFin, '%%d%/%%m%/%%Y')), 'Actif') AS c_Statut
+      , CONCAT('&lt;br/&gt;&lt;strong&gt;Commentaires : &lt;/strong&gt;',c.Commentaires) AS c_Comm
+  FROM cpta_plancomptable pc
+	<!-- MAN_202005007_Optimisation_Compta_lot1 obcomptebancaire_shortread_rib au lieu de obcomptebancaire_completeread -->
+    LEFT JOIN obcomptebancaire_shortread_rib c ON c.fkClient=pc.fkClient AND c.Id=pc.fkCompteBancaire
+    LEFT JOIN nmcptebqtype ct	                ON ct.Name = c.xNature
+    LEFT JOIN tr_adresse ad                   ON (ad.fkClient=c.fkClient AND ad.Id=c.Agence_fkAdrParDefaut)
+  WHERE pc.fkClient=%SESSION_ClientId% AND pc.fkCompteBancaire=%SESSION_CompteBancaireId%;
+      </sql>
+      <html>
+        <div class="font_default_color">
+    <fieldset id="Intitule_du_compte">
+      <legend><strong>"<var>pc_Intitule</var>"</strong> (<var>pc_LibelleLong</var>)</legend>
+      <!--<strong>Compte "<var>c_Intitule</var>"</strong> (<var>c_Libelle</var>)<br/>-->
+      <strong>Banque/Agence :</strong> <var>c_Bank</var> - <var>c_Agence</var><br/>
+      <strong>IBAN :</strong> <var>c_Iban</var> / <strong>BIC :</strong> <var>c_Bic</var> / <strong>RIB :</strong> <var>c_Rib</var><br/>
+      <strong>Référence :</strong> <var>c_Ref</var><br/>
+      <strong>Ouvert le :</strong> <var>c_DateOpen</var> <strong>Statut du compte :</strong> <var>c_Statut</var><var>c_Comm</var>
+    </fieldset>
+        </div>
+      </html>
+    </defautValue>
+    <defautValue for="Solde_bancaire">
+      <sql>
+
+SELECT FormaterMontant(SUM(ec.MontantDebit-ec.MontantCredit)) AS SoldeBancaire
+    , DATE_FORMAT(MAX(ec.DateComptable),'%%d/%%m/%%Y') AS DateSoldeBancaire
+    , IF( ( SELECT a.Id
+              FROM egd.facturier_agent a
+              WHERE a.fkclient=%SESSION_ClientId% AND a.fkDossier=%SESSION_DossierId% AND a.xType='EfAgCpteBanque' AND a.fkOblig=%SESSION_CompteBancaireId%
+          ) IS NOT NULL
+        , ( SELECT IFNULL(CONCAT('Solde Internet : ', FormaterMontant(t.balance), ' € (au ',DATE_FORMAT(t.last_update,'%%d/%%m/%%Y'),')'),'')
+              FROM egd.facturier_agent a
+                LEFT JOIN banque.account ac ON ac.fkClient = a.fkClient AND ac.fkAgent=a.Id
+                LEFT JOIN banque.account_history t ON t.fkClient = ac.fkClient AND t.Id=ac.Id
+              WHERE a.fkClient=%SESSION_ClientId% AND a.fkDossier=%SESSION_DossierId% AND a.fkOblig=%SESSION_CompteBancaireId%
+              ORDER BY t.last_update DESC LIMIT 1
+          )
+        , ( SELECT IFNULL(CONCAT('Solde Ebics : ', FormaterMontant(sol.SoldeEbics), ' € (au ',DATE_FORMAT(sol.DateEbics,'%%d/%%m/%%Y'),')'),'')
+              FROM cpta_solde sol
+              WHERE sol.fkClient=%SESSION_ClientId% AND sol.fkDossier=%SESSION_DossierId% AND sol.CleComptable= %SESSION_CompteBancaireCle%
+          )
+        ) AS solde_ebics_internet
+          
+  FROM cpta_ecriturecomptable ec
+      LEFT JOIN cpta_ecriture op
+        ON (op.fkClient=ec.fkClient AND op.fkDossier=ec.fkDossier AND op.Id = ec.fkEcriturePrincipale)
+  WHERE ec.fkClient = %SESSION_ClientId% 
+    AND ec.fkDossier = %SESSION_DossierId% 
+    AND ec.xCleComptable = %SESSION_CompteBancaireCle%
+    AND ec.DateComptable #inf# NOW()
+    AND op.xStatut != 'Prov';
+
+    </sql>
+      <html>
+        <div class="font_default_color" style="text-align:center">
+          <span id="Solde_bancaire">
+            <br/>
+            <u>Solde bancaire : <strong><var>SoldeBancaire</var></strong> € le <strong><var>DateSoldeBancaire</var></strong><br/></u>
+            <u><strong><var>solde_ebics_internet</var></strong></u>
+            <br/>
+          </span>
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+
+  <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+  <liens>
+  </liens>
+
+  <!-- _________________________________    SQL des actions     _____________________________________________ -->
+  <actions>
+    <submitSauver>
+      <validation>
+        <sql>
+/*
+CALL BPM_CpSyntBalMens_List(@Xml, %SESSION_UserId%, %SESSION_ClientId%, %SESSION_DossierId%
+                     , '%SESSION_ProcessName%'                    --  in_IHMProcessName
+                     , '%SESSION_ctxActCpSyntBalMensListFiltre%'  --  in_Filtre
+                     , Null                                       --  in_Tri
+                     );
+SELECT @xml;
+*/
+        </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+<!-- ______________  Mise en page du formulaire  ______________________ -->
+<formConfigLayout>
+  <gauche>
+    <nouvellesActions>
+      <input libelle="Télétrans - Saisir un virement" lien="DOWN:act_OpVirtEbics_Create"/>
+    </nouvellesActions>
+    <dossiers>
+      <input libelle="Modèles d'opération" lien="act_CpPattern_List" infoBulle="Permet de lister les modèles d'opérations"/>
+    </dossiers>
+  </gauche>
+  
+  <zone titre="Soldes prévisionnels" id="zone1">
+    <groupement type="static">
+<!--            <input id="variables_session" type="note" />
+      <html id="Dossier" />
+-->
+      <html id="Intitule_du_compte" />
+    </groupement>
+    <groupement>
+      <html id="Solde_bancaire" />
+      <input id="listeEcrituresPrev" liste="liste" nom="donneeListePrev" droite="5,6,7" popup="false" autoPagination="toutes" />
+    </groupement>
+  </zone>
+</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

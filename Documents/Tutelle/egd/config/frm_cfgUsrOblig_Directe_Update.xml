@@ -1,0 +1,201 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><!-- Le nom de la balise principale n'a pas d'impact -->
+<localhost><!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+<user><!-- On pourra réduire d'un niveau ici -->
+<!--*****************************************************************************
+*********  Partie 1 (formConfig): Configuration Zend du formulaire  *********-->
+<formConfig>
+  <name>frm_cfgUsrOblig_Directe_Update</name><!-- L'id html du formulaire : <form id="...  -->
+  <method>post</method>
+  <elements>
+
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+
+    <e_LibelleProxima>
+      <type>Text</type>
+      <options>
+        <label>Intitulé affiché</label>
+        <required>True</required>
+      </options>
+    </e_LibelleProxima>
+
+    <e_OpeLib>
+      <type>Text</type>
+      <options>
+        <label>Libellé Opé. affiché</label>
+        <required>True</required>
+      </options>
+    </e_OpeLib>
+    
+    <e_OpeNb>
+      <type>Text</type>
+      <options>
+        <label>Nb Opé. max affiché</label>
+        <required>True</required>
+        <validators>
+          <nomdufiltre>
+          <validator>Int</validator>
+          </nomdufiltre>
+        </validators>
+      </options>
+    </e_OpeNb>
+
+    <e_Visible>
+      <type>checkbox</type>
+      <options>
+        <label>Afficher dans monProxima</label>
+        <infoBulle>Si la case est cochée, le compte sera visible dans monProxima.</infoBulle>
+      </options>
+    </e_Visible>
+    <e_commentaire>
+      <type>checkbox</type>
+      <options>
+        <label>Afficher les commentaires des opérations</label>
+        <infoBulle>Si la case est cochée, le commentaire sera affiché en dessous de l'opération.</infoBulle>
+      </options>
+    </e_commentaire>
+  <!-- Les boutons de niveau formulaire -->
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Valider</label>
+      </options>
+    </submitSauver>
+
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Annuler</label>
+      </options>
+    </submitAnnuler>
+
+  </elements>
+</formConfig>
+
+<!--*******************************************************************************************
+*******  Partie 2 (formConfigSql): Configuration "métier" spécifique du formulaire  *******-->
+<formConfigSql><!-- Exemple d'architecture pour les requêtes SQL -->
+<!--******** Si aiguillage statique **********-->
+<!--****** SQL d'alimentation des champs *****-->
+  <defaultValues>
+    <!-- Lecture de l'objet présenté par le formulaire  -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+              , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+              , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+              , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+              , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+              , ' ; POST_fkObligation=',IFNULL(%POST_fkObligation%,'null')
+              ) AS variables_session ;
+        </sql>
+      </defautValue>
+      <defautValue>
+        <sql>
+SELECT h.Restit_Libelle                                     AS e_LibelleProxima
+     , h.topAccueil                                         AS e_Visible
+     , ExtractValue(h.Restit_ParamXml, '/OpeNb')            AS e_OpeNb
+     , ExtractValue(h.Restit_ParamXml, '/OpeLib')           AS e_OpeLib
+	   , ExtractValue(h.Restit_ParamXml, '/affcommentaire')   AS e_commentaire
+  FROM hab_user_acces_config h
+  WHERE h.fkClient = %SESSION_ClientId%
+    AND h.fkDossier = %SESSION_DossierId%
+    AND h.fkObligation = %POST_fkObligation%;
+        </sql>
+      </defautValue>
+      
+      <defautValue for="e_OpeLib" liste="liste">
+        <sql>
+SELECT  Name          AS Id
+      , LibelleLong   AS Libelle
+  FROM nmmonproxoperestit;
+        </sql>
+        <valueCol>Id</valueCol>
+        <labelCol>Libelle</labelCol>
+      </defautValue>
+  </champsTexte>
+      <!-- Liste des champs devant faire l'objet d'une requête SQL pour alimentation -->
+  </defaultValues>
+  
+  <defautValuesHtml>
+    <defautValue for="Info">
+      <sql>
+SELECT IFNULL(UPPER(c.Intitule),'') AS v_Intitule
+     , IFNULL(c.RIB,'')             AS v_Reference
+     , IFNULL(c.banque,'')          AS v_Banque
+     , IFNULL(c.agence,'')          AS v_Agence
+  FROM obcomptebancaire_completeread c
+  WHERE c.fkClient = %SESSION_ClientId%
+    AND c.fkDossier = %SESSION_DossierId%
+    AND c.ID = %POST_fkObligation%;
+      </sql>
+      <html>
+        <div class="font_default_color">
+          <fieldset>
+            Intitulé : <strong><var>v_Intitule</var></strong><br/>
+            Référence : <strong><var>v_Reference</var></strong><br/>
+            Banque : <strong><var>v_Banque</var></strong><br/>
+            Agence : <strong><var>v_Agence</var></strong><br/>
+          </fieldset>
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+<!--********** SQL des actions **********-->
+  <actions>
+    <submitSauver>
+      <prevalidation>
+        <!-- KLEE : NE PAS METTRE LES TAGS SQL QUAND IL N'Y A PAS DE REQUETE !!!!   -->
+        <!--<sql>-->
+                  <!-- PAV : Inclure ici l'appel à la PS -->
+        <!--</sql>-->
+      </prevalidation>
+      <validation>
+        <sql>
+CALL PS_cfgUsrOblig_Directe_Update_val( @xml
+                                      , %SESSION_UserId%
+                                      , %SESSION_ClientId%
+                                      , %SESSION_DossierId%
+                                      , %POST_fkObligation%
+                                      , %FIELD_e_LibelleProxima%
+                                      , %FIELD_e_OpeNb%
+                                      , %FIELD_e_OpeLib%
+                                      , %FIELD_e_Visible%
+                                      , %FIELD_e_commentaire%
+                                      );
+SELECT @xml;
+        </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+<!--*****************************************************************************
+*********  Partie 3 (formConfigLayout): Mise en page du formulaire  *********-->
+<formConfigLayout>
+  <zone titre="Informations du compte">
+    <groupement>
+      <html id="Info"/>
+    </groupement>
+  </zone>	
+  <zone titre="Modification des paramètres de consultation dans monProxima">
+    <groupement alignement="vertical">
+      <input id="e_LibelleProxima" taille="xl"/>
+      <input id="e_OpeNb" taille="medium"/>	
+      <input id="e_OpeLib" taille="large" class="ListeAutoComplete"/>
+      <input id="e_Visible" />
+      <input id="e_commentaire" /> 
+    </groupement>
+  </zone>
+</formConfigLayout>
+</user>
+</localhost>
+</form>

@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+		<!--*****************************************************************************
+			*********  Partie 1 (formConfig): Configuration Zend du formulaire  *********-->
+			<formConfig>
+				<name>frm_BpMsg_UpdateDest</name><!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method>
+				<elements>
+
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+
+          <e_ListeDest>
+            <type>textarea</type>
+          </e_ListeDest>
+          <e_selection>
+            <type>hidden</type>
+          </e_selection>
+          
+          <e_ListeDestGrp>
+            <type>textarea</type>
+          </e_ListeDestGrp>
+          <e_selectionGrp>
+            <type>hidden</type>
+          </e_selectionGrp>
+
+				<!-- Les boutons de niveau formulaire -->
+					<submitSauver>
+						<type>submit</type>
+						<options>
+							<label>Valider</label>
+						</options>
+					</submitSauver>
+					
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>
+
+				</elements>
+			</formConfig>
+			
+    <!--*******************************************************************************************
+      *******  Partie 2 (formConfigSql): Configuration "métier" spécifique du formulaire  *******-->
+      <formConfigSql><!-- Exemple d'architecture pour les requêtes SQL -->
+      <!--******** Si aiguillage statique **********-->
+      <!--****** SQL d'alimentation des champs *****-->
+        <defaultValues>
+          <!-- Lecture de l'objet présenté par le formulaire  -->
+          <champsTexte>
+            <defautValue>
+              <sql>
+SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+              , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+              , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+              , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+              ) AS variables_session ;
+              </sql>
+            </defautValue>
+      <defautValue for="e_ListeDest" liste="liste" >
+        <sql>
+SELECT j.jos_users_id AS donneeListe
+      , j.denomination_NP AS Utilisateur
+      , j.trigramme AS Trigramme
+      , j.fon_libelle  AS Fonction
+      , j.grp_LibelleLong AS Groupe
+  FROM peusers j
+  WHERE j.fkClient=%SESSION_ClientId%
+  --  AND j.uti_si_actif = 1
+      
+  ORDER BY j.denomination_NP;
+				</sql>
+				<liste>donneeListe</liste>
+        <checktable id="unIdObligatoire" post="e_selection" libelle="Sél." />
+      </defautValue>
+
+      <defautValue for="e_ListeDestGrp" liste="liste" >
+        <sql>
+SELECT gr.Name AS donneeListeGrp
+    , gr.Valeur AS Groupe
+    , gr.Name   AS Code
+  FROM tr_preference gr
+  WHERE gr.fkClient = %SESSION_ClientId%
+    AND fkEntite = 0
+    AND fkDossier = 0
+    AND fkUser = 0
+    AND xtype = 'PrPrefMsgGrp'
+  ORDER BY gr.Valeur;
+				</sql>
+				<liste>donneeListeGrp</liste>
+        <checktable id="unIdObligatoire" post="e_selectionGrp" libelle="Sél." />
+      </defautValue>
+      
+            <defautValue>
+              <sql>
+SELECT ListDest AS e_selection
+  FROM bp_message
+  WHERE fkClient = %SESSION_ClientId%
+    AND Id = %SESSION_ctxBpMsgId%;
+              </sql>
+            </defautValue>
+
+          </champsTexte>
+            
+          <listesReference>
+          </listesReference>
+        </defaultValues>
+				
+			<!--********** SQL des actions **********-->
+				<actions>
+					<submitSauver>
+						<prevalidation>
+						</prevalidation>
+						<validation>
+							<sql>
+CALL PS_BpMsg_UpdateDest_Val( @xml, %SESSION_UserId%, %SESSION_ClientId%
+                            , %SESSION_ctxBpMsgId%
+                            , %FIELD_e_selection%
+                            );
+SELECT @xml;
+							</sql>
+						</validation>
+					</submitSauver>
+				</actions>
+			</formConfigSql>
+
+		<!--*****************************************************************************
+			*********  Partie 3 (formConfigLayout): Mise en page du formulaire  *********-->
+			<formConfigLayout>
+				<zone titre="Choix des destinataires" id="zone1">
+<!--					<groupement>
+						<input id="variables_session" type="note" />
+					</groupement>   -->
+					<groupement>
+            <input id="e_selection" />
+						<input id="e_ListeDest" liste="liste" nom="donneeListe" autoPagination="toutes" />
+					</groupement>
+				</zone>
+				<zone titre="Envoyer à des groupes" id="zone2">
+					<groupement>
+            <input id="e_selectionGrp" />
+						<input id="e_ListeDestGrp" liste="liste" nom="donneeListeGrp" autoPagination="toutes" />
+					</groupement>
+				</zone>
+			</formConfigLayout>
+			
+		</user>
+	</localhost>
+</form>

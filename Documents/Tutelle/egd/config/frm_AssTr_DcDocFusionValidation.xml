@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><!-- Le nom de la balise principale n'a pas d'impact -->
+<localhost><!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+<user><!-- On pourra réduire d'un niveau ici -->
+
+<!-- ****** Preambule : variables de session, etc. ****** -->
+<passageSession>
+  <nom></nom>
+  <valeur></valeur>
+</passageSession>
+
+<!-- ______________________________________________________
+      Configuration Zend du formulaire
+___________________________________________________________ -->
+<formConfig>
+  <name>frm_AssTr_DcDocFusionValidation</name><!-- L'id html du formulaire : <form id="...  -->
+  <method>post</method>
+  <elements>
+
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+
+    <e_Intitule>
+      <type>text</type>
+      <options>
+        <label>Entrer le nom du document</label>
+        <required>true</required>
+      </options>
+    </e_Intitule>
+
+  <!-- Les boutons de niveau formulaire -->
+    <submitValider>
+      <type>submit</type>
+      <options>
+        <label>Valider</label>
+      </options>
+    </submitValider>
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Annuler</label>
+      </options>
+    </submitAnnuler>
+  </elements>
+</formConfig>
+
+<!-- ________________ Configuration "métier" spécifique du formulaire ______________________ -->
+<formConfigSql>
+  <defaultValues>
+    <!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+    <champsTexte>
+    </champsTexte>
+    <!-- _________________ SQL d'alimentation des listes de références _________________________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+
+  <defautValuesHtml>
+    <defautValue for="Filtre">
+      <sql>
+          SELECT  CONCAT('Voulez-vous vraiment &lt;b&gt;'
+                        , CASE (ExtractString('%SESSION_ctxActAssTr_DcDocFusionValidationMulti%', '|', 2))
+                            WHEN 1 THEN
+                              IF(COUNT(Id)>1,'créer un document fusionné &lt;/b&gt;avec les documents suivants : ','créer un document fusionné &lt;/b&gt;avec le document suivant : ')
+                            WHEN 2 THEN
+                               IF(COUNT(Id)>1,'créer une archive &lt;/b&gt;avec les documents suivants : ','créer une archive &lt;/b&gt;avec le document suivant : ')
+                            ELSE '&lt;/b&gt;'
+                          END
+                        ) AS v_Question
+                , CONCAT( ' - '
+                        , GROUP_CONCAT( CONCAT('Document :  \'', Intitule,'\'') SEPARATOR '&lt;br/&gt; - ')
+                        ) AS v_Document
+            FROM dcgenerique d
+            WHERE fkClient=%SESSION_ClientId% 
+            AND FIND_IN_SET(Id, ExtractString('%SESSION_ctxActAssTr_DcDocFusionValidationMulti%', '|', 1))
+      </sql>
+      <html>
+        <div class="font_default_color">
+          <table style="width:80%;border-collapse:collapse; border: 0px solid; margin:auto;">
+            <tr>
+              <var>v_Question</var>
+              <br/>
+              <var>v_Document</var>
+            </tr>
+          </table>
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+  <!-- ______________________	SQL d'alimentation des liens __________________________________ -->
+<!--	<liens>
+  </liens>		-->
+
+  <!-- ______________________	SQL d'execution des actions ___________________________________ -->
+  <actions>
+    <submitValider>
+      <validation>
+        <sql>
+          CALL PS_DcFusionne_Action_Val( @xml
+                                      , %SESSION_UserId%
+                                      , %SESSION_ClientId%
+                                      , ExtractString('%SESSION_ctxActAssTr_DcDocFusionValidationMulti%', '|', 1)
+                                      , ExtractString('%SESSION_ctxActAssTr_DcDocFusionValidationMulti%', '|', 2)
+                                      , IFNULL(%FIELD_e_Intitule%,'')
+                                     );
+          SELECT @xml;
+        </sql>
+      </validation>
+    </submitValider>
+  </actions>
+</formConfigSql>
+
+<!-- _________________________________________________________________________
+        Mise en page du formulaire
+______________________________________________________________________________ -->
+<formConfigLayout>
+  <zone titre="Validation" id="zone1">
+    <groupement type="static">
+      <html id="Filtre" />
+    </groupement>
+    </zone>
+    <zone titre="Nom du document">
+    <groupement>
+      <input id="e_Intitule" taille="xl" />
+    </groupement>
+  </zone>
+</formConfigLayout>
+
+</user>
+</localhost>
+</form>

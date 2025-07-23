@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+<!--
+			<passageSession>
+				<nom></nom>
+				<valeur></valeur>
+			</passageSession>-->
+			
+		<!--*****************************************************************************
+			*********  Partie 1 (formConfig): Configuration Zend du formulaire  *********-->
+			<formConfig>
+				<name>frm_PrPrefPlanCompta_Delete</name>
+				<method>post</method>
+				<elements>
+
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+
+				<!-- Les boutons de niveau formulaire -->
+					<submitSauver>
+						<type>submit</type>
+						<options>
+							<label>Valider</label>
+						</options>
+					</submitSauver>
+					
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>
+
+				</elements>
+			</formConfig>
+			
+		<!--*******************************************************************************************
+			*******  Partie 2 (formConfigSql): Configuration "métier" spécifique du formulaire  *******-->
+			<formConfigSql><!-- Exemple d'architecture pour les requêtes SQL -->
+			<!--******** Si aiguillage statique **********-->
+			<!--****** SQL d'alimentation des champs *****-->
+				<defaultValues>
+					<!-- Lecture de l'objet présenté par le formulaire  -->
+					<champsTexte>
+					</champsTexte>
+
+					<!-- 	Contenu des listes de références -->
+					<listesReference>
+						<!-- Liste des champs devant faire l'objet d'une requête SQL pour alimentation -->
+					</listesReference>
+				</defaultValues>
+				<defautValuesHtml>	
+					<defautValue for="Delete">
+						<sql>
+              SELECT GROUP_CONCAT(CONCAT('&lt;li/&gt;', pc.CleComptable, ' - ', pc.LibelleLong, '&lt;/li/&gt;') SEPARATOR '') AS 'var_codesComptables'
+                   , IF(LEFT(t.parametres, 1) = 0, 'de masquage', 'd\'affichage') AS 'var_action'
+              FROM tt_a_executer t
+              LEFT JOIN cpta_plancomptable_c pc ON pc.fkClient=t.fkClient 
+                                            AND pc.fkDossier=0
+                                            AND FIND_IN_SET(pc.CleComptable, EXTRACTSTRING(t.parametres, '|', 2))
+              WHERE t.fkClient=%SESSION_ClientId% AND t.xType = 'visibiliteCleCompta' AND t.Id=%SESSION_Id2delete%;
+						</sql>
+						<html>
+							<div class="font_default_color">
+								<table style="width:80%;border-collapse:collapse; border: 0px solid; margin:auto;">
+									<tr>
+										<td style="width:30%;padding:5px;">
+												Voulez-vous vraiment supprimer le traitement <b><var>var_action</var></b> des codes comptables suivants :<br/>
+                        <ul><var>var_codesComptables</var></ul>
+										</td>
+									</tr>
+								</table>
+							</div>
+						</html>
+					</defautValue>				
+				</defautValuesHtml>
+        
+			<!--********** SQL des actions **********-->
+				<actions>
+					<submitSauver>
+						<validation>
+							<sql>
+								CALL PS_TTAExecuter_Delete(@xml
+															, %SESSION_ClientId%
+															, %SESSION_DossierId%
+															, %SESSION_Id2delete%
+								);
+							 	SELECT @xml; 
+							</sql>
+						</validation>
+					</submitSauver>
+				</actions>
+			</formConfigSql>
+
+		<!--*****************************************************************************
+			*********  Partie 3 (formConfigLayout): Mise en page du formulaire  *********-->
+			<formConfigLayout>
+				<zone titre="Suppression" id="zone1">
+					<groupement>
+						<!-- <input id="variables_session" type="note" /> -->
+						<html id="Delete" />
+					</groupement>
+				</zone>
+			</formConfigLayout>
+			
+		</user>
+	</localhost>
+</form>

@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+	<passageSession>
+		<nom>PersonneId,ObligationId,BienId,CompteBancaireId</nom>
+		<valeur>0,0,0,0</valeur>
+	</passageSession>
+
+			<!-- __________		Configuration Zend du formulaire			______________________ -->
+			
+			<formConfig>
+				<name>frm_AssCpta_Doublons_List</name>		<!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method>
+				<elements>
+				<!-- ___________________   ZONE DE TABLEAU CLIQUABLE   ______________________ -->
+
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+
+					<!-- listeTableau va contenir par la suite le tableau.
+					 Il faut toujours mettre une balise type, contenant l'information "textarea" -->
+					<listeTableau>
+						<type>textarea</type>
+					</listeTableau>
+
+					<!-- On utilise le bouton de validation pour que le BPM poursuive le processus 
+							et nous repositionne sur le tableau des dossiers ayant des doublons -->
+					<submitSauver>
+						<type>submit</type>
+						<options>
+							<label>Retour</label>
+						</options>
+					</submitSauver>
+<!--					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Retour</label>
+						</options>
+					</submitAnnuler>
+-->				</elements>
+			</formConfig>
+			
+			<!-- _______________		Configuration "métier" spécifique du formulaire			_______________ -->
+
+			<formConfigSql>
+				<!-- ________________   Alimentation des champs   _______________________ -->
+				<defaultValues>
+					<!-- ______________  SQL de lecture de l'objet affiche  ____________ -->
+					<champsTexte>
+						<defautValue>
+							<sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+								, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+								, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+								, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+								, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+						<!--		, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')	-->
+							) AS variables_session;
+							</sql>
+						</defautValue>
+						<!-- Dans le cadre d'une liste, le tag "for" indiquant la zone où écrire est indispensable,
+						 et le tag liste contenant "liste" permet d'indiquer qu'il s'agit d'une liste à afficher  -->
+
+						<defautValue for="listeTableau" liste="liste">
+						
+						<sql>
+						SELECT Id AS donneeListe
+								, DATE_FORMAT(DateComptable,'%%d%/%%m%/%%y') AS Date
+								, `Les Id` AS Ids, `Libellés` AS `Libellés`
+								, xModePaiement AS `Modes de paiement`
+								, De, vers, Débit, Crédit
+								, xStatut AS Statut
+								, CONCAT('DOWN:act_', xType, '_Update?POST_id2update=', Id) AS META_NAVIGATION
+						FROM cpta_doublons
+						WHERE fkClient=%SESSION_ClientId% AND fkDossier=%SESSION_DossierId%
+						ORDER BY DateComptable DESC;
+						</sql>
+						<liste>donneeListe</liste>
+						</defautValue>
+					</champsTexte>
+
+					<!-- ____________  SQL d'alimentation des listes deroulantes ________________ -->
+					<listesReference>
+					</listesReference>
+				</defaultValues>
+				
+				<!-- _________________  SQL de definition des listes de liens ______________________ -->
+				<liens>
+				</liens>
+
+				<!-- __________________    SQL des actions     ______________________ -->
+				<actions>
+					<submitSauver>
+						<validation>
+							<sql> CALL PS_void_RetourOk_Val(@xml);
+									SELECT @xml;</sql>
+						</validation>
+					</submitSauver>
+				</actions>
+			</formConfigSql>
+			
+			<!-- _________________		Mise en page du formulaire			______________ -->
+			<formConfigLayout>
+				<zone titre="Liste des paires de doublons potentiels" id="zone5">
+					<groupement>
+				<!--		<input id="variables_session" type="note" />
+				-->		<!-- Ici encore il faut indiquer que l'on traite une liste (par  liste="liste" )
+						 et il faut indiquer le fichier vers lequel on va se rediriger grace au tag "lien" -->
+						<input id="listeTableau" liste="liste" espace="0" popup="false" droite="7,8,9" espaceColonne="1" iconeSelection="false" />
+					</groupement>
+				</zone>
+			</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

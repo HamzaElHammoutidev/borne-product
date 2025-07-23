@@ -1,0 +1,246 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+<passageSession>
+<nom></nom>
+<valeur></valeur>
+</passageSession>
+
+<!-- ****** Preambule : variables de session, etc. ****** -->
+
+<!-- ______________________________________________________
+      Configuration Zend du formulaire
+___________________________________________________________ -->
+<formConfig>
+  <name>frm_eMjpmMesure_CompleteRead</name><!-- L'id html du formulaire : <form id="...  -->
+  <method>post</method>
+  <elements>
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+
+    <!-- ______________________________________________________
+          DESCRIPTION DU COURRIER
+    ___________________________________________________________ -->
+
+  
+    <listeEtats>
+    <type>textarea</type>
+    </listeEtats>
+	
+    <listeRessources>
+    <type>textarea</type>
+    </listeRessources>
+
+    <!-- <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Sauver</label>
+      </options>
+    </submitSauver> -->
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Annuler</label>
+      </options>
+    </submitAnnuler>
+  </elements>
+</formConfig>
+
+<!-- **************************************************************************
+____________   Configuration "métier" spécifique du formulaire    ___________
+_______________________________________________________________________________ -->
+
+<formConfigSql>
+  <defaultValues>
+    <!-- Lecture de l'objet présenté par le formulaire  -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+        <!-- ATTENTION Tous les champs rapportes par le SELECT doivent avoir un element de meme nom -->
+        SELECT
+        CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+          , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+          , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+          , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+          , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+          , ' ; ObligationId=', IFNULL(%SESSION_ObligationId%,'null')
+          , ' ; MesureIdex=', IFNULL(%SESSION_MesureIdex%,'null')
+        ) AS variables_session;
+        </sql>
+      </defautValue>
+
+<defautValue for="listeEtats" liste="liste">
+  <sql>
+    SELECT e.Id AS donneeListeEtat
+    , IFNULL(e.date_changement_etat,'-') AS 'Date de changement d\'état'
+    , IFNULL(e.nature_mesure,'-') AS 'Nature de la mesure'
+    , IFNULL(e.champ_mesure,'-') AS 'Champ de la mesure'
+    , IFNULL(e.lieu_vie,'-') AS 'Lieu de vie'
+    , IFNULL(e.code_postal,'-') AS 'Code postal'
+    , IFNULL(e.ville,'-') AS 'Ville'
+    , IFNULL(e.pays,'-') AS 'Pays'
+    , IFNULL(e.type_etablissement,'-') AS 'Type d\'établissement'
+    FROM emjpm_etats e
+			WHERE   e.fkIdMesExterne = %SESSION_MesureIdex%;
+  </sql>
+  <liste>donneeListeEtat</liste>
+  <tri>
+    <champ  libelle="Date de changement d'état">
+      <champsql  ordre="croissant">e.date_changement_etat ASC</champsql>
+      <champsql  ordre="decroissant">e.date_changement_etat DESC</champsql>
+    </champ>
+  </tri>
+</defautValue>
+
+ <defautValue for="listeRessources" liste="liste">
+  <sql>
+    SELECT r.Id AS donneeListeRessource
+    , IFNULL(r.annee,'-') AS 'Année'
+    , IFNULL(r.niveau_ressource,'-') AS 'Niveau de ressource'
+    , IFNULL(r.prestations_sociales,'-') AS 'Prestations sociales'
+    FROM emjpm_ressources r
+    WHERE r.fkIdMesExterne = %SESSION_MesureIdex%;
+  </sql>
+  <liste>donneeListeRessource</liste>
+  <tri>
+    <champ  libelle="Année">
+      <champsql  ordre="croissant">r.annee ASC</champsql>
+      <champsql  ordre="decroissant">r.annee DESC</champsql>
+    </champ>
+  </tri>
+</defautValue>
+     
+    </champsTexte>
+    <!-- _______  Liste de références  _____________ -->
+    <listesReference><!-- Liste des champs devant faire l'objet d'une requête SQL pour alimentation -->
+    </listesReference>
+  </defaultValues>
+  <defautValuesHtml>
+    <defautValue for="mesuredetails">
+      <sql> SELECT 
+				  IFNULL(m.xStatut, '-') AS m_xStatut,
+				  IFNULL(m.fkIdExterne, '-') AS m_fkIdExterne,
+				  IFNULL(m.code_postal, '-') AS m_code_postal,
+				  IFNULL(m.ville, '-') AS m_ville,
+				  IFNULL(YEAR(m.annee_naissance), '-') AS m_annee_naissance,
+				  IFNULL(DATE_FORMAT(m.date_nomination, '%%d/%%m/%%Y'), '-') AS m_date_nomination,
+				  IFNULL(DATE_FORMAT(m.date_fin_mesure, '%%d/%%m/%%Y'), '-') AS m_date_fin_mesure,
+				  IFNULL(m.numero_dossier, '-') AS m_numero_dossier,
+				  IFNULL(m.numero_rg, '-') AS m_numero_rg,
+				  IFNULL(m.antenne_id, '-') AS m_antenne_id,
+				  IFNULL(m.latitude, '-') AS m_latitude,
+				  IFNULL(m.longitude, '-') AS m_longitude,
+				  IFNULL(m.pays, '-') AS m_pays,
+				  IFNULL(m.lieu_vie, '-') AS m_lieu_vie,
+				  IFNULL(m.type_etablissement, '-') AS m_type_etablissement,
+				  IFNULL(m.civilite, '-') AS m_civilite,
+				  IFNULL(m.cause_sortie, '-') AS m_cause_sortie,
+				  IFNULL(DATE_FORMAT(m.date_premier_mesure, '%%d/%%m/%%Y'), '-') AS m_date_premier_mesure,
+				  IFNULL(DATE_FORMAT(m.date_protection_en_cours, '%%d/%%m/%%Y'), '-') AS m_date_protection_en_cours,
+				  IFNULL(m.resultat_revision, '-') AS m_resultat_revision,
+				  IFNULL(m.topImportee, '-') AS m_topImportee
+				FROM 
+				  emjpm_mesures m
+				WHERE 
+				  m.fkIdExterne = %SESSION_MesureIdex%;
+
+      </sql>
+<html>
+		<div style="width:60%; height:100%; float:left;" class="font_default_color"> 
+  <fieldset style="min-height:100px;">
+    <legend><strong>Informations sur la mesure</strong></legend>
+    <table>
+      <tr><td valign="top" style="text-align:left;font-weight:bold;width:150px;">Statut : </td><td><var>m_xStatut</var></td></tr>
+      <tr><td valign="top" style="text-align:left;font-weight:bold;">ID Externe : </td><td><var>m_fkIdExterne</var></td></tr>
+      <tr><td valign="top" style="text-align:left;font-weight:bold;">Code Postal : </td><td><var>m_code_postal</var></td></tr>
+      <tr><td valign="top" style="text-align:left;font-weight:bold;">Ville : </td><td><var>m_ville</var></td></tr>
+      <tr><td valign="top" style="text-align:left;font-weight:bold;">Année de naissance : </td><td><var>m_annee_naissance</var></td></tr>
+      <tr><td valign="top" style="text-align:left;font-weight:bold;">Date de nomination : </td><td><var>m_date_nomination</var></td></tr>
+      <tr><td valign="top" style="text-align:left;font-weight:bold;">Date fin mesure : </td><td><var>m_date_fin_mesure</var></td></tr>
+      <tr><td valign="top" style="text-align:left;font-weight:bold;">Numéro de Dossier : </td><td><var>m_numero_dossier</var></td></tr>
+      <tr><td valign="top" style="text-align:left;font-weight:bold;">Numéro RG : </td><td><var>m_numero_rg</var></td></tr>
+      <tr><td valign="top" style="text-align:left;font-weight:bold;">Antenne ID : </td><td><var>m_antenne_id</var></td></tr>
+    </table>
+  </fieldset>
+</div>
+<div style="width:40%; height:100%; float:right;" class="font_default_color encadre">
+  <fieldset style="min-height:100px;">
+    <legend><strong>Informations géographiques</strong></legend>
+    <table>
+      <tr><td valign="top" style="text-align:left;font-weight:bold;width:150px;">Latitude : </td><td><var>m_latitude</var></td></tr>
+      <tr><td valign="top" style="text-align:left;font-weight:bold;">Longitude : </td><td><var>m_longitude</var></td></tr>
+      <tr><td valign="top" style="text-align:left;font-weight:bold;">Pays : </td><td><var>m_pays</var></td></tr>
+    </table>
+  </fieldset>
+</div>
+<div style="width:100%;clear:both;" class="font_default_color">
+  <br/>
+  <fieldset>
+    <legend><strong>Autres informations</strong></legend>
+    <table style="margin-bottom:0px;">
+      <tr><td valign="top" style="text-align:left;font-weight:bold;width:150px;">Lieu de Vie : </td><td><var>m_lieu_vie</var></td></tr>
+      <tr><td valign="top" style="text-align:left;font-weight:bold;">Type Établissement : </td><td><var>m_type_etablissement</var></td></tr>
+      <tr><td valign="top" style="text-align:left;font-weight:bold;">Civilite : </td><td><var>m_civilite</var></td></tr>
+      <tr><td valign="top" style="text-align:left;font-weight:bold;">Cause Sortie : </td><td><var>m_cause_sortie</var></td></tr>
+      <tr><td valign="top" style="text-align:left;font-weight:bold;">Date Premier Mesure : </td><td><var>m_date_premier_mesure</var></td></tr>
+      <tr><td valign="top" style="text-align:left;font-weight:bold;">Date Protection En Cours : </td><td><var>m_date_protection_en_cours</var></td></tr>
+      <tr><td valign="top" style="text-align:left;font-weight:bold;">Résultat Révision : </td><td><var>m_resultat_revision</var></td></tr>
+      <tr><td valign="top" style="text-align:left;font-weight:bold;">Importée : </td><td><var>m_topImportee</var></td></tr>
+    </table>
+  </fieldset>
+</div>
+
+      </html>
+    </defautValue>
+   
+
+  </defautValuesHtml>
+
+  <liens>
+   
+
+
+  </liens>
+
+  <!-- ________	SQL des actions  ______________ -->
+  <actions>
+    <submitSauver>
+      <validation>
+        <sql></sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+<!-- ______________________________________________________
+    Mise en page du formulaire
+______________________________________________________ -->
+<formConfigLayout >
+
+  <zone titre="Détail de la mesure" id="zone1">
+    <groupement type="static">
+      <html id="mesuredetails" />
+    </groupement>
+  </zone>
+  <zone titre="Les ressources" id="zone2">
+    <groupement>
+      <input id="listeRessources" liste="liste"  nom="donneeListeRessource"/>
+    </groupement>
+  </zone>
+  <zone titre="Les états" id="zone3">
+    <groupement>
+      <input id="listeEtats" liste="liste"  nom="donneeListeEtat" />
+    </groupement>
+  </zone>
+ 
+</formConfigLayout>
+
+</user>
+</localhost>
+</form>

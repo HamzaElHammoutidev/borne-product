@@ -1,0 +1,243 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+	<!-- Le nom de la balise principale n'a pas d'impact -->
+	<localhost>
+		<!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+<user>
+  <passageSession>
+  </passageSession>
+  <!-- _____________________	Configuration Zend du formulaire
+  __________________________________________________________________ -->
+  <formConfig>
+    <name>frm_AssTr_BpTacheSynt_List</name>
+    <!-- L'id html du formulaire : <form id="...  -->
+    <method>post</method>
+    <elements>
+      <variables_session>
+        <type>textarea</type>
+        <options>
+          <readonly/>
+          <value>Var session = ?</value>
+          <cols>100</cols>
+          <rows>1</rows>
+        </options>
+      </variables_session>
+
+      <e_ModifFiltre>
+        <type>textarea</type>
+        <options>
+          <readonly/>
+          <cols>100</cols>
+          <rows>3</rows>
+        </options>
+      </e_ModifFiltre>
+
+      <liste_tableau>
+        <type>textarea</type>
+      </liste_tableau>
+
+<!--			<submitSauver>
+				<type>submit</type>
+				<options>
+					<label>Filtrer</label>
+				</options>
+			</submitSauver>
+-->
+			<submitAnnuler>
+				<type>submit</type>
+				<options>
+					<label>Retour</label>
+				</options>
+			</submitAnnuler>
+
+    </elements>
+  </formConfig>
+  <!-- ______________________________________________________________________
+
+      Configuration "métier" spécifique du formulaire
+  ____________________________________________________________________________ -->
+  <formConfigSql>
+    <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+    <defaultValues>
+      <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+      <champsTexte>
+        <defautValue>
+          <sql>
+SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+              , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+              , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+              , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+              , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+              ) AS variables_session;
+          </sql>
+        </defautValue>
+
+        <defautValue for="e_fkUserTuteur" liste="liste" execution="noExecution">
+          <sql>
+SELECT j.jos_users_id AS id
+      , j.denomination_NP AS Name
+      , j.fon_libelle AS cadregroup
+  FROM peusers_shortread_profil j
+  WHERE j.fkClient=%SESSION_ClientId% order by j.fon_id,j.name;
+          </sql>
+          <valueCol>id</valueCol>
+          <labelCol>Name</labelCol>
+          <group>cadregroup</group>
+          <pHolderLabel>TOUS</pHolderLabel>
+          <pHolderValue>null</pHolderValue>
+        </defautValue>
+
+        <!-- Pour une liste, le tag "for" indiquant la zone où écrire est indispensable,
+         et le tag "liste" contenant 'liste' permet d'indiquer qu'il s'agit d'une liste à afficher  -->
+        <defautValue for="liste_tableau" liste="liste">
+          <sql>
+SELECT bp.fkUserEnCharge AS donneeListe
+    , CONCAT(usr.trigramme,'|',GROUP_CONCAT(DISTINCT eq.LibelleCourt ORDER BY eq.LibelleCourt)) AS 'Acteur|Equipe'
+    , CONCAT(bpg.LibelleCourt, ' : ', bpn.LibelleCourt) AS 'Nature de tâche'
+    , FormaterInt0Blanc(COUNT(DISTINCT IF(bp.xStatut IN ('Annulee','Suspendue') AND DATEDIFF(NOW(),bp.DMAJ) #inf# 60,bp.Id,Null))) AS 'Annulée\nSuspendues\n&lt; 60 j'
+    , FormaterInt0Blanc(COUNT(DISTINCT IF(bp.xStatut = 'Validee' AND DATEDIFF(NOW(),bp.DMAJ) BETWEEN 0 AND 60,bp.Id,Null))) AS 'Validées\n&lt; 60j'
+    , FormaterInt0Blanc(COUNT(DISTINCT IF(bp.xStatut = 'Validee' AND DATEDIFF(NOW(),bp.DMAJ) BETWEEN 0 AND 30,bp.Id,Null))) AS '&lt; 30j'
+    , FormaterInt0Blanc(COUNT(DISTINCT IF(bp.xStatut = 'Validee' AND DATEDIFF(NOW(),bp.DMAJ) BETWEEN 0 AND 7,bp.Id,Null))) AS '&lt; 7j'
+    , COUNT(DISTINCT IF(bp.xStatut IN ('AValider','EnCours','NonDebutee'),bp.Id,Null)) AS 'Total \nen cours'
+    , FormaterInt0Blanc(COUNT(DISTINCT IF(bp.xStatut IN ('AValider','EnCours','NonDebutee') AND bp.DEcheance IS NULL,bp.Id,Null))) AS 'Sans \nEcheance'
+    , FormaterInt0Blanc(COUNT(DISTINCT IF(bp.xStatut IN ('AValider','EnCours','NonDebutee') AND bp.DEcheance #sup# NOW(),bp.Id,Null))) AS 'Non \néchues'
+    , FormaterInt0Blanc(COUNT(DISTINCT IF(bp.xStatut IN ('AValider','EnCours','NonDebutee') AND DATEDIFF(NOW(),bp.DEcheance) BETWEEN 0 AND 7,bp.Id,Null))) AS 'Echues\n&lt; 7j'
+    , FormaterInt0Blanc(COUNT(DISTINCT IF(bp.xStatut IN ('AValider','EnCours','NonDebutee') AND DATEDIFF(NOW(),bp.DEcheance) BETWEEN 8 AND 15,bp.Id,Null))) AS '8-15j'
+    , FormaterInt0Blanc(COUNT(DISTINCT IF(bp.xStatut IN ('AValider','EnCours','NonDebutee') AND DATEDIFF(NOW(),bp.DEcheance) BETWEEN 16 AND 30,bp.Id,Null))) AS '16-30j'
+    , FormaterInt0Blanc(COUNT(DISTINCT IF(bp.xStatut IN ('AValider','EnCours','NonDebutee') AND DATEDIFF(NOW(),bp.DEcheance) BETWEEN 31 AND 60,bp.Id,Null))) AS '31-60j'
+    , FormaterInt0Blanc(COUNT(DISTINCT IF(bp.xStatut IN ('AValider','EnCours','NonDebutee') AND DATEDIFF(NOW(),bp.DEcheance) #sup# 60,bp.Id,Null))) AS '&gt; 60j'
+    , CONCAT('DOWN:act_AssTr_BpTache_List?SESSION_FiltreName=|'
+            , ExtractString('%SESSION_ctxActAssTrBpTacheSyntListFiltre%', '|', 2), '||',IFNULL(bp.xNature,''),'|1|||'
+            ) AS 'META_NAVIGATION'
+FROM bp_tache bp
+  JOIN hab_user_acces_c hab ON hab.fkClient=bp.fkClient AND hab.fkUser=%SESSION_UserId% AND hab.xType='habUsrUsrAcces' AND topListeTrans='1' AND hab.fkUser2=bp.fkuserencharge
+  LEFT JOIN nmbptachenature bpn
+    ON (bpn.fkClient=0 OR bpn.fkClient = bp.fkClient)
+    AND bpn.Name = bp.xNature
+  LEFT JOIN nmbptachegroupe bpg
+    ON (bpg.fkClient=0 OR bpg.fkClient = bpn.fkClient)
+    and bpg.Name = bpn.Groupe
+  LEFT JOIN do_dossier do
+    ON do.fkClient=bp.fkClient
+    AND do.Id = bp.fkDossier
+  <!-- MAN_202005008_Optimisation_AshComp_AssTr peusers_shortread  au lieu de peusers -->
+  LEFT JOIN peusers_shortread usr
+    ON usr.fkClient = bp.fkClient
+    AND usr.jos_users_id = bp.fkUserEnCharge
+  LEFT JOIN bp_orga org
+    ON org.fkClient=usr.fkClient
+    AND org.xType='OrgEquipe'
+    AND org.xNature='Appartient'
+    AND org.fkUser1=usr.jos_users_id
+  LEFT JOIN bp_groupe eq
+    ON eq.fkClient=org.fkClient
+    AND eq.Id=org.fkGroup
+WHERE bp.fkClient = %SESSION_ClientId%
+  AND bp.xType = 'BpTache'
+  AND IF(bp.xStatut IN ('Annulee','Suspendue','Validee'),DATEDIFF(NOW(),bp.DMAJ) #inf# 60,0)
+  AND do.topArchive = 0
+  AND usr.trigramme IS NOT NULL
+  %SESSION_ctxActAssTrBpTacheSyntListFiltre_sqlString%
+
+GROUP BY bp.fkUserEnCharge, bp.xNature
+ORDER BY usr.trigramme, bpn.Groupe, bpn.LibelleCourt;
+          </sql>
+          <liste>donneeListe</liste>
+        </defautValue>
+      </champsTexte>
+    </defaultValues>
+
+  <defautValuesHtml>
+    <defautValue for="Filtre">
+      <sql>
+SELECT IF( ExtractString('%SESSION_ctxActAssTrBpTacheSyntListFiltre%', '|', 1) = ''
+         , 'Toutes'
+         , (SELECT CONCAT(IFNULL(LibelleCourt,''), ' - ', IFNULL(LibelleLong,''))
+              FROM bp_groupe
+              WHERE fkClient=%SESSION_ClientId%
+                AND Id = ExtractString('%SESSION_ctxActAssTrBpTacheSyntListFiltre%', '|', 1))
+         ) AS v_Equipe
+     , IF( ExtractString('%SESSION_ctxActAssTrBpTacheSyntListFiltre%', '|', 2) = ''
+         , 'Tous'
+         , (SELECT CONCAT(IFNULL(usr.trigramme,''), ' (', IFNULL(usr.denomination_NP,'-'),')')
+			<!-- MAN_202005008_Optimisation_AshComp_AssTr peusers_shortread  au lieu de peusers --> 
+			  FROM peusers_shortread usr
+              WHERE usr.fkClient = %SESSION_ClientId%
+                AND usr.jos_users_id = ExtractString('%SESSION_ctxActAssTrBpTacheSyntListFiltre%', '|', 2))
+         ) AS v_User
+
+      , CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+          , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+          , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+          , ' ; ctxActAssTrBpTacheSyntListFiltre=', IFNULL('%SESSION_ctxActAssTrBpTacheSyntListFiltre%','null')
+          ) AS v_session
+;
+      </sql>
+      <html>
+        <div class="font_default_color">
+          <p>Critères de filtre :</p>
+          <table style="width:80%;border-collapse:collapse; border: 0px solid; margin:auto;">
+            <tr>
+              <td style="width:30%;padding:5px;">Equipe : <b><var>v_Equipe</var></b></td>
+              <td style="width:30%;padding:5px;">Utilisateur : <b><var>v_User</var></b></td>
+            </tr>
+          </table>
+<!--          <p><var>v_session</var></p>    -->
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+    <!-- ____________________  SQL de definition des listes de liens __________________________ -->
+    <liens/>
+    <!-- ___________________________    SQL des actions     ___________________________________ -->
+    <actions>
+    </actions>
+  </formConfigSql>
+
+  <!--  _____________________________________________________________________
+            Mise en page du formulaire
+    _____________________________________________________________________ -->
+  <formConfigLayout>
+    <gauche>
+      <nouvellesActions>
+        <input libelle="Retour Tableau de Bord" lien="TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_CliTableauBord" />
+      </nouvellesActions>
+      <dossiers>
+        <input libelle="--------   ACTIVITES   --------" lien="TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_CliTableauBord" />
+        <input libelle="Synthèse des tâches actives" lien="frm_AssTr_BpTacheSynt_List" />
+        <input libelle="Toutes les tâches" lien="TRANS://..//act_AssTr_BpTache_List?SESSION_FiltreName=|%SESSION_UserId%||||||" />
+        <input libelle="Toutes les alertes" lien="TRANS:/../act_AssTr_BpAlerte_List?SESSION_FiltreName=|%SESSION_UserId%|#et#SESSION_ctxActAssTr_BpAlerteListeFiltre_sqlString=%SESSION_ctxActAssTr_BpAlerteListeFiltre_sqlStringInitLien%" />
+        <input libelle="Tous les doc. non-traités" lien="TRANS://..//act_AssTr_BpTacheDoc_List?SESSION_ProcessName=" />
+				<!--
+				<input libelle="Courriers à valider" lien="TRANS:MonBureau/act_CliTableauBord/act_AssTr_DcCourrierEmis_Cpt_ValidationMAIL?SESSION_ProcessName=prc_CourrierMailAValider_Via_Direct#et#SESSION_ctxActDcCourrierEmisListFiltre=%SESSION_GroupeId%|%SESSION_UserId%||-1"/>
+	      <input libelle="Mails non lus" lien="TRANS:MonBureau/act_CliTableauBord/act_MsgMailIn_NonLus_ListMAIL_MP?SESSION_ProcessName=prc_MailMPNonLu_Via_Direct#et#SESSION_ctxActMsgMailInNonLusListFiltre=%SESSION_GroupeId%|%SESSION_UserId%||-1"/>
+	      <input libelle="Comptes bancaires en anomalie" lien="TRANS:MonBureau/act_CliTableauBord/act_GesBanqueAnomalie_List?SESSION_ProcessName=prc_SoldeBancaireKO_Via_Direct#et#SESSION_ctxActCpteBanqueSoldeBancaireKOListFiltre=%SESSION_GroupeId%|%SESSION_UserId%||-1"/>
+	      <input libelle="Protégés sans NIR" lien="TRANS:MonBureau/act_CliTableauBord/act_AssTr_DossAbsSecuriteSociale_List?SESSION_ProcessName=prc_DossiersSansNIR_Via_Direct#et#SESSION_ctxActDossiersSansNIRListFiltre=%SESSION_GroupeId%|%SESSION_UserId%|" />
+	      <input libelle="Protégés sans MRH" lien="TRANS:MonBureau/act_CliTableauBord/act_AssTr_DossAbsAssurance_MRH_List?SESSION_ProcessName=prc_DossiersSansMRHACTIF_Via_Direct#et#SESSION_ctxActDossiersSansMRHListFiltre=%SESSION_GroupeId%|%SESSION_UserId%|" />
+	      <input libelle="Protégés sans RC" lien="TRANS:MonBureau/act_CliTableauBord/act_AssTr_DossAbsAssurance_RC_List?SESSION_ProcessName=prc_DossiersSansRCACTIF_Via_Direct#et#SESSION_ctxActDossiersSansRCListFiltre=%SESSION_GroupeId%|%SESSION_UserId%|" />
+	      <input libelle="Protégés avec CB solde min" lien="TRANS:MonBureau//act_CliTableauBord//act_AssTr_CpteBanqueSoldeMin_List?SESSION_ProcessName=prc_DossCptesSoldeMin_Via_Direct#et#SESSION_ctxActCpteBanqueSoldeMinListFiltre=%SESSION_GroupeId%|%SESSION_UserId%||-1"/>
+	      <input libelle="Protégés avec CB solde max" lien="TRANS:MonBureau//act_CliTableauBord//act_AssTr_CpteBanqueSoldeMax_List?SESSION_ProcessName=prc_DossCptesSoldeMax_Via_Direct#et#SESSION_ctxActCpteBanqueSoldeMaxListFiltre=%SESSION_GroupeId%|%SESSION_UserId%||-1"/>
+				-->
+				<!--<input libelle="Cumul versements à des tiers" lien="TRANS://..//act_AssTr_CumulVersementTiers_List?SESSION_DossierId=0#et#SESSION_FiltreName=|%SESSION_UserId%|||"/>-->
+      </dossiers>
+      <archives>
+      </archives>
+    </gauche>
+    <zone titre="Suivi des tâches actives" id="zone1">
+      <groupement>
+  <!--      <input id="variables_session" type="note" /> -->
+        <html id="Filtre" />
+      </groupement>
+      <groupement type="static">
+        <input id="e_ModifFiltre" bouton="bas">
+          <lienPopup libelle="Modifier le filtre" url="#" idForm="frm_AssTr_BpTacheSynt_List_filtre" />
+        </input>
+      </groupement>
+      <groupement>
+        <input id="liste_tableau" liste="liste" droite="3,4,5,6,7,8,9,10,11,12,13,14" />
+      </groupement>
+    </zone>
+  </formConfigLayout>
+</user>
+</localhost>
+</form>

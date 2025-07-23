@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="utf-8"?>
+<form>
+  <localhost>
+    <user>
+<!-- ****** Preambule : variables de session, etc. ****** -->
+<!-- Pas de preambule requis pour ce formulaire -->
+
+<!-- ****** Configuration Zend du formulaire ******* -->
+<formConfig>
+	<name>frm_SrcChapitreDIPM-4-Act-Objectif_CreateMulti</name>
+	<method>post</method>
+	<elements>
+
+		<variables_session>
+			<type>textarea</type>
+			<options>
+				<readonly/>
+				<value>Var session = ?</value>
+				<cols>100</cols> <rows>1</rows>
+			</options>
+		</variables_session>
+
+	  <nombre_objectifs>
+			<type>Select</type>
+			<options>
+				<label>Nombre d'objectifs</label>
+			</options>
+	  </nombre_objectifs>
+
+	  <submitSauver>
+		<type>submit</type>
+		<options>
+		  <label>Valider</label>
+		</options>
+	  </submitSauver>
+	  <submitAnnuler>
+		<type>submit</type>
+		<options>
+		  <label>Annuler</label>
+		</options>
+	  </submitAnnuler>
+	</elements>
+</formConfig>
+
+<!-- ****** Configuration métier du formulaire ******* -->
+<formConfigSql>
+	<defaultValues>
+		<!-- SQL de lecture du (ou des) objet(s) existant -->
+		<champsTexte>
+			<defautValue>
+				<sql>
+				SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+							, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+							, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+							, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+							, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+							, ' ; SESSION_DocumentId=',IFNULL(%SESSION_DocumentId%,'null')
+						) AS variables_session ;
+				</sql>
+			</defautValue>
+		</champsTexte>
+
+		<!-- SQL d'alimentation des listes deroulantes  -->
+		<listesReference>
+			<nombre_objectifs>
+				<sql>	
+						  SELECT 1 AS Name
+					UNION SELECT 2 AS Name
+					UNION SELECT 3 AS Name
+					UNION SELECT 4 AS Name
+					UNION SELECT 5 AS Name
+					UNION SELECT 6 AS Name
+					UNION SELECT 7 AS Name
+					UNION SELECT 7 AS Name
+					UNION SELECT 8 AS Name
+					UNION SELECT 9 AS Name
+					UNION SELECT 10 AS Name;
+				</sql>
+				<valueCol>Name</valueCol>
+				<labelCol>Name</labelCol>
+			</nombre_objectifs>
+		</listesReference>
+	</defaultValues>
+
+	<defautValuesHtml>
+		<defautValue for="e_Explications">
+			<html>
+				<div class="font_default_color" style="padding-left:30px;">
+					<p>NB : Création d'objectifs :</p>
+					<p>Veuillez sélectionner ci-dessous le nombre d'Objectifs que vous souhaitez créer.</p>
+				</div>
+			</html>
+		</defautValue>
+	</defautValuesHtml>
+
+	<!-- SQL d'execution des actions -->
+	<actions>
+		<submitSauver>
+			<validation>
+				<sql>
+				CALL PS_SrcChapitreDIPM4Act_Objectif_CreateMulti( @xml
+														   , %SESSION_UserId%
+														   , %SESSION_ClientId%
+														   , %SESSION_DossierId%
+														   , %SESSION_DocumentId%
+														   , %FIELD_nombre_objectifs%
+										);
+				SELECT @xml;
+				</sql>
+			</validation>
+		</submitSauver>
+	</actions>
+</formConfigSql>
+
+<!-- *********** Mise en page du formulaire *********** -->
+<formConfigLayout>
+	<zone titre="Créations d'objectifs" id="zone1">
+		<!-- <groupement> -->
+			<!-- <input id="variables_session" type="note" /> -->
+		<!-- </groupement> -->
+		<groupement>
+			<html id="e_Explications" />  
+		</groupement>
+		<groupement>
+			<input id="nombre_objectifs" taille="large"/>
+		</groupement>
+	</zone>
+	<!-- Fin de formConfigLayout -->
+</formConfigLayout>
+    </user>
+  </localhost>
+</form>

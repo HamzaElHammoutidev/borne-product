@@ -1,0 +1,743 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+  <!-- Le nom de la balise principale n'a pas d'impact -->
+  <localhost>
+    <!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+    <user>
+	<passageSession>
+		<nom>PersonneId,ObligationId,BienId,CompteBancaireId</nom>
+		<valeur>0,0,0,0</valeur>
+	</passageSession>
+      <!-- _____________________	Configuration Zend du formulaire
+	__________________________________________________________________ -->
+      <formConfig>
+        <name>frm_GesBanque_List</name>
+        <!-- L'id html du formulaire : <form id="...  -->
+        <method>post</method>
+        <elements>
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+
+          <!-- ______________________________   ZONE DE TABLEAU CLIQUABLE   ______________________________________ -->
+          <!-- ____	liste_tableau contiendra par la suite le tableau. Il faut toujours un type "textarea"	_____-->
+          <liste_tableau>
+            <type>textarea</type>
+          </liste_tableau>
+		  <liste_tableau2>
+            <type>textarea</type>
+          </liste_tableau2>
+		  <liste_tableau3>
+            <type>textarea</type>
+          </liste_tableau3>
+         <!-- <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Annuler</label>
+            </options>
+          </submitAnnuler>	-->
+        </elements>
+      </formConfig>
+      <!-- ______________________________________________________________________
+
+					Configuration "métier" spécifique du formulaire
+			____________________________________________________________________________ -->
+      <formConfigSql>
+        <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+        <defaultValues>
+          <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+          <champsTexte>
+		<defautValue>
+			<sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+				, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+				, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+				, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+				, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+			<!--	, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')	-->
+				) AS variables_session;
+			</sql>
+		</defautValue>
+
+		<!-- Pour une liste, le tag "for" indiquant la zone où écrire est indispensable,
+					 et le tag "liste" contenant 'liste' permet d'indiquer qu'il s'agit d'une liste à afficher  -->
+		<defautValue for="liste_tableau" liste="liste">
+			<sql>
+				SELECT c.Id AS donneeListe
+				, CONCAT(type.LibelleCourt
+						, '|'
+						, c.CleComptable
+						) AS 'Type|Code'
+				, CONCAT(IFNULL(UPPER(c.Intitule),''),'|',IFNULL(c.RIB,''),'|',IFNULL(c.banque,''),'|',IFNULL(c.agence,''))
+					AS 'Intitulé|Référence|Banque|Agence'
+				, IFNULL(IF(so.SoldeBancaire #inf# 0, CONCAT('&lt;b&gt;&lt;FONT color="red"&gt;',FormaterMontant(so.SoldeBancaire),'&lt;/FONT&gt;&lt;/b&gt;'),FormaterMontant(so.SoldeBancaire)),'')
+					AS 'Solde&lt;br/&gt;bancaire'
+				, FormaterMontant(so.SoldeComptable-so.SoldeBancaire)
+					AS 'Paiements&lt;br/&gt;émis'
+				, IF(so.SoldeComptable #inf# 0, CONCAT('&lt;b&gt;&lt;FONT color="red"&gt;',FormaterMontant(so.SoldeComptable),'&lt;/FONT&gt;&lt;/b&gt;'),FormaterMontant(so.SoldeComptable))
+					AS 'Solde&lt;br/&gt;comptable'
+				, IF(so.SoldeRappro #inf# 0, CONCAT('&lt;b&gt;&lt;FONT color="red"&gt;',FormaterMontant(so.SoldeRappro),'&lt;/FONT&gt;&lt;/b&gt;'),FormaterMontant(so.SoldeRappro))
+					AS 'Solde&lt;br/&gt;rappro.'
+				, SUM(IF(((ec.xCleComptable=c.CleComptable) AND NOT(op.xStatut='Rappro')), 1, 0))
+					AS 'Nb à&lt;br/&gt;rap.'
+				, CASE
+					WHEN (oc.NUM01 IS NOT NULL AND oc.NUM01!=0)
+						THEN IF((oc.NUM01 IS NOT NULL AND oc.NUM01!=0 AND so.SoldeBancaire!=so.SoldeEbics)
+									, CONCAT('&lt;b&gt;&lt;FONT color="red"&gt;','Télétrans.&lt;br/&gt;En anomalie','&lt;/FONT&gt;&lt;/b&gt;')
+									, CONCAT('&lt;b&gt;&lt;FONT color="green"&gt;','Télétrans.&lt;br/&gt;Activée','&lt;/FONT&gt;&lt;/b&gt;'))
+					WHEN (fab.fkOblig IS NOT NULL AND fab.fkOblig > 0 AND fab.agentStatus=1)
+						THEN IF(fa.agentStatus=2
+									, CONCAT('&lt;b&gt;&lt;FONT color="red"&gt;','Bq en ligne&lt;br/&gt;En anomalie','&lt;/FONT&gt;&lt;/b&gt;')
+									, CONCAT('&lt;b&gt;&lt;FONT color="green"&gt;','Bq en ligne&lt;br/&gt;Activée','&lt;/FONT&gt;&lt;/b&gt;'))
+					ELSE 'Non activée'
+				  END AS 'Connexion&lt;br/&gt;bancaire'
+
+				<!--, IF( SUM(IF((ec.xCleComptable=pc.CleComptable AND ec.DateComptable #inf# NOW()	AND op.xStatut!='Prov'),(ec.MontantDebit-ec.MontantCredit),0)) #inf# 0
+						, CONCAT( '&lt;b&gt;&lt;FONT color="red"&gt;'
+										, FormaterMontant(SUM(IF((ec.xCleComptable=pc.CleComptable AND ec.DateComptable #inf# NOW()	AND op.xStatut!='Prov'),(ec.MontantDebit-ec.MontantCredit),0)))
+										, '&lt;/FONT&gt;&lt;/b&gt;')
+						, FormaterMontant(SUM(	IF(	(ec.xCleComptable=pc.CleComptable AND ec.DateComptable #inf# NOW()	AND op.xStatut!='Prov')
+											,	(ec.MontantDebit-ec.MontantCredit)
+											,	0)
+									))
+
+						)
+						AS 'Solde\nbancaire'-->
+
+
+				<!--, FormaterMontant(SUM(IF((ec.xCleComptable=CONCAT(LEFT(pc.CleComptable,4),'1')),(ec.MontantDebit-ec.MontantCredit),0)))
+						AS 'Paiements\némis'-->
+
+				<!--, IF(	SUM(ec.MontantDebit-ec.MontantCredit) #inf# 0
+						, CONCAT( '&lt;b&gt;&lt;FONT color="red"&gt;'
+										,	FormaterMontant(SUM(ec.MontantDebit-ec.MontantCredit))
+										, '&lt;/FONT&gt;&lt;/b&gt;')
+						, FormaterMontant(SUM(ec.MontantDebit-ec.MontantCredit))
+						)
+						AS 'Solde\ncomptable'-->
+
+				<!--, FormaterMontant(SUM(IF((op.xStatut='Rappro' AND (ec.xCleComptable=pc.CleComptable) AND ec.DateComptable #inf# NOW()),(ec.MontantDebit-ec.MontantCredit),0)))
+					AS 'Solde\nrappro.'-->
+
+
+				, CONCAT('{'
+					,IFNULL(CONCAT('"globalAction":"DOWN:'
+												, CASE c.xNature
+						  WHEN 'ComptaPublique' THEN 'act_GesBanqueCpPub_CompleteRead'
+						  WHEN 'ComptePassage' THEN 'act_GesBanqueCpPas_CompleteRead'
+						  ELSE 'act_GesBanque_CompleteRead'
+						  END
+												, '?SESSION_CompteBancaireCle=', c.CleComptable,'&amp;SESSION_CompteBancaireId=', c.Id,'",'), '')
+					,'"icon":['
+					,IFNULL(CONCAT('{"type" : "READ" , "action" : "DOWN:'
+												, IF(c.xNature='ComptaPublique', 'act_GesBanqueCpPub_CompleteRead', 'act_GesBanque_CompleteRead')
+												, '?SESSION_CompteBancaireCle=', c.CleComptable, '&amp;SESSION_CompteBancaireId=', c.Id, '", "legend" : "Afficher le détail du compte" , "mode" : "nopopup"}'),'{}')
+					<!-- 202003002_optimisation_XML_Dcrapport : utilisation de la vue dcrapport_shortread au lieu de dcrapport -->
+					<!-- ,IFNULL(CONCAT(',{"type" : "DOWNLOAD" , "action" : "NONE:act_DownloadFile?SESSION_id2download=', (SELECT d.Id FROM dcrapport d WHERE d.fkClient=c.fkClient AND d.fkDossier=c.fkDossier AND d.xNature='DcRpRIB' AND d.Rapport_param03=c.CleComptable AND d.TopSuppr=0 ORDER BY d.DCreation DESC LIMIT 1), '", "legend" : "Télécharger le dernier RIB créé" , "mode" : "nopopup"}'),',{"class" : "iconEmpty"}') -->
+					,IFNULL(CONCAT(',{"type" : "DOWNLOAD" , "action" : "NONE:act_DownloadFile?SESSION_id2download=', (SELECT d.Id FROM dcrapport_shortread d WHERE d.fkClient=c.fkClient AND d.fkDossier=c.fkDossier AND d.xNature='DcRpRIB' AND d.Rapport_param03=c.CleComptable AND d.TopSuppr=0 ORDER BY d.DCreation DESC LIMIT 1), '", "legend" : "Télécharger le dernier RIB créé" , "mode" : "nopopup"}'),',{"class" : "iconEmpty"}')
+					,IF	(c.Favori=0
+						, IFNULL(CONCAT(',{"type" : "FAVORIADD" , "action" : "DOWN:act_ObGenerique_Favori?POST_id2update=', c.Id, '&amp;SESSION_FavoriMode=ADD", "class":"iconFavoriAdd", "legend" : "Mettre ce compte en favori" , "mode" : "popup"}'),',{}')
+						, IFNULL(CONCAT(',{"type" : "FAVORIDEL" , "action" : "DOWN:act_ObGenerique_Favori?POST_id2update=', c.Id, '&amp;SESSION_FavoriMode=DEL", "class":"iconFavoriDel", "legend" : "Retirer ce compte des favoris" , "mode" : "popup"}'),',{}')
+						)
+					,IF	(c.Favori=1
+						, IFNULL(CONCAT(',{"type" : "FAVORIDOWN" , "action" : "DOWN:act_ObGenerique_FavoriPoids?POST_id2update=', c.Id, '&amp;SESSION_FavoriMode=DOWN", "class":"iconDown", "legend" : "Descendre le favori" , "mode" : "popup"}'),',{}')
+						, ''
+						)
+					,IF	(c.Favori=1
+						, IFNULL(CONCAT(',{"type" : "FAVORIUP" , "action" : "DOWN:act_ObGenerique_FavoriPoids?POST_id2update=', c.Id, '&amp;SESSION_FavoriMode=UP", "class":"iconUp", "legend" : "Monter le favori" , "mode" : "popup"}'),',{}')
+						, ''
+						)
+				,']}'		) AS 'ICON_ACTION'
+				, CONCAT('{"all" : "',IF(c.Favori=1,'font-weight:bold',''),'"}') AS 'CSS_STYLE'
+				,CONCAT (
+						'{"Connexion&lt;br/&gt;bancaire" : "'
+						,CASE
+							WHEN (oc.NUM01 IS NOT NULL AND oc.NUM01!=0) THEN
+								 CONCAT(
+									IFNULL(IF(so.SoldeBancaire!=so.SoldeEbics
+									, CONCAT('Le dernier solde Ebics connu (', DATE_FORMAT(so.DateEbics,'%%d/%%m/%%y'), ' : ', FormaterMontant(so.SoldeEbics), '  &#8364;) est différent du solde bancaire')
+									, CONCAT('Dernier solde Ebics (', DATE_FORMAT(so.DateEbics,'%%d/%%m/%%y'), ') : ', FormaterMontant(so.SoldeEbics), '  &#8364;')
+									),'')
+								)
+							WHEN (fab.fkOblig IS NOT NULL AND fab.fkOblig > 0 AND fab.agentStatus=1) THEN
+								CASE
+									WHEN fa.agentStatus=2 
+										THEN CONCAT(
+														'&lt;b&gt;En anomalie&lt;/b&gt; : '
+														,CONCAT(
+																	IFNULL(CONCAT('\n&lt;u&gt;Information sur l''erreur rencontrée&lt;/u&gt; :\n',REPLACE(fa.lastMessage,'\n','. ')),"Aucune information disponible sur l'origine du problème.")
+																	,IFNULL(CONCAT('\n&lt;u&gt;Recommandation&lt;/u&gt; : \n',tn.Remplissage_Indication),'')
+																)			
+													)
+									ELSE 'En service'
+								END
+							ELSE ''
+						END
+						, '", "Solde&lt;br/&gt;bancaire" : "'
+						, IFNULL(DATE_FORMAT(so.DateBancaire,'%%d/%%m/%%Y'),'')
+						, '", "Solde&lt;br/&gt;comptable" : "'
+						, IFNULL(DATE_FORMAT(so.DateComptable,'%%d/%%m/%%Y'),'')
+						, '", "Solde&lt;br/&gt;rappro." : "'
+						, IFNULL(DATE_FORMAT(so.DateRappro,'%%d/%%m/%%Y'),'')
+						, '"}'
+					)
+					AS 'INFO_BULLE'
+				FROM obcomptebancaire_completeread c
+				LEFT JOIN nmcptebqtype type ON (type.Name=c.xNature)
+				LEFT JOIN cpta_solde so ON (so.fkClient=c.fkClient AND so.fkDossier=c.fkDossier AND so.CleComptable=c.CleComptable)
+				LEFT JOIN ob_obligation_caract oc ON (oc.fkClient=c.fkClient AND oc.fkDossier=c.fkDossier AND oc.xType='OcTeletransCpteVirt' AND oc.fkObligation=c.Id)
+				LEFT JOIN cpta_ecriturecomptable ec ON (ec.fkClient=c.fkClient AND ec.fkDossier=c.fkDossier AND (ec.xCleComptable=c.CleComptable OR ec.xCleComptable=CONCAT(LEFT(c.CleComptable,4),'1')))
+				LEFT JOIN cpta_ecriture op ON(op.fkClient=c.fkClient AND op.fkDossier=c.fkDossier AND op.Id = ec.fkEcriturePrincipale)
+				LEFT JOIN egd.facturier_agent fab ON fab.fkclient=c.fkclient AND fab.xType='EfAgCpteBanque' AND fab.fkOblig=c.ID
+				LEFT JOIN egd.facturier_connexion fc ON fc.fkclient=c.fkclient AND fc.id=fab.connexionId AND fc.xType="EfCxBanque" AND fc.xNature="CxBanque"
+				LEFT JOIN egd.facturier_agent fa ON fa.fkclient = fc.fkclient AND fa.connexionId = fc.id AND fa.xType = "EfAgAgent" AND fa.xNature = "AgAccesBanque"
+				LEFT JOIN egd.tr_nomenclatures tn ON tn.xType='NmEfAgAccesBqStatut' AND tn.Name=fa.transactionStatus
+				WHERE c.fkClient=%SESSION_ClientId% AND c.fkDossier=%SESSION_DossierId%
+						AND type.Groupe ='Compte bancaire'
+						AND LEFT(c.CleComptable,1)='5' AND RIGHT(c.CleComptable,1)='0'
+						AND (ISNULL(c.DateFin) OR c.DateFin #sup# NOW())
+
+				GROUP BY c.CleComptable
+				ORDER BY c.Favori DESC,c.FavoriPoids,c.Intitule;
+			</sql>
+			<!-- PAV : il faudra revoir les critères de sélection pour passer correctement par le périmètre comptable, tenir compte de l'exercice, et tenir compte du sous-compte des moyens de paiement -->
+			
+			<liste>donneeListe</liste>
+			
+			<tri>
+				<champ  libelle="Type">
+					<champsql  ordre="croissant">type.LibelleCourt ASC</champsql>
+					<champsql  ordre="decroissant">type.LibelleCourt DESC</champsql>
+				</champ>
+				<champ  libelle="Code">
+					<champsql  ordre="croissant">c.CleComptable ASC</champsql>
+					<champsql  ordre="decroissant">c.CleComptable DESC</champsql>
+				</champ>
+				<champ  libelle="Intitulé">
+					<champsql  ordre="croissant">c.Intitule ASC</champsql>
+					<champsql  ordre="decroissant">c.Intitule DESC</champsql>
+				</champ>
+				<champ  libelle="Référence">
+					<champsql  ordre="croissant">c.RIB ASC</champsql>
+					<champsql  ordre="decroissant">c.RIB DESC</champsql>
+				</champ>
+				<champ  libelle="Banque">
+					<champsql  ordre="croissant">c.Banque ASC</champsql>
+					<champsql  ordre="decroissant">c.Banque DESC</champsql>
+				</champ>
+				<champ  libelle="Agence">
+					<champsql  ordre="croissant">c.Agence ASC</champsql>
+					<champsql  ordre="decroissant">c.Agence DESC</champsql>
+				</champ>
+				<champ  libelle="Solde&lt;br/&gt;bancaire">
+					<champsql  ordre="croissant">IFNULL(so.SoldeBancaire,0) ASC</champsql>
+					<champsql  ordre="decroissant">IFNULL(so.SoldeBancaire,0) DESC</champsql>
+				</champ>
+				<champ  libelle="Paiements&lt;br/&gt;émis">
+					<champsql  ordre="croissant">IFNULL(so.SoldeComptable-so.SoldeBancaire,0) ASC</champsql>
+					<champsql  ordre="decroissant">IFNULL(so.SoldeComptable-so.SoldeBancaire,0) DESC</champsql>
+				</champ>
+				<champ  libelle="Solde&lt;br/&gt;comptable">
+					<champsql  ordre="croissant">IFNULL(so.SoldeComptable,0) ASC</champsql>
+					<champsql  ordre="decroissant">IFNULL(so.SoldeComptable,0) DESC</champsql>
+				</champ>
+				<champ  libelle="Solde&lt;br/&gt;rappro.">
+					<champsql  ordre="croissant">IFNULL(so.SoldeRappro,0) ASC</champsql>
+					<champsql  ordre="decroissant">IFNULL(so.SoldeRappro,0) DESC</champsql>
+				</champ>
+				<champ  libelle="Nb à&lt;br/&gt;rap.">
+					<champsql  ordre="croissant">SUM(IF(((ec.xCleComptable=c.CleComptable) AND NOT(op.xStatut='Rappro')), 1, 0)) ASC</champsql>
+					<champsql  ordre="decroissant">SUM(IF(((ec.xCleComptable=c.CleComptable) AND NOT(op.xStatut='Rappro')), 1, 0)) DESC</champsql>
+				</champ>
+				<champ  libelle="Connexion&lt;br/&gt;bancaire">
+					<champsql  ordre="croissant">
+						(CASE
+							WHEN (oc.NUM01 IS NOT NULL AND oc.NUM01!=0)
+								THEN IF((oc.NUM01 IS NOT NULL AND oc.NUM01!=0 AND so.SoldeBancaire!=so.SoldeEbics)
+											, CONCAT('&lt;b&gt;&lt;FONT color="red"&gt;','Télétrans.&lt;br/&gt;En anomalie','&lt;/FONT&gt;&lt;/b&gt;')
+											, CONCAT('&lt;b&gt;&lt;FONT color="green"&gt;','Télétrans.&lt;br/&gt;Activée','&lt;/FONT&gt;&lt;/b&gt;'))
+							WHEN (fab.fkOblig IS NOT NULL AND fab.fkOblig > 0 AND fab.agentStatus=1)
+								THEN IF(fa.agentStatus=2
+											, CONCAT('&lt;b&gt;&lt;FONT color="red"&gt;','Bq en ligne&lt;br/&gt;En anomalie','&lt;/FONT&gt;&lt;/b&gt;')
+											, CONCAT('&lt;b&gt;&lt;FONT color="green"&gt;','Bq en ligne&lt;br/&gt;Activée','&lt;/FONT&gt;&lt;/b&gt;'))
+							ELSE 'Non activée'
+						END) ASC
+					</champsql>
+					<champsql  ordre="decroissant">
+						(CASE
+							WHEN (oc.NUM01 IS NOT NULL AND oc.NUM01!=0)
+								THEN IF((oc.NUM01 IS NOT NULL AND oc.NUM01!=0 AND so.SoldeBancaire!=so.SoldeEbics)
+											, CONCAT('&lt;b&gt;&lt;FONT color="red"&gt;','Télétrans.&lt;br/&gt;En anomalie','&lt;/FONT&gt;&lt;/b&gt;')
+											, CONCAT('&lt;b&gt;&lt;FONT color="green"&gt;','Télétrans.&lt;br/&gt;Activée','&lt;/FONT&gt;&lt;/b&gt;'))
+							WHEN (fab.fkOblig IS NOT NULL AND fab.fkOblig > 0 AND fab.agentStatus=1)
+								THEN IF(fa.agentStatus=2
+											, CONCAT('&lt;b&gt;&lt;FONT color="red"&gt;','Bq en ligne&lt;br/&gt;En anomalie','&lt;/FONT&gt;&lt;/b&gt;')
+											, CONCAT('&lt;b&gt;&lt;FONT color="green"&gt;','Bq en ligne&lt;br/&gt;Activée','&lt;/FONT&gt;&lt;/b&gt;'))
+							ELSE 'Non activée'
+						END) DESC
+					</champsql>
+				</champ>
+			</tri>
+            <!-- Indiquer la donnée que l'on veut passer en paramètre au formulaire ET QUI NE SERA PAS AFFICHEE dans le tableau ( par exemple l'ID d'une personne) -->
+        </defautValue>
+
+		<defautValue for="liste_tableau2" liste="liste">
+			<sql>
+				SELECT c.Id AS donneeListe2
+					, CONCAT(type.LibelleCourt
+							, '|'
+							, c.CleComptable
+							) AS 'Type|Code'
+					, CONCAT(IFNULL(UPPER(c.Intitule),''),'|',IFNULL(c.RIB,''),'|',IFNULL(c.Banque,''),'|',IFNULL(c.Agence,'')) AS 'Intitulé|Référence|Banque|Agence'
+					, IFNULL(IF(so.SoldeBancaire #inf# 0, CONCAT('&lt;b&gt;&lt;FONT color="red"&gt;',FormaterMontant(so.SoldeBancaire),'&lt;/FONT&gt;&lt;/b&gt;'),FormaterMontant(so.SoldeBancaire)),'')
+						AS 'Solde&lt;br/&gt;bancaire'
+					, FormaterMontant(so.SoldeComptable-so.SoldeBancaire)
+						AS 'Paiements&lt;br/&gt;émis'
+					, IF(so.SoldeComptable #inf# 0, CONCAT('&lt;b&gt;&lt;FONT color="red"&gt;',FormaterMontant(so.SoldeComptable),'&lt;/FONT&gt;&lt;/b&gt;'),FormaterMontant(so.SoldeComptable))
+						AS 'Solde&lt;br/&gt;comptable'
+					, IF(so.SoldeRappro #inf# 0, CONCAT('&lt;b&gt;&lt;FONT color="red"&gt;',FormaterMontant(so.SoldeRappro),'&lt;/FONT&gt;&lt;/b&gt;'),FormaterMontant(so.SoldeRappro))
+						AS 'Solde&lt;br/&gt;rappro.'
+					, SUM(IF(((ec.xCleComptable=c.CleComptable) AND NOT(op.xStatut='Rappro')), 1, 0))
+						AS 'Nb à&lt;br/&gt;rap.'
+					, CASE
+					WHEN (oc.NUM01 IS NOT NULL AND oc.NUM01!=0)
+						THEN IF((oc.NUM01 IS NOT NULL AND oc.NUM01!=0 AND so.SoldeBancaire!=so.SoldeEbics)
+									, CONCAT('&lt;b&gt;&lt;FONT color="red"&gt;','Télétrans.&lt;br/&gt;En anomalie','&lt;/FONT&gt;&lt;/b&gt;')
+									, CONCAT('&lt;b&gt;&lt;FONT color="green"&gt;','Télétrans.&lt;br/&gt;Activée','&lt;/FONT&gt;&lt;/b&gt;'))
+					WHEN (fab.fkOblig IS NOT NULL AND fab.fkOblig > 0 AND fab.agentStatus=1)
+						THEN IF(fa.agentStatus=2
+									, CONCAT('&lt;b&gt;&lt;FONT color="red"&gt;','Bq en ligne&lt;br/&gt;En anomalie','&lt;/FONT&gt;&lt;/b&gt;')
+									, CONCAT('&lt;b&gt;&lt;FONT color="green"&gt;','Bq en ligne&lt;br/&gt;Activée','&lt;/FONT&gt;&lt;/b&gt;'))
+					ELSE 'Non activée'
+				  END AS 'Connexion&lt;br/&gt;bancaire'
+					, CONCAT('{'
+						,IFNULL(CONCAT('"globalAction":"DOWN:'
+													, CASE c.xNature
+							  WHEN 'ComptaPublique' THEN 'act_GesBanqueCpPub_CompleteRead'
+							  WHEN 'ComptePassage' THEN 'act_GesBanqueCpPas_CompleteRead'
+							  ELSE 'act_GesBanque_CompleteRead'
+							  END
+													, '?SESSION_CompteBancaireCle=', c.CleComptable,'&amp;SESSION_CompteBancaireId=', c.Id,'",'), '')
+						,'"icon":['
+						,IFNULL(CONCAT('{"type" : "READ" , "action" : "DOWN:'
+													, IF(c.xNature='ComptaPublique', 'act_GesBanqueCpPub_CompleteRead', 'act_GesBanque_CompleteRead')
+													, '?SESSION_CompteBancaireCle=', c.CleComptable, '&amp;SESSION_CompteBancaireId=', c.Id, '", "legend" : "Afficher le détail du compte" , "mode" : "nopopup"}'),'{}')
+						,IF	(c.Favori=0
+							, IFNULL(CONCAT(',{"type" : "FAVORIADD" , "action" : "DOWN:act_ObGenerique_Favori?POST_id2update=', c.Id, '&amp;SESSION_FavoriMode=ADD", "class":"iconFavoriAdd", "legend" : "Mettre ce compte en favori" , "mode" : "popup"}'),',{}')
+							, IFNULL(CONCAT(',{"type" : "FAVORIDEL" , "action" : "DOWN:act_ObGenerique_Favori?POST_id2update=', c.Id, '&amp;SESSION_FavoriMode=DEL", "class":"iconFavoriDel", "legend" : "Retirer ce compte des favoris" , "mode" : "popup"}'),',{}')
+							)
+						,IF	(c.Favori=1
+							, IFNULL(CONCAT(',{"type" : "FAVORIDOWN" , "action" : "DOWN:act_ObGenerique_FavoriPoids?POST_id2update=', c.Id, '&amp;SESSION_FavoriMode=DOWN", "class":"iconDown", "legend" : "Descendre le favori" , "mode" : "popup"}'),',{}')
+							, ''
+							)
+						,IF	(c.Favori=1
+							, IFNULL(CONCAT(',{"type" : "FAVORIUP" , "action" : "DOWN:act_ObGenerique_FavoriPoids?POST_id2update=', c.Id, '&amp;SESSION_FavoriMode=UP", "class":"iconUp", "legend" : "Monter le favori" , "mode" : "popup"}'),',{}')
+							, ''
+							)
+					,']}'		) AS 'ICON_ACTION'
+					, CONCAT('{"all" : "',IF(c.Favori=1,'font-weight:bold',''),'"}') AS 'CSS_STYLE'
+					,CONCAT (
+						'{"Connexion&lt;br/&gt;bancaire" : "'
+						,CASE
+							WHEN (oc.NUM01 IS NOT NULL AND oc.NUM01!=0) THEN
+								 CONCAT(
+									IFNULL(IF(so.SoldeBancaire!=so.SoldeEbics
+									, CONCAT('Le dernier solde Ebics connu (', DATE_FORMAT(so.DateEbics,'%%d/%%m/%%y'), ' : ', FormaterMontant(so.SoldeEbics), '  &#8364;) est différent du solde bancaire')
+									, CONCAT('Dernier solde Ebics (', DATE_FORMAT(so.DateEbics,'%%d/%%m/%%y'), ') : ', FormaterMontant(so.SoldeEbics), '  &#8364;')
+									),'')
+								)
+							WHEN (fab.fkOblig IS NOT NULL AND fab.fkOblig > 0 AND fab.agentStatus=1) THEN
+								CASE
+									WHEN fa.agentStatus=2 
+										THEN CONCAT(
+														'&lt;b&gt;En anomalie&lt;/b&gt; : '
+														,CONCAT(
+																	IFNULL(CONCAT('\n&lt;u&gt;Information sur l''erreur rencontrée&lt;/u&gt; :\n',REPLACE(fa.lastMessage,'\n','. ')),"Aucune information disponible sur l'origine du problème.")
+																	,IFNULL(CONCAT('\n&lt;u&gt;Recommandation&lt;/u&gt; : \n',tn.Remplissage_Indication),'')
+																)			
+													)
+									ELSE 'En service'
+								END
+							ELSE ''
+						END
+						, '", "Solde&lt;br/&gt;bancaire" : "'
+						, IFNULL(DATE_FORMAT(so.DateBancaire,'%%d/%%m/%%Y'),'')
+						, '", "Solde&lt;br/&gt;comptable" : "'
+						, IFNULL(DATE_FORMAT(so.DateComptable,'%%d/%%m/%%Y'),'')
+						, '", "Solde&lt;br/&gt;rappro." : "'
+						, IFNULL(DATE_FORMAT(so.DateRappro,'%%d/%%m/%%Y'),'')
+						, '"}'
+					)
+					AS 'INFO_BULLE'
+				FROM obcomptebancaire_completeread c
+				LEFT JOIN nmcptebqtype type ON (type.Name=c.xNature)
+				LEFT JOIN cpta_solde so ON (so.fkClient=c.fkClient AND so.fkDossier=c.fkDossier AND so.CleComptable=c.CleComptable)
+				LEFT JOIN ob_obligation_caract oc ON (oc.fkClient=c.fkClient AND oc.fkDossier=c.fkDossier AND oc.xType='OcTeletransCpteVirt' AND oc.fkObligation=c.Id)
+				LEFT JOIN cpta_ecriturecomptable ec ON (ec.fkClient=c.fkClient AND ec.fkDossier=c.fkDossier
+						AND (ec.xCleComptable=c.CleComptable OR ec.xCleComptable=CONCAT(LEFT(c.CleComptable,4),'1')))
+				LEFT JOIN cpta_ecriture op ON(op.fkClient=c.fkClient AND op.fkDossier=c.fkDossier AND op.Id = ec.fkEcriturePrincipale)
+				LEFT JOIN egd.facturier_agent fab ON fab.fkclient=c.fkclient AND fab.xType='EfAgCpteBanque' AND fab.fkOblig=c.ID
+				LEFT JOIN egd.facturier_connexion fc ON fc.fkclient=c.fkclient AND fc.id=fab.connexionId AND fc.xType="EfCxBanque" AND fc.xNature="CxBanque"
+				LEFT JOIN egd.facturier_agent fa ON fa.fkclient = fc.fkclient AND fa.connexionId = fc.id AND fa.xType = "EfAgAgent" AND fa.xNature = "AgAccesBanque"
+				LEFT JOIN egd.tr_nomenclatures tn ON tn.xType='NmEfAgAccesBqStatut' AND tn.Name=fa.transactionStatus
+				WHERE c.fkClient=%SESSION_ClientId% AND c.fkDossier=%SESSION_DossierId%
+						AND type.Groupe = 'Placement spécialisé'
+						AND LEFT(c.CleComptable,1)='5' AND RIGHT(c.CleComptable,1)='0'
+						AND (ISNULL(c.DateFin) OR c.DateFin #sup# NOW())
+				GROUP BY c.CleComptable
+				ORDER BY c.Favori DESC,c.FavoriPoids,c.Intitule;
+			</sql>
+			<liste>donneeListe2</liste>
+			<tri>
+				<champ  libelle="Type">
+					<champsql  ordre="croissant">type.LibelleCourt ASC</champsql>
+					<champsql  ordre="decroissant">type.LibelleCourt DESC</champsql>
+				</champ>
+				<champ  libelle="Code">
+					<champsql  ordre="croissant">c.CleComptable ASC</champsql>
+					<champsql  ordre="decroissant">c.CleComptable DESC</champsql>
+				</champ>
+				<champ  libelle="Intitulé">
+					<champsql  ordre="croissant">c.Intitule ASC</champsql>
+					<champsql  ordre="decroissant">c.Intitule DESC</champsql>
+				</champ>
+				<champ  libelle="Référence">
+					<champsql  ordre="croissant">c.RIB ASC</champsql>
+					<champsql  ordre="decroissant">c.RIB DESC</champsql>
+				</champ>
+				<champ  libelle="Banque">
+					<champsql  ordre="croissant">c.Banque ASC</champsql>
+					<champsql  ordre="decroissant">c.Banque DESC</champsql>
+				</champ>
+				<champ  libelle="Agence">
+					<champsql  ordre="croissant">c.Agence ASC</champsql>
+					<champsql  ordre="decroissant">c.Agence DESC</champsql>
+				</champ>
+				<champ  libelle="Solde&lt;br/&gt;bancaire">
+					<champsql  ordre="croissant">IFNULL(so.SoldeBancaire,0) ASC</champsql>
+					<champsql  ordre="decroissant">IFNULL(so.SoldeBancaire,0) DESC</champsql>
+				</champ>
+				<champ  libelle="Paiements&lt;br/&gt;émis">
+					<champsql  ordre="croissant">IFNULL(so.SoldeComptable-so.SoldeBancaire,0) ASC</champsql>
+					<champsql  ordre="decroissant">IFNULL(so.SoldeComptable-so.SoldeBancaire,0) DESC</champsql>
+				</champ>
+				<champ  libelle="Solde&lt;br/&gt;comptable">
+					<champsql  ordre="croissant">IFNULL(so.SoldeComptable,0) ASC</champsql>
+					<champsql  ordre="decroissant">IFNULL(so.SoldeComptable,0) DESC</champsql>
+				</champ>
+				<champ  libelle="Solde&lt;br/&gt;rappro.">
+					<champsql  ordre="croissant">IFNULL(so.SoldeRappro,0) ASC</champsql>
+					<champsql  ordre="decroissant">IFNULL(so.SoldeRappro,0) DESC</champsql>
+				</champ>
+				<champ  libelle="Nb à&lt;br/&gt;rap.">
+					<champsql  ordre="croissant">SUM(IF(((ec.xCleComptable=c.CleComptable) AND NOT(op.xStatut='Rappro')), 1, 0)) ASC</champsql>
+					<champsql  ordre="decroissant">SUM(IF(((ec.xCleComptable=c.CleComptable) AND NOT(op.xStatut='Rappro')), 1, 0)) DESC</champsql>
+				</champ>
+				<champ  libelle="Connexion&lt;br/&gt;bancaire">
+					<champsql  ordre="croissant">
+						(CASE
+							WHEN (oc.NUM01 IS NOT NULL AND oc.NUM01!=0)
+								THEN IF((oc.NUM01 IS NOT NULL AND oc.NUM01!=0 AND so.SoldeBancaire!=so.SoldeEbics)
+											, CONCAT('&lt;b&gt;&lt;FONT color="red"&gt;','Télétrans.&lt;br/&gt;En anomalie','&lt;/FONT&gt;&lt;/b&gt;')
+											, CONCAT('&lt;b&gt;&lt;FONT color="green"&gt;','Télétrans.&lt;br/&gt;Activée','&lt;/FONT&gt;&lt;/b&gt;'))
+							WHEN (fab.fkOblig IS NOT NULL AND fab.fkOblig > 0 AND fab.agentStatus=1)
+								THEN IF(fa.agentStatus=2
+											, CONCAT('&lt;b&gt;&lt;FONT color="red"&gt;','Bq en ligne&lt;br/&gt;En anomalie','&lt;/FONT&gt;&lt;/b&gt;')
+											, CONCAT('&lt;b&gt;&lt;FONT color="green"&gt;','Bq en ligne&lt;br/&gt;Activée','&lt;/FONT&gt;&lt;/b&gt;'))
+							ELSE 'Non activée'
+						END) ASC
+					</champsql>
+					<champsql  ordre="decroissant">
+						(CASE
+							WHEN (oc.NUM01 IS NOT NULL AND oc.NUM01!=0)
+								THEN IF((oc.NUM01 IS NOT NULL AND oc.NUM01!=0 AND so.SoldeBancaire!=so.SoldeEbics)
+											, CONCAT('&lt;b&gt;&lt;FONT color="red"&gt;','Télétrans.&lt;br/&gt;En anomalie','&lt;/FONT&gt;&lt;/b&gt;')
+											, CONCAT('&lt;b&gt;&lt;FONT color="green"&gt;','Télétrans.&lt;br/&gt;Activée','&lt;/FONT&gt;&lt;/b&gt;'))
+							WHEN (fab.fkOblig IS NOT NULL AND fab.fkOblig > 0 AND fab.agentStatus=1)
+								THEN IF(fa.agentStatus=2
+											, CONCAT('&lt;b&gt;&lt;FONT color="red"&gt;','Bq en ligne&lt;br/&gt;En anomalie','&lt;/FONT&gt;&lt;/b&gt;')
+											, CONCAT('&lt;b&gt;&lt;FONT color="green"&gt;','Bq en ligne&lt;br/&gt;Activée','&lt;/FONT&gt;&lt;/b&gt;'))
+							ELSE 'Non activée'
+						END) DESC
+					</champsql>
+				</champ>
+			</tri>
+		</defautValue>
+
+		<defautValue for="liste_tableau3" liste="liste">
+            <sql>
+				SELECT c.Id AS donneeListe3
+					, CONCAT(type.LibelleCourt
+							, '|'
+							, c.CleComptable
+							) AS 'Type|Code'
+					, CONCAT(IFNULL(UPPER(c.Intitule),''),'|',IFNULL(c.RIB,''),'|',IFNULL(c.Banque,''),'|',IFNULL(c.Agence,'')) AS 'Intitulé|Référence|Banque|Agence'
+					, IFNULL(IF(so.SoldeBancaire #inf# 0, CONCAT('&lt;b&gt;&lt;FONT color="red"&gt;',FormaterMontant(so.SoldeBancaire),'&lt;/FONT&gt;&lt;/b&gt;'),FormaterMontant(so.SoldeBancaire)),'')
+						AS 'Solde&lt;br/&gt;bancaire'
+					, FormaterMontant(so.SoldeComptable-so.SoldeBancaire)
+						AS 'Paiements&lt;br/&gt;émis'
+					, IF(so.SoldeComptable #inf# 0, CONCAT('&lt;b&gt;&lt;FONT color="red"&gt;',FormaterMontant(so.SoldeComptable),'&lt;/FONT&gt;&lt;/b&gt;'),FormaterMontant(so.SoldeComptable))
+						AS 'Solde&lt;br/&gt;comptable'
+					, IF(so.SoldeRappro #inf# 0, CONCAT('&lt;b&gt;&lt;FONT color="red"&gt;',FormaterMontant(so.SoldeRappro),'&lt;/FONT&gt;&lt;/b&gt;'),FormaterMontant(so.SoldeRappro))
+						AS 'Solde&lt;br/&gt;rappro.'
+					, SUM(IF(((ec.xCleComptable=c.CleComptable) AND NOT(op.xStatut='Rappro')), 1, 0))
+						AS 'Nb à&lt;br/&gt;rap.'
+					, CASE
+						WHEN (oc.NUM01 IS NOT NULL AND oc.NUM01!=0)
+							THEN IF((oc.NUM01 IS NOT NULL AND oc.NUM01!=0 AND so.SoldeBancaire!=so.SoldeEbics)
+										, CONCAT('&lt;b&gt;&lt;FONT color="red"&gt;','Télétrans.&lt;br/&gt;En anomalie','&lt;/FONT&gt;&lt;/b&gt;')
+										, CONCAT('&lt;b&gt;&lt;FONT color="green"&gt;','Télétrans.&lt;br/&gt;Activée','&lt;/FONT&gt;&lt;/b&gt;'))
+						WHEN (fab.fkOblig IS NOT NULL AND fab.fkOblig > 0 AND fab.agentStatus=1)
+							THEN IF(fa.agentStatus=2
+										, CONCAT('&lt;b&gt;&lt;FONT color="red"&gt;','Bq en ligne&lt;br/&gt;En anomalie','&lt;/FONT&gt;&lt;/b&gt;')
+										, CONCAT('&lt;b&gt;&lt;FONT color="green"&gt;','Bq en ligne&lt;br/&gt;Activée','&lt;/FONT&gt;&lt;/b&gt;'))
+						ELSE 'Non activée'
+					END AS 'Connexion&lt;br/&gt;bancaire'
+					, DATE_FORMAT(c.DateFin,'%%d/%%m/%%y') AS 'Clos le'
+					, CONCAT('{'
+						,IFNULL(CONCAT('"globalAction":"DOWN:'
+													, CASE c.xNature
+							  WHEN 'ComptaPublique' THEN 'act_GesBanqueCpPub_CompleteRead'
+							  WHEN 'ComptePassage' THEN 'act_GesBanqueCpPas_CompleteRead'
+							  ELSE 'act_GesBanque_CompleteRead'
+							  END
+													, '?SESSION_CompteBancaireCle=', c.CleComptable,'&amp;SESSION_CompteBancaireId=', c.Id,'",'), '')
+						,'"icon":['
+						,IFNULL(CONCAT('{"type" : "READ" , "action" : "DOWN:'
+													, IF(c.xNature='ComptaPublique', 'act_GesBanqueCpPub_CompleteRead', 'act_GesBanque_CompleteRead')
+													, '?SESSION_CompteBancaireCle=', c.CleComptable, '&amp;SESSION_CompteBancaireId=', c.Id, '", "legend" : "Afficher le détail du compte" , "mode" : "nopopup"}'),'{}')
+						,IF	(c.Favori=0
+							, IFNULL(CONCAT(',{"type" : "FAVORIADD" , "action" : "DOWN:act_ObGenerique_Favori?POST_id2update=', c.Id, '&amp;SESSION_FavoriMode=ADD", "class":"iconFavoriAdd", "legend" : "Mettre ce compte en favori" , "mode" : "popup"}'),',{}')
+							, IFNULL(CONCAT(',{"type" : "FAVORIDEL" , "action" : "DOWN:act_ObGenerique_Favori?POST_id2update=', c.Id, '&amp;SESSION_FavoriMode=DEL", "class":"iconFavoriDel", "legend" : "Retirer ce compte des favoris" , "mode" : "popup"}'),',{}')
+							)
+						,IF	(c.Favori=1
+							, IFNULL(CONCAT(',{"type" : "FAVORIDOWN" , "action" : "DOWN:act_ObGenerique_FavoriPoids?POST_id2update=', c.Id, '&amp;SESSION_FavoriMode=DOWN", "class":"iconDown", "legend" : "Descendre le favori" , "mode" : "popup"}'),',{}')
+							, ''
+							)
+						,IF	(c.Favori=1
+							, IFNULL(CONCAT(',{"type" : "FAVORIUP" , "action" : "DOWN:act_ObGenerique_FavoriPoids?POST_id2update=', c.Id, '&amp;SESSION_FavoriMode=UP", "class":"iconUp", "legend" : "Monter le favori" , "mode" : "popup"}'),',{}')
+							, ''
+							)
+					,']}'		) AS 'ICON_ACTION'
+					, CONCAT('{"all" : "',IF(c.Favori=1,'font-weight:bold',''),'"}') AS 'CSS_STYLE'
+					,CONCAT (
+						'{"Connexion&lt;br/&gt;bancaire" : "'
+						,CASE
+							WHEN (oc.NUM01 IS NOT NULL AND oc.NUM01!=0) THEN
+								 CONCAT(
+									IFNULL(IF(so.SoldeBancaire!=so.SoldeEbics
+									, CONCAT('Le dernier solde Ebics connu (', DATE_FORMAT(so.DateEbics,'%%d/%%m/%%y'), ' : ', FormaterMontant(so.SoldeEbics), '  &#8364;) est différent du solde bancaire')
+									, CONCAT('Dernier solde Ebics (', DATE_FORMAT(so.DateEbics,'%%d/%%m/%%y'), ') : ', FormaterMontant(so.SoldeEbics), '  &#8364;')
+									),'')
+								)
+							WHEN (fab.fkOblig IS NOT NULL AND fab.fkOblig > 0 AND fab.agentStatus=1) THEN
+								CASE
+									WHEN fa.agentStatus=2 
+										THEN CONCAT(
+														'&lt;b&gt;En anomalie&lt;/b&gt; : '
+														,CONCAT(
+																	IFNULL(CONCAT('\n&lt;u&gt;Information sur l''erreur rencontrée&lt;/u&gt; :\n',REPLACE(fa.lastMessage,'\n','. ')),"Aucune information disponible sur l'origine du problème.")
+																	,IFNULL(CONCAT('\n&lt;u&gt;Recommandation&lt;/u&gt; : \n',tn.Remplissage_Indication),'')
+																)			
+													)
+									ELSE 'En service'
+								END
+							ELSE ''
+						END
+						, '", "Solde&lt;br/&gt;bancaire" : "'
+						, IFNULL(DATE_FORMAT(so.DateBancaire,'%%d/%%m/%%Y'),'')
+						, '", "Solde&lt;br/&gt;comptable" : "'
+						, IFNULL(DATE_FORMAT(so.DateComptable,'%%d/%%m/%%Y'),'')
+						, '", "Solde&lt;br/&gt;rappro." : "'
+						, IFNULL(DATE_FORMAT(so.DateRappro,'%%d/%%m/%%Y'),'')
+						, '"}'
+					)
+					AS 'INFO_BULLE'
+				FROM obcomptebancaire_completeread c
+				LEFT JOIN nmcptebqtype type ON (type.Name=c.xNature)
+				LEFT JOIN cpta_solde so ON (so.fkClient=c.fkClient AND so.fkDossier=c.fkDossier AND so.CleComptable=c.CleComptable)
+				LEFT JOIN ob_obligation_caract oc ON (oc.fkClient=c.fkClient AND oc.fkDossier=c.fkDossier AND oc.xType='OcTeletransCpteVirt' AND oc.fkObligation=c.Id)
+				LEFT JOIN cpta_ecriturecomptable ec ON (ec.fkClient=c.fkClient AND ec.fkDossier=c.fkDossier
+					AND (ec.xCleComptable=c.CleComptable OR ec.xCleComptable=CONCAT(LEFT(c.CleComptable,4),'1')))
+				LEFT JOIN cpta_ecriture op ON(op.fkClient=c.fkClient AND op.fkDossier=c.fkDossier AND op.Id = ec.fkEcriturePrincipale)
+				LEFT JOIN egd.facturier_agent fab ON fab.fkclient=c.fkclient AND fab.xType='EfAgCpteBanque' AND fab.fkOblig=c.ID
+				LEFT JOIN egd.facturier_connexion fc ON fc.fkclient=c.fkclient AND fc.id=fab.connexionId AND fc.xType="EfCxBanque" AND fc.xNature="CxBanque"
+				LEFT JOIN egd.facturier_agent fa ON fa.fkclient = fc.fkclient AND fa.connexionId = fc.id AND fa.xType = "EfAgAgent" AND fa.xNature = "AgAccesBanque" 
+				LEFT JOIN egd.tr_nomenclatures tn ON tn.xType='NmEfAgAccesBqStatut' AND tn.Name=fa.transactionStatus
+				WHERE c.fkClient=%SESSION_ClientId% AND c.fkDossier=%SESSION_DossierId%
+						AND LEFT(c.CleComptable,1)='5' AND RIGHT(c.CleComptable,1)='0'
+						AND (c.DateFin #inf# DATE_ADD(NOW(), INTERVAL 1 DAY))
+				GROUP BY c.CleComptable
+				ORDER BY c.Favori DESC,c.FavoriPoids,c.Intitule;
+			</sql>
+			<liste>donneeListe3</liste>
+			<tri>
+				<champ  libelle="Type">
+					<champsql  ordre="croissant">type.LibelleCourt ASC</champsql>
+					<champsql  ordre="decroissant">type.LibelleCourt DESC</champsql>
+				</champ>
+				<champ  libelle="Code">
+					<champsql  ordre="croissant">c.CleComptable ASC</champsql>
+					<champsql  ordre="decroissant">c.CleComptable DESC</champsql>
+				</champ>
+				<champ  libelle="Intitulé">
+					<champsql  ordre="croissant">c.Intitule ASC</champsql>
+					<champsql  ordre="decroissant">c.Intitule DESC</champsql>
+				</champ>
+				<champ  libelle="Référence">
+					<champsql  ordre="croissant">c.RIB ASC</champsql>
+					<champsql  ordre="decroissant">c.RIB DESC</champsql>
+				</champ>
+				<champ  libelle="Banque">
+					<champsql  ordre="croissant">c.Banque ASC</champsql>
+					<champsql  ordre="decroissant">c.Banque DESC</champsql>
+				</champ>
+				<champ  libelle="Agence">
+					<champsql  ordre="croissant">c.Agence ASC</champsql>
+					<champsql  ordre="decroissant">c.Agence DESC</champsql>
+				</champ>
+				<champ  libelle="Solde&lt;br/&gt;bancaire">
+					<champsql  ordre="croissant">IFNULL(so.SoldeBancaire,0) ASC</champsql>
+					<champsql  ordre="decroissant">IFNULL(so.SoldeBancaire,0) DESC</champsql>
+				</champ>
+				<champ  libelle="Paiements&lt;br/&gt;émis">
+					<champsql  ordre="croissant">IFNULL(so.SoldeComptable-so.SoldeBancaire,0) ASC</champsql>
+					<champsql  ordre="decroissant">IFNULL(so.SoldeComptable-so.SoldeBancaire,0) DESC</champsql>
+				</champ>
+				<champ  libelle="Solde&lt;br/&gt;comptable">
+					<champsql  ordre="croissant">IFNULL(so.SoldeComptable,0) ASC</champsql>
+					<champsql  ordre="decroissant">IFNULL(so.SoldeComptable,0) DESC</champsql>
+				</champ>
+				<champ  libelle="Solde&lt;br/&gt;rappro.">
+					<champsql  ordre="croissant">IFNULL(so.SoldeRappro,0) ASC</champsql>
+					<champsql  ordre="decroissant">IFNULL(so.SoldeRappro,0) DESC</champsql>
+				</champ>
+				<champ  libelle="Nb à&lt;br/&gt;rap.">
+					<champsql  ordre="croissant">SUM(IF(((ec.xCleComptable=c.CleComptable) AND NOT(op.xStatut='Rappro')), 1, 0)) ASC</champsql>
+					<champsql  ordre="decroissant">SUM(IF(((ec.xCleComptable=c.CleComptable) AND NOT(op.xStatut='Rappro')), 1, 0)) DESC</champsql>
+				</champ>
+				<champ  libelle="Connexion&lt;br/&gt;bancaire">
+					<champsql  ordre="croissant">
+						(CASE
+							WHEN (oc.NUM01 IS NOT NULL AND oc.NUM01!=0)
+								THEN IF((oc.NUM01 IS NOT NULL AND oc.NUM01!=0 AND so.SoldeBancaire!=so.SoldeEbics)
+											, CONCAT('&lt;b&gt;&lt;FONT color="red"&gt;','Télétrans.&lt;br/&gt;En anomalie','&lt;/FONT&gt;&lt;/b&gt;')
+											, CONCAT('&lt;b&gt;&lt;FONT color="green"&gt;','Télétrans.&lt;br/&gt;Activée','&lt;/FONT&gt;&lt;/b&gt;'))
+							WHEN (fab.fkOblig IS NOT NULL AND fab.fkOblig > 0 AND fab.agentStatus=1)
+								THEN IF(fa.agentStatus=2
+											, CONCAT('&lt;b&gt;&lt;FONT color="red"&gt;','Bq en ligne&lt;br/&gt;En anomalie','&lt;/FONT&gt;&lt;/b&gt;')
+											, CONCAT('&lt;b&gt;&lt;FONT color="green"&gt;','Bq en ligne&lt;br/&gt;Activée','&lt;/FONT&gt;&lt;/b&gt;'))
+							ELSE 'Non activée'
+						END) ASC
+					</champsql>
+					<champsql  ordre="decroissant">
+						(CASE
+							WHEN (oc.NUM01 IS NOT NULL AND oc.NUM01!=0)
+								THEN IF((oc.NUM01 IS NOT NULL AND oc.NUM01!=0 AND so.SoldeBancaire!=so.SoldeEbics)
+											, CONCAT('&lt;b&gt;&lt;FONT color="red"&gt;','Télétrans.&lt;br/&gt;En anomalie','&lt;/FONT&gt;&lt;/b&gt;')
+											, CONCAT('&lt;b&gt;&lt;FONT color="green"&gt;','Télétrans.&lt;br/&gt;Activée','&lt;/FONT&gt;&lt;/b&gt;'))
+							WHEN (fab.fkOblig IS NOT NULL AND fab.fkOblig > 0 AND fab.agentStatus=1)
+								THEN IF(fa.agentStatus=2
+											, CONCAT('&lt;b&gt;&lt;FONT color="red"&gt;','Bq en ligne&lt;br/&gt;En anomalie','&lt;/FONT&gt;&lt;/b&gt;')
+											, CONCAT('&lt;b&gt;&lt;FONT color="green"&gt;','Bq en ligne&lt;br/&gt;Activée','&lt;/FONT&gt;&lt;/b&gt;'))
+							ELSE 'Non activée'
+						END) DESC
+					</champsql>
+				</champ>
+			</tri>
+		</defautValue>
+
+    </champsTexte>
+          <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+          <listesReference></listesReference>
+        </defaultValues>
+
+				<defautValuesHtml>
+						<defautValue for="e_NotePeProtegee">
+							<sql>
+        							SELECT IF(COUNT(c.Id)>0,CONCAT('Personne protégée : ',mp.Denomination_Courante_NP),'') AS info_peprotegee
+                      FROM obcomptebancaire_completeread c
+											LEFT JOIN do_dossier do ON (do.fkclient=c.fkclient AND do.Id=c.fkDossier)
+											LEFT JOIN do_entite en ON (en.fkClient = do.fkClient AND en.Id = do.fkEntite)
+											LEFT JOIN peprotegee_shortread mp ON (mp.fkClient=do.fkClient AND mp.fkDossier=do.Id)
+                      LEFT JOIN nmcptebqtype type ON (type.Name=c.xNature)
+                      WHERE c.fkClient=%SESSION_ClientId% AND c.fkDossier=%SESSION_DossierId%
+                      AND type.Groupe ='Compte bancaire'
+                      AND LEFT(c.CleComptable,1)='5' AND RIGHT(c.CleComptable,1)='0'
+                      AND (ISNULL(c.DateFin) OR c.DateFin #sup# NOW())
+											AND (('%SESSION_FiltreName%'!='' AND ExtractString('%SESSION_FiltreName%', '|', 1) = 'FromBpCptrList' AND c.fkDossier=%SESSION_DossierId% )
+														 -- OR '%SESSION_FiltreName%'=''
+                             )
+                      GROUP BY c.CleComptable
+                      ORDER BY c.Favori DESC,c.FavoriPoids,c.Intitule
+											limit 1
+							</sql>
+							<html>
+								  <div class="font_warning_color" style="text-align:center; font-weight:bold;  padding-bottom:10px !important;">
+									<p><var>info_peprotegee</var></p>
+								</div>
+							</html>
+						</defautValue>
+				</defautValuesHtml>
+
+        <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+        <liens></liens>
+        <!-- _________________________________    SQL des actions     _____________________________________________ -->
+        <actions>
+          <submitSauver>
+            <validation></validation>
+          </submitSauver>
+        </actions>
+      </formConfigSql>
+      <!-- 	_____________________________________________________________________
+							Mise en page du formulaire
+			_____________________________________________________________________ -->
+      <formConfigLayout>
+	 <gauche>
+		<nouvellesActions>
+			<input libelle="Créer un compte / un placement" lien="DOWN:/act_ObCompteBancaire_Create?SESSION_ctx_Nature="/>
+			<input libelle="Rechercher une opération" lien="DOWN:act_EcGenerique_Recherche" />
+			<input libelle="Voir balance 12 mois" lien="DOWN:act_CpSyntBalMens_List" />
+		</nouvellesActions>
+		<dossiers>
+			<input libelle="Télétrans. - Saisir un virement" lien="DOWN:act_OpVirtEbics_Create"/>
+			<input libelle="Télétrans. - Liste des virements" lien="act_Virement_List"/>
+			<input libelle="Importer des écritures (OFX)" lien="DOWN:act_DcImport_MultiCompte_List" infoBulle="Permet d'importer des fichiers bancaires récupérés sur les sites internet des banques (format OFX à privilégier / pour le format QIF utilisez le lien prévu à cet effet dans le compte bancaire" />
+			<input libelle="Règles d'affectation auto" lien="DOWN:act_RcRecoMonoEcriture_List" infoBulle="Permet de définir des règles en fonction des libellés des opérations (utilisé pour l'import des fichiers bancaires OFX, QIF et en télétransmission)"/>
+			<input libelle="Modèles d'opération" lien="DOWN:act_CpPattern_List" infoBulle="Permet de lister les modèles d'opérations"/>
+			<input libelle="Bons de commande" lien="act_CmdGenerique_List" />
+		</dossiers>
+	 </gauche>
+        <zone titre="Comptes bancaires" id="zone1">
+          <groupement>
+						<!-- <html id="e_NotePeProtegee" />-->
+	<!--	<input id="variables_session" type="note" />
+       -->     <!-- Il faut indiquer que l'on traite une liste (par  liste="liste" )
+						 et le nom du fichier vers lequel on va se rediriger grace au tag "lien" -->
+            <input id="liste_tableau" liste="liste" nom="donneeListe" espace="0" popup="false" droite="3,4,5,6,7" espaceColonne="0" iconeSelection="false" />
+          </groupement>
+        </zone>
+		<zone titre="Placements spécialisés" id="zone2">
+          <groupement>
+	<!--	<input id="variables_session" type="note" />
+       -->     <!-- Il faut indiquer que l'on traite une liste (par  liste="liste" )
+						 et le nom du fichier vers lequel on va se rediriger grace au tag "lien" -->
+            <input id="liste_tableau2" liste="liste" nom="donneeListe2" espace="0" popup="false" droite="3,4,5,6,7" espaceColonne="0" iconeSelection="false" />
+          </groupement>
+        </zone>
+		<zone titre="Comptes clôturés" id="zone3">
+          <groupement>
+	<!--	<input id="variables_session" type="note" />
+       -->     <!-- Il faut indiquer que l'on traite une liste (par  liste="liste" )
+						 et le nom du fichier vers lequel on va se rediriger grace au tag "lien" -->
+            <input id="liste_tableau3" liste="liste" nom="donneeListe3" espace="0" popup="false" droite="3,4,5,6,7" espaceColonne="0" iconeSelection="false" />
+          </groupement>
+        </zone>
+      </formConfigLayout>
+    </user>
+  </localhost>
+</form>

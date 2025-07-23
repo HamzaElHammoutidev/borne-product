@@ -1,0 +1,205 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+			<!-- ___________________________________________________________
+
+					Configuration Zend du formulaire 
+			__________________________________________________________________ -->
+
+			<formConfig>
+		 		<name>frm_DcImport_List</name> 
+				<method>post</method>
+				<elements> 
+
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+					
+					<detailCompte>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<cols>145</cols><rows>2</rows>
+						</options>
+					</detailCompte>
+					
+					<detailImport>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<cols>145</cols><rows>3</rows>
+						</options>
+					</detailImport>
+					
+
+				<!--_________________   ZONE DE TABLEAU CLIQUABLE _____________________ -->
+					<!-- listeTableau va contenir par la suite le tableau.
+					 Il faut toujours mettre une balise <type>, contenant l'information "textarea" -->
+					<listeTableau>
+						<type>textarea</type>
+					</listeTableau>
+					
+					<ajoutFichierBancaire>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<cols>100</cols><!-- KLEE: A ne pas changer -->
+							<rows>3</rows>
+						</options>
+					</ajoutFichierBancaire>
+
+				<!--	<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>	-->
+				</elements>
+			</formConfig>
+			
+			<!-- ______________________________________________________________________
+
+					Configuration "métier" spécifique du formulaire
+			____________________________________________________________________________ -->
+
+			<formConfigSql>
+				<!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+				<defaultValues>
+					<!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+					<champsTexte>
+						<defautValue>
+							<sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+								, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+								, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+								, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+								, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+							) AS variables_session;
+							</sql>
+						</defautValue>
+						
+						<defautValue>
+							<sql>SELECT CONCAT('Type de fichier : ',imp.Intitule,'\n\nDétails : ',imp.Description) AS detailImport
+							, CONCAT('Compte "'
+								, IFNULL(ob.Intitule, ' ? ')
+								, ' - '
+								, IFNULL(ob.Banque, 'Banque inconnue')
+								, ' - '
+								, IFNULL(ob.Agence, 'Agence inconnue')
+								, ' - RIB : '
+								, Concat_RIB(ob.CodeBanque, ob.Indicatif, ob.NumCompte, ob.cle)
+								) AS detailCompte
+							FROM obcomptebancaire_completeread ob LEFT JOIN imp_format imp ON (imp.id=ob.fkIdImpParam)
+							WHERE ob.Id=%SESSION_CompteBancaireId% AND ob.fkclient=%SESSION_ClientId% AND ob.fkDossier=%SESSION_DossierId%;
+							</sql>
+						</defautValue>
+
+						<defautValue for="listeTableau" liste="liste">
+						
+						<sql>	SELECT DISTINCT i.Id AS donneeListeDoc
+								, DATE_FORMAT(i.DCreation , '%%d%/%%m%/%%Y') AS 'Date&lt;br&gt;Chargement'
+								, i.Intitule AS 'Intitulé'
+								, (CASE i.xStatut WHEN 'NonClasse' THEN 'NON EXTRAIT\nFlèche verte à droite\npour lire le contenu' WHEN 'Extrait' THEN 'EXTRAIT\nCliquez sur la ligne\npour visualiser le contenu' END) AS 'Statut'
+								, IFNULL(DATE_FORMAT(i.dateDebut , '%%d%/%%m%/%%Y'),'-') AS 'Date première&lt;br&gt;écriture'
+								, IFNULL(DATE_FORMAT(i.dateFin , '%%d%/%%m%/%%Y'),'-') AS 'Date dernière&lt;br&gt;écriture'
+								, IFNULL(i.nbLignesExtraites,'-') AS ' Nb Ecritures&lt;br&gt;extraites'
+								, IFNULL(i.nbLignesImportees,'-') AS ' Nb Ecritures&lt;br&gt;importées'
+								, IFNULL(i.nbLignesExclues,'-') AS ' Nb Ecritures&lt;br&gt;exclues'
+								, IFNULL(i.nbLignesEchec,'-') AS ' Nb Ec&lt;br&gt;en echec'
+								, CONCAT('DOWN:act_', i.xType, '_CompleteRead?SESSION_DocumentId=',i.Id) AS 'META_NAVIGATION'
+								, IF(i.xStatut!='NonClasse','',CONCAT('DOWN:act_DcImport_Extract?POST_id2extract=', i.Id,'&amp;SESSION_CompteBancaireImpParam=',ob.fkIdImpParam)) AS 'META_NAVIGATION_EXTRACT'
+								, CONCAT('DOWN:act_DcImport_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', i.Id) AS 'META_NAVIGATION_DELETE'
+							FROM dcimport i LEFT JOIN ob_obligation ob ON (ob.fkClient=i.fkClient AND ob.Id=i.fkOblig)
+							WHERE i.fkclient=%SESSION_ClientId% AND i.fkDossier=%SESSION_DossierId%  AND i.TopSuppr = 0 AND i.xNature='MonoCompte' AND i.fkOblig=%SESSION_CompteBancaireId%
+							ORDER BY i.DCreation DESC;
+						</sql>
+						<!-- Il faut mettre encore deux balises "liste" la donnée que l'on veut passer en paramètre pour plus tard
+						 ET QUI NE SERA PAS AFFICHEE dans le tableau ( par exemple l'ID d'une personne)
+						Cette donnée servira dans le fichier XML indiqué dans la mise en page du formulaire sous le tag 'lien' (cf plus bas),
+						 et sera récupérée sous la forme %POST_donneeListe% -->
+						<liste>donneeListeDoc</liste>
+						<tri>
+							<champ  libelle="Date&lt;br&gt;Chargement">
+								<champsql  ordre="croissant">i.DCreation ASC</champsql>
+								<champsql  ordre="decroissant">i.DCreation DESC</champsql>
+							</champ>
+							<champ  libelle="Date première&lt;br&gt;écriture">
+								<champsql  ordre="croissant">i.dateDebut ASC</champsql>
+								<champsql  ordre="decroissant">i.dateDebut DESC</champsql>
+							</champ>
+							<champ  libelle="Date dernière&lt;br&gt;écriture">
+								<champsql  ordre="croissant">i.dateFin ASC</champsql>
+								<champsql  ordre="decroissant">i.dateFin DESC</champsql>
+							</champ>
+						</tri>
+						</defautValue>
+					</champsTexte>
+
+					<!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+					<listesReference>
+					</listesReference>
+				</defaultValues>
+				
+				<defautValuesHtml>
+					<defautValue for="e_NoteImport">
+						<sql>
+			SELECT IF(ISNULL(ob.fkIdImpParam),'ATTENTION ! AUCUN PARAMETRE D''IMPORT DEFINI. (Utilisez le stylo de modification en haut à droite pour en définir un)','') AS Alerte
+							FROM obcomptebancaire_shortread ob
+							WHERE ob.Id=%SESSION_CompteBancaireId% AND ob.fkclient=%SESSION_ClientId% AND ob.fkDossier=%SESSION_DossierId%;
+						</sql>
+						<html>
+							<div class="font_warning_color" align="center">
+								<p><b><var>Alerte</var></b></p>
+							</div>
+						</html>
+					</defautValue>
+				</defautValuesHtml>
+				<!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+				<liens>
+			</liens>
+
+				<!-- _________________________________    SQL des actions     _____________________________________________ -->
+				<actions>
+				</actions>
+			</formConfigSql>
+			
+			<!-- ______________________________________________________________________
+
+							Mise en page du formulaire
+			_________________________________________________________________________ -->
+			<formConfigLayout update="DOWN:act_ObCompteBancaire_UpdateImport?POST_id2update=%SESSION_CompteBancaireId%">
+				<gauche>
+					<nouvellesActions>
+					</nouvellesActions>
+					<dossiers>
+					</dossiers>
+	 			</gauche>
+				<zone titre="Paramètres d'import" id="zone2">
+					<groupement>
+						<html id="e_NoteImport" />
+					</groupement>
+					<groupement type="static">
+						<input id="detailCompte"/>
+						<input id="detailImport"/>
+					</groupement>
+				</zone>
+	 			<zone titre="Liste des fichiers bancaires chargés sur le compte sélectionné (format QIF ou CSV)" id="zone1">
+					<groupement>
+				<!--		<input id="variables_session" type="note" /> -->
+						<input id="listeTableau" liste="liste"/>
+					</groupement>
+					<groupement>
+						<input id="ajoutFichierBancaire" bouton="bas">
+							<lienPopup libelle="Charger un fichier bancaire (QIF, CSV)" url="#" idForm="DOWN:act_DcDocRecus_Chargement?SESSION_ObligationId=%SESSION_CompteBancaireId%#et#SESSION_UploadDcDocType=DcImport#et#SESSION_UploadDcDocNature=MonoCompte#et#POST_Popup=true" />							
+						</input>
+					</groupement>
+				</zone>
+			</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

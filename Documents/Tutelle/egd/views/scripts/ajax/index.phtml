@@ -1,0 +1,466 @@
+
+<?php
+
+if (null != $this->donnees) {
+
+	$baseUrl = $this->baseUrl();
+	$keys = true;
+
+	$i = 1;
+	$logger = Zend_Registry::get('logger');
+	$logger->debug('AJAX DONNEES : ' );
+	$logger->debug($this->donnees);
+	function tabCssToString($cssTab, $champ) {
+		$res = '';
+		foreach ($cssTab as $clef => $val) {
+			$valTab = explode('@', $val);
+			if ($clef == 'all') {
+				foreach ($valTab as $value)
+					$res .= empty($value) ? '' : $value . ';';
+			} elseif ($clef == $champ)
+				foreach ($valTab as $value)
+					$res .= empty($value) ? '' : $value . ';';
+		}
+		return $res;
+	}
+
+	function tabClassToString($classTab, $champ) {
+		$res = '';
+		$isAll = false;
+		$isSpec = false;
+		foreach ($classTab as $clef => $val) {
+			$valTab = explode(' ', $val);
+			if ($clef == 'all' && $isSpec == false) {
+				foreach ($valTab as $value)
+					$res .= empty($value) ? '' : (empty($res) ? '' : ' ') . $value;
+				$isAll = true;
+			} elseif ($clef == $champ) {
+				if ($isAll)
+					$res = '';
+				foreach ($valTab as $value)
+					$res .= empty($value) ? '' : (empty($res) ? '' : ' ') . $value;
+				$isSpec = true;
+			}
+		}
+		return $res;
+	}
+
+	class IconAction {
+		public $type;
+		public $class;
+		public $action;
+		public $legend;
+		public $mode;
+		public $lienAction;
+
+		public function __construct($type = '', $class = '', $action = '', $legend =
+			'', $mode = '') {
+			$this->type = $type;
+			$this->class = $class;
+			$this->action = $action;
+			$this->legend = $legend;
+			$this->mode = $mode;
+		}
+	}
+
+	function iconActionTraductor($obj, $idListe, $idLigne) {
+		$defaultAction = array('update' => new IconAction('update', 'iconUpdate', null,
+			'Modifier', 'popup'), 'delete' => new IconAction('delete', 'iconDelete', null,
+			'Supprimer', 'popup'), 'read' => new IconAction('read', 'iconRead', null,
+			'Détailler', 'nopopup'), 'download' => new IconAction('download',
+			'iconDownload', null, 'Télécharger le fichier', 'download'), 'default' => new
+			IconAction('default', 'iconRead', null, '', 'popup'));
+		$res = new IconAction();
+
+
+
+		// $res->type = $obj->type;
+		if(isset($obj->type))
+		if (!empty($defaultAction[strtolower($obj->type)]) && $defaultAction[strtolower($obj->type)])
+			$res = $defaultAction[strtolower($obj->type)];
+		else
+			$res = $defaultAction['default'];
+		if (isset($obj->class) && $obj->class)
+			$res->class = $obj->class;
+		if (isset($obj->mode) &&$obj->mode)
+			$res->mode = $obj->mode;
+		if (isset($obj->action) &&$obj->action)
+			$res->action = $obj->action;
+		if (isset($obj->legend) && $obj->legend)
+			$res->legend = $obj->legend;
+		if(isset($obj->type) && $obj->type == 'LINK') {
+			$res->type = 'LINK';
+			$res->lienAction = $obj->action;
+		}
+		else {
+			// var_dump($res->action);
+			$res->lienAction = array('action' => 'index', 'controller' => 'index', 'xml' => base64_encode(@urlencode($res->action)));
+			$res->lienAction[base64_encode($idListe)] = base64_encode($idLigne);
+			if ($res->mode == 'popup' || empty($res->mode) || !isset($res->mode)) {
+				$res->lienAction[base64_encode('popupEdition')] = base64_encode('true');
+				$res->lienAction[base64_encode('popupAgain')] = base64_encode('true');
+			}
+			// $res->lienAction = $this->url($res->lienAction, null, true);
+		}
+		// echo 'lien action = ' . $res->lienAction;
+		// echo print_r($res);
+		return $res;
+	}
+
+	/*  function tabStyleToString(&$actionStyle, $champ) {
+	$res = array();
+	foreach ($actionStyle as $clef => $value) {
+	if (strtolower($clef) == 'css')
+	$res['css'] = tabCssToString($value, $champ);
+	else if (strtolower($clef) == 'class')
+	$res['class'] = tabClassToString($value, $champ);
+	}
+	return $res;
+	}*/
+
+	function echoCheckBox($checktables, $idLigne) {
+		foreach ($checktables as $checktable) {
+			echo "<td><input onclick='alimenteCheckbox2($(this).attr(\"post\"),$(this).attr(\"checked\"),$(this).attr(\"value\"));' class='checktable' type='checkbox' value='"
+				. $idLigne . "' post='" . ((string )$checktable->getAttribute('post')). "'"
+				. " /> </td>";
+		}
+	}
+
+	// var_dump($this->donnees);die;
+
+	//while ($entree = $result->fetch_array($this->donnees, MYSQL_ASSOC)) {
+		while ($entree =  $this->donnees->fetch_array(MYSQLI_ASSOC) ){
+		
+		$action = null;
+		$actionGenerique = null;
+		$actionUpdate = null;
+		$actionDelete = null;
+		$actionExtract = null;
+		$actionDownload = null;
+		$actionValidate = null;
+		$actionStyle = null;
+		$actionClass = null;
+		$actionBulle = null;
+		$lienAjax = false;
+		$navigation = null;
+		$iconAction = null;
+		if (isset($entree['META_NAVIGATION']) && !empty($entree['META_NAVIGATION'])) {
+			$action = $entree['META_NAVIGATION'];
+			$logger->debug('AJAX META NAV: action = ' . $action);
+			/* if(in_array('META_NAVIGATION',array_keys($this->liensAjax)))
+			$lienAjax = true ; */
+			$navigation = 'META_NAVIGATION';
+		}
+		if (isset($entree['ACTION_FORM']) && !empty($entree['ACTION_FORM'])) {
+			$action = $entree['ACTION_FORM'];
+			/* if(in_array('ACTION_FORM',array_keys($this->liensAjax)))
+			$lienAjax = true ; */
+			$navigation = 'ACTION_FORM';
+		}
+
+
+		//lien Lecture simple
+		$logger->debug('AJAX ID LISTE: id = ' . $this->idliste . ' entre[id] = ' . $entree[$this->
+			idliste]);
+		$lien = array('action' => 'index', 'controller' => 'index', 'xml' =>
+			base64_encode(@urlencode($action)));
+		if(isset($entree[$this->idliste]))	
+		$lien[base64_encode($this->idliste)] = base64_encode($entree[$this->idliste]);
+		if (!empty($this->popup) && $this->popup == "true") {
+			$lien[base64_encode('popupEdition')] = base64_encode('true');
+			$lien[base64_encode('popupAgain')] = base64_encode('true');
+		}
+		if ($lienAjax) {
+			$lien['ajax'] = 'true';
+		}
+		//lien Update
+		if (isset($entree['META_NAVIGATION_UPDATE']) && !empty($entree['META_NAVIGATION_UPDATE'])) { /** DEPRECIATED */
+			$actionUpdate = $entree['META_NAVIGATION_UPDATE'];
+			$lienUpdate = array('action' => 'index', 'controller' => 'index', 'xml' =>
+				base64_encode(urlencode($actionUpdate)));
+			$lienUpdate[base64_encode($this->idliste)] = base64_encode($entree[$this->
+				idliste]);
+			$lienUpdate[base64_encode('popupEdition')] = base64_encode('true');
+			$lienUpdate[base64_encode('popupAgain')] = base64_encode('true');
+		}
+		//lien Delete
+		if (isset($entree['META_NAVIGATION_DELETE']) && !empty($entree['META_NAVIGATION_DELETE'])) { /** DEPRECIATED */
+			$actionDelete = $entree['META_NAVIGATION_DELETE'];
+			$lienDelete = array('action' => 'index', 'controller' => 'index', 'xml' =>
+				base64_encode(urlencode($actionDelete)));
+			$lienDelete[base64_encode($this->idliste)] = base64_encode($entree[$this->
+				idliste]);
+			$lienDelete[base64_encode('popupEdition')] = base64_encode('true');
+			$lienDelete[base64_encode('popupAgain')] = base64_encode('true');
+			// echo '<pre>'.$actionDelete.'</pre>';
+		}
+		if (isset($entree['META_NAVIGATION_EXTRACT']) && !empty($entree['META_NAVIGATION_EXTRACT'])) { /** DEPRECIATED */
+			$actionExtract = $entree['META_NAVIGATION_EXTRACT'];
+			$lienExtract = array('action' => 'index', 'controller' => 'index', 'xml' =>
+				base64_encode(urlencode($actionExtract)));
+			$lienExtract[base64_encode($this->idliste)] = base64_encode($entree[$this->
+				idliste]);
+			$lienExtract[base64_encode('popupEdition')] = base64_encode('true');
+			$lienExtract[base64_encode('popupAgain')] = base64_encode('true');
+		}
+		if (isset($entree['META_NAVIGATION_DOWNLOAD']) && !empty($entree['META_NAVIGATION_DOWNLOAD'])) { /** DEPRECIATED */
+			$actionDownload = $entree['META_NAVIGATION_DOWNLOAD'];
+			$lienDownload = array('action' => 'index', 'controller' => 'index', 'xml' =>
+				base64_encode(urlencode($actionDownload)));
+			$lienDownload[base64_encode($this->idliste)] = base64_encode($entree[$this->
+				idliste]);
+			$lienDownload[base64_encode('popupEdition')] = base64_encode('true');
+			$lienDownload[base64_encode('popupAgain')] = base64_encode('true');
+		}
+		if (isset($entree['META_NAVIGATION_VALIDATE']) && !empty($entree['META_NAVIGATION_VALIDATE'])) { /** DEPRECIATED */
+			$actionValidate = $entree['META_NAVIGATION_VALIDATE'];
+			$lienValidate = array('action' => 'index', 'controller' => 'index', 'xml' =>
+				base64_encode(urlencode($actionValidate)));
+			$lienValidate[base64_encode($this->idliste)] = base64_encode($entree[$this->
+				idliste]);
+			$lienValidate[base64_encode('popupEdition')] = base64_encode('true');
+			$lienValidate[base64_encode('popupAgain')] = base64_encode('true');
+		}
+		if (isset($entree['ICON_ACTION']) && !empty($entree['ICON_ACTION'])) {
+			$iconAction = json_decode($entree['ICON_ACTION']);
+            if (!empty($iconAction->globalAction)) {
+                $lienIconAction = array('action' => 'index', 'controller' => 'index', 'xml' => base64_encode(urlencode($iconAction->globalAction)));
+                $lienIconAction[base64_encode($this->idliste)] = base64_encode($entree[$this->idliste]);
+                if (!empty($this->popup) && $this->popup == "true") {
+                  $lienIconAction[base64_encode('popupEdition')] = base64_encode('true');
+                  $lienIconAction[base64_encode('popupAgain')] = base64_encode('true');
+                }
+            }
+        }
+		if (isset($entree['CSS_STYLE']) && !empty($entree['CSS_STYLE']))
+			$actionStyle = json_decode( preg_replace('/[\x00-\x1F\x80-\xFF]/', '', $entree['CSS_STYLE']), true );
+			// 20221110 Migration PHP8
+			//$actionStyle = json_decode($entree['CSS_STYLE'], true);
+		if (isset($entree['CSS_CLASS']) && !empty($entree['CSS_CLASS']))
+			$actionClass = json_decode(str_replace(array("\r\n", "\n", "\r"), array("<br/>",
+				"</br>", "<br/>"), $entree['CSS_CLASS']), true);
+		if (isset($entree['INFO_BULLE']) && !empty($entree['INFO_BULLE']))
+			$actionBulle = json_decode(str_replace(array("\r\n", "\n", "\r"), array("<br/>",
+				"<br/>", "<br/>"), $entree['INFO_BULLE']), true);
+		$i = 0;
+		foreach ($entree as $key => $val) { /** DEPRECIATED */
+			if (strpos($key, 'META_NAVIGATION_GENERIQUE') !== false) {
+				if ($val) {
+					$actionGenerique = true;
+					$metaGeneriqueArray[$i]['down'] = false;
+					$metaGeneriqueArray[$i]['name'] = $key;
+					$metaGeneriqueArray[$i]['actionGenerique'] = $val;
+					$metaGeneriqueArray[$i]['lienGenerique'] = array('action' => 'index',
+						'controller' => 'index', 'xml' => base64_encode(urlencode($val)));
+					$metaGeneriqueArray[$i]['lienGenerique'][base64_encode($this->idliste)] =
+						base64_encode($entree[$this->idliste]);
+					$metaGeneriqueArray[$i]['lienGenerique'][base64_encode('popupEdition')] =
+						base64_encode('true');
+					$metaGeneriqueArray[$i]['lienGenerique'][base64_encode('popupAgain')] =
+						base64_encode('true');
+					if ($this->defautValue->meta_nav_generique) {
+						$metaGeneriqueArray[$i]['imagePath'] = $this->defautValue->
+							meta_navigation_generique['icone'];
+						$metaGeneriqueArray[$i]['title'] = $this->defautValue->
+							meta_navigation_generique['title'];
+						if (strtolower($this->defautValue->meta_navigation_generique['action']) ==
+							'down')
+							$metaGeneriqueArray[$i]['down'] = true;
+					}
+					else {
+						$name = strtolower($key);
+						$metaGeneriqueArray[$i]['imagePath'] = $this->defautValue->
+							meta_navigation_generique_list->{$name}['icone'];
+						$metaGeneriqueArray[$i]['title'] = $this->defautValue->
+							meta_navigation_generique_list->{$name}['title'];
+						if (strtolower($this->defautValue->meta_navigation_generique_list->{$name
+							}['action']) == 'down')
+							$metaGeneriqueArray[$i]['down'] = true;
+					}
+					$i++;
+				}
+				unset($entree[$key]);
+			}
+		}
+
+		echo "<tr class='" . ($i % 2 != 0 ? "gris" : "blanc") .
+			" nocursor'  onContextMenu=\"javascript:contextMenuTest(this);\" ><div class='info'>";
+
+		$idLigne = $entree[$this->idliste];
+		unset($entree['ACTION_FORM']);
+		unset($entree['META_NAVIGATION']);
+		unset($entree['META_NAVIGATION_UPDATE']);
+		unset($entree['META_NAVIGATION_DELETE']);
+		unset($entree[$this->idliste]);
+		unset($entree['META_NAVIGATION_EXTRACT']);
+		unset($entree['META_NAVIGATION_DOWNLOAD']);
+		unset($entree['META_NAVIGATION_VALIDATE']);
+		unset($entree['CSS_STYLE']);
+		unset($entree['CSS_CLASS']);
+		unset($entree['INFO_BULLE']);
+		unset($entree['ICON_ACTION']);
+		$colonne = 1;
+/*		echo "<pre>";
+		print_r("$entree");
+		echo "</pre>";*/
+
+		if ($this->checktables && $this->checktables[0] && $this->checktables[0]->getAttribute('position') == 'gauche')
+			echoCheckBox($this->checktables, $idLigne);
+
+		foreach ($entree as $key => $champ) {
+			/*
+			* Laurent Pouyet 26/05/2011 ajout d'un style aux liens des listes
+			*/
+			//echo '$nom = ' . $key . ' champ = ' . $champ . '$';
+			$class = $style = '';
+			if (!empty($actionStyle))
+				$style = tabCssToString($actionStyle, $key);
+			if (!empty($actionClass))
+				$class = tabClassToString($actionClass, $key);
+			$tile = '';
+			$title = (empty($actionBulle[$key])
+							? (empty($actionBulle['all']) ? '' : 'title="' . $actionBulle['all'] . '"')
+                            : ('title="' . $actionBulle[$key] . '"') ) ;
+			if ($action != null) { /** DEPRECIATED */
+				if (!empty($this->popup) && $this->popup == 'true')
+					echo "<td class=\"cursor\" style='{$style}' onClick=\"javascript:var win = window.open('" . $this->url($lien, null, true)
+                        . "','Popup','width=600,height=200,location=no,resizable=no,scrollbars=1,directories=no,menubar=no,status=no,toolbar=no');win.focus();return false;\"  "
+                        . (in_array($colonne, $this->droite) || $colonne == $this->droite ? 'align=\'right\'' : '')
+                        . ">" . "<div ". $title . " class='infoBulle" . (empty($class) ? '' : ' ' . $class)
+                        . "'><div>" . str_replace(array("\n", "|"), array("<br/>", "<br/>"), $champ)
+                        . "</div></div></td>";
+				elseif ($lienAjax) /** LPO jamais utilisé */
+					echo "<td class=\"cursor\" style='{$style}' onClick=\"chargementAjax('" . $this->url($lien, null, true) . "','" . $this->liensAjax[$navigation] . "');\" "
+                        . (in_array($colonne, $this->droite) || $colonne == $this->droite ? 'align=\'right\'' : '')
+                        . ">" . "<div ". $title . "  class='infoBulle" . (empty($class) ? '' : ' ' . $class)
+                        . "'><div>" . str_replace(array("\n", "|"), array("<br/>", "<br/>"), $champ)
+                        . "</div></div></td>";
+				else
+					echo "<td class=\"cursor\" style='{$style}' onClick=\"chargerPage('" . $this->url($lien, null, true) . "');\" "
+                        . (in_array($colonne, $this->droite) || $colonne == $this->droite ? 'align=\'right\'' : '')
+                        . ">" . "<div ". $title . " class='infoBulle" . (empty($class) ? '' : ' ' . $class) . "'><div>"
+                        . str_replace(array("\n", "|"), array("<br/>", "<br/>"), $champ)
+                        ."</div></div></td>";
+			}
+            elseif (isset($iconAction) && $iconAction->globalAction != null) {
+
+
+                if (!empty($this->popup) && $this->popup == 'true')
+                    echo "<td class=\"cursor\" style='{$style}' onClick=\"javascript:var win = window.open('" . $this->url($lienIconAction, null, true)
+                        . "','Popup','width=600,height=200,location=no,resizable=no,scrollbars=1,directories=no,menubar=no,status=no,toolbar=no');win.focus();return false;\"  "
+                        . (in_array($colonne, $this->droite) || $colonne == $this->droite ? 'align=\'right\'' : '')
+                        . ">" . "<div ". $title . " class='infoBulle" . (empty($class) ? '' : ' ' . $class)
+                        . "'><div>" . str_replace(array("\n", "|"), array("<br/>", "<br/>"), $champ)
+                        . "</div></div></td>";
+                else
+					echo "<td class=\"cursor\" style='{$style}' onClick=\"chargerPage('" . $this->url($lienIconAction, null, true) . "');\" "
+                        . (in_array($colonne, $this->droite) || $colonne == $this->droite ? 'align=\'right\'' : '')
+                        . ">" . "<div ". $title . " class='infoBulle" . (empty($class) ? '' : ' ' . $class) . "'><div>"
+                        . str_replace(array("\n", "|"), array("<br/>", "<br/>"), $champ)
+                        ."</div></div></td>";
+            }
+			else
+				echo "<td class='nocursor' style='{$style}'  "
+                    . (in_array($colonne, $this->droite) || $colonne == $this->droite ? 'align=\'right\'' : '')
+                    . ">" . "<div ". $title . " class='infoBulle" . (empty($class) ? '' : ' ' . $class)
+                    . "'><div>" . str_replace(array("\n", "|"), array("<br/>", "<br/>"), $champ)
+                    . "</div></div></td>";
+			if (!empty($this->espaceColonne)) {
+				$tableInser .= "<td>";
+				for ($nombreInter = 0; $nombreInter < $this->espaceColonne; $nombreInter++) {
+					$tableInser .= "&nbsp;";
+				}
+				$tableInser .= "</td>";
+				echo $tableInser;
+				$tableInser = null;
+			}
+			$colonne++;
+		}
+		//td des liens
+		echo "<td  class='liensoutils' >";
+
+		if ($action != null) { /** DEPRECIATED */
+			if (!empty($this->popup) && $this->popup == 'true')
+				echo "<a href='#' title='Détailler' onClick=\"javascript:var win = window.open('" . $this->url($lien, null, true)
+                    . "','Popup','width=600,height=200,location=no,resizable=no,scrollbars=1,directories=no,menubar=no,status=no,toolbar=no');win.focus();return false;\" >"
+                    ."<img src='" . $this->baseUrl() . "/img/zoom_in.png' /></a>";
+			else
+				echo "<a href='#' title='Détailler' onClick=\"chargerPage('" . $this->url($lien, null, true)
+                    . "');\" ><img src='" . $this->baseUrl() . "/img/zoom_in.png' /></a>";
+        }
+		if ($actionUpdate != null)/** DEPRECIATED */
+			echo "<a href='#' title='Modifier' onClick=\"javascript:var win = window.open('" . $this->url($lienUpdate, null, true)
+                . "','Popup','width=600,height=200,location=no,resizable=no,scrollbars=1,directories=no,menubar=no,status=no,toolbar=no');win.focus();return false;\">"
+                . "<img src='" . $this->baseUrl() . "/img/pencil.png' /></a>";
+		if ($actionDelete != null)/** DEPRECIATED */
+			echo "<a href='#' title='Supprimer' onClick=\"javascript:var win = window.open('" . $this->url($lienDelete, null, true)
+                . "','Popup','width=600,height=200,location=no,resizable=no,scrollbars=1,directories=no,menubar=no,status=no,toolbar=no');win.focus();return false;\">"
+                . "<img src='" . $this->baseUrl() . "/img/cross.png' /></a>";
+		if ($actionExtract != null)/** DEPRECIATED */
+			echo "<a href='#' title='Extraire' onClick=\"javascript:var win = window.open('" . $this->url($lienExtract, null, true)
+                . "','Popup','width=600,height=200,location=no,resizable=no,scrollbars=1,directories=no,menubar=no,status=no,toolbar=no');win.focus();return false;\">"
+                . "<img src='" . $this->baseUrl() . "/img/extraire.png' /></a>";
+		if ($actionDownload != null)
+			echo "<a href='#' title='Télécharger le fichier' onClick=\"javascript:chargerPage('" . $this->url($lienDownload, null, true) . "');\">"
+                . "<img src='" . $this->baseUrl() . "/img/download.png' /></a>";
+		if ($actionValidate != null) /** DEPRECIATED */
+			echo "<a href='#' title='Valider' onClick=\"javascript:var win = window.open('" . $this->url($lienValidate, null, true)
+                . "','Popup','width=600,height=200,location=no,resizable=no,scrollbars=1,directories=no,menubar=no,status=no,toolbar=no');win.focus();return false;\">"
+                . "<img src='" . $this->baseUrl() . "/img/validate.png' /></a>";
+
+        if ($actionGenerique != null) { /** DEPRECIATED */
+			foreach ($metaGeneriqueArray as $val) {
+				if ($val['down'])
+					echo "<a href='#' title='" . $val['title'] . "' onClick=\"javascript:chargerPage('" .
+						$this->url($val['lienGenerique'], null, true) . "');\"><img src='" . $this->
+						baseUrl() . "/img/" . $val['imagePath'] . "' /></a>";
+				else
+					echo "<a href='#' title='" . $val['title'] . "' onClick=\"javascript:var win = window.open('" .
+						$this->url($val['lienGenerique'], null, true) .
+						"','Popup','width=600,height=200,location=no,resizable=no,scrollbars=1,directories=no,menubar=no,status=no,toolbar=no');win.focus();return false;\"><img src='" .
+						$this->baseUrl() . "/img/" . $val['imagePath'] . "' /></a>";
+			}
+		}
+
+		if ($iconAction != null) {
+			foreach ($iconAction->icon as $val) {
+				$res = iconActionTraductor($val, $this->idliste, $idLigne);
+				$link = $res->type == 'LINK' ? $res->lienAction : $this->url($res->lienAction, null, true);
+				if ($res->action) {
+					if (strtolower($res->mode) == 'popup')
+						echo "<a class='" . $res->class . "' href='#' title='" . $res->legend
+                            . "' onClick=\"javascript:var win = window.open('" . $link
+                            . "','Popup','width=600,height=200,location=no,resizable=no,scrollbars=1,directories=no,menubar=no,status=no,toolbar=no');win.focus();return false;\">&nbsp;</a>";
+					elseif (strtolower($res->mode) == 'download' || strtolower($res->mode) ==
+						'nopopup')
+						echo "<a class='" . $res->class . "' href='#' title='" . $res->legend
+                            . "' onClick=\"javascript:chargerPage('" . $link
+                            . "');\">&nbsp;</a>";
+					else
+						echo "<a class='" . $res->class . "' href='#' title='" . $res->legend
+                            . "' onClick=\"javascript:var win = window.open('" . $link
+                            . "','Popup','width=600,height=200,location=no,resizable=no,scrollbars=1,directories=no,menubar=no,status=no,toolbar=no');win.focus();return false;\">&nbsp;</a>";
+				}
+				else {
+					if ($res->class)
+						echo '<span title="' . $res->legend . '" class="' . $res->class
+                            . '">&nbsp;</span>';
+					else
+						echo '<span class="iconEmpty"></span>';
+				}
+			}
+		}
+
+		echo "</td>";
+		if ($this->checktables && $this->checktables[0] && $this->checktables[0]->getAttribute('position') != 'gauche')
+			echoCheckBox($this->checktables, $idLigne);
+		echo "</div></tr>";
+		$i++;
+	}
+}
+else
+	echo - 1; //code erreur AJAX
+
+
+?>
+

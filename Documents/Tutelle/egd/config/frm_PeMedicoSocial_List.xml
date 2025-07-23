@@ -1,0 +1,171 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+	<passageSession>
+		<nom>PersonneId,ObligationId,BienId,CompteBancaireId</nom>
+		<valeur>0,0,0,0</valeur>
+	</passageSession>
+
+      <!-- ________________ Configuration Zend du formulaire
+	_____________________________________________________________________ -->
+      <formConfig>
+        <name>frm_PeMedicoSocial_List</name>
+        <!-- L'id html du formulaire : <form id="...  -->
+        <method>post</method>
+        <elements>
+
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+					<Aucun_correspondant>
+						<type>textarea</type>
+					</Aucun_correspondant>
+
+					<!-- listeTableau va contenir par la suite le tableau.
+					 Il faut toujours mettre une balise type, contenant l'information "textarea" -->
+					<listeTableau>
+						<type>textarea</type>
+					</listeTableau>
+
+          <!-- Les boutons de niveau formulaire -->
+          <!-- <submitValider>
+            <type>submit</type>
+            <options>
+              <label>Valider</label>
+            </options>
+          </submitValider>
+          <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Annuler</label>
+            </options>
+          </submitAnnuler> -->
+        </elements>
+      </formConfig>
+      <!-- ________________ Configuration "métier" spécifique du formulaire ________________________ -->
+      <formConfigSql>
+        <defaultValues>
+          <!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+          <champsTexte>
+             <defautValue>
+                <sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+                      , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+                      , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+                      , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+                      , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+         <!--         , ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')	-->
+							) AS variables_session;
+                </sql>
+             </defautValue>
+             <defautValue>
+                <sql>SELECT Null AS Aucun_correspondant;
+                </sql>
+             </defautValue>
+						<!-- Dans le cadre d'une liste, le tag "for" indiquant la zone où écrire est indispensable,
+						 et le tag liste contenant "liste" permet d'indiquer qu'il s'agit d'une liste à afficher  -->
+
+						<defautValue for="listeTableau" liste="liste">
+
+						<sql>	SELECT DISTINCT p.ID AS donneeListe
+								 , CONCAT(IF((ISNULL(p.LibelleCourt) || p.LibelleCourt = 'Fournisseur'),'',p.LibelleCourt), IFNULL(p.Nature_LibelleCourt,'')) AS 'Catégorie'
+							     , CONCAT(
+							     p.Denomination_NP,'\n',
+							     IF( NOT ISNULL(coord.Email),HtmlMailTo(coord.Email),'')
+							     ) AS 'Dénomination'
+							     , p.Adresse AS Adresse
+	 								, IF(p.checkAdresse is null ,'',CONCAT( '&lt;FONT color="#fc7e1e"&gt;',' X','&lt;/FONT&gt;'))	AS 'NC'
+							     , CONCAT(
+									 'Tél fixe : ',IFNULL(coord.Tel_Fixe,IFNULL(ad.tel_fixe,'')),'\n',
+									 'Tél mobile : ',IFNULL(coord.Tel_Mobile,''),'\n',
+									 'Télécopie : ',IFNULL(coord.fax,'')
+									 )  AS 'Téléphone'
+								<!--, CONCAT('DOWN:act_',p.xType,'_CompleteRead?SESSION_PersonneId=', p.Id) AS 'META_NAVIGATION'
+								, CONCAT('DOWN:act_',p.xType,'_Update?POST_id2update=', p.Id) AS 'META_NAVIGATION_UPDATE'
+								, CONCAT('DOWN:act_RsCommerce_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', rs.Id) AS 'META_NAVIGATION_DELETE'-->
+								, CONCAT('{'
+									,IFNULL(CONCAT('"globalAction":"DOWN:act_',p.xType,'_CompleteRead?SESSION_ProcessName=#et#SESSION_PersonneId=', p.Id,'",'), '')
+									,'"icon":['
+									,IFNULL(CONCAT('{"type" : "READ" , "action" : "DOWN:act_',p.xType,'_CompleteRead?SESSION_ProcessName=#et#SESSION_PersonneId=', p.Id, '", "legend" : "Afficher le détail du correspondant" , "mode" : "nopopup"}'),'{}')
+									,IFNULL(CONCAT(',{"type" : "UPDATE" , "action" : "DOWN:act_',p.xType,'_Update?POST_id2update=', p.Id, '", "legend" : "Mettre à jour le correspondant" , "mode" : "popup"}'),'{}')
+									,IFNULL(CONCAT(',{"type" : "DELETE" , "action" : "DOWN:act_RsCommerce_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', rs.Id, '", "legend" : "Retirer le correspondant du dossier" , "mode" : "popup"}'),'{}')
+									,IFNULL(CONCAT(',{"type" : "COURRIER" , "action" : "DOWN:act_AssCourrierPreparation_Create?SESSION_ProcessName=prc_CourrierPreparation#et#SESSION_dcType=DcCourrierEmis', '#et#SESSION_PersonneId=', p.Id, '#et#SESSION_AdresseId=', ad.Id, '", "class":"iconCourrierUpdate", "legend" : "Ecrire au correspondant" , "mode" : "nopopup"}'),',{"class" : "iconEmpty"}')
+									,IF	(rs.Favori=0
+										, IFNULL(CONCAT(',{"type" : "FAVORIADD" , "action" : "DOWN:act_RsGenerique_Favori?POST_id2update=', rs.Id, '&amp;SESSION_FavoriMode=ADD", "class":"iconFavoriAdd", "legend" : "Mettre ce correspondant en favori" , "mode" : "popup"}'),',{}')
+										, IFNULL(CONCAT(',{"type" : "FAVORIDEL" , "action" : "DOWN:act_RsGenerique_Favori?POST_id2update=', rs.Id, '&amp;SESSION_FavoriMode=DEL", "class":"iconFavoriDel", "legend" : "Retirer ce correspondant des favoris" , "mode" : "popup"}'),',{}')
+										)
+									,IF	(rs.Favori=1
+										, IFNULL(CONCAT(',{"type" : "FAVORIDOWN" , "action" : "DOWN:act_RsGenerique_FavoriPoids?POST_id2update=', rs.Id, '&amp;SESSION_FavoriMode=DOWN", "class":"iconDown", "legend" : "Descendre le favori" , "mode" : "popup"}'),',{}')
+										, ''
+										)
+									,IF	(rs.Favori=1
+										, IFNULL(CONCAT(',{"type" : "FAVORIUP" , "action" : "DOWN:act_RsGenerique_FavoriPoids?POST_id2update=', rs.Id, '&amp;SESSION_FavoriMode=UP", "class":"iconUp", "legend" : "Monter le favori" , "mode" : "popup"}'),',{}')
+										, ''
+										)
+								,']}'		) AS 'ICON_ACTION'
+								, IF(p.checkAdresse is null, '',
+										CONCAT('{"all":"", "NC" : "','  ADRESSE NON CONFORME POUR ENVOI POSTAL : \n',replace(check_adresse_explain(p.fkClient,p.fkAdrParDefaut),'"','_'),'"}')
+									 ) AS 'INFO_BULLE'
+								, CONCAT('{"all" : "',IF(rs.Favori=1,'font-weight:bold',''),'"}') AS 'CSS_STYLE'
+							FROM (pe_relationsociale rs
+								LEFT JOIN pegenerique_shortread_adresse_libelle p
+								ON (p.ID = rs.fkPE1
+									AND (p.fkClient = rs.fkClient OR p.fkClient = 0)
+									AND (p.fkDossier = rs.fkDossier OR p.fkDossier = 0)))
+
+								LEFT JOIN tr_nomenclatures n 
+									ON (n.Name = p.xCategorie  )
+								<!-- 202103003_Denormalisation_pe_coordonnee : table dénormaliée pe_coordonnee_c -->
+								<!-- 202103003_Denormalisation_pe_coordonnee : permet d'eviter les produits cartésiens entre plusieurs tables pe_coordonnee -->									
+								LEFT JOIN pe_coordonnee_c coord ON (coord.fkclient=p.fkclient AND coord.fkPers=p.Id AND coord.fkclient IN (0,%SESSION_ClientId%))
+								LEFT JOIN tr_adresse ad
+									ON (ad.fkPers=p.ID AND ad.fkClient IN (0,%SESSION_ClientId%))
+							WHERE (rs.fkClient = %SESSION_ClientId% OR rs.fkClient = 0) AND rs.fkPE2 = %SESSION_PersonneProtegeeId%
+							AND ((rs.xType = 'RsMedicoSociale')
+									 OR (rs.xType='RsCommerce' AND p.xType='PeFournisseur' and n.Groupe ='MedicoSocial'))
+							GROUP BY p.ID
+							ORDER BY rs.Favori DESC, rs.FavoriPoids, p.Denomination;
+						</sql>
+						<!-- Indiquer entre balises "liste" la donnée a passer au formulaire indiqué plus bas sous le tag 'lien' (ex : l'ID d'une personne)
+						 ELLE NE SERA PAS AFFICHEE dans le tableau  et sera récupérée sous la forme %POST_donneeListe%	 -->
+						<liste>donneeListe</liste>
+						</defautValue>
+          </champsTexte>
+          <!-- _________________ SQL d'alimentation des listes de références _________________________ -->
+          <listesReference>
+          </listesReference>
+        </defaultValues>
+        <!-- ______________________	SQL d'alimentation des liens __________________________________ -->
+        <!--	<liens>
+				</liens>		-->
+        <!-- ______________________	SQL d'execution des actions ___________________________________ -->
+        <actions>
+          <submitValider>
+            <validation>
+            </validation>
+          </submitValider>
+        </actions>
+      </formConfigSql>
+      <!-- _________________________________________________________________________
+							Mise en page du formulaire
+			______________________________________________________________________________ -->
+      <formConfigLayout>
+				<gauche>
+					<nouvellesActions>
+					</nouvellesActions>
+					<dossiers>
+					</dossiers>
+	 			</gauche>
+        <zone titre="Correspondants secteur médico-social" id="zone1">
+          <groupement>
+            <input id="listeTableau" liste="liste"/>
+          </groupement>
+        </zone>
+      </formConfigLayout>
+    </user>
+  </localhost>
+</form>

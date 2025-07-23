@@ -1,0 +1,472 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+<!-- ___________________________________________________________
+
+    Configuration Zend du formulaire 
+__________________________________________________________________ -->
+
+<formConfig>
+  <name>frm_AssTr_EfCxDocument_List</name> 
+  <method>post</method>
+  <elements> 
+
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+
+    <e_fkProtege>
+      <type>Text</type>
+      <options>
+        <label>Dossier</label>
+      </options>
+    </e_fkProtege>
+
+    <e_fkEntite>
+      <type>Text</type>
+      <options>
+        <label>Entité</label>
+      </options>
+    </e_fkEntite>
+    <e_fkUser>
+      <type>Text</type>
+      <options>
+        <label>En charge</label>
+      </options>
+    </e_fkUser>
+    <e_DoStatut>
+      <type>Text</type>
+      <options>
+        <label>Etat dossier</label>
+      </options>
+    </e_DoStatut>
+    <e_Document>
+      <type>Text</type>
+      <options>
+        <label>Intitulé Collecteur</label>
+      </options>
+    </e_Document>
+    <e_CxStatut>
+      <type>Text</type>
+      <options>
+        <label>Etat collecteur</label>
+      </options>
+    </e_CxStatut>
+    <listeTableau1>
+      <type>textarea</type>
+    </listeTableau1>
+
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Filtrer</label>
+      </options>
+    </submitSauver>
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Effacer le filtre</label>
+      </options>
+    </submitAnnuler>
+  </elements>
+</formConfig>
+
+<!-- ______________________________________________________________________
+
+    Configuration "métier" spécifique du formulaire
+____________________________________________________________________________ -->
+
+<formConfigSql>
+  <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+  <defaultValues>
+    <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+          , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+          , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+          , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+          , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+      <!--		, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')	-->
+        ) AS variables_session;
+        </sql>
+      </defautValue>
+      
+      <defautValue>
+        <sql>
+          SELECT ExtractString('%SESSION_FiltreName%', '|', 1) AS e_fkProtege
+            , ExtractString('%SESSION_FiltreName%', '|', 2) AS e_fkEntite
+            , ExtractString('%SESSION_FiltreName%', '|', 3) AS e_fkUser
+            , ExtractString('%SESSION_FiltreName%', '|', 4) AS e_DoStatut
+            , ExtractString('%SESSION_FiltreName%', '|', 5) AS e_Document
+            , ExtractString('%SESSION_FiltreName%', '|', 6) AS e_CxStatut;
+        </sql>
+      </defautValue>
+
+      <defautValue for="e_fkProtege" liste="liste" execution="noExecution">
+        <sql>
+          SELECT DISTINCT pe.Id AS id, IF(c.fkDossier=0,'*** GLOBAL ***',pe.Denomination_Courante_NP) AS Libelle
+          FROM egd.facturier_connexion c
+          LEFT JOIN peprotegee_shortread pe
+            ON pe.fkClient = c.fkClient
+            AND pe.fkDossier = c.fkDossier
+          WHERE c.fkClient = %SESSION_ClientId%
+          AND c.xType="EfCxBanque"
+          AND c.xNature="CxDocument"
+          ORDER BY IF(c.fkDossier=0,'*** GLOBAL ***',pe.Denomination_Courante_NP);
+            
+        </sql>
+        <valueCol>id</valueCol>
+        <labelCol>Libelle</labelCol>
+        <pHolderLabel>TOUS</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+
+      <defautValue for="e_fkEntite" liste="liste" execution="noExecution">
+        <sql>
+          SELECT en.Id AS id, en.LibelleCourt AS Libelle
+          FROM do_entite en
+          WHERE en.fkClient= %SESSION_ClientId%;
+        </sql>
+        <valueCol>id</valueCol>
+        <labelCol>Libelle</labelCol>
+        <pHolderLabel>TOUS</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+      
+      <defautValue for="e_fkUser" liste="liste" execution="noExecution">
+        <sql>
+        (SELECT j.jos_users_id AS id
+        , j.denomination_NP AS Name
+        , j.fon_libelle AS cadregroup
+          FROM peusers_shortread_profil j
+          WHERE j.fkClient=%SESSION_ClientId% order by j.fon_id,j.name);</sql>
+        <valueCol>id</valueCol>
+        <labelCol>Name</labelCol>
+        <group>cadregroup</group>
+        <pHolderLabel>TOUS</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+      
+      <defautValue for="e_DoStatut" liste="liste" execution="noExecution">
+        <sql>
+          SELECT 0 AS Name, 'Actif' AS LibelleLong
+          UNION
+          SELECT 1 AS Name, 'Archivé' AS LibelleLong;
+        </sql>
+        <valueCol>Name</valueCol>
+        <labelCol>LibelleLong</labelCol>
+        <pHolderLabel>TOUS</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+      
+      <defautValue for="e_CxStatut" liste="liste" execution="noExecution">
+        <sql>
+          SELECT 1 AS Name, 'En service' AS LibelleLong
+          UNION
+          SELECT 2 AS Name, 'En anomalie' AS LibelleLong;
+        </sql>
+        <valueCol>Name</valueCol>
+        <labelCol>LibelleLong</labelCol>
+        <pHolderLabel>TOUS</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+
+      <defautValue for="listeTableau1" liste="liste">
+      
+      <sql>
+        SELECT c.ID AS donneeListe
+        , CONCAT(
+            IF(c.fkDossier=0,'*** GLOBAL ***',p.Denomination_Courante_NP)
+            , '|'
+            , IFNULL(en.LibelleCourt,'')
+            ) AS 'Personne protégée|Entité'
+        , c.label AS 'Collecteur'
+        <!-- Affichage des infos issues du porte-clés sécurisé -->
+        ,IFNULL(k.login,'- Non enregistré -')  AS 'Identifiant&lt;br/&gt;(Porte-clés sécurisé)'
+        ,IF((k.login='' OR k.login IS NULL),'-','*** masqué ***') AS 'Mot de passe&lt;br/&gt;(Porte-clés sécurisé)'
+        ,'&amp;nbsp;' AS 'Etat du&lt;br/&gt;collecteur'
+        , CONCAT(COUNT(ab.Id)
+									, '|'
+									, COUNT(IF(ab.agentStatus=1,ab.Id,NULL))
+									) AS 'Nb total|Nb sync'
+        -- , DATE_FORMAT(MAX(IF(ab.agentStatus=0,ab.DCreation,NULL)),'%%d/%%m/%%Y') AS 'Dernier porte-doc&lt;/br&gt;ajouté non sync'
+        -- On utilise META_NAVIGATION car le lien globalAction ne fonctionne pas dans ICON_ACTION
+        , CONCAT('TRANS:DossierMP?SESSION_DossierId=', d.Id,'#et#SESSION_PersonneProtegeeId=', d.fkPersProtegee, '/act_EfCxDocument_List') AS META_NAVIGATION
+        , CONCAT( '{'
+                , IFNULL(CONCAT( '"globalAction":"DOWN:act_'
+                               , c.xType
+                               , '_Update?POST_id2update='
+                               , c.id
+                               , '",'
+                               )
+                        , ''
+                        )
+                , '"icon":['
+                , IFNULL(CONCAT('{"type" : "SHOW" , "action" : "DOWN:act_AuthCredentials_Read?POST_id2read=', k.id, '", "class":"iconShow", "legend" : "Voir le mot de passe" , "mode" : "popup"}'),',{"class" : "iconEmpty"}')
+                , ']}'
+                ) AS 'ICON_ACTION'
+        , CONCAT('{"all" : "'
+              ,CASE
+                WHEN (fa.agentStatus=2) THEN 'color:red@ font-weight:bold' 
+                ELSE ''
+              END
+            ,'"}'
+            ) AS 'CSS_STYLE'
+        , CONCAT('{"Etat du&lt;br/&gt;collecteur" : "'
+            ,CASE 
+              WHEN fa.agentStatus=2 THEN 'iconErrorStatus'
+              WHEN fa.agentStatus=3 THEN 'iconInitStatus'
+              ELSE 'iconValidStatus'
+            END
+            ,'"}'
+            ) AS 'CSS_CLASS'
+        , CONCAT('{"Etat du&lt;br/&gt;collecteur" : "'
+            ,CASE
+              WHEN fa.agentStatus=2 
+                THEN CONCAT(
+                        '&lt;b&gt;En anomalie&lt;/b&gt; : '
+                        ,CONCAT(
+                              IFNULL(CONCAT('\n&lt;u&gt;Information sur l''erreur rencontrée&lt;/u&gt; :\n',REPLACE(fa.lastMessage,'\n','. ')),"Aucune information disponible sur l'origine du problème.")
+                              ,IFNULL(CONCAT('\n&lt;u&gt;Recommandation&lt;/u&gt; : \n',tn.Remplissage_Indication),'')
+                            )			
+                      )
+              WHEN fa.agentStatus=3 THEN 'En cours d''initialisation' 
+              ELSE 'En service'
+            END
+            ,'"'
+            ,',"Collecteur" : "'
+              ,IF(c.login!='',IFNULL(CONCAT('Identifiant d''accès : ',c.login),''),'')
+            ,'"'
+            ,',"Identifiant&lt;br/&gt;(Porte-clés sécurisé)" : "'
+              ,'Nous vous recommandons d''enregistrer les identifiant et mot de passe dans le porte-clés sécurisé depuis l''écran du collecteur.'
+            ,'"}'
+            ) AS 'INFO_BULLE'		
+        FROM egd.facturier_connexion c
+        JOIN hab_user_acces_c hab ON hab.fkClient=c.fkClient AND hab.fkUser=%SESSION_UserId% AND hab.xType='habUsrDosAcces' AND topListeTrans='1' AND hab.fkDossier=IFNULL(c.fkDossier,0)
+        LEFT JOIN egd.facturier_agent fa
+          ON fa.connexionId = c.id
+        LEFT JOIN egd.tr_nomenclatures tn
+          ON tn.xType='NmEfAgAccesBqStatut'
+          AND tn.Name=fa.transactionStatus
+        LEFT JOIN egd.auth_credentials k
+          ON k.fkClient=c.fkClient
+          AND k.fkConnexion=c.Id
+          AND k.fkUser=%SESSION_UserId%
+          AND k.TopSuppr=0
+        LEFT JOIN egd.facturier_agent ab
+          ON ab.fkclient=c.fkclient
+          AND ab.connexionId=c.id
+          AND ab.xType='EfAgCpteBanque'
+          AND ab.xNature = 'AgCpteDocument' 
+        LEFT JOIN peprotegee_shortread p
+          ON c.fkclient = p.fkclient
+          AND c.fkdossier = p.fkdossier
+        LEFT JOIN do_dossier d
+          ON d.fkclient = c.fkclient
+          AND d.Id=c.fkDossier
+        LEFT JOIN do_entite en
+          ON en.fkClient = d.fkClient
+          AND en.Id = d.fkEntite
+        WHERE c.fkClient=%SESSION_ClientId%
+        AND c.xType="EfCxBanque"
+        AND c.xNature="CxDocument"
+        AND fa.xType = "EfAgAgent"
+        AND fa.xNature = "AgAccesDocument"
+       <!-- Critere Dossier (position 1) -->
+       AND (CASE
+           WHEN ExtractString('%SESSION_FiltreName%', '|', 1) != ''
+           THEN
+            p.Id = ExtractString('%SESSION_FiltreName%', '|', 1)
+           ELSE
+            1 = 1
+        END)
+       <!-- Critere Entite (position 2) -->
+       AND (CASE
+           WHEN ExtractString('%SESSION_FiltreName%', '|', 2) != ''
+           THEN
+            en.Id = ExtractString('%SESSION_FiltreName%', '|', 2)
+           ELSE
+            1 = 1
+        END)
+       <!-- Critere User (position 3) -->
+       AND (CASE
+           WHEN ExtractString('%SESSION_FiltreName%', '|', 3) != ''
+           THEN
+            (d.fkUserTuteur = ExtractString('%SESSION_FiltreName%', '|', 3) OR d.fkUserAdmin = ExtractString('%SESSION_FiltreName%', '|', 3) OR d.fkUserCompta = ExtractString('%SESSION_FiltreName%', '|', 3))
+           ELSE
+            1 = 1
+        END)
+      <!-- Critere DoStatut (position 4) -->
+       AND (CASE
+           WHEN ExtractString('%SESSION_FiltreName%', '|', 4) != ''
+           THEN
+            d.TopArchive = ExtractString('%SESSION_FiltreName%', '|', 4)
+           ELSE
+            1 = 1
+        END)
+       <!-- Critere Document (position 5) -->
+       AND (CASE
+           WHEN ExtractString('%SESSION_FiltreName%', '|', 5) != ''
+           THEN
+            c.Label LIKE CONCAT('%%', ExtractString('%SESSION_FiltreName%', '|', 5), '%%')
+           ELSE
+            1 = 1
+        END)
+       <!-- Critere CxStatut (position 6) -->
+       AND (CASE ExtractString('%SESSION_FiltreName%', '|', 6)
+           WHEN 1 THEN fa.agentStatus = 1
+           WHEN 2 THEN (fa.agentStatus !=1 OR ISNULL(fa.agentStatus))
+           ELSE
+            1 = 1
+        END)
+        GROUP BY c.Id
+        ORDER BY fa.agentStatus DESC,p.Denomination_NP,c.label;
+      </sql>
+      <tabEntry>
+        <champ libelle="Identifiant&lt;br/&gt;(Porte-clés sécurisé)"/>
+        <champ libelle="Mot de passe&lt;br/&gt;(Porte-clés sécurisé)"/>	
+      </tabEntry>
+      <tri>
+        <champ  libelle="Personne protégée">
+          <champsql  ordre="croissant">IF(c.fkDossier=0,'*** GLOBAL ***',p.Denomination_Courante_NP) ASC</champsql>
+          <champsql  ordre="decroissant">IF(c.fkDossier=0,'*** GLOBAL ***',p.Denomination_Courante_NP) DESC</champsql>
+        </champ>
+        <champ  libelle="Entité">
+          <champsql  ordre="croissant">en.LibelleCourt ASC</champsql>
+          <champsql  ordre="decroissant">en.LibelleCourt DESC</champsql>
+        </champ>
+        <champ libelle="Banque">
+          <champsql  ordre="croissant">c.label ASC</champsql>
+          <champsql  ordre="decroissant">c.label DESC</champsql>
+        </champ>
+        <champ libelle="Identifiant&lt;br/&gt;(Porte-clés sécurisé)">
+            <champsql  ordre="croissant">IFNULL(k.login,'') ASC</champsql>
+            <champsql  ordre="decroissant">IFNULL(k.login,'') DESC</champsql>
+          </champ>
+          <champ libelle="Mot de passe&lt;br/&gt;(Porte-clés sécurisé)">
+            <champsql  ordre="croissant">1 ASC</champsql>
+            <champsql  ordre="decroissant">1 DESC</champsql>
+          </champ>
+        <champ libelle="Nb total">
+          <champsql  ordre="croissant">COUNT(ab.Id) ASC</champsql>
+          <champsql  ordre="decroissant">COUNT(ab.Id) DESC</champsql>
+        </champ>
+        <champ libelle="Nb sync">
+          <champsql  ordre="croissant">COUNT(IF(ab.agentStatus=1,ab.Id,NULL)) ASC</champsql>
+          <champsql  ordre="decroissant">COUNT(IF(ab.agentStatus=1,ab.Id,NULL)) DESC</champsql>
+        </champ>
+        <champ libelle="Dernier cpte&lt;/br&gt;ajouté non sync">
+          <champsql  ordre="croissant">MAX(IF(ab.agentStatus=0,ab.DCreation,NULL)) ASC</champsql>
+          <champsql  ordre="decroissant">MAX(IF(ab.agentStatus=0,ab.DCreation,NULL)) DESC</champsql>
+        </champ>
+
+        <champ libelle="Etat du&lt;br/&gt;collecteur">
+          <champsql  ordre="croissant">fa.agentStatus ASC</champsql>
+          <champsql  ordre="decroissant">fa.agentStatus DESC</champsql>
+        </champ>
+        <champ libelle="Etat service&lt;br/&gt;">
+          <champsql  ordre="croissant">sc.xStatut ASC</champsql>
+          <champsql  ordre="decroissant">sc.xStatut DESC</champsql>
+        </champ>
+      </tri>
+      <liste>donneeListe</liste>
+      </defautValue>
+
+    </champsTexte>
+
+    <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+  <defautValuesHtml>
+    <defautValue for="e_Note">
+      <html>
+        <div class="font_default_color">
+          <p></p>
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+  <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+  <liens>
+</liens>
+
+  <!-- _________________________________    SQL des actions     _____________________________________________ -->
+  <actions>
+    <submitSauver>
+      <validation>
+        <sql>
+        CALL PS_Charge_4_VariableSession_Val( @xml
+                                            , 'FiltreName'
+                                            , CONCAT_WS( '|'
+                                                       , IFNULL(%FIELD_e_fkProtege%,'')
+                                                       , IFNULL(%FIELD_e_fkEntite%,'')
+                                                       , IFNULL(%FIELD_e_fkUser%,'')
+                                                       , IFNULL(%FIELD_e_DoStatut%,'')
+                                                       , IFNULL(%FIELD_e_Document%,'')
+                                                       , IFNULL(%FIELD_e_CxStatut%,'')
+                                                       )
+                                            , NULL, NULL
+                                            , NULL, NULL
+                                            , NULL, NULL
+                                            );
+        SELECT @xml;
+        </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+<!-- ______________________________________________________________________
+
+        Mise en page du formulaire
+_________________________________________________________________________ -->
+<formConfigLayout>
+  <gauche>
+      <sql>
+      SELECT
+          'Accès directs' AS groupement
+          ,'Retour Assistant Collecteurs' AS libelle
+          , 'TRANS:MonBureau/act_AssTr_Connecteurs/' AS lien
+          , '' AS infoBulle
+          , 0 AS popup					
+      </sql>
+  </gauche>
+  
+  <zone titre="Filtrer" id="zone1">
+    <displayButtons>bottom</displayButtons>
+    <groupement>
+      <input id="e_fkProtege" taille="moyen" class="ListeAutoComplete"/>
+      <input id="e_fkEntite" taille="moyen" class="ListeAutoComplete"/>
+    </groupement>
+    <groupement>
+      <input id="e_fkUser" taille="moyen" class="ListeAutoComplete"/>
+      <input id="e_DoStatut" taille="moyen" class="ListeAutoComplete"/>
+      <input id="e_CxStatut" taille="moyen" class="ListeAutoComplete"/>
+    </groupement>
+    <groupement>
+      <input id="e_Document" taille="large" />
+    </groupement>
+<!--      <groupement alignement="vertical">
+  <input id="e_Date" date="both"/>
+  </groupement>
+-->		</zone>
+  <zone titre="Collecteurs de documents" id="zone2">
+    <groupement>
+<!--				<input id="variables_session" type="note" />
+-->				<!-- Ici encore il faut indiquer que l'on traite une liste (par  liste="liste" )
+       et il faut indiquer le fichier vers lequel on va se rediriger grace au tag "lien" -->
+      <input id="listeTableau1" liste="liste" disableExport="true" droite="6" autoPagination="toutes"/>
+    </groupement>
+  </zone>
+</formConfigLayout>
+
+</user>
+</localhost>
+</form>

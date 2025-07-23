@@ -1,0 +1,346 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><!-- Le nom de la balise principale n'a pas d'impact -->
+  <localhost><!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+    <user><!-- On pourra réduire d'un niveau ici -->
+    <!--*****************************************************************************
+      *********  Partie 1 (formConfig): Configuration Zend du formulaire  *********-->
+      <formConfig>
+        <name>frm_DcCourrierEmis_Update</name><!-- L'id html du formulaire : <form id="...  -->
+        <method>post</method>
+        <elements>
+
+          <variables_session>
+            <type>hidden</type>
+            <options>
+              <readonly/>
+              <value>Var session = ?</value>
+              <cols>100</cols> <rows>1</rows>
+            </options>
+          </variables_session>
+
+          <e_type_envoi>
+            <type>select</type>
+            <options>
+              <label>Type d'Envoi</label>
+            </options>
+          </e_type_envoi>
+
+          <Intitule>
+          <type>text</type>
+          <options>
+            <label>Intitulé</label>
+            <required>True</required>
+          </options>
+          </Intitule>
+
+          <date_reelle>
+            <type>customElement</type>
+            <options>
+              <validators>
+                <isDate>
+                  <validator>Date</validator>
+                </isDate>
+              </validators>
+              <label>Date réelle</label>
+              <required>True</required>
+            </options>
+          </date_reelle>
+
+          <e_xStatutReel>
+            <type>textarea</type>
+            <options>
+              <cols>125</cols>
+              <rows>1</rows>
+              <readonly/>
+            </options>
+          </e_xStatutReel>
+
+          <e_xStatut>
+            <type>Select</type>
+            <options>
+              <label>Statut</label>
+            </options>
+          </e_xStatut>
+
+          <e_commentaire>
+            <type>textarea</type>
+            <options>
+              <label>Commentaires</label>
+              <cols>75</cols> <rows>3</rows>
+            </options>
+          </e_commentaire>
+
+          <fkOblig>
+            <type>text</type>
+            <options>
+              <label>Contrat associé</label>
+            </options>
+          </fkOblig>
+
+          <fkPersonne>
+            <type>select</type>
+            <options>
+              <label>Correspondant associé</label>
+            </options>
+          </fkPersonne>
+
+          <fkBien>
+            <type>select</type>
+            <options>
+              <label>Bien associé</label>
+            </options>
+          </fkBien>
+
+          <lignes_blanches_bas>
+            <type>textarea</type>
+            <options>
+              <readonly/>
+              <cols>47</cols>
+              <rows>4</rows>
+            </options>
+          </lignes_blanches_bas>
+
+        <!-- Les boutons de niveau formulaire -->
+          <submitSauver>
+            <type>submit</type>
+            <options>
+              <label>Valider</label>
+            </options>
+          </submitSauver>
+
+          <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Annuler</label>
+            </options>
+          </submitAnnuler>
+
+        </elements>
+      </formConfig>
+
+    <!--*******************************************************************************************
+      *******  Partie 2 (formConfigSql): Configuration "métier" spécifique du formulaire  *******-->
+      <formConfigSql>
+        <!--****** Alimentation du formulaire *****-->
+        <defaultValues>
+          <!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+          <champsTexte>
+            <defautValue>
+              <sql>SELECT c.Intitule AS Intitule
+              , DATE(IFNULL(c.DateReelle, c.DCreation)) AS DATECONVERT_date_reelle
+              , c.xStatut AS e_xStatut
+              , c.fkOblig AS fkOblig
+              , c.fkPersonne AS fkPersonne
+              , c.fkBien AS fkBien
+              , c.TypeEnvoi AS e_type_envoi
+              , CONCAT('						Statut actuel : ',n.LibelleCourt) AS e_xStatutReel
+              , c.Commentaires AS e_commentaire
+              FROM dccourrieremis_shortread c
+              LEFT JOIN nmdccoemisstatut n ON c.xStatut=n.Name
+              WHERE c.fkClient=%SESSION_ClientId% AND c.fkDossier=%SESSION_DossierId% AND c.Id=%POST_id2update%;
+              </sql>
+            </defautValue>
+            <defautValue>
+              <sql>
+              SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+                , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+                , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+                , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+                , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+                , ' ; POST_id2update=',IFNULL(%POST_id2update%,'null')
+              ) AS variables_session ;
+              </sql>
+            </defautValue>
+
+            <!-- <defautValue for="e_type_envoi">
+              <sql>SELECT c.TypeEnvoi AS type
+                  FROM    dccourrieremis_completeread c
+                  WHERE c.fkClient=%SESSION_ClientId% AND c.Id=%POST_id2update%;
+              </sql>
+            </defautValue> -->
+			      <defautValue for="fkOblig" liste="liste" execution="noExecution">
+        <sql>     
+						  
+						  SELECT ob.Id AS Id
+      , CONCAT(IF(ob.xType='ObGenerique'
+                , IFNULL(ob.Nature_LibelleCourt,'')
+                , CONCAT(IFNULL(ob.Type_LibelleCourt,''), ' - ', IFNULL(ob.Nature_LibelleCourt,''))
+                )
+              , ' - ', IFNULL(ob.Intitule,'')
+              , ' - ', IFNULL(ob.Reference,'')
+              , ' (', IFNULL(ob.Guichet,''), ')'
+              , IF(ob.xType!='ObGenerique', IFNULL(CONCAT(' - ', DATE_FORMAT(ob.DateDebut,'%%d/%%m/%%Y')),''),'')
+              ) AS Libelle
+      , UPPER(IF((ISNULL(ob.DateFin) OR ob.DateFin #sup# NOW()),'Contrats actifs','Contrats clos')) AS IsActif
+      , NmUniv.LibelleLong   AS Univers
+      , ob.Id AS JsBase_Compare
+      , ob.fkTiersRelation AS e_fkPersonne_input
+      , ob.fkBien AS e_fkBien_input
+   
+      , tmp.grp_Obj2_xNatureComp AS LesNatures
+      , tmp.Univers_Obj2_NameComp AS xUnivers_input
+  FROM obgenerique ob
+
+    LEFT JOIN (
+              SELECT  ob.xType
+                    , ob.xNature
+                    , CONCAT( IFNULL(ob.xType,"")
+                    , ",", IFNULL(ob.xNature,"")
+                    , ",", IFNULL(fn_trreglecompatibilite_get_GroupNature(0,'Rc2ObDcNat','ObligDoc',ob.xType,ob.xNature),'*')) AS grp_Obj2_xNatureComp
+                    , fn_trreglecompatibilite_get_Name(0,'Rc2ObUniv','ObligUniv',ob.xType,ob.xNature)  AS Univers_Obj2_NameComp
+                FROM(
+                    SELECT DISTINCT xType, xNature
+                      FROM ob_obligation
+                      WHERE fkClient=%SESSION_ClientId%
+                        AND fkDossier=%SESSION_DossierId%
+                     ) ob
+                ) tmp
+        ON  ob.xtype = tmp.xType
+        AND IFNULL(ob.xNature,'')=IFNULL(tmp.xNature,'')
+    LEFT JOIN nmdcunivers NmUniv
+        ON  NmUniv.fkClient=0
+        AND NmUniv.Name=tmp.Univers_Obj2_NameComp
+  WHERE ob.fkClient=%SESSION_ClientId%
+    AND ob.fkDossier=%SESSION_DossierId%
+  <!-- GROUP BY ob.Id -->
+  ORDER BY IsActif, Univers, Libelle;
+						  
+			        </sql>
+					<valueCol>Id</valueCol>
+					<labelCol>Libelle</labelCol>
+							<groupList>
+					  <group>IsActif</group>
+					  <group>Univers</group>
+					</groupList>
+					<pHolderLabel></pHolderLabel>
+					<pHolderValue>null</pHolderValue>
+      </defautValue>
+      
+			
+			
+
+			
+          </champsTexte>
+
+        <!-- 	Contenu des listes de références -->
+          <listesReference>
+
+            <e_type_envoi>
+              <sql>
+                      SELECT  NULL AS Id,    '' AS Libelle
+                UNION SELECT 'Lettre' as Id, 'Lettre' as Libelle
+                UNION SELECT 'Mail' as Id,   'Mail' as Libelle;
+              </sql>
+              <valueCol>Id</valueCol>
+              <labelCol>Libelle</labelCol>
+            </e_type_envoi>
+
+
+
+            <fkPersonne>
+              <sql>
+              (SELECT NULL AS Id, '' AS Libelle)
+              UNION
+              (SELECT p.ID AS Id , p.Denomination_NP AS Libelle
+              FROM (pe_relationsociale rs LEFT JOIN pegenerique_shortread p ON (p.ID = rs.fkPE1 AND (p.fkClient = rs.fkClient OR p.fkClient = 0) AND (p.fkDossier = rs.fkDossier OR p.fkDossier = 0)))
+              WHERE (rs.fkClient = %SESSION_ClientId% OR rs.fkClient = 0) AND rs.fkPE2 = %SESSION_PersonneProtegeeId%)
+              <!--DKH 24/07/2023: garder l'ancien correspendant meme s'il est modifié dans le contrat (supprimé dans pe_relationsociale)-->
+              UNION
+              (SELECT p.id AS ID, p.Denomination_NP AS Libelle 
+              FROM tr_document d LEFT JOIN pegenerique_shortread p ON d.fkClient = p.fkClient AND p.Id = d.fkPersonne
+              WHERE d.id=%POST_id2update%)
+              <!--FIN DKH-->
+              ORDER BY Libelle;
+              </sql>
+              <valueCol>Id</valueCol><!-- indique la colonne dont la valeur sera postée -->
+              <labelCol>Libelle</labelCol><!-- indique la colonne dont la valeur sera affichée -->
+            </fkPersonne>
+
+            <e_xStatut>
+              <sql>(SELECT NULL as Name, NULL as LibelleCourt)
+                UNION
+                (SELECT Name, LibelleCourt FROM nmdccoemisstatut
+                  WHERE Name IN ('Genere', 'OkPourEnvoi', 'EnvoyeManuellement', 'EchecEnvoi')
+                  ORDER BY Ordre);
+              </sql>
+              <valueCol>Name</valueCol>
+              <labelCol>LibelleCourt</labelCol>
+            </e_xStatut>
+
+            <fkBien>
+              <sql>
+              (SELECT NULL AS Id, '' AS Libelle)
+              UNION
+              (SELECT b.Id AS Id, CONCAT(IFNULL(n.LibelleLong,''),' - ',IFNULL(b.Intitule,'')) AS Libelle
+              FROM bi_bien b LEFT JOIN nmbiennature n ON (b.xNature=n.Name)
+              WHERE b.fkClient=%SESSION_ClientId% AND b.fkDossier=%SESSION_DossierId%)
+              ORDER BY Libelle;
+              </sql>
+              <valueCol>Id</valueCol><!-- indique la colonne dont la valeur sera postée -->
+              <labelCol>Libelle</labelCol><!-- indique la colonne dont la valeur sera affichée -->
+            </fkBien>
+
+          </listesReference>
+        </defaultValues>
+
+      <!--********** SQL des actions **********-->
+        <actions>
+          <submitSauver>
+            <prevalidation>
+            </prevalidation>
+            <validation>
+              <sql>
+              CALL PS_DcCourrierEmis_Update_Val_v3(@xml
+              , %SESSION_UserId%
+              , %SESSION_ClientId%
+              , %SESSION_DossierId%
+              , %POST_id2update%
+              , 'DcCourrierEmis' 
+              , 'CourrierEmis'
+              , %FIELD_date_reelle%
+              , %FIELD_Intitule%
+              , %FIELD_fkPersonne%
+              , %FIELD_fkOblig%
+              , %FIELD_fkBien%
+              , %FIELD_e_xStatut%
+              , %FIELD_e_type_envoi%
+              , %FIELD_e_commentaire%);
+              SELECT @xml;
+              </sql>
+            </validation>
+          </submitSauver>
+        </actions>
+      </formConfigSql>
+
+    <!--*****************************************************************************
+      *********  Partie 3 (formConfigLayout): Mise en page du formulaire  *********-->
+      <formConfigLayout>
+        <zone titre="Mise à jour d'un document">
+            <groupement>
+            <input id="e_type_envoi"/>
+            </groupement>
+          <groupement type="vertical">
+            <input id="Intitule" taille="xl" />
+          </groupement>
+          <groupement alignement="vertical">
+            <input id="date_reelle" date="both"/>
+            <input id="e_xStatut"/>
+            <input id="e_xStatutReel" type="note"/>
+          </groupement>
+          <groupement alignement="vertical">
+            <input id="fkOblig" taille="large" class="ListeAutoComplete"/>
+            <input id="fkPersonne"/>
+            <input id="fkBien"/>
+          </groupement>
+          <groupement>
+            <input id="e_commentaire"  taille="large" />
+          </groupement>
+          <groupement alignement="vertical">
+            <input id="lignes_blanches_bas" type="note" />
+          </groupement>
+        </zone>
+      </formConfigLayout>
+
+    </user>
+  </localhost>
+</form>

@@ -1,0 +1,221 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+  <localhost>
+    <user>
+
+  <passageSession>
+    <nom>BienId,CompteBancaireId</nom>
+    <valeur>0,0</valeur>
+  </passageSession>
+
+<!-- ****************************************************
+*********  Configuration Zend du formulaire  ************
+********************************************************* -->
+<formConfig>
+  <name>frm_AssCon_EtatNominatif_config</name>
+  <method>post</method>
+  <elements>
+    <!-- Elements -->
+
+    <e_Entite>
+      <type>Select</type>
+      <options>
+        <label>Entité</label>
+        <required>True</required>
+      </options>
+    </e_Entite>
+    <e_AnneePrestation>
+      <type>select</type>
+      <options>
+        <label>Année prestations</label>
+        <required>true</required>
+      </options>
+    </e_AnneePrestation>
+    
+    <e_PerPrestMoisDebInc>
+      <type>select</type>
+      <options>
+        <label>Début (inclus)</label>
+        <required>true</required>
+      </options>
+    </e_PerPrestMoisDebInc>
+    <e_PerPrestMoisFinInc>
+      <type>select</type>
+      <options>
+        <label>Fin (inclus)</label>
+        <required>true</required>
+      </options>
+    </e_PerPrestMoisFinInc>
+    <e_TopAutoFinances>
+      <type>select</type>
+      <options>
+        <label>Auto-financés inclus</label>
+        <infoBulle>
+Choisir "Non" pour que les dossiers auto-financés n'apparaissent pas.
+NB : L'auto-financement se détermine sur l'année complète. Un dossier ayant bénéficié d'un financement public
+en janvier continuera donc de figurer sur les états nominatifs mensuels ou trimestriels jusqu'à la fin de l'année.</infoBulle>
+      </options>
+    </e_TopAutoFinances>
+
+    <!-- Boutons action -->
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Valider</label>
+      </options>
+    </submitSauver>
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Annuler</label>
+      </options>
+    </submitAnnuler>
+
+  </elements>
+</formConfig>
+
+
+<!-- **************************************************
+*******  Comportement "métier" du formulaire    *******
+******************************************************* -->
+<formConfigSql>
+
+  <defaultValues>
+    <!-- ______  SQL de lecture de l'objet affiche  ___________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+SELECT dc.Rapport_param02                                 AS e_Entite
+      , YEAR(dc.Rapport_param03)                          AS e_AnneePrestation
+      , FormaterNbChiffres(MONTH(dc.Rapport_param03),2)   AS e_PerPrestMoisDebInc
+      , FormaterNbChiffres(IF(  MONTH(dc.Rapport_param04)=1
+                              , 12
+                              , MONTH(dc.Rapport_param04)-1)
+                          ,2)                             AS e_PerPrestMoisFinInc
+      , dc.Rapport_param05 AS e_TopAutoFinances
+    <!-- 202003002_optimisation_XML_Dcrapport : utilisation de la vue dcrapport_shortread au lieu de dcrapport -->
+  <!-- FROM dcrapport dc -->
+  FROM dcrapport_shortread dc
+  WHERE dc.fkClient=%SESSION_ClientId%
+    AND dc.fkDossier=0
+    AND dc.xNature='DcRpFinPubSimEtatNXL'
+  <!-- 20220622 : ajout du ORDER BY pour garantir d'utiliser toujours le même document  -->
+  ORDER BY dc.Id
+  LIMIT 1;
+        </sql>
+      </defautValue>
+    </champsTexte>
+
+        <!-- _______  SQL d'alimentation des listes deroulantes  ________ -->
+    <listesReference>
+      <e_Entite>
+        <sql>
+SELECT en.Id, CONCAT(en.LibelleLong,' (',IFNULL(en.Description,''),')') AS Libelle FROM do_entite en WHERE en.fkClient= %SESSION_ClientId% 
+        </sql>
+        <valueCol>Id</valueCol>
+        <labelCol>Libelle</labelCol>
+      </e_Entite>
+      <e_AnneePrestation>
+        <sql>(	SELECT Null AS e_annee, "-- Choisir l'année des prestations à facturer --" AS Libelle, 0 AS Ordre
+          )
+          UNION
+          (	SELECT Annee AS e_annee, Annee AS Libelle, Annee AS Ordre
+            FROM tr_cal_an
+            WHERE 	(Annee #sup# (YEAR(now())-4))
+                AND (Annee #inf# (YEAR(now())+3))
+          )
+          ORDER BY Ordre;
+        </sql>
+        <valueCol>e_annee</valueCol>
+        <labelCol>Libelle</labelCol>
+      </e_AnneePrestation>
+      <e_PerPrestMoisDebInc>
+        <sql>SELECT RIGHT(Name,2) AS Mois1, LibelleLong AS Libelle1 FROM nmmois ORDER BY Ordre;</sql>
+        <valueCol>Mois1</valueCol>
+        <labelCol>Libelle1</labelCol>
+      </e_PerPrestMoisDebInc>
+      <e_PerPrestMoisFinInc>
+        <sql>SELECT RIGHT(Name,2) AS Mois2, LibelleLong AS Libelle2 FROM nmmois ORDER BY Ordre;</sql>
+        <valueCol>Mois2</valueCol>
+        <labelCol>Libelle2</labelCol>
+      </e_PerPrestMoisFinInc>		
+      <e_TopAutoFinances>
+        <sql>SELECT Name,LibelleCourt FROM nmouinonbooleen;</sql>
+        <valueCol>Name</valueCol>
+        <labelCol>LibelleCourt</labelCol>
+      </e_TopAutoFinances>
+    </listesReference>
+  </defaultValues>
+  
+  <defautValuesHtml>
+    <defautValue for="e_NotePeriode">
+      <html>
+        <div class="font_default_color">
+          <p style="text-decoration:underline;"><br/></p>
+          <p></p>
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+
+  <!-- ________  SQL de definition des listes de liens  _____ -->
+  <liens>
+  </liens>
+
+  <!-- ________   SQL des actions   _________ -->
+  <actions>
+    <submitSauver>
+      <validation>
+        <sql>
+CALL PS_asscon_FinPub_ChoixPeriode_Val(@xml, %SESSION_UserId%, %SESSION_ClientId%
+                                      , %FIELD_e_Entite%
+                                      , %FIELD_e_AnneePrestation%
+                                      , %FIELD_e_PerPrestMoisDebInc%
+                                      , %FIELD_e_PerPrestMoisFinInc%
+                                      , %FIELD_e_TopAutoFinances%
+                                      );
+          SELECT @xml; 
+        </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+
+</formConfigSql>
+
+
+<!-- ****************************************************
+*************  Mise en page du formulaire  **************
+********************************************************* -->
+<formConfigLayout>
+   <gauche>
+    <nouvellesActions>
+    </nouvellesActions>
+    <dossiers>
+    </dossiers>
+   </gauche>
+<!--	<zone titre="Factures déjà émises pour les prestations 2009" id="zone1">
+    <groupement>
+      <input id="e_ListeFacture" liste="liste" espace="0" popup="true" espaceColonne="1" iconeSelection="true" />
+    </groupement>
+  </zone>		-->
+  <zone titre="Etat nominatif" id="zone2">
+    <groupement>
+      <html id="e_NotePeriode" />
+    </groupement>
+    <groupement alignement="vertical">
+      <input id="e_Entite" />
+      <input id="e_AnneePrestation" />
+    </groupement>
+    <groupement libelle="Période calculée" alignement="horizontal" position="top">
+      <input id="e_PerPrestMoisDebInc" taille="moyen" />
+      <input id="e_PerPrestMoisFinInc" taille="moyen" />
+    </groupement>
+    <groupement alignement="vertical">
+      <input id="e_TopAutoFinances" />
+    </groupement>
+  </zone>
+</formConfigLayout>
+
+    </user>
+  </localhost>
+</form>

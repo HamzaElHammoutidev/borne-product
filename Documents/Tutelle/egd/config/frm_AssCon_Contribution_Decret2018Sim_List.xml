@@ -1,0 +1,319 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+	<localhost>
+		<user>
+
+<passageSession>
+  <nom>PersonneId,ObligationId,BienId,CompteBancaireId</nom>
+  <valeur>0,0,0,0</valeur>
+</passageSession>
+
+<!-- __________	Configuration Zend du formulaire  ______________ -->
+<formConfig>
+  <name>frm_AssCon_Contribution_Decret2018Sim_List</name>
+  <!-- L'id html du formulaire : <form id="...  -->
+  <method>post</method>
+  <elements>
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols>
+        <rows>1</rows>
+      </options>
+    </variables_session>
+
+
+    <listeTableau>
+      <type>textarea</type>
+    </listeTableau>
+
+
+    <!-- Les boutons de niveau formulaire -->
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Retour</label>
+      </options>
+    </submitAnnuler>
+  </elements>
+</formConfig>
+
+<!-- ___ Configuration "métier" spécifique du formulaire ___ -->
+
+<formConfigSql>
+  <!-- ________   Alimentation des champs   _______ -->
+  <defaultValues>
+    <!-- _______ SQL de lecture de l'objet affiche  _______ -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+          , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+          , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+          , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+          , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+          <!-- , ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null') -->
+              ) AS variables_session;
+        </sql>
+      </defautValue>
+      
+      <defautValue for="listeTableau" liste="liste" execution="noExecution">
+        <sql>
+SELECT  tmp.fkDossier       AS donneeListe
+      , CONCAT( IFNULL(tmp.entite,' ')
+              , '|', IFNULL(tmp.mjpm,''),' ') AS 'Entité|MJPM'
+      , CONCAT(IFNULL(tmp.Denomination_NP ,'-'),'|',IFNULL(tmp.Ref,'')) AS 'Personne protégée|Réf dossier'
+
+      , CONCAT( 'Mesure : ', IFNULL(tmp.IndMes_LibCourt,'')
+        , '\n', 'Couv. : ', IFNULL(tmp.IndCouv_LibCourt,'')
+        , '\n', 'Hébgt : ', IFNULL(tmp.IndHeb_LibCourt,'')
+        , '\n', 'Période : ', IFNULL(tmp.IndPhase_LibCourt,'')
+        , '\n', 'Ress 2016 : ', IFNULL(tmp.IndResReel_Valeur,'')
+              , IF(tmp.Contrib2011_8_FcAnneeRess = 2018, CONCAT('\n (Ress 2018 : ',IFNULL(tmp.IndResProv_Valeur,''),')'),'')
+              )         AS 'Indicateurs de tarification'
+
+      , CONCAT(       IFNULL(CONCAT(tmp.Old_IndMes_Taux  ,'%%'),'')
+              , '\n', IFNULL(CONCAT(tmp.Old_IndCouv_Taux ,'%%'),'')
+              , '\n', IFNULL(CONCAT(tmp.Old_IndHeb_Taux  ,'%%'),'')
+              , '\n', IFNULL(CONCAT(tmp.Old_IndPhase_Taux,'%%'),'')
+              , IF( tmp.Contrib2011_8_FcAnneeRess = 2016
+                  , CONCAT( '\n', IFNULL(tmp.Old_IndResReel_Tranche,'')
+                          , ' : ', IFNULL(CONCAT(IF(tmp.Old_IndResReel_Taux #sup# 0,'+',''),tmp.Old_IndResReel_Taux,'%%'),''))
+                  , CONCAT( '\n', IFNULL(tmp.Old_IndResProv_Tranche,'')
+                          , ' : ', IFNULL(CONCAT(IF(tmp.Old_IndResProv_Taux #sup# 0,'+',''),tmp.Old_IndResProv_Taux,'%%'),'')
+                          , '\n(Ress 2018)')
+                  )
+              )           AS 'Anc. taux'
+
+      , CONCAT( IFNULL(CONCAT(ROUND((tmp.New_IndMes_Taux-1)*100),'%%'),'')
+        , '\n', ''
+        , '\n', IFNULL(CONCAT(ROUND((tmp.New_IndHeb_Taux-1)*100),'%%'),'')
+        , '\n', ''
+        , '\n', IFNULL(tmp.New_IndResReel_Tranche,'')
+        , ' : ', IFNULL(CONCAT(IF(tmp.New_IndResReel_Taux>0,'+',''), ROUND((tmp.New_IndResReel_Taux-1)*100), '%%'),'')
+        , IF(tmp.Contrib2011_8_FcAnneeRess = 2018, '\n(Ress 2016)', '')
+              )         AS 'Nouv. taux'
+
+      , CONCAT(   IFNULL(tmp.Old_RemMensReel,'')
+           , '|', IFNULL(tmp.New_RemMensReel,''))        AS 'Anc. tarif|Nouv. tarif'
+      , (tmp.New_RemMensReel - tmp.Old_RemMensReel)         AS 'Var. tarif'
+
+--      , tmp.Old_ContribMax
+--      , tmp.New_ContribMax
+      , CONCAT(   IFNULL(tmp.Old_FcMajeurReel,'')
+           , '|', IFNULL(LEAST(tmp.New_ContribMax, tmp.New_RemMensReel),''))    AS 'Anc. partic.|Nouv. partic.'
+      , ( LEAST(tmp.New_ContribMax, tmp.New_RemMensReel)
+        - tmp.Old_FcMajeurReel                          )                     AS 'Var. partic.'
+
+      , CAST(CONCAT('TRANS:DossierMP?SESSION_DossierId=', tmp.fkDossier
+                    , '#et#SESSION_PersonneProtegeeId=', tmp.fkPersProtegee
+                    , '//act_AssCon_Contribution'
+                    )
+            AS CHAR) AS META_NAVIGATION
+  FROM (
+    SELECT  tmp1.*
+          , ROUND(  tmp1.RemMJPMPP_Base
+                  * tmp1.New_IndMes_Taux
+                  * tmp1.New_IndHeb_Taux
+                  * tmp1.New_IndResReel_Taux
+                  , 2)       AS New_RemMensReel
+    FROM (
+          SELECT  d.fkClient
+                , d.Id                  AS fkDossier
+                , d.fkPersProtegee
+                , e.LibelleCourt        AS entite
+                , mjpm.trigramme        AS mjpm
+                , pp.Denomination_NP
+                , d.Ref
+                , per.per_DDebIncluse
+                , per.per_DFinExcluse
+                
+                , per.IndMes_Valeur
+                , per.IndMes_LibCourt
+                , per.IndCouv_Valeur
+                , per.IndCouv_LibCourt
+                , per.IndPhase_Valeur
+                , per.IndPhase_LibCourt
+                , per.IndHeb_Valeur
+                , per.IndHeb_LibCourt
+                , per.IndResReel_Valeur
+                , per.IndResProv_Valeur
+                
+                , per.IndMes_Taux         AS Old_IndMes_Taux
+                , per.IndCouv_Taux        AS Old_IndCouv_Taux
+                , per.IndHeb_Taux         AS Old_IndHeb_Taux
+                , per.IndPhase_Taux       AS Old_IndPhase_Taux
+                , per.IndResReel_Tranche  AS Old_IndResReel_Tranche
+                , per.IndResReel_Taux     AS Old_IndResReel_Taux
+                , per.IndResProv_Tranche  AS Old_IndResProv_Tranche
+                , per.IndResProv_Taux     AS Old_IndResProv_Taux
+                , per.Contrib2011_8_FcAnneeRess
+
+                , CASE
+                    WHEN per.IndMes_Valeur IN ('ObCurRenforcee','ObMaj','ObMandatSpecial','ObSauvDeJustice')THEN 1
+                    WHEN per.IndMes_Valeur = 'ObTutelle' THEN 0.9
+                    ELSE 0.5
+                  END                     AS New_IndMes_Taux
+                , CASE
+                    WHEN per.IndHeb_Valeur = 'ET' THEN 0.8
+                    ELSE 1
+                  END                     AS New_IndHeb_Taux
+                , CASE
+                    WHEN per.IndResReel_Valeur BETWEEN     0 AND 17599 THEN 'T1'
+                    WHEN per.IndResReel_Valeur BETWEEN 17599 AND 24639 THEN 'T2'
+                    WHEN per.IndResReel_Valeur BETWEEN 24639 AND 28159 THEN 'T3'
+                    WHEN per.IndResReel_Valeur BETWEEN 28159 AND 31679 THEN 'T4'
+                    WHEN per.IndResReel_Valeur BETWEEN 31679 AND 35199 THEN 'T5'
+                    WHEN per.IndResReel_Valeur BETWEEN 35199 AND 38719 THEN 'T6'
+                    WHEN per.IndResReel_Valeur BETWEEN 38719 AND 45758 THEN 'T7'
+                    WHEN per.IndResReel_Valeur BETWEEN 45758 AND 52796 THEN 'T8'
+                    WHEN per.IndResReel_Valeur BETWEEN 52796 AND 79197 THEN 'T9'
+                    WHEN per.IndResReel_Valeur > 79197 THEN 'T10'
+                    ELSE Null
+                  END                   AS New_IndResReel_Tranche
+                , CASE
+                    WHEN per.IndResReel_Valeur BETWEEN     0 AND 17599 THEN 1
+                    WHEN per.IndResReel_Valeur BETWEEN 17599 AND 24639 THEN 1.17
+                    WHEN per.IndResReel_Valeur BETWEEN 24639 AND 28159 THEN 1.30
+                    WHEN per.IndResReel_Valeur BETWEEN 28159 AND 31679 THEN 1.55
+                    WHEN per.IndResReel_Valeur BETWEEN 31679 AND 35199 THEN 1.85
+                    WHEN per.IndResReel_Valeur BETWEEN 35199 AND 38719 THEN 2.20
+                    WHEN per.IndResReel_Valeur BETWEEN 38719 AND 45758 THEN 2.50
+                    WHEN per.IndResReel_Valeur BETWEEN 45758 AND 52796 THEN 2.60
+                    WHEN per.IndResReel_Valeur BETWEEN 52796 AND 79197 THEN 2.90
+                    WHEN per.IndResReel_Valeur > 79197 THEN 3.40
+                    ELSE Null
+                  END                   AS New_IndResReel_Taux
+
+                , per.RemMJPMPP_Base
+                , per.RemMensReel       AS Old_RemMensReel
+   
+                , per.ContribReel_a     AS Old_ContribMax
+                , IF( per.IndResReel_Valeur #inf# 9692.01
+                    , 0
+                    , ROUND(  ( 9692 * 0.006
+                              + GREATEST(LEAST(per.IndResReel_Valeur,  17599) -  9692, 0) * 0.085
+                              + GREATEST(LEAST(per.IndResReel_Valeur,  43999) - 17599, 0) * 0.20
+                              + GREATEST(LEAST(per.IndResReel_Valeur, 105597) - 43999, 0) * 0.03
+                              ) / 12
+                            , 2)
+                    )                   AS New_ContribMax
+
+                , per.FcRemMens         AS Old_FcRemMens
+                , per.FcMajeurReel      AS Old_FcMajeurReel
+                , per.FcFinPubReel      AS Old_FcFinPubReel
+            FROM do_dossier d
+              LEFT JOIN do_entite e
+                  ON e.fkClient=d.fkClient AND e.Id=d.fkEntite
+              LEFT JOIN peusers mjpm
+                  ON mjpm.fkClient=d.fkClient AND mjpm.jos_users_id = d.fkUserTuteur
+              LEFT JOIN peprotegee_completeread pp
+                  ON pp.fkClient=d.fkClient AND pp.Id = d.fkPersProtegee
+              LEFT JOIN asscon_periode_c_completeread per
+                ON per.fkClient = d.fkClient AND per.fkDossier = d.Id
+               AND per_DFinExcluse = '2018-09-01'
+            WHERE d.fkClient = %SESSION_ClientId%
+              AND d.topArchive = 0
+              AND per.IndMes_Valeur NOT IN ('ObMasp','ObMandatAdHoc','ObAbsence')
+          ) tmp1
+        ) tmp
+        ORDER BY tmp.Denomination_NP;
+        </sql>
+        <sqlcount>
+SELECT COUNT(d.Id) as `nb_ligne`
+  FROM do_dossier d
+    LEFT JOIN do_entite e
+        ON e.fkClient=d.fkClient AND e.Id=d.fkEntite
+    LEFT JOIN peusers mjpm
+        ON mjpm.fkClient=d.fkClient AND mjpm.jos_users_id = d.fkUserTuteur
+    LEFT JOIN peprotegee_completeread pp
+        ON pp.fkClient=d.fkClient AND pp.Id = d.fkPersProtegee
+    LEFT JOIN asscon_periode_c_completeread per
+      ON per.fkClient = d.fkClient AND per.fkDossier = d.Id
+     AND per_DFinExcluse = '2019-01-01'
+  WHERE d.fkClient = %SESSION_ClientId%
+    AND d.topArchive = 0
+    AND per.IndMes_Valeur NOT IN ('ObMasp','ObMandatAdHoc','ObAbsence')
+  ;
+        </sqlcount>
+        <tabEntry>
+          <champ libelle="Entité|MJPM" />
+          <champ libelle="Personne protégée|Réf dossier" />
+          <champ libelle="Indicateurs de tarification" />
+          <champ libelle="Anc. taux" />
+          <champ libelle="Nouv. taux" />
+          <champ libelle="Anc. tarif|Nouv. tarif" />
+          <champ libelle="Var. tarif" />
+          <champ libelle="Anc. partic.|Nouv. partic." />
+          <champ libelle="Var. partic." />
+        </tabEntry>
+        <liste>donneeListe</liste>
+      </defautValue>
+    </champsTexte>
+
+    <!-- _____  SQL d'alimentation des listes deroulantes ________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+
+  <defautValuesHtml>
+    <defautValue for="htmlInfo">
+      <sql>
+SELECT '' AS v_void;
+      </sql>
+      <html>
+        <div class="font_default_color">
+          <p><u>AVERTISSEMENTS :</u></p>
+          <p>1) Cette simulation est basée sur les <b><u>barèmes provisoires</u></b> présentés dans la note diffusée par la DGCS.</p>
+          <p>2) La comparaison Anc./Nouv. ne prend pas en compte les impacts suivants :</p>
+          <p>   - exclusion des résidences principales de l'assiette des ressources,</p>
+          <p>   - suppression des majorations d'ouverture et de fin (les montants "Anc." sont ceux pour les périodes standard).</p>
+          <br/>
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+
+  <!-- ______  SQL de definition des listes de liens ________ -->
+  <liens>
+  </liens>
+
+  <!-- ______    SQL des actions     __________________ -->
+  <actions>
+  </actions>
+</formConfigSql>
+
+			<!-- ______________________________________________________________________
+
+				Mise en page du formulaire
+_________________________________________________________________________ -->
+<formConfigLayout>
+  <gauche>
+    <nouvellesActions>
+      <input libelle="Retour Tableau de Bord" lien="TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_CliTableauBord" />
+    </nouvellesActions>
+    <dossiers>
+      <input libelle="--------   FINANCEMENT   -----------" lien="TRANS:/../act_SitAssiette_CreateMulti" />
+      <input libelle="Suivi participations" lien="TRANS:/../act_AssCon_Contribution_List" />
+      <input libelle="Suivi ressources" lien="TRANS:/../act_SitAssiette_CreateMulti" />
+      <input libelle="Suivi factures" lien="TRANS:/../act_AssCon_Facture_List" />
+      <input libelle="Règlement factures" lien="TRANS:/../act_AssCon_ReglerMultiMP" />
+      <input libelle="Fin. public - Etat nominatif" lien="TRANS:/../act_AssCon_EtatNominatif" />
+    </dossiers>
+  </gauche>
+  <zone titre="Evolution de la participation des personnes protégées" id="zone5">
+    <groupement>
+<!--      <input id="variables_session" type="note" />  -->
+      <html id="htmlInfo" />
+    </groupement>
+    <groupement>
+      <input id="listeTableau" liste="liste" espace="0" popup="false" droite="4,5,6,7,8,9" espaceColonne="0" iconeSelection="true" />
+    </groupement>
+  </zone>
+</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

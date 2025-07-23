@@ -1,0 +1,343 @@
+<?php 
+include_once("php2js.php");
+echo $this->docType();
+//var_dump($_SESSION['EGD']);
+$popupEdition = ContextsManager::getInstance()->getRequest()->getParam(base64_encode('popupEdition'));
+REQUIRE_ONCE( "../application/classes/QAS/constants.inc" );
+
+$logger = Zend_Registry::get("logger");
+// Récupération des résultats
+$sDataId = $this->sDataId;
+$sCountryName = $this->sCountryName;
+$asUserInput = $this->asUserInput ;
+$asOriginalInput = $this->asOriginalInput;
+
+
+// Are we re-verifying?
+$bAlreadyVerified = $this->bAlreadyVerified;
+$asMonikers = $this->asMonikers;
+$sErrorInfo = $this->sErrorInfo;
+$asPreviews = $this->asPreviews;
+$asLines = $this->asLines;
+$result = $this->result;
+$asAddress = $this->asAddress;
+$asPostcodes = $this->asPostcodes;
+
+
+if(empty($popupEdition)) // Il ne s'agit pas d'une popup
+{
+	include_once 'entete.phtml';
+	include_once 'menu.phtml';
+?>
+	<div id="corps">
+		<div id="colgauche">
+			<?php echo $this->render("gauche.phtml") ?>
+		</div>		
+<?php 
+}
+else // Il s'agit d'une popup
+{
+?>
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="fr" lang="fr">
+<head>
+	<title><?php echo $this->escape($this->title); ?></title>
+	<meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+	<link rel="stylesheet" type="text/css" href="<?php echo $this->baseUrl(); ?>/css/styles.css" media="screen, print" />
+	<link rel="stylesheet" href="<?php echo $this->baseUrl(); ?>/js/pagination/pagination.css" />
+	<script type="text/javascript" 	src="<?php echo $this->baseUrl(); ?>/js/scripts.js"></script>
+	<script type="text/javascript" src="<?php echo $this->baseUrl(); ?>/js/pagination/jquery.min.js"></script>
+    <script type="text/javascript" src="<?php echo $this->baseUrl(); ?>/js/pagination/jquery.pagination.js"></script>
+	<script type="text/javascript"> 
+		function resizeKLEE()
+		{
+			var haut = document.getElementById("colcentre").offsetWidth; 
+			var TypeNavigateur = navigator.appName;
+			var largeur = document.getElementById("colcentre").offsetWidth; //597  = largeur
+			largeur += 60;
+			var hauteur = (document.body.offsetHeight) + 20;
+			if (TypeNavigateur == "Netscape") // cas fixerox : ne prend pas en compte la taille de la zone de bouton
+			{
+				hauteur += 65;
+			}
+		
+			var largeur_ecran = screen.width;
+			var hauteur_ecran = screen.height;
+			var pos_gauche = (largeur_ecran - largeur)/2;
+			var pos_haut = (hauteur_ecran - hauteur)/2;
+			window.moveTo(pos_gauche,pos_haut);
+			window.resizeTo(largeur,hauteur); 
+		}
+	<?php
+	if(count($asMonikers)>16)
+	{
+		echo php2js($asMonikers,'asMonikers');
+		echo php2js($asPreviews,'adresses');
+		echo php2js($asPostcodes,'codesPostaux');
+	?>	
+		function pageselectCallback(page_index, jq){
+				
+                // Get number of elements per pagionation page from form
+                var items_per_page = $('#items_per_page').val();
+                var max_elem = Math.min((page_index+1) * items_per_page, asMonikers.length);
+                var newcontent = '<table border="0">';
+				
+                // Iterate through a selection of the content and build an HTML string
+				var tabIndex = 0;
+                for(var i=page_index*items_per_page;i<max_elem;i++)
+                {
+                    // Prétraitement de l'adresse : 
+					var adresse_affiche = adresses[i];
+					var htmlspecialchars ={ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;"}
+					$.each(htmlspecialchars, function(k,v){
+						adresse_affiche = adresse_affiche.replace(k,v);
+						adresse_affiche = adresse_affiche.replace(k,v);
+					})
+					
+					newcontent += '<tr><td><input type=radio name="<?php echo MONIKER ?>" tabindex="'+tabIndex+'" value="'+asMonikers[i]+'" style="width:20px;">';
+					newcontent += '</td><td>'+adresse_affiche+'</td>';
+					newcontent += '<td nowrap>'+codesPostaux[i]+'</td></tr>';
+					
+                }
+				newcontent += '</table>';
+                // Replace old content with new content
+                $('#Searchresult').html(newcontent);
+				resizeKLEE();
+                // Prevent click eventpropagation
+                return false;
+            }
+
+            // The form contains fields for many pagiantion optiosn so you can
+            // quickly see the resuluts of the different options.
+            // This function creates an option object for the pagination function.
+            // This will be be unnecessary in your application where you just set
+            // the options once.
+            function getOptionsFromForm(){
+                var opt = {callback: pageselectCallback};
+                // Collect options from the text fields - the fields are named like their option counterparts
+                $("input:hidden").each(function(){
+					if(this.className.match(/numKLEE/))
+					{
+						opt[this.name] = parseInt(this.value);
+					}
+					else if(this.className.match(/optKLEE/))
+					{
+						opt[this.name] = this.value;
+					}
+                });
+                // Avoid html injections in this demo
+                var htmlspecialchars ={ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;"}
+                $.each(htmlspecialchars, function(k,v){
+                    opt.prev_text = opt.prev_text.replace(k,v);
+                    opt.next_text = opt.next_text.replace(k,v);
+                })
+                return opt;
+            }
+
+            // When document has loaded, initialize pagination and form
+            $(document).ready(function(){
+                // Create pagination element with options from form
+                var optInit = getOptionsFromForm();				
+                $("#Pagination").pagination(asMonikers.length, optInit);
+				
+            });
+	<?php
+	}
+	?>
+	</script>
+	
+		
+    <?php echo $this->headScript(); ?>
+    <?php echo $this->headStyle() ?>
+    
+</head>
+
+<body>
+
+<!-- [Debug] $this->baseUrl() : <?php echo $this->baseUrl(); ?> -->
+
+<div id="conteneur">
+	<div id="corps">
+<?php
+}
+
+// PARTIE COMMUNE POPUP OU NON
+
+?>
+		<div id="colcentre">
+		<h3 class='vert'>Adresse postale</h3>
+		<form method="post" action="" style="background:none;">
+	
+			<div class="zone">
+				<a href="#">
+					<img class="bouton" alt="Réduire" src="<?php echo $this->baseUrl() ?>/img/bt_moins.gif"/></a>
+				<h3>Vérifier votre adresse</h3>
+				<div class="intzone">
+<?php
+
+	if(empty($asLines))
+	{
+		$asLines = $asAddress;
+	}
+
+	if(empty($sErrorInfo) ||$sErrorInfo =="Vérifiez l'exactitude de votre adresse.")
+	{
+		echo "<p style=\"margin:2px 0 0 12px;\">L'adresse a été validée. Confirmez vous ce choix ?<br>";
+		$inputHidden = "";
+		
+		foreach( $asLines as $sLine )
+		{
+			if(!empty($sLine) && $sLine != "FRX")
+			{
+				echo "<br>".$sLine ;
+				$inputHidden .= $sLine."|";
+			}
+		}
+		?>
+		</p><input type='hidden' name='adresseValidate' value='<?php echo $inputHidden ?>' />
+		<div class="boutons">
+			<div class="bouton">
+				<input type="submit" value="Valider" tabindex="<?php echo $iTab + count( $asMonikers ) ?>" name="valider_retourQAS" />
+			</div>
+			<div class="bouton">
+				<input type="submit" value="Conserver l'adresse saisie" tabindex="<?php echo $iTab + count( $asMonikers ) ?>" name="annuler_retourQAS" />
+			</div>
+		</div>
+		<?php 
+	}
+	else
+	{
+		$erreur = 0;
+		if(strtolower($this->sVerifyLevel)== "multiple" || !empty($asMonikers))
+		{
+			echo "<p style=\"margin:2px 0 0 12px;\">Plusieurs adresses sont possibles, veuillez en choisir une parmi la liste :</p>";
+		}
+		elseif($this->sVerifyLevel==NULL)
+		{
+			$errorAffiche = $this->sErrorInfo;
+			$logger->crit("QAS : Une erreur est survenue : $errorAffiche");
+			if($this->sErrorInfo == "Licensing failure has occurred with one or more data sets [-4571] ")
+			{
+				$errorAffiche = "Adresse non trouvée";
+			}
+			echo "<p style=\"margin:2px 0 0 12px;\">".$errorAffiche."</p>";
+			$erreur = 1;
+		}
+		else
+		{
+			echo "<p style=\"margin:2px 0 0 12px;\">Veuillez vérifier les informations saisies.</p>";
+			$erreur = 2;
+		}
+		
+		?>
+		
+						
+<?php
+		$iRadio = ++$iTab;
+		$i = 0;
+		
+		if(is_array($asMonikers))
+		{
+			
+			$countMonikers = count($asMonikers);
+			if($countMonikers == 1)
+			{
+				$asPrev = htmlspecialchars( $asPreviews[ 0 ], ENT_QUOTES );
+				//$inputHidden = str_replace(", ","|",$inputHidden);
+				$explodeHidden = explode(", ",$asPrev);
+				
+				$tailleExplodeHidden = count($explodeHidden);
+				for($j=0;$j<$tailleExplodeHidden;$j++)
+				{
+					if($j == ($tailleExplodeHidden-1))
+					{
+						$inputHidden .= $asPostcodes[0]." ";
+					}
+					$inputHidden .= $explodeHidden[$j]."|";
+				}	
+				?>
+				<input type='hidden' name='adresseValidate' value='<?php echo $inputHidden ?>' />
+				<?php
+				
+			}	
+			if($countMonikers <16 || empty($popupEdition)) // Pas de pagination pour 15 adresses ou si on n'est pas en mode pop-up
+			{
+				echo '<table border="0">';
+				foreach( $asMonikers as $sMoniker )
+				{
+	?>				<tr>
+						<td>
+							<input type=radio name="<?php echo MONIKER ?>" tabindex="<?php echo $iRadio ?>" value="<?php echo $sMoniker ?>" style="width:20px;">
+						</td><td>
+							<?php echo htmlspecialchars( $asPreviews[ $i ], ENT_QUOTES ) ?>
+						</td>
+						<td nowrap><?php echo $asPostcodes[$i] ?></td>						
+					</tr>
+	<?php
+					$i++;
+					/* bump up tab index as we used one for the button */
+					$iTab++;
+				}
+				echo '</table>';
+			}
+			else // Pagination pour plus de 15 adresses
+			{
+				
+				echo '<input type="hidden" value="15" name="items_per_page" id="items_per_page" class="numKLEE"/>
+				<input type="hidden" value="10" name="num_display_entries" id="num_display_entries" class="numKLEE"/>
+				<input type="hidden" value="2" name="num_edge_entries" id="num_edge_entries" class="numKLEE"/>
+				<input type="hidden" value="<< Pr&eacute;c&eacute;dent" name="prev_text" id="prev_text" class="optKLEE"/>
+				<input type="hidden" value="Suivant >>" name="next_text" id="next_text" class="optKLEE"/>';
+				echo '<div id="Searchresult">La liste des adresses va s\'afficher ici ...</div>';
+				echo '<div id="Pagination" class="pagination"></div><div class="clear"></div>';
+			}
+		}
+		
+		
+?>						
+						<input type="hidden" name="<?php echo CONTROL_COMMAND ?>" />
+						<input name="<?php echo COUNTRY_NAME ?>" type="hidden" value="<?php echo $sCountryName ?>" >
+						<div class="boutons">
+						<?php 
+						if($erreur==0)
+						{
+						?>
+							<div class="bouton">
+								<input type="submit" value="Valider" tabindex="<?php echo $iTab + count( $asMonikers ) ?>" name="valider_retourQAS" />
+							</div>
+						<?php 
+						}
+						?>
+							<div class="bouton">
+								<input type="submit" value="Conserver l'adresse saisie" tabindex="<?php echo $iTab + count( $asMonikers ) ?>" name="annuler_retourQAS" />
+							</div>
+						</div>
+				<?php		
+					}
+				?>
+					</table><div class="clear"></div>
+				</div>
+			</div>
+				
+		</form>
+		</div>	
+		<?php 
+		if(empty($popupEdition)) // Il ne s'agit pas d'une popup
+		{
+			include_once('lienEtPiedPage.phtml');
+			echo "</div></body></html>";
+		}
+		else // Il  s'agit d'une popup
+		{
+		?>
+		</div>
+		<div class="clear"></div>
+	</div>
+</div>
+
+<script type="text/javascript">
+			resizeKLEE();
+
+			</script>
+</body>
+</html>
+<?php } ?>

@@ -1,0 +1,286 @@
+<?xml version="1.0" encoding="utf-8"?>
+<form>
+  <localhost>
+    <user>
+      <!-- *********** XML genere le 2009-04-19 19:15:35 avec la version 1 de tools_ConstruireXml ******** -->
+      <!-- ****** Preambule : variables de session, etc. ****** -->
+      <!-- Pas de preambule requis pour ce formulaire -->
+      <!-- ****** Configuration Zend du formulaire ******* -->
+      <passageSession>
+		<nom></nom>
+		<valeur></valeur>
+	  </passageSession>
+	  <formConfig>
+        <name>frm_AssTr_CmdGenerique_Recherche</name>
+        <method>post</method>
+        <elements>
+		  <e_DateMin>
+            <type>customElement</type>
+            <options>
+              <validators>
+                <isDate>
+                  <validator>Date</validator>
+                </isDate>
+              </validators>
+              <label>ente le</label>
+			        <required>True</required>
+            </options>
+          </e_DateMin>
+		  <e_DateMax>
+            <type>customElement</type>
+            <options>
+              <validators>
+                <isDate>
+                  <validator>Date</validator>
+                </isDate>
+              </validators>
+              <label>et le</label>
+			        <required>True</required>
+            </options>
+      </e_DateMax>
+
+		     <e_numBondeCommande>
+            <type>text</type>
+            <options>
+              <label>N° de bon de commande</label>
+            </options>
+        </e_numBondeCommande>
+
+        <e_motcle>
+          <type>text</type>
+          <options>
+              <label>Recherche par mot-clé</label>
+              <infoBulle>le(s) mot-clé(s) saisis seront recherché(s) dans l'intitulé et le commentaire du bon de commande</infoBulle>
+          </options>
+        </e_motcle>
+
+        <e_Dossier>
+          <type>text</type>
+          <options>
+            <label>Dossier</label>
+          </options>
+        </e_Dossier>
+
+        <e_TypeRecherche>
+          <type>text</type>
+          <options>
+            <label>Type de recherche</label>
+          </options>
+        </e_TypeRecherche>
+
+        <e_Signataire>
+          <type>text</type>
+          <options>
+            <label>Signataire</label>
+          </options>
+        </e_Signataire>
+
+        <e_Fournisseur>
+          <type>text</type>
+          <options>
+            <label>Fournisseur</label>
+          </options>
+        </e_Fournisseur>
+
+		  <submitSauver>
+            <type>submit</type>
+            <options>
+              <label>Valider</label>
+            </options>
+          </submitSauver>
+          <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Retour</label>
+            </options>
+          </submitAnnuler>
+        </elements>
+      </formConfig>
+      <!-- ****** Configuration metier du formulaire ******* -->
+      <formConfigSql>
+        <defaultValues>
+          <!-- SQL de lecture du (ou des) objet(s) existant -->
+          <champsTexte>
+            <defautValue>
+              <sql>
+                SELECT  DATE_FORMAT(IF(ExtractString('%SESSION_ctxActAsstrCmdGeneriqueRecherche%', '|', 2)='',DATE_SUB(NOW(), INTERVAL 1 YEAR),ExtractString('%SESSION_ctxActAsstrCmdGeneriqueRecherche%', '|', 2)), '%%d%/%%m%/%%Y') AS e_DateMin
+                      , DATE_FORMAT(IF(ExtractString('%SESSION_ctxActAsstrCmdGeneriqueRecherche%', '|', 3)='',CURDATE(),ExtractString('%SESSION_ctxActAsstrCmdGeneriqueRecherche%', '|', 3)), '%%d%/%%m%/%%Y') AS e_DateMax
+                      , IF (ExtractString('%SESSION_ctxActAsstrCmdGeneriqueRecherche%', '|', 1) = '', '', ExtractString('%SESSION_ctxActAsstrCmdGeneriqueRecherche%', '|', 1)) AS e_numBondeCommande
+                      , IF (ExtractString('%SESSION_ctxActAsstrCmdGeneriqueRecherche%', '|', 4) != '' AND ExtractString('%SESSION_ctxActAsstrCmdGeneriqueRecherche%', '|', 1) = '', ExtractString('%SESSION_ctxActAsstrCmdGeneriqueRecherche%', '|', 4), '') AS e_motcle
+                      , IF (ExtractString('%SESSION_ctxActAsstrCmdGeneriqueRecherche%', '|', 5) != '-1' AND ExtractString('%SESSION_ctxActAsstrCmdGeneriqueRecherche%', '|', 1) = '', ExtractString('%SESSION_ctxActAsstrCmdGeneriqueRecherche%', '|', 5),'-1') AS e_Dossier
+                      , IF (ExtractString('%SESSION_ctxActAsstrCmdGeneriqueRecherche%', '|', 6) != '-1' AND ExtractString('%SESSION_ctxActAsstrCmdGeneriqueRecherche%', '|', 1) = '', ExtractString('%SESSION_ctxActAsstrCmdGeneriqueRecherche%', '|', 6),'-1') AS e_Fournisseur
+                      , IF (ExtractString('%SESSION_ctxActAsstrCmdGeneriqueRecherche%', '|', 7) != '-1' AND ExtractString('%SESSION_ctxActAsstrCmdGeneriqueRecherche%', '|', 1) = '', ExtractString('%SESSION_ctxActAsstrCmdGeneriqueRecherche%', '|', 7),'-1') AS e_Signataire    
+                      , IF(ExtractString('%SESSION_ctxActAsstrCmdGeneriqueRecherche%', '|', 8)='',('-3'),ExtractString('%SESSION_ctxActAsstrCmdGeneriqueRecherche%', '|', 8)) AS e_TypeRecherche     
+                      ;
+              </sql>
+			      </defautValue>
+
+            <defautValue for="e_Signataire" liste="liste" execution ="noExecution">
+              <sql>
+                SELECT  jos_users_id AS Id
+                      , denomination_NP AS Libelle
+                      , fon_libelle AS cadregroup
+                FROM peusers j
+                WHERE fkClient=%SESSION_ClientId%
+                ORDER BY fon_id,name;
+                              ;
+              </sql>
+              <valueCol>Id</valueCol>
+              <labelCol>Libelle</labelCol>
+              <group>cadregroup</group>
+              <pHolderLabel>-- TOUS --</pHolderLabel>
+              <pHolderValue>-1</pHolderValue>
+            </defautValue>
+
+            <defautValue for="e_TypeRecherche" liste="liste" execution ="noExecution">
+              <sql>
+                  SELECT -3 as 'Id', "Date d'émission" as 'libelle'
+                UNION
+                  SELECT -2 as 'Id', 'Date de modification' as 'libelle'
+                  ;
+              </sql>
+              <valueCol>Id</valueCol>
+              <labelCol>libelle</labelCol>
+            </defautValue>
+
+            <defautValue for="e_Dossier" liste="liste" execution ="noExecution">
+              <sql>
+                SELECT A.Id, A.Intitule, A.cadregroup
+                FROM
+                (
+                  SELECT  0 AS Id
+                        , 'Non affecté' AS Intitule
+                        , '' AS cadregroup
+                  UNION
+                  SELECT  do.Id AS Id
+                        , CONCAT(pe.Denomination_NP, IFNULL(CONCAT(' (',do.ref,')'),'')) AS Intitule
+                        , IF(do.TopArchive=0,'Actif','Archivé') AS cadregroup
+                  FROM peprotegee_shortread pe
+                  JOIN do_dossier do ON (do.fkClient=pe.fkClient AND do.Id=pe.fkDossier)
+                  JOIN hab_user_acces_c hab ON hab.fkClient=do.fkClient AND hab.fkUser=%SESSION_UserId% AND hab.xType='habUsrDosAcces' AND topListeTrans='1' AND hab.fkDossier=do.Id
+                  WHERE pe.fkClient=%SESSION_ClientId%
+                ) A
+                ORDER BY A.cadregroup,A.Intitule;
+              </sql>
+              <valueCol>Id</valueCol>
+              <labelCol>Intitule</labelCol>
+              <group>cadregroup</group>
+              <pHolderLabel>-- TOUS --</pHolderLabel>
+              <pHolderValue>-1</pHolderValue>
+            </defautValue>
+
+            <defautValue for="e_Fournisseur" liste="liste" execution ="noExecution">
+              <sql>
+                SELECT DISTINCT d.Id AS Id
+                              , d.denomination AS Libelle
+                  FROM cpta_cmdcommande c
+                  LEFT JOIN pegenerique_shortread d
+                    ON (d.fkClient=c.fkClient OR d.fkClient=0) AND d.Id=c.fkDest
+                  WHERE c.fkClient=%SESSION_ClientId% 
+                        AND IF('@refList'= -1, 0, c.fkDossier = '@refList' )
+                  ;
+              </sql>
+              <valueCol>Id</valueCol>
+              <labelCol>Libelle</labelCol>
+              <pHolderLabel>-- TOUS --</pHolderLabel>
+              <pHolderValue>-1</pHolderValue>
+            </defautValue>
+          </champsTexte>
+          <!-- SQL d'alimentation des listes deroulantes LEFT JOIN pegenerique_shortread d ON (d.fkClient=c.fkClient OR d.fkClient=0) AND d.Id=c.fkDest  -->
+          <listesReference>
+
+          </listesReference>
+        </defaultValues>
+
+				<defautValuesHtml>
+				  <!-- ______________________________  SQL d'alimentation du msg Note _______________________________________ -->
+					<defautValue for="e_Note">
+						<sql>
+							SELECT "Dans le cas où le N° de bon de commande est saisi, &lt;b&gt;les critères de recherche suivants ne seront pas pris en compte.&lt;/b&gt;"
+							AS v_note;
+						</sql>
+							<html>
+								<div class="font_default_color noteEncadre">
+									<p><var>v_note</var></p>
+								</div>
+							</html>
+					</defautValue>
+				</defautValuesHtml>
+
+        <!-- SQL d'execution des actions -->
+        <actions>
+          <submitSauver>
+            <validation>
+              <sql>		CALL PS_Charge_5_VariableSession_Val(@xml
+              						, 'ctxActAsstrCmdGeneriqueRecherche', CONCAT_WS('|'
+											, IFNULL(%FIELD_e_numBondeCommande%,'')
+											, IFNULL(%FIELD_e_DateMin%,'')
+											, IFNULL(%FIELD_e_DateMax%,'')
+											, IFNULL(%FIELD_e_motcle%,'')
+											, IFNULL(%FIELD_e_Dossier%,'')
+											, %FIELD_e_Fournisseur%
+											, IFNULL(%FIELD_e_Signataire%,'')
+                      , IFNULL(%FIELD_e_TypeRecherche%,'')
+											)
+									  , NULL, NULL
+									  , NULL, NULL
+									  , NULL, NULL
+									  , 'ctxActAsstrCmdGeneriqueRecherche_sqlString'
+                    , fn_Cpta_ExtractStringToSQL('frm_AssTr_CmdGenerique_Recherche'
+                                                          , CONCAT_WS('|'
+                                                                    , IFNULL(%FIELD_e_numBondeCommande%,'')
+                                                                    , IFNULL(%FIELD_e_DateMin%,'')
+                                                                    , IFNULL(%FIELD_e_DateMax%,'')
+                                                                    , IFNULL(%FIELD_e_motcle%,'')
+                                                                    , IFNULL(%FIELD_e_Dossier%,'')
+                                                                    , %FIELD_e_Fournisseur%
+                                                                    , IFNULL(%FIELD_e_Signataire%,'')
+                                                                    , IFNULL(%FIELD_e_TypeRecherche%,'')
+                                                                    )
+																													)
+									  );
+			  
+						SELECT @xml;
+			  </sql>
+            </validation>
+          </submitSauver>
+        </actions>
+      </formConfigSql>
+      <!-- *********** Mise en page du formulaire *********** -->
+      <formConfigLayout>
+        <!-- Début de formConfigLayout -->
+        <zone titre="Recherche par numéro de bon de commande" id="zone1">
+			    <groupement >
+				    <input id="e_numBondeCommande"   taille="large"/>
+			    </groupement>
+        </zone>
+
+        <zone titre="Recherche multicritères" id="zone2">
+          <groupement>
+            <html id="e_Note" />
+          </groupement>
+          <groupement>
+            <input id="e_TypeRecherche" taille="large" class="ListeAutoComplete" />   
+          </groupement>
+          <groupement libelle="Date" alignement="horizontal" position="top">
+            <input id="e_DateMin" date="both"/>
+            <input id="e_DateMax" date="both"/>
+          </groupement>
+          <groupement>
+            <input id="e_motcle" taille="large" />
+          </groupement>
+          <groupement>
+            <input id="e_Dossier" taille="large" class="ListeAutoComplete" />   
+          </groupement>
+          <groupement>
+            <input id="e_Signataire" taille="large" class="ListeAutoComplete" />   
+          </groupement>
+          <groupement>
+            <input id="e_Fournisseur" taille="large" class="ListeAutoComplete" reference="e_Dossier" />   
+          </groupement>
+        </zone>
+        <!-- Fin de formConfigLayout -->
+      </formConfigLayout>
+    </user>
+  </localhost>
+</form>

@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><!-- Le nom de la balise principale n'a pas d'impact -->
+<localhost><!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+<user><!-- On pourra réduire d'un niveau ici -->
+<!--*****************************************************************************
+*********  Partie 1 (formConfig): Configuration Zend du formulaire  *********-->
+<formConfig>
+  <name>frm_PrPrefChapitreRapport_Create</name><!-- L'id html du formulaire : <form id="...  -->
+  <method>post</method>
+  <elements>
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+    <xType>
+      <type>hidden</type>
+    </xType>
+    <xNature>
+      <type>hidden</type>
+    </xNature>
+    <e_Actif>
+      <type>Text</type>
+      <options>
+        <label>Inclus</label>
+      </options>
+    </e_Actif>
+  <!-- Les boutons de niveau formulaire -->
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Valider</label>
+      </options>
+    </submitSauver>
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Annuler</label>
+      </options>
+    </submitAnnuler>
+  </elements>
+</formConfig>
+
+<!--*******************************************************************************************
+*******  Partie 2 (formConfigSql): Configuration "métier" spécifique du formulaire  *******-->
+<formConfigSql>
+  <!--****** Alimentation du formulaire *****-->
+  <defaultValues>
+    <!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+  SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+    , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+    , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+    , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+    , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+  ) AS variables_session;
+        </sql>
+      </defautValue>
+      <defautValue> 
+        <sql>
+  SELECT ch.CH_TopActif AS e_Actif
+    FROM report_modele_chapitre ch 
+    WHERE ch.Id = %POST_id2update%;
+        </sql>
+      </defautValue>
+      <defautValue for="e_Actif" liste="liste">
+        <sql>
+  SELECT 1 AS idActif, 'Oui' libelle
+  UNION
+  SELECT 0 AS idActif, 'Non' libelle; 
+        </sql>
+        <valueCol>idActif</valueCol>
+        <labelCol>libelle</labelCol>
+      </defautValue>
+    </champsTexte>
+  <!-- 	Contenu des listes de références -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+   <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+   <defautValuesHtml>
+    <defautValue for="Filtre">
+      <sql>
+  SELECT IFNULL(rm.NomVisuel, ' - ') AS v_Modele
+       , CONCAT( IF((ISNULL(ch.CH_NumNiv3) OR ch.CH_NumNiv3=0),IF((ISNULL(ch.CH_NumNiv2) OR ch.CH_NumNiv2=0),'','------ '),'--------- ')
+               , IFNULL(ch.CH_Ordre,'-'),'.',IFNULL(ch.CH_NumNiv2,'-'), IFNULL(CONCAT(".",ch.CH_NumNiv3),'')
+               , ' - '
+               , ch.CH_Intitule) AS v_Chapitre
+        , (CASE 
+            WHEN xModele LIKE 'RpMoDIPM%%'
+              THEN 'DIPM'
+            WHEN xModele LIKE 'RpMoCRG%%'
+              THEN 'CRG'
+            WHEN xModele LIKE 'RpMoIP%%'
+              THEN 'IP'
+            ELSE ''
+          END) AS v_TypeChapitre
+        , IF(  ch.fkClient !=0
+            , 'Privé'
+            , 'Public'
+            ) AS v_NiveauChapitre
+    FROM report_modele_chapitre ch
+    LEFT JOIN report_modele rm ON rm.fkClient = ch.fkClient AND rm.Name = ch.xModele
+    WHERE ch.Id = %POST_id2update%;
+      </sql>
+      <html>
+        <div class="font_default_color">
+          <table style="width:80%;border-collapse:collapse; border: 0px solid; margin:auto;">
+            <tr>
+              <td style="width:30%;padding:5px;">Type de rapport : 
+                <b><var>v_TypeChapitre</var></b>
+              </td>
+              <td style="width:30%;padding:5px;">Public/Privé : 
+                <b><var>v_NiveauChapitre</var></b>
+              </td>
+            </tr>
+            <tr>
+              <td style="width:50%;padding:5px;"> Modèle de rapport : 
+                <b><var>v_Modele</var></b>
+              </td>
+              <td style="width:50%;padding:5px;"> Chapitre : 
+                <b><var>v_Chapitre</var></b>
+              </td>
+            </tr>
+          </table>
+        </div>
+      </html>
+    </defautValue>
+    
+  </defautValuesHtml>
+<!--********** SQL des actions **********-->
+  <actions>
+  <submitSauver>
+    <validation>
+      <sql>
+  CALL PS_PrPrefChapitreRapport_Create_Val( @xml
+                                          , %SESSION_UserId%
+                                          , %SESSION_ClientId%
+                                          , %SESSION_DossierId%
+                                          , %POST_id2update%
+                                          , %FIELD_e_Actif%
+                                          , NULL);
+  SELECT @xml;
+      </sql>
+    </validation>
+  </submitSauver>
+  </actions>
+</formConfigSql>
+
+<!--*****************************************************************************
+*********  Partie 3 (formConfigLayout): Mise en page du formulaire  *********-->
+<formConfigLayout>
+  <zone titre="Informations">
+    <groupement>
+      <!-- <input id="variables_session" type="note" /> -->
+      <html id="Filtre" />
+    </groupement>
+  </zone>
+  <zone titre="Préférences">
+    <groupement>
+      <input id="e_Actif" taille="moyen" class="ListeAutoComplete"/>
+    </groupement>
+  </zone>
+</formConfigLayout>
+
+</user>
+</localhost>
+</form>

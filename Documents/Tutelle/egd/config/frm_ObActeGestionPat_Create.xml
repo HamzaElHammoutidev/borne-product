@@ -1,0 +1,324 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+<localhost>
+<user>
+
+<!-- ****************************************************
+*********  Configuration Zend du formulaire  ************
+********************************************************* -->
+
+<formConfig>
+  <name>frm_ObActeGestionPat_Create</name>
+  <method>post</method>
+  <elements>
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+
+    <!-- __________  ELEMENTS DE LA ZONE "Choix des Tiers"  _______________ -->
+    <tiers_relation>
+      <type>select</type>
+      <options>
+        <label>Tiers</label>
+      </options>
+    </tiers_relation>
+
+    <!-- ___________  ELEMENTS DE LA ZONE "Contrat-Droit-Obligation"  _________ -->
+    <nature>
+      <type>text</type>
+      <options>
+        <label>Nature</label>
+      </options>
+    </nature>
+    <intitule>
+      <type>text</type>
+      <options>
+        <label>Intitulé</label>
+        <required>true</required>
+      </options>
+    </intitule>
+    <statut>
+      <type>select</type>
+      <options>
+        <label>Statut</label>
+      </options>
+    </statut>
+    <date_debut>
+      <type>customElement</type>
+      <options>
+        <validators>
+          <isDate>
+            <validator>Date</validator>
+          </isDate>
+        </validators>
+        <label>Date de début</label>
+      </options>
+    </date_debut>
+    <date_fin>
+      <type>customElement</type>
+      <options>
+        <validators>
+          <isDate>
+            <validator>Date</validator>
+          </isDate>
+        </validators>
+        <label>Date de fin</label>
+      </options>
+    </date_fin>
+    <date_echeance>
+      <type>customElement</type>
+      <options>
+        <validators>
+          <isDate>
+            <validator>Date</validator>
+          </isDate>
+        </validators>
+        <label>Date d'échéance</label>
+      </options>
+    </date_echeance>
+    <duree_preavis>
+      <type>text</type>
+      <options>
+        <label>Durée du préavis (en mois)</label>
+        <validators>
+          <isBetween>
+            <validator>Between</validator>
+            <options>
+                <min>0</min>
+                <max>12</max>
+            </options>
+          </isBetween>
+          <isFloat>
+            <validator>Float</validator>
+            <options>
+            <locale>en_US</locale>
+            </options>
+            <options>
+            <locale>en_US</locale>
+            </options>
+          </isFloat>
+        </validators>
+      </options>
+    </duree_preavis>
+    <reference>
+      <type>text</type>
+      <options>
+        <label>Référence</label>
+      </options>
+    </reference>
+
+    <commentaires>
+      <type>textarea</type>
+      <options>
+        <label>Commentaires</label>
+        <cols>80</cols> <rows>10</rows>
+      </options>
+    </commentaires>
+
+    <e_fkObligation>
+      <type>text</type>
+      <options>
+        <label>Contrat associé</label>
+      </options>
+    </e_fkObligation>
+    <e_fkPeTiersId>
+      <type>text</type>
+      <options>
+        <label>Correspondant</label>
+      </options>
+    </e_fkPeTiersId>
+    <e_fkBien>
+      <type>text</type>
+      <options>
+        <label>Bien concerné</label>
+      </options>
+    </e_fkBien>
+
+    <!-- _______  BOUTONS ACTIONS DU FORMULAIRE  ________ -->
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Sauver</label>
+      </options>
+    </submitSauver>
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Annuler</label>
+      </options>
+    </submitAnnuler>
+  </elements>
+</formConfig>
+
+
+<!-- **************************************************
+*******  Comportement "metier" du formulaire    *******
+******************************************************* -->
+<formConfigSql>
+  <defaultValues>
+    <!-- ______  SQL de lecture de l'objet affiche  ___________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+        , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+        , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+        , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+        , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+    <!--		, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')	-->
+        ) AS variables_session
+        -- , 'Succession' AS intitule;
+        </sql>
+      </defautValue>
+
+
+      
+      <defautValue>
+        <sql>SELECT ob.Id AS e_fkObligation
+                  , ob.fkTiersRelation AS e_fkPeTiersId
+             FROM ob_obligation ob
+             WHERE  ob.fkclient=%SESSION_ClientId%
+                AND ob.fkDossier=%SESSION_DossierId%
+                AND ob.Id=IFNULL('%POST_ObligationId%',0);
+        </sql>
+      </defautValue>
+
+      <defautValue for="nature" liste="liste">
+        <sql>	SELECT Name, LibelleLong, Groupe, Name AS JsBase_Compare, LibelleLong AS intitule_input
+    FROM nmobactegestionnat ORDER BY Groupe, LibelleLong;
+        </sql>
+        <group>Groupe</group>
+        <valueCol>Name</valueCol>
+        <labelCol>LibelleLong</labelCol>
+        <pHolderLabel></pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+
+      <defautValue for="e_fkObligation" liste="liste">
+        <sql>
+          SELECT ob.Id                                                                                 AS Id
+               , CONCAT( IFNULL(ob.Intitule,'')
+                       , ' - ',IFNULL(ob.Reference,'')
+                       , ' - ', IFNULL(ob.TiersRelation,'')
+                       )                                                                               AS Libelle
+               , IF((ISNULL(ob.DateFin) OR ob.DateFin #sup# NOW()),'Contrats actifs','Contrats clos')  AS ActifClot
+               , IFNULL(ob.xNature_LibelleLong, ob.Type_LibelleLong)                                   AS Categorie
+               , ob.Id                                                                                 AS JsBase_Compare
+               , ob.fkTiersRelation                                                                    AS e_fkPeTiersId_input
+            FROM obgenerique_completeread ob
+            WHERE ob.fkClient=%SESSION_ClientId%
+            AND ob.fkDossier=%SESSION_DossierId%
+            ORDER BY ActifClot, Categorie, Libelle;
+        </sql>
+        <valueCol>Id</valueCol>
+        <labelCol>Libelle</labelCol>
+        <groupList>
+          <group>ActifClot</group>
+          <group>Categorie</group>
+        </groupList>
+        <pHolderLabel></pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+
+      <defautValue for="e_fkPeTiersId" liste="liste">
+        <sql>
+          SELECT IF(p.xType = 'PeFournisseur', n.LibelleLong, m.Libelle) AS Categorie
+                 , p.ID AS Id
+                 , p.Denomination AS Denomination
+          FROM (pe_relationsociale rs
+                LEFT JOIN pegenerique_shortread p	ON (p.ID = rs.fkPE1	AND (p.fkClient = rs.fkClient OR p.fkClient = 0) AND (p.fkDossier = rs.fkDossier OR p.fkDossier = 0))
+                LEFT JOIN nmcatfournastel n	ON (p.xCategorie = n.Name)
+                LEFT JOIN mm_entite m	ON ( p.xType = m.Name ))
+          WHERE (rs.fkClient = %SESSION_ClientId% OR rs.fkClient = 0) AND rs.fkPE2 = %SESSION_PersonneProtegeeId%
+        ORDER BY Categorie,Denomination;
+              </sql>
+        <group>Categorie</group>
+        <valueCol>Id</valueCol>
+        <labelCol>Denomination</labelCol>
+        <pHolderLabel></pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+
+      <defautValue for="e_fkBien" liste="liste">
+        <sql>
+          SELECT b.Id AS Id, CONCAT(IFNULL(n.LibelleLong,''),' - ',IFNULL(b.Intitule,'')) AS Libelle
+          FROM bi_bien b LEFT JOIN nmbiennature n ON (b.xNature=n.Name)
+          WHERE b.fkClient=%SESSION_ClientId% AND b.fkDossier=%SESSION_DossierId%
+         </sql>
+        <valueCol>Id</valueCol>
+        <labelCol>Libelle</labelCol>
+        <pHolderLabel></pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+
+
+    </champsTexte>
+
+        <!-- _______ SQL d'alimentation des listes deroulantes __________ -->
+<listesReference>
+<statut>
+  <sql>	SELECT Name, LibelleLong
+    FROM nmobactestatut;</sql>
+  <valueCol>Name</valueCol>
+  <labelCol>LibelleLong</labelCol>
+</statut>
+</listesReference>
+</defaultValues>
+
+
+  <!-- ________   SQL des actions   ___________ -->
+  <actions>
+    <submitSauver>
+      <validation>
+        <sql>CALL PS_ObActeGestionPat_Create_Val(@xml, %SESSION_UserId%, %SESSION_ClientId%, %SESSION_DossierId%
+          , 'ObActeGestionPat', %FIELD_nature%, NULL, %FIELD_intitule%, %FIELD_reference%
+          , %FIELD_date_debut%, %FIELD_date_fin%, %FIELD_date_echeance%, %FIELD_duree_preavis%
+          , %SESSION_PersonneProtegeeId%, %SESSION_PersonneProtegeeId%, %SESSION_PersonneProtegeeId%
+          , %FIELD_e_fkObligation%, %FIELD_e_fkPeTiersId%, %FIELD_e_fkBien%
+          , %FIELD_commentaires%, %FIELD_statut%);
+          SELECT @xml;
+        </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+
+
+<!-- ****************************************************
+*************  Mise en page du formulaire  **************
+********************************************************* -->
+<formConfigLayout>
+  <zone titre="Nouvel acte de gestion de patrimoine" id="zone1">
+    <groupement alignement="vertical" >
+      <input id="intitule" taille="xl"/>
+      <input id="nature" taille="xl" class="ListeAutoComplete"/>
+    </groupement>
+    <groupement>
+      <input id="statut" taille="xl"/>
+    </groupement>
+    <groupement>
+      <input id="date_debut" date="both"/>
+      <input id="date_fin" date="both"/>
+    </groupement>
+    <groupement alignement="vertical">
+      <input id="reference" taille="large"/>
+      <input id="commentaires" taille="xl"/>
+    </groupement>
+  </zone>
+  <zone titre="Rattachement (Facultatif)" id="zone2">
+    <groupement alignement="vertical" >
+    <input id="e_fkObligation" taille="xl" class="ListeAutoComplete" />
+    <input id="e_fkPeTiersId" taille="xl" class="ListeAutoComplete"/>
+    <input id="e_fkBien"  taille="xl" class="ListeAutoComplete" />
+    </groupement>
+  </zone>
+</formConfigLayout>
+
+</user>
+</localhost>
+</form>

@@ -1,0 +1,308 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+			<passageSession>
+				<nom>PersonneId,ObligationId,BienId,CompteBancaireId</nom>
+				<valeur>null,null,null,null</valeur>
+			</passageSession>
+
+      <!-- ______________________________________________________
+						Configuration Zend du formulaire
+			______________________________________________________ -->
+      <formConfig>
+        <name>frm_CliGestionCptaPub</name>
+        <!-- L'id html du formulaire : <form id="...  -->
+        <method>post</method>
+        <elements>
+          <!-- Eléments de la zone ZONE1  -->
+		  		<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+
+					<note_01>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Ce menu vous permet de gérer vos échanges avec la trésorerie
+							</value>
+							<cols>150</cols>
+							<rows>5</rows>
+						</options>
+					</note_01>
+					<note_02>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value></value>
+							<cols>100</cols>
+							<rows>10</rows>
+						</options>
+					</note_02>
+
+					<listeTableau1>
+						<type>textarea</type>
+					</listeTableau1>
+        </elements>
+      </formConfig>
+      <!-- ________________ Configuration "métier" spécifique du formulaire ________________________ -->
+      <formConfigSql>
+        <defaultValues>
+          <!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+          <champsTexte>
+          	<defautValue>
+							<sql>
+							<!-- ATTENTION Tous les champs rapportes par le SELECT doivent avoir un element de meme nom -->
+								SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+										, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+										, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+										, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+										, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+										, ' ; ObligationId=', IFNULL(%SESSION_ObligationId%,'null')
+										) AS variables_session;
+							</sql>
+						</defautValue>
+						<defautValue for="listeTableau1" liste="liste">
+							<sql>
+							SELECT DISTINCT l.Id AS donneeListe
+										, CONCAT(IFNULL(l.ExerciceCptaPub,''),' / ',IFNULL(l.Ref,'')) AS 'Réf bord.'
+										, l.NatLibelleCourt AS 'Nature'
+										, l.Commentaires AS 'Objet'
+										, u.denomination AS 'Signataire'
+										, COUNT(m.Id) AS 'Nb de\nmandats'
+										, SUM(IFNULL(m.montant,0)) AS 'Montant\ntotal'
+										, IF(l.xStatut='Envoye'
+												, CONCAT('Envoyé le ', IFNULL(DATE_FORMAT(l.DateEmission,'%%d/%%m/%%Y'),''))
+												,'En préparation') AS 'Statut'
+  , CONCAT( '{"N° bordereau":"Id=', IFNULL(l.Id,''), '"'
+					, '}') AS INFO_BULLE 
+
+, CONCAT( '{'
+				, IFNULL(CONCAT('"globalAction":"DOWN:act_LoBordereau_CompleteRead?SESSION_LoBordereauId=', l.Id,'",')
+								, '')
+				, '"icon":['
+									, IFNULL(CONCAT('{ "type" : "READ"'
+																, ', "action" : "DOWN:act_LoBordereau_CompleteRead?SESSION_LoBordereauId=', l.Id, '"'
+																, ', "legend" : "Afficher le détail du bordereau"'
+																, ', "mode" : "nopopup"}')
+													, '{}')
+									, IFNULL(CONCAT(', { "type" : "UPDATE"'
+																	, ', "action" : "DOWN:act_LoBordereau_Ajouter?SESSION_LoBordereauId=', l.Id
+																	, '#et#SESSION_ProcessName=prc_LoBordereau_Ajouter'
+																	, '"'
+																	, ', "legend" : "Mettre à jour le bordereau"'
+																	, ', "mode" : "nopopup"}')
+													, ', {}')
+									, IF(l.xStatut!='Envoye'
+											, IFNULL(CONCAT(', { "type" : "DELETE"'
+																			, ', "action" : "DOWN:act_LoBordereau_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', l.Id, '"'
+																			, ', "legend" : "Supprimer ce bordereau"'
+																			, ', "mode" : "popup"}')
+															, ', {}')
+											, '{"action":"", "class":"nodelete", "legend":"Ce bordereau ne peut plus être supprimé car il a déjà été envoyé."}'
+											)
+							, ']'
+				, '}'
+				) AS 'ICON_ACTION'
+							FROM lobordereau l
+							<!-- MAN_202006001_Optimisation_XML_Cli peusers_shortread au lieu de peusers -->
+								LEFT JOIN peusers_shortread u ON u.fkClient=l.fkClient AND u.jos_users_id=l.fkSignataire
+								LEFT JOIN cpta_virement m ON (m.fkClient = l.fkClient AND m.fkLotId = l.Id)
+							WHERE l.fkclient=%SESSION_ClientId%
+								AND l.xType='LoBordereau'
+								AND l.xStatut!='Envoye'
+							GROUP BY l.Id
+							ORDER BY l.ExerciceCptaPub DESC,l.Ref DESC;
+							</sql>
+							<liste>donneeListe</liste>
+							<tri>
+								<champ  libelle="Réf bord.">
+									<champsql  ordre="croissant">l.ExerciceCptaPub ASC,l.Ref ASC</champsql>
+									<champsql  ordre="decroissant">l.ExerciceCptaPub DESC,l.Ref DESC</champsql>
+								</champ>
+								<champ  libelle="Statut">
+									<champsql  ordre="croissant">l.xStatut,l.DateEmission ASC</champsql>
+									<champsql  ordre="decroissant">l.xStatut,l.DateEmission DESC</champsql>
+								</champ>
+							</tri>
+						</defautValue>
+          </champsTexte>
+          <!-- _________________ SQL d'alimentation des listes de références _________________________ -->
+
+        </defaultValues>
+        <!-- ______________________	SQL d'alimentation des liens __________________________________ -->
+        <!--	<liens>
+				</liens>		-->
+        <!-- ______________________	SQL d'execution des actions ___________________________________ -->
+        <actions>
+          <submitValider>
+            <validation>
+            </validation>
+          </submitValider>
+        </actions>
+      </formConfigSql>
+      <!-- _________________________________________________________________________
+							Mise en page du formulaire
+			______________________________________________________________________________ -->
+      <formConfigLayout>
+				<gauche>
+					<sql>
+						SELECT 'Bordereau' AS groupement
+							, "Nouveau Bordereau" AS libelle
+							, 'DOWN:act_LoBordereau_Create' AS lien
+							, '' AS infoBulle
+							, 0 AS popup
+						UNION
+						SELECT 'Bordereau' AS groupement
+							, "Tous les bordereaux" AS libelle
+							, 'DOWN:act_LoBordereau_List' AS lien
+							, '' AS infoBulle
+							, 0 AS popup
+						UNION		
+						SELECT 'Retour' AS groupement
+							, "Retour à l'écran télétransmission" AS libelle
+							, 'TRANS://..//act_CliGestionTeletrans' AS lien
+							, '' AS infoBulle
+							, 0 AS popup
+						UNION  
+						SELECT 'Saisie de virements' 							AS groupement
+							, 'Virmt. - Saisir des virements'				AS libelle
+							, 'TRANS://..//act_VirementChoixCpte_List' 		AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						UNION
+						SELECT 'Saisie de virements' 							AS groupement
+							, 'Virmt. - Virement multiple'					AS libelle
+							, 'TRANS://..//act_AssCpta_MultiVirt' 			AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						UNION
+						SELECT 'Validation de virements'						AS groupement
+							, 'Virmt. - A Valider MJPM'						AS libelle
+							, 'TRANS://..//act_VirementAValiderMjpm_List' 	AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						FROM (SELECT 1) a 
+						WHERE IF(FIND_IN_SET('100605','%SESSION_Options%') > 0, 1, 0)
+						UNION
+						SELECT 'Validation de virements' 							AS groupement
+							, 'Virmt. - A Valider hiérarchie'				AS libelle
+							, 'TRANS://..//act_VirementAValiderSup_List' 	AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup	
+						UNION
+						SELECT 'Validation de virements' 							AS groupement
+							, 'Virmt. - A Valider pour envoi'				AS libelle
+							, 'TRANS://..//act_VirementAValider_List' 		AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup	
+						UNION
+						SELECT 'Validation de virements' 							AS groupement
+							, 'Virmt. - Fax à envoyer'						AS libelle
+							, 'TRANS://..//act_VirementFaxAEnvoyer_List' 		AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						UNION
+						SELECT 'Affichage de virements' 									AS groupement
+							, 'Virmt. - Saisis'								AS libelle
+							, 'TRANS://..//act_VirementSaisi_List' 			AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						UNION
+						SELECT 'Affichage de virements' 									AS groupement
+							, 'Virmt. - Validés'							AS libelle
+							, 'TRANS://..//act_VirementValide_List' 		AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						UNION
+						SELECT 'Affichage de virements' 									AS groupement
+							, 'Virmt. - Envoyés (par remise)'				AS libelle
+							, 'TRANS://..//act_LoRemiseVirt_List' 			AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						UNION
+						SELECT 'Affichage de virements' 									AS groupement
+							, 'Virmt. - Envoyés (tous)'						AS libelle
+							, 'TRANS://..//act_VirementEnvoye_List' 		AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						UNION
+						SELECT 'Affichage de virements' 									AS groupement
+							, 'Virmt. - Non reçus en banque'				AS libelle
+							, 'TRANS://..//act_VirementNonRecu_List' 		AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						UNION
+						SELECT 'Affichage de virements' 									AS groupement
+							, 'Virmt. - Délégations'						AS libelle
+							, 'TRANS://act_CliGestionTeletrans//act_BpOrgUsrUsr_List' 			AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						UNION
+						SELECT 'Relevés de télétransmission' 									AS groupement
+							, 'Rlv. - Opérations en attente'				AS libelle
+							, 'TRANS://..//act_ImpEcEtape2_ListKO' 			AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						UNION
+						SELECT 'Relevés de télétransmission' 									AS groupement
+							, 'Rlv. - Libellés non enrichis'				AS libelle
+							, 'TRANS://..//act_CliGesBq_NonEnrichi_List' 			AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup 
+						UNION
+						SELECT 'Virements périodiques' 									AS groupement
+							, "Vir.Pér. - Suivi d'avancement"				AS libelle
+							, 'frm_AssTr_CpPat_SyntList' 					AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						UNION
+						SELECT 'Virements périodiques' 									AS groupement
+							, 'Vir.Pér. - Liste sur mes dossiers'			AS libelle
+							, 'frm_AssTr_CpPat_UserList' 					AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup	
+						UNION
+						SELECT 'Comptabilité/Participation' 									AS groupement
+							, 'Comptabilité Publique'						AS libelle
+							, 'TRANS://act_CliGestionTeletrans//act_CliGestionCptaPub' 			AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						UNION
+						SELECT 'Comptabilité/Participation' 									AS groupement
+							, 'Participation - Virt à valider'				AS libelle
+							, 'TRANS:/../act_VirementAValider_List_AssCon' 	AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup  			
+						;
+					</sql>
+					
+	 			</gauche>
+      	<gauche>
+					<nouvellesActions>
+		<!--				<input libelle="Nouveau Mandat Administratif" lien="act_OpMandat_ChoixCpte_List" />  -->
+						<input libelle="Nouveau Bordereau" lien="DOWN:act_LoBordereau_Create" />
+					</nouvellesActions>
+					<dossiers>
+						<input libelle="Tous les bordereaux" lien="DOWN:act_LoBordereau_List" />
+					</dossiers>
+	 			</gauche>
+        <zone titre="Communication avec la trésorerie (comptabilité publique)" id="zone1">
+          <groupement alignement="vertical">
+						<!-- <input id="variables_session" type="note" /> -->
+          </groupement>
+        </zone>
+				<zone titre="Bordereaux en préparation" id="zone1">
+					<groupement>
+						<input id="listeTableau1" liste="liste" espace="0" espaceColonne="1" droite="6"/>
+					</groupement>
+				</zone>
+
+      </formConfigLayout>
+    </user>
+  </localhost>
+</form>

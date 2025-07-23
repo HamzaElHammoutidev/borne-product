@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="utf-8"?>
+<form>
+  <localhost>
+    <user>
+
+      <passageSession>
+        <nom>PersonneId,ObligationId,BienId,CompteBancaireId</nom>
+        <valeur>null,null,null,null</valeur>
+      </passageSession>
+
+      <!-- ______________________________________________________
+						Configuration Zend du formulaire
+			______________________________________________________ -->
+      <formConfig>
+        <name>frm_PrPrefEnEntiteRapport_Update</name>
+        <!-- L'id html du formulaire : <form id="...  -->
+        <method>post</method>
+        <elements>
+          <!-- Eléments de la zone ZONE1  -->
+          <variables_session>
+            <type>textarea</type>
+            <options>
+              <readonly />
+              <value>Var session = ?</value>
+              <cols>100</cols>
+              <rows>1</rows>
+            </options>
+          </variables_session>
+
+          <e_responsable>
+            <type>Text</type>
+            <options>
+              <label>Responsable</label>
+              <required>true</required>
+            </options>
+          </e_responsable>
+
+
+          <submitSauver>
+            <type>submit</type>
+            <options>
+              <label>Valider</label>
+            </options>
+          </submitSauver>
+
+          <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Annuler</label>
+            </options>
+          </submitAnnuler>
+        </elements>
+      </formConfig>
+      <!-- ________________ Configuration "métier" spécifique du formulaire ________________________ -->
+      <formConfigSql>
+        <defaultValues>
+          <!-- _________________ SQL de lecture du (ou des) objet(s) existant
+          __________________________ -->
+          <champsTexte>
+            <defautValue>
+              <sql>
+                <!-- ATTENTION Tous les champs rapportes par le SELECT doivent avoir un element de
+                meme nom --> SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null') , ' ;
+                UserId=',IFNULL(%SESSION_UserId%,'null') , ' ;
+                DossierId=',IFNULL(%SESSION_DossierId%,'null') , ' ;
+                PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null') , ' ;
+                PersonneId=',IFNULL(%SESSION_PersonneId%,'null') , ' ; ObligationId=',
+                IFNULL(%SESSION_ObligationId%,'null') ) AS variables_session; </sql>
+            </defautValue>
+
+            <defautValue>
+             <sql>
+              SELECT fkResponsable AS e_responsable
+              FROM do_entite
+              WHERE fkClient =%SESSION_ClientId% AND Id = %SESSION_Id2Update%;
+              </sql>
+            </defautValue>
+
+            <defautValue for="e_responsable" liste="liste" execution="noExecution">
+             <sql>
+              SELECT j.jos_users_id AS id
+              , j.denomination_NP AS Name
+              , j.fon_libelle AS cadregroup
+                FROM peusers_shortread_profil j
+                WHERE j.fkClient=%SESSION_ClientId%
+                AND IF((SELECT IF(uti_type_user='principal' OR isAdmin=1, 1, 0) FROM peusers_shortread WHERE fkClient=%SESSION_ClientId% AND jos_users_id=%SESSION_UserId%)
+                  , j.uti_si_actif=1
+                  , j.jos_users_id=%SESSION_UserId%)
+                order by j.fon_id,j.name;</sql>
+              <valueCol>id</valueCol>
+              <labelCol>Name</labelCol>
+              <group>cadregroup</group>
+            </defautValue>
+
+          </champsTexte>
+          <!-- _________________ SQL d'alimentation des listes de références
+          _________________________ -->
+
+        </defaultValues>
+        <defautValuesHtml>
+        <defautValue for="Info">
+          <sql>
+            SELECT LibelleLong AS v_name
+            FROM do_entite
+            WHERE fkClient = %SESSION_ClientId% AND Id = %SESSION_Id2Update%;
+          </sql>
+          <html>
+            <div class="font_default_color">
+              <p class="label">Sélectionner le responsable de l'entité "<b><var>v_name</var></b>"</p>
+            </div>
+            <br/>
+          </html>
+        </defautValue>
+      </defautValuesHtml>
+        <!-- ______________________	SQL d'alimentation des liens __________________________________ -->
+        <!--	<liens>
+				</liens>		-->
+        <!-- ______________________	SQL d'execution des actions ___________________________________ -->
+        <actions>
+    <submitSauver>
+      <validation>
+        <sql>
+            CALL PS_PrPrefEnEntite_UpdateResp_val( @xml
+                                                 , %SESSION_UserId%
+                                                 , 'frm_PrPrefEnEntiteRapport_Update'
+                                                 , 'act_PrPrefEnEntiteRapport_Update'
+                                                 , %SESSION_ClientId%
+                                                 , %SESSION_Id2Update%
+                                                 , %FIELD_e_responsable%
+                                                 ); 
+            SELECT @xml;
+           </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+      </formConfigSql>
+      <!-- _________________________________________________________________________
+							Mise en page du formulaire
+			______________________________________________________________________________ -->
+      <formConfigLayout>
+      	
+        <zone titre="Modification" id="zone1">
+        <groupement>
+          <html  id="Info"/>
+        </groupement>
+          <groupement>
+            <input id="e_responsable"       taille="large" class="ListeAutoComplete"/>
+         </groupement>
+        </zone>
+      </formConfigLayout>
+    </user>
+  </localhost>
+</form>

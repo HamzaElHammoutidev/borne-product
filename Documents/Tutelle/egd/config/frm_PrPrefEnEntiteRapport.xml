@@ -1,0 +1,199 @@
+<?xml version="1.0" encoding="utf-8"?>
+<form>
+  <localhost>
+    <user>
+
+      <passageSession>
+        <nom>PersonneId,ObligationId,BienId,CompteBancaireId</nom>
+        <valeur>null,null,null,null</valeur>
+      </passageSession>
+
+      <!-- ______________________________________________________
+            Configuration Zend du formulaire
+      ______________________________________________________ -->
+      <formConfig>
+        <name>frm_PrPrefEnEntiteRapport</name>
+        <!-- L'id html du formulaire : <form id="...  -->
+        <method>post</method>
+        <elements>
+          <!-- Eléments de la zone ZONE1  -->
+          <variables_session>
+            <type>textarea</type>
+            <options>
+              <readonly />
+              <value>Var session = ?</value>
+              <cols>100</cols>
+              <rows>1</rows>
+            </options>
+          </variables_session>
+          <note_02>
+            <type>textarea</type>
+            <options>
+              <readonly />
+              <value></value>
+              <cols>100</cols>
+              <rows>10</rows>
+            </options>
+          </note_02>
+          <e_listeTableau>
+            <type>textarea</type>
+          </e_listeTableau>
+
+          <e_signature>
+            <type>Text</type>
+            <options>
+              <label>Double signature</label>
+            </options>
+          </e_signature>
+
+          <e_signataire>
+            <type>Text</type>
+            <options>
+              <label>Signataire</label>
+            </options>
+          </e_signataire>
+
+          <submitSauver>
+            <type>submit</type>
+            <options>
+              <label>Valider</label>
+            </options>
+          </submitSauver>
+
+          <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Annuler</label>
+            </options>
+          </submitAnnuler>
+        </elements>
+      </formConfig>
+      <!-- ________________ Configuration "métier" spécifique du formulaire ________________________ -->
+      <formConfigSql>
+        <defaultValues>
+          <!-- _________________ SQL de lecture du (ou des) objet(s) existant
+          __________________________ -->
+          <champsTexte>
+            <defautValue>
+              <sql>
+                <!-- ATTENTION Tous les champs rapportes par le SELECT doivent avoir un element de
+                meme nom --> SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null') , ' ;
+                UserId=',IFNULL(%SESSION_UserId%,'null') , ' ;
+                DossierId=',IFNULL(%SESSION_DossierId%,'null') , ' ;
+                PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null') , ' ;
+                PersonneId=',IFNULL(%SESSION_PersonneId%,'null') , ' ; ObligationId=',
+                IFNULL(%SESSION_ObligationId%,'null') ) AS variables_session; </sql>
+            </defautValue>
+            <defautValue>
+              <sql>
+                SELECT IFNULL(pp.Valeur,p.Valeur) AS e_signataire
+                      FROM tr_preference p
+                      LEFT JOIN tr_preference pp
+                        ON(pp.fkClient = %SESSION_ClientId% AND pp.fkEntite = %SESSION_ctxEntiteId% AND pp.Name = p.Name)
+                      WHERE p.fkClient = 0 AND p.Name = 'DbleSignRpSignataire';
+              </sql>
+            </defautValue>
+            <defautValue>
+              <sql>
+                SELECT IFNULL(pp.Valeur,p.Valeur) AS e_signature
+                      FROM tr_preference p
+                      LEFT JOIN tr_preference pp
+                        ON(pp.fkClient = %SESSION_ClientId% AND pp.fkEntite = %SESSION_ctxEntiteId% AND pp.Name = p.Name)
+                      WHERE p.fkClient = 0 AND p.Name = 'DbleSignRp';
+              </sql>
+            </defautValue>
+            <defautValue for="e_listeTableau" liste="liste">
+             <sql>
+    SELECT e.Id AS donneeListe
+         , e.LibelleLong AS 'Entité'
+         , IF(ISNULL(e.fkResponsable), 'Aucun', p.denomination_NP_initiale) AS 'Responsable'
+         , CONCAT( '{'
+                 , '"icon":['
+                 , IFNULL(CONCAT('{"type" : "UPDATE" , "action" : "DOWN:act_PrPrefEnEntiteRapport_Update?SESSION_Id2Update=',e.Id,'", "class":"iconUpdate", "legend" : "Modifier" , "mode" : "nopopup"}'),'{}')
+                 , ']}') AS 'ICON_ACTION'
+      FROM do_entite e
+      LEFT JOIN peusers_shortread p
+        ON p.fkClient = e.fkClient
+        AND p.jos_users_id = e.fkResponsable
+      WHERE e.fkClient = %SESSION_ClientId%
+        AND e.Id=%SESSION_ctxEntiteId%;
+             </sql>
+             <liste>donneeListe</liste>
+             <tri>
+             <champ libelle="Entité" >
+                <champsql  ordre="croissant">e.LibelleLong ASC</champsql>
+                <champsql ordre="decroissant">e.LibelleLong DESC</champsql>
+              </champ>
+              <champ  libelle="Responsable">
+                <champsql  ordre="croissant">p.denomination_PN ASC</champsql>
+                <champsql  ordre="decroissant">p.denomination_PN DESC</champsql>
+              </champ>
+             </tri>
+            </defautValue>
+            <defautValue for="e_signature" liste="liste" execution="noExecution">
+              <sql>
+    SELECT Name AS Id
+         , LibelleLong AS Libelle
+      FROM nmouinonbooleen;
+              </sql>
+              <valueCol>Id</valueCol>
+              <labelCol>Libelle</labelCol>
+            </defautValue>
+            <defautValue for="e_signataire" liste="liste" execution="noExecution" >
+              <sql>
+    SELECT 1 AS Id,'Le supérieur' AS Libelle
+    UNION
+    SELECT 2 AS Id, 'Le responsable de l\'entité'   AS Libelle
+              </sql>
+              <valueCol>Id</valueCol>
+              <labelCol>Libelle</labelCol>
+              <pHolderLabel>-- Aucun --</pHolderLabel>
+              <pHolderValue>NULL</pHolderValue>
+            </defautValue>
+          </champsTexte>
+          <!-- _________________ SQL d'alimentation des listes de références
+          _________________________ -->
+
+        </defaultValues>
+        <!-- ______________________	SQL d'alimentation des liens __________________________________ -->
+        <!--	<liens>
+        </liens>		-->
+        <!-- ______________________	SQL d'execution des actions ___________________________________ -->
+        <actions>
+          <submitSauver>
+            <validation>
+              <sql>
+    CALL PS_PrPrefDoubleSignDcRapport_Update_Val( @xml
+                                                , %SESSION_UserId%
+                                                , 'frm_PrPrefEnEntiteRapport'
+                                                , 'act_PrPrefEnEntiteRapport'
+                                                , %SESSION_ClientId%
+                                                , %SESSION_ctxEntiteId%
+                                                , %FIELD_e_signature%
+                                                , %FIELD_e_signataire%
+                                                );
+    SELECT @xml;
+              </sql>
+            </validation>
+          </submitSauver>
+        </actions>
+      </formConfigSql>
+      <!-- _________________________________________________________________________
+              Mise en page du formulaire
+      ______________________________________________________________________________ -->
+      <formConfigLayout>
+        <zone titre="Gestion des signatures de l'entité" id="zone2">
+          <groupement>
+            <input id="e_signature" taille="moyen" class="ListeAutoComplete"/>
+            <input id="e_signataire" taille="large" class="ListeAutoComplete"/>
+          </groupement>
+        </zone>
+        <zone titre="Responsable de l'entité" id="zone1">
+          <groupement>
+            <input id="e_listeTableau" nom="donneeListe" liste="liste" espace="0" popup="false"  espaceColonne="0" iconeSelection="true" autoPagination="toutes"/>
+          </groupement>
+        </zone>
+      </formConfigLayout>
+    </user>
+  </localhost>
+</form>

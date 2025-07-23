@@ -1,0 +1,190 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+			<passageSession>
+				<nom></nom>
+				<valeur></valeur>
+			</passageSession>
+
+			<!-- _______________	Configuration Zend du formulaire 
+			__________________________________________________________________ -->
+
+			<formConfig>
+		 				<name>frm_AssTr_RcRecoMonoEcriture_List</name>		<!-- L'id html du 
+			formulaire : <form id="...  --> <method>post</method> <elements> <!--
+			____________________________   ZONE DE TABLEAU CLIQUABLE 
+			___________________________________ -->
+
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+
+					<!-- listeTableau va contenir par la suite le tableau.
+					 Il faut toujours mettre une balise type, contenant l'information "textarea" -->
+					<listeTableau1>
+						<type>textarea</type>
+					</listeTableau1>
+
+			<!--<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>	-->
+				</elements>
+			</formConfig>
+			
+			<!-- ______________________________________________________________________
+
+					Configuration "métier" spécifique du formulaire
+			____________________________________________________________________________ -->
+
+			<formConfigSql>
+				<!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+				<defaultValues>
+					<!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+					<champsTexte>
+						<defautValue>
+							<sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+								, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+								, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+								, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+								, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+							) AS variables_session;
+							</sql>
+						</defautValue>
+						<!-- Dans le cadre d'une liste, le tag "for" indiquant la zone où écrire est indispensable,
+						 et le tag liste contenant "liste" permet d'indiquer qu'il s'agit d'une liste à afficher  -->
+
+						<defautValue for="listeTableau1" liste="liste">
+						
+						<sql>	SELECT DISTINCT c.ID AS id2update
+										<!-- CRITERES -->
+										, IFNULL(CAST(CONCAT('Conflit avec règle(s) :\n', GROUP_CONCAT(conflitc.CritereLibelle1_Valeur SEPARATOR '\n')) AS CHAR),'valide') AS 'Etat'
+										, CONCAT('Protégé : ', IF(c.fkDossier=0,'TOUS', p.Denomination_NP)
+												, '|Compte : ', IF(c.CriterexCleComptable_Poids='INACTIF','-',IFNULL(cb.Intitule,'-'))
+												, '|Sens : ', (CASE c.CritereMontantSens_Valeur WHEN 'C' THEN 'crédit' WHEN 'D' THEN 'débit' ELSE '-' END)
+												, '|Texte recherché : &lt;b&gt;', c.CritereLibelle1_Valeur, IF(c.CritereLibelle1_xSyntax,' (mode avancé)',''),'&lt;/b&gt;'
+												) AS 'CRITERES|Protégé|Compte|Sens|Texte recherché'
+										<!-- DEDUCTIONS Contrat Correspondant Bien
+										, CONCAT(
+										CONCAT((CASE d.fkObligation_Action WHEN 'NO' THEN 'NON DEFINI' WHEN 'SET' THEN 'DEFINI' WHEN 'FROM' THEN 'DEDUIT' END)
+										,' - '
+										,IFNULL(ob.Intitule,''))
+										, '\n'
+										, CONCAT((CASE d.fkTiers_Action WHEN 'NO' THEN 'NON DEFINI' WHEN 'SET' THEN 'DEFINI' WHEN 'FROM' THEN 'DEDUIT' END)
+										, ' - '
+										, IFNULL(IF(pe.Denomination='inconnu','',pe.Denomination),''))
+										, '\n'
+										, CONCAT((CASE d.fkBien_Action WHEN 'NO' THEN 'NON DEFINI' WHEN 'SET' THEN 'DEFINI' WHEN 'FROM' THEN 'DEDUIT' END)
+										, ' - '
+										, IFNULL(bi.Intitule,''))
+										) AS 'AFFECTATION\nContrat\nCorrespondant\nBien'-->
+										<!-- DEDUCTIONS Code comptable Paiement Nouveau libellé-->
+										, CONCAT(
+										CONCAT((CASE d.xCleComptable_Action WHEN 'NO' THEN 'NON DEFINI' WHEN 'SET' THEN 'DEFINI' WHEN 'FROM' THEN 'DEDUIT' END)
+										, ' - '
+										, IFNULL(pc.CleComptable,''), ' - ', IFNULL(pc.LibelleLong,''))
+										, '\n'
+										, CONCAT((CASE d.xMoyenPaiement_Action WHEN 'NO' THEN 'NON DEFINI' WHEN 'SET' THEN 'DEFINI' WHEN 'FROM' THEN 'DEDUIT' END)
+										, ' - '
+										, IFNULL(pai.LibelleLong,''))
+										, '\n'
+										, CONCAT((CASE d.Libelle_Action WHEN 'NO' THEN 'NON DEFINI' WHEN 'SET' THEN 'DEFINI' WHEN 'FROM' THEN 'DEDUIT' END)
+										, ' - '
+										, IFNULL(d.Libelle_Valeur,''))
+										) AS 'AFFECTATION\nCode comptable\nPaiement\nNouveau libellé'
+										, (CASE ProcessMode WHEN 'AUTO' THEN 'Rappro.' WHEN 'SEMIAUTO' THEN 'Non rappro.' END) AS 'AFFECTATION\nStatut\nécriture'
+										, CONCAT('DOWN:act_RcRecoMonoEcriture_UpdateGlobal?POST_id2update=',c.Id,'#et#SESSION_RegleComptableId=', c.Id) AS 'META_NAVIGATION'
+										, CONCAT('DOWN:act_RcRecoMonoEcriture_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', c.Id) AS 'META_NAVIGATION_DELETE'
+										, CONCAT('{"all" : "',IF(!ISNULL(conflitc.Id),'color:red@ font-weight:bold',''),'"}') AS 'CSS_STYLE'
+							FROM asscpta_reco_criteres c
+							LEFT JOIN asscpta_reco_deductions d ON (d.fkClient=c.fkClient AND d.fkCriteres=c.Id)
+							-- LEFT JOIN asscpta_reco_criteres conflitc ON (conflitc.fkClient=c.fkClient AND conflitc.fkDossier=c.fkDossier AND conflitc.Id!=c.Id AND conflitc.Validite='PERMANENT' AND conflitc.topSuppr = 0 AND SupprEspace(conflitc.CritereLibelle1_Valeur) LIKE CONCAT('%%',SupprEspace(c.CritereLibelle1_Valeur),'%%') AND IF(ISNULL(c.CritereMontantSens_Valeur) OR ISNULL(conflitc.CritereMontantSens_Valeur),1,conflitc.CritereMontantSens_Valeur=c.CritereMontantSens_Valeur))
+							<!-- MAN_202005008_Optimisation_AshComp_AssTr utilisation des vues *_shortread  -->
+							LEFT JOIN asscpta_reco_criteres conflitc ON (conflitc.fkClient=c.fkClient AND conflitc.fkDossier=c.fkDossier AND conflitc.Id!=c.Id AND conflitc.Validite='PERMANENT' AND conflitc.topSuppr = 0 AND conflitc.CritereLibelle1_Valeur LIKE CONCAT('%%',c.CritereLibelle1_Valeur,'%%') AND IF(ISNULL(c.CritereMontantSens_Valeur) OR ISNULL(conflitc.CritereMontantSens_Valeur),1,conflitc.CritereMontantSens_Valeur=c.CritereMontantSens_Valeur))
+							LEFT JOIN peprotegee_shortread p ON (p.fkClient = c.fkClient AND p.fkDossier = c.fkDossier)
+							LEFT JOIN obcomptebancaire_shortread cb ON (cb.fkClient=c.fkClient AND cb.fkDossier=c.fkDossier AND cb.CleComptable = c.CriterexCleComptable_Valeur)
+							LEFT JOIN obgenerique_shortread ob ON (ob.fkClient=c.fkClient AND ob.fkDossier=c.fkDossier AND ob.Id=d.fkObligation_Valeur)
+							LEFT JOIN cpta_plancomptable_histo pc ON (((pc.fkClient=0 AND pc.fkdossier=0 AND pc.xPlanType = 'GestionMajeurProtege')) AND d.xCleComptable_Valeur=pc.CleComptable)
+							LEFT JOIN nmmodepaiement pai ON (pai.Name=d.xMoyenPaiement_Valeur)
+							LEFT JOIN pegenerique_shortread pe ON (pe.fkClient IN (c.fkClient, 0) AND pe.Id=fkTiers_Valeur)
+							LEFT JOIN bi_bien bi ON (bi.fkClient=c.fkClient AND bi.fkDossier = c.fkDossier AND bi.Id=fkBien_Valeur)
+							WHERE c.fkClient=%SESSION_ClientId%
+							AND c.fkDossier=-1
+							AND c.Validite='PERMANENT' AND c.topSuppr = 0
+							GROUP BY c.ID
+							ORDER BY conflitc.Id DESC, c.fkDossier ,c.Intitule;
+						</sql>
+						<tri>
+							<champ libelle="CRITERES">
+								<champsql  ordre="croissant">c.CritereLibelle1_Valeur ASC</champsql>
+								<champsql  ordre="decroissant">c.CritereLibelle1_Valeur DESC</champsql>
+							</champ>
+							<champ libelle="Protégé">
+								<champsql  ordre="croissant">p.Denomination_NP ASC</champsql>
+								<champsql  ordre="decroissant">p.Denomination_NP DESC</champsql>
+							</champ>
+							<champ libelle="Compte">
+								<champsql  ordre="croissant">cb.Intitule ASC</champsql>
+								<champsql  ordre="decroissant">cb.Intitule DESC</champsql>
+							</champ>
+							<champ libelle="Sens">
+								<champsql  ordre="croissant">c.CritereMontantSens_Valeur ASC</champsql>
+								<champsql  ordre="decroissant">c.CritereMontantSens_Valeur DESC</champsql>
+							</champ>
+							<champ libelle="Texte recherché">
+								<champsql  ordre="croissant">c.CritereLibelle1_Valeur ASC</champsql>
+								<champsql  ordre="decroissant">c.CritereLibelle1_Valeur DESC</champsql>
+							</champ>
+						</tri>
+						<liste>id2update</liste>
+						</defautValue>
+						
+					</champsTexte>
+
+					<!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+					<listesReference>
+					</listesReference>
+				</defaultValues>
+				
+				<!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+				<liens>
+				</liens>
+
+				<!-- _________________________________    SQL des actions     _____________________________________________ -->
+				<actions>
+					<submitSauver>
+						<validation>
+						</validation>
+					</submitSauver>
+				</actions>
+			</formConfigSql>
+			
+			<!-- ______________________________________________________________________
+
+							Mise en page du formulaire
+			_________________________________________________________________________ -->
+			<formConfigLayout>
+				<gauche>
+					<nouvellesActions>
+						<input libelle="Créer une règle globale" lien="act_RcRecoMonoEcriture_CreateGlobal" infoBulle="Une règle permet de définir des affectations comptables automatiques suivant le libellé bancaire"/>
+					</nouvellesActions>
+					<dossiers>
+					</dossiers>
+	 			</gauche>
+				<zone titre="Règles comptables globales" id="zone1">
+					<groupement>
+						<input id="listeTableau1" liste="liste" popup="false" espace="0" espaceColonne="1" droite="6" autoPagination="toutes"/>
+					</groupement>
+				</zone>
+			</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

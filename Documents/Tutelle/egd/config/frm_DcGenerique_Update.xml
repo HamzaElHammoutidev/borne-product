@@ -1,0 +1,239 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><!-- Le nom de la balise principale n'a pas d'impact -->
+  <localhost><!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+    <user><!-- On pourra réduire d'un niveau ici -->
+    <!--*****************************************************************************
+      *********  Partie 1 (formConfig): Configuration Zend du formulaire  *********-->
+      <formConfig>
+        <name>frm_DcGenerique_Update</name><!-- L'id html du formulaire : <form id="...  -->
+        <method>post</method>
+        <elements>
+        
+          <variables_session>
+            <type>textarea</type>
+            <options>
+              <readonly/>
+              <value>Var session = ?</value>
+              <cols>100</cols> <rows>1</rows>
+            </options>
+          </variables_session>
+          
+          <xType>
+            <type>hidden</type>
+          </xType>
+          
+          <xNature>
+            <type>Select</type>
+            <options>
+              <label>Nature</label>
+              <required>True</required>
+            </options>
+          </xNature>
+          
+          <Intitule>
+            <type>text</type>
+            <options>
+              <label>Intitulé</label>
+              <required>True</required>
+            </options>
+          </Intitule>
+          
+          <date_reelle>
+            <type>customElement</type>
+            <options>
+              <validators>
+                <isDate>
+                  <validator>Date</validator>
+                </isDate>
+              </validators>
+              <label>Date réelle (jj/mm/aaaa)</label>
+            </options>
+          </date_reelle>
+          
+          <e_fkObligation>
+            <type>text</type>
+            <options>
+              <label>Contrat associé</label>
+            </options>
+          </e_fkObligation>
+          
+          <fkPersonne>
+            <type>select</type>
+            <options>
+              <label>Correspondant associé</label>
+            </options>
+          </fkPersonne>
+          
+          <fkBien>
+            <type>select</type>
+            <options>
+              <label>Bien associé</label>
+            </options>
+          </fkBien>
+          
+          <lignes_blanches_bas>
+            <type>textarea</type>
+            <options>
+              <readonly/>
+              <cols>47</cols>
+              <rows>4</rows>
+            </options>
+          </lignes_blanches_bas>
+          
+        <!-- Les boutons de niveau formulaire -->
+          <submitSauver>
+            <type>submit</type>
+            <options>
+              <label>Valider</label>
+            </options>
+          </submitSauver>
+          
+          <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Annuler</label>
+            </options>
+          </submitAnnuler>
+
+        </elements>
+      </formConfig>
+      
+    <!--*******************************************************************************************
+      *******  Partie 2 (formConfigSql): Configuration "métier" spécifique du formulaire  *******-->
+      <formConfigSql>
+        <!--****** Alimentation du formulaire *****-->
+        <defaultValues>
+          <!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+          <champsTexte>
+            <defautValue>
+              <sql>SELECT Intitule AS Intitule, xType AS xType, xNature AS xNature, DATE(DateReelle) AS DATECONVERT_date_reelle, fkOblig AS e_fkObligation, fkPersonne AS fkPersonne, fkBien AS fkBien
+              FROM dcgenerique
+              WHERE Id=%POST_id2update%;
+              </sql>					
+            </defautValue>			
+            <defautValue>
+              <sql>
+              SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+                , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+                , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+                , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+                , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+                , ' ; POST_id2update=',IFNULL(%POST_id2update%,'null')
+              ) AS variables_session ;
+              </sql>
+            </defautValue>
+            <defautValue for="e_fkObligation" liste="liste" execution="noExecution">
+              <sql>
+        SELECT ob.Id AS Id
+             , CONCAT( IFNULL(ob.Intitule,'')
+                     , ' - ',IFNULL(ob.Reference,'')
+                     , ' - ', IFNULL(ob.TiersRelation,'')       )                                    AS Libelle
+             , IF((ISNULL(ob.DateFin) OR ob.DateFin #sup# NOW()),'Contrats actifs','Contrats clos')  AS ActifClot
+             , IFNULL(ob.xNature_LibelleLong, ob.Type_LibelleLong)                                   AS Categorie
+          FROM obgenerique_completeread ob
+          WHERE ob.fkClient=%SESSION_ClientId%
+          AND ob.fkDossier=%SESSION_DossierId%
+          ORDER BY ActifClot,Categorie,Libelle;
+              </sql>
+              <valueCol>Id</valueCol>
+              <labelCol>Libelle</labelCol>
+              <groupList>
+                <group>ActifClot</group>
+                <group>Categorie</group>
+              </groupList>
+              <pHolderLabel></pHolderLabel>
+              <pHolderValue>null</pHolderValue>
+            </defautValue>
+          </champsTexte>
+          
+        <!-- 	Contenu des listes de références -->
+          <listesReference>
+            <xNature>
+              <sql>(SELECT NULL AS Name, '' AS LibelleLong)
+              UNION
+              (SELECT Name, LibelleLong FROM nmdocnature) ORDER BY LibelleLong;</sql>
+              <valueCol>Name</valueCol><!-- indique la colonne dont la valeur sera postée -->
+              <labelCol>LibelleLong</labelCol><!-- indique la colonne dont la valeur sera affichée -->
+            </xNature>
+
+            <fkPersonne>
+              <sql>
+              (SELECT NULL AS Id, '' AS Libelle)
+              UNION
+              (SELECT p.ID AS Id , p.Denomination_NP AS Libelle
+              FROM (pe_relationsociale rs LEFT JOIN pegenerique_shortread p ON (p.ID = rs.fkPE1 AND (p.fkClient = rs.fkClient OR p.fkClient = 0) AND (p.fkDossier = rs.fkDossier OR p.fkDossier = 0)))
+              WHERE (rs.fkClient = %SESSION_ClientId% OR rs.fkClient = 0) AND rs.fkPE2 = %SESSION_PersonneProtegeeId%)
+              ORDER BY Libelle;
+              </sql>
+              <valueCol>Id</valueCol><!-- indique la colonne dont la valeur sera postée -->
+              <labelCol>Libelle</labelCol><!-- indique la colonne dont la valeur sera affichée -->
+            </fkPersonne>
+            
+            <fkBien>
+              <sql>
+              (SELECT NULL AS Id, '' AS Libelle)
+              UNION
+              (SELECT b.Id AS Id, CONCAT(IFNULL(n.LibelleLong,''),' - ',IFNULL(b.Intitule,'')) AS Libelle
+              FROM bi_bien b LEFT JOIN nmbiennature n ON (b.xNature=n.Name)
+              WHERE b.fkClient=%SESSION_ClientId% AND b.fkDossier=%SESSION_DossierId%)
+              ORDER BY Libelle;
+              </sql>
+              <valueCol>Id</valueCol><!-- indique la colonne dont la valeur sera postée -->
+              <labelCol>Libelle</labelCol><!-- indique la colonne dont la valeur sera affichée -->
+            </fkBien>
+            
+          </listesReference>
+        </defaultValues>
+        
+      <!--********** SQL des actions **********-->
+        <actions>
+          <submitSauver>
+            <prevalidation>
+            </prevalidation>
+            <validation>
+              <sql>
+              CALL PS_DcGenerique_Classer_Val(@xml, %SESSION_UserId%, %SESSION_ClientId%, %SESSION_DossierId%
+              , %POST_id2update%, %FIELD_xType% , %FIELD_xNature%, %FIELD_date_reelle%, %FIELD_Intitule%, %FIELD_fkPersonne%, %FIELD_e_fkObligation%, %FIELD_fkBien%); 
+              SELECT @xml;
+              </sql>
+            </validation>
+          </submitSauver>
+        </actions>
+      </formConfigSql>
+
+    <!--*****************************************************************************
+      *********  Partie 3 (formConfigLayout): Mise en page du formulaire  *********-->
+      <formConfigLayout>
+        <zone titre="Mise à jour d'un document">
+          <groupement type="vertical">
+            <input id="Intitule" taille="xl" bouton="zone">
+              <lienPopup libelle=">Supprimer" url="SUITE" idForm="act_DcGenerique_Delete">
+                <params>
+                  <param>
+                    <paramName>id2delete</paramName>
+                    <paramValue>%POST_id2update%</paramValue>
+                  </param>
+                </params>
+              </lienPopup>
+            </input>
+          </groupement>
+
+          <groupement alignement="vertical">
+            <input id="xType"/>
+            <input id="xNature"/>
+            <input id="date_reelle" date="both"/>
+          </groupement>
+          <groupement alignement="vertical">
+            <input id="e_fkObligation" taille="large" class="ListeAutoComplete"/>
+            <input id="fkPersonne"/>
+            <input id="fkBien"/>
+          </groupement>
+          <groupement alignement="vertical">
+            <input id="lignes_blanches_bas" type="note" />
+          </groupement>
+        </zone>
+      </formConfigLayout>
+      
+    </user>
+  </localhost>
+</form>

@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="utf-8"?>
+<form>
+  <localhost>
+    <user>
+      <!-- *********** XML genere le 2009-04-19 19:15:35 avec la version 1 de tools_ConstruireXml ******** -->
+      <!-- ****** Preambule : variables de session, etc. ****** -->
+      <!-- Pas de preambule requis pour ce formulaire -->
+      <!-- ****** Configuration Zend du formulaire ******* -->
+			<formConfig>
+				<name>frm_EcGenerique_Update_TresRestreint</name>
+				<method>post</method>
+				<elements>
+					<e_Libelle>
+						<type>text</type>
+						<options>
+							<label>Libellé de l'opération</label>
+						</options>
+					</e_Libelle>
+					<e_xModePaiement>
+						<type>hidden</type>
+					</e_xModePaiement>
+					<e_NumPiece>
+						<type>text</type>
+						<options>
+							<label>N° de pièce</label>
+						</options>
+					</e_NumPiece>
+					<e_Commentaires>
+						<type>textarea</type>
+						<options>
+							<label>Commentaires</label>
+							<cols>75</cols> <rows>5</rows>
+						</options>
+					</e_Commentaires>
+					<note_01>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Cette opération a été lettrée ou/et rapprochée. Vous ne pouvez modifier que les données ci-dessous.</value>
+							<cols>145</cols>
+							<rows>1</rows>
+						</options>
+					</note_01>
+					<submitSauver>
+						<type>submit</type>
+						<options>
+							<label>Valider</label>
+						</options>
+					</submitSauver>
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>
+				</elements>
+			</formConfig>
+      <!-- ****** Configuration metier du formulaire ******* -->
+      <formConfigSql>
+        <defaultValues>
+          <!-- SQL de lecture du (ou des) objet(s) existant -->
+          <champsTexte>
+            <defautValue>
+              <sql>SELECT Libelle AS e_Libelle
+												, xModePaiement AS e_xModePaiement, Numpiece AS e_NumPiece
+												, Commentaires AS e_Commentaires 
+											FROM cpta_ecriture WHERE fkClient=%SESSION_ClientId% AND Id=%POST_id2update%;</sql>
+            </defautValue>
+          </champsTexte>
+          <!-- SQL d'alimentation des listes deroulantes  -->
+          <listesReference>
+          </listesReference>
+        </defaultValues>
+        <!-- SQL d'execution des actions -->
+        <actions>
+          <submitSauver>
+            <validation>
+              <sql>	CALL PS_EcGenerique_Update_TresRestreint_Val(@xml, %SESSION_UserId%
+															, %SESSION_ClientId%, %SESSION_DossierId%, Null, Null, %POST_id2update%
+															, %FIELD_e_Libelle%, %FIELD_e_xModePaiement%, %FIELD_e_NumPiece%, Null
+															, %FIELD_e_Commentaires%);
+										SELECT @xml;
+							</sql>
+            </validation>
+          </submitSauver>
+        </actions>
+      </formConfigSql>
+      <!-- *********** Mise en page du formulaire *********** -->
+      <formConfigLayout>
+      	<jsRemplissage>Remplissage</jsRemplissage>
+        <!-- Début de formConfigLayout -->
+        <zone titre="Modification partielle d'une opération de transfert lettrée ou/et rapprochée" id="zone1">
+					<groupement type="vertical">
+								<input id="note_01" type="note" />
+					</groupement>
+					<groupement alignement="vertical">
+						<input id="e_xModePaiement" taille="moyen" />
+						<input id="e_NumPiece"  />
+						<input id="e_Libelle"  taille="xl" />
+						<input id="e_Commentaires" taille="xl" />
+					</groupement>
+        </zone>
+        <!-- Fin de formConfigLayout -->
+      </formConfigLayout>
+    </user>
+  </localhost>
+</form>

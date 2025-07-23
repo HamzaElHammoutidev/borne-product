@@ -1,0 +1,293 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><!-- Le nom de la balise principale n'a pas d'impact -->
+	<localhost><!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+		<user><!-- On pourra réduire d'un niveau ici -->
+
+			<!-- ______________________________________________________
+
+						Configuration Zend du formulaire
+			______________________________________________________ -->
+
+			<formConfig>
+				<name>frm_PeProtegee_Update</name><!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method>
+				<elements>
+
+				<!-- Eléments de la zone IDENTITE -->
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+
+					<xsexe>
+						<type>select</type>
+						<options>
+							<label>Genre</label>
+							<required>true</required>
+						</options>
+					</xsexe>
+					<xcivilite>
+						<type>select</type>
+						<options>
+							<label>Civilité</label>
+						</options>
+					</xcivilite>
+					<prenom>
+						<type>text</type>
+						<options>
+							<label>Prénom</label>
+						</options>
+					</prenom>
+					<nomusage>
+						<type>text</type>
+						<options>
+							<label>NOM d'usage</label>
+						</options>
+					</nomusage>
+					<nomnaissance>
+						<type>text</type>
+						<options>
+							<label>NOM de naissance</label>
+							<required>true</required>
+							<filters>
+								<donnerUnNomACeFiltre>
+									<filter>StripTags</filter><!-- supprime les balises <...> -->
+								</donnerUnNomACeFiltre>
+								<donnerUnAutreNomACeFiltre>
+									<filter>StringTrim</filter><!-- supprime les espaces de début et de fin -->
+								</donnerUnAutreNomACeFiltre>
+								<upper>
+									<filter>StringToUpper</filter>
+								</upper>
+							</filters>
+						</options>
+					</nomnaissance>
+					<datenaissance>
+					    <type>text</type>
+					    <options>
+					        <label>Né(e) le</label>
+					        <required>true</required>
+					        <validators>
+					            <dateValidatorName>
+					                <validator>Date</validator>
+						     </dateValidatorName>
+						 </validators>
+					    </options>
+					</datenaissance>
+					<lieunaissance>
+						<type>text</type>
+						<options>
+							<label> à </label>
+						</options>
+					</lieunaissance>
+					<datedeces>
+					    <type>text</type>
+					    <options>
+					        <label>Décédé(e) le</label>
+					        <validators>
+					            <dateValidatorName>
+					                <validator>Date</validator>
+						     </dateValidatorName>
+						 </validators>
+					    </options>
+					</datedeces>
+					<lieudeces>
+						<type>text</type>
+						<options>
+							<label> à </label>
+						</options>
+					</lieudeces>
+					<xnationalite>
+						<type>select</type>
+						<options>
+							<label>Nationalité</label>
+						</options>
+					</xnationalite>
+					<e_fkadrpardefaut>
+						<type>select</type>
+						<options>
+							<label>Adresse par défaut</label>
+						</options>
+					</e_fkadrpardefaut>
+					<numAllocataireCAF>
+						<type>text</type>
+						<options>
+							<label>Numéro d'allocataire</label>
+						</options>
+					</numAllocataireCAF>
+					<note_01>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Le numéro d'allocataire est composé de 7 chiffres et suivi d'une lettre (clé). Renseignez le numéro avec la clé si possible.
+Format demandé: "1234567A" ou "1234567"</value>
+							<cols>120</cols>
+							<rows>3</rows>
+						</options>
+					</note_01>
+
+					<TestDoublon>
+						<type>select</type>
+						<options>
+							<label>Contrôle doublon</label>
+							<required>true</required>
+							<infoBulle>Si vous activez ce contrôle, une vérification sera effectuée pour déterminer s'il existe un dossier portant le même nom, prénom, nom d'usage, et date de naissance.</infoBulle>
+						</options>
+					</TestDoublon>
+
+				<!-- Les boutons de niveau formulaire -->
+					<submitValider>
+						<type>submit</type>
+						<options>
+							<label>Valider</label>
+						</options>
+					</submitValider>
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>
+				</elements>
+			</formConfig>
+
+			<!-- ________________ Configuration "métier" spécifique du formulaire ______________________ -->
+			<formConfigSql>
+				<defaultValues>
+					<!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+					<champsTexte>
+						<defautValue>
+							<sql>SELECT  xSexe AS xsexe,  xCivilite AS xcivilite,  Prenom AS prenom, NomUsage AS nomusage,
+									DateNaissance AS DATECONVERT_datenaissance,  LieuNaissance AS lieunaissance,  Nom AS nomnaissance,
+									 DateDeces AS DATECONVERT_datedeces, LieuDeces AS lieudeces, xNationalite AS xnationalite,
+								CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+								, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+								, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+								, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+								, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+							<!--	, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')
+								, ' ; coordonnee_id=',IFNULL(%SESSION_coordonnee_id%,'null')  -->
+								, ' ; POST_id2update=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+								) AS variables_session
+							FROM peprotegee_shortread
+							WHERE Id=%SESSION_PersonneProtegeeId%;
+							</sql>
+						</defautValue>
+						<defautValue>
+							<sql>SELECT  numAllocataireCAF AS numAllocataireCAF, 1 AS TestDoublon	FROM do_dossier WHERE Id=%SESSION_DossierId% and fkClient=%SESSION_ClientId%;
+							</sql>
+						</defautValue>
+					</champsTexte>
+					<!-- _________________ SQL d'alimentation des listes de références _________________________ -->
+					<listesReference>
+						<xsexe>
+							<sql>SELECT Name,LibelleLong FROM nmsexe;</sql>
+							<valueCol>Name</valueCol>		<!-- indique la colonne dont les valeurs seront enregistrées -->
+							<labelCol>LibelleLong</labelCol>	<!-- indique la colonne dont les valeurs seront affichées -->
+						</xsexe>
+						<xcivilite>
+							<sql>SELECT Name,LibelleLong FROM nmcivilite;</sql>
+							<valueCol>Name</valueCol>		<!-- indique la colonne dont les valeurs seront enregistrées -->
+							<labelCol>LibelleLong</labelCol>	<!-- indique la colonne dont les valeurs seront affichées -->
+						</xcivilite>
+						<xnationalite>
+							<sql>SELECT Name,LibelleLong FROM nmnationaliteiso;</sql>
+							<valueCol>Name</valueCol>		<!-- indique la colonne dont les valeurs seront enregistrées -->
+							<labelCol>LibelleLong</labelCol>	<!-- indique la colonne dont les valeurs seront affichées -->
+						</xnationalite>
+						<e_fkadrpardefaut>
+							<sql>
+									SELECT ad.Id AS Id,ad.Intitule AS Intitule, if(ad.Id=pe.fkAdrParDefaut,1,0) is_defaut
+									FROM tr_adresse ad
+									LEFT JOIN pe_personne pe ON (ad.fkClient=pe.fkClient AND ad.fkDossier=pe.fkDossier AND ad.fkPers=pe.id)
+									WHERE ((ad.fkClient=0 OR ad.fkClient=%SESSION_ClientId%)
+									AND (ad.fkDossier=0 OR ad.fkDossier=%SESSION_DossierId%)
+									AND (ad.fkPers=%SESSION_PersonneProtegeeId%))
+									ORDER BY is_defaut desc,ad.Id;
+								</sql>
+							<valueCol>Id</valueCol>		<!-- indique la colonne dont les valeurs seront enregistrées -->
+							<labelCol>Intitule</labelCol>	<!-- indique la colonne dont les valeurs seront affichées -->
+						</e_fkadrpardefaut>
+						<TestDoublon>
+							<sql>
+								SELECT null AS Name, '' AS LibelleLong
+								UNION
+								SELECT 0 AS Name, 'Désactiver le contrôle' AS LibelleLong
+								UNION
+								SELECT 1 AS Name, 'Activer le contrôle' AS LibelleLong;
+							</sql>
+							<valueCol>Name</valueCol>
+							<labelCol>LibelleLong</labelCol>
+						</TestDoublon>
+					</listesReference>
+				</defaultValues>
+
+				<!-- ______________________	SQL d'alimentation des liens __________________________________ -->
+			<!--	<liens>
+				</liens>		-->
+
+				<!-- ______________________	SQL d'execution des actions ___________________________________ -->
+				<actions>
+					<submitValider>
+						<validation>
+              				<sql>CALL PS_PeProtegee_Update_Val_v03(
+									%SESSION_UserId%, %SESSION_ClientId%, %SESSION_DossierId%
+									, @xml, %SESSION_PersonneProtegeeId%, 'PeProtegee'
+									, %FIELD_xcivilite%, %FIELD_prenom%, %FIELD_nomnaissance%
+									, %FIELD_nomusage%, %FIELD_xsexe%
+									, %FIELD_datenaissance%, %FIELD_lieunaissance%
+									, %FIELD_datedeces%, %FIELD_lieudeces%, %FIELD_xnationalite%
+									, %FIELD_e_fkadrpardefaut%, Null
+									, %FIELD_numAllocataireCAF%, %FIELD_TestDoublon%);
+                				SELECT @xml;
+							</sql>
+						</validation>
+					</submitValider>
+				</actions>
+			</formConfigSql>
+
+			<!-- _________________________________________________________________________
+							Mise en page du formulaire
+			______________________________________________________________________________ -->
+			<formConfigLayout>
+				<zone titre="Identité" id="zone1">
+					<groupement alignement="vertical">
+						<input id="xsexe" />
+						<input id="xcivilite" />
+						<input id="prenom" taille ="moyen" />
+						<input id="nomnaissance" taille="large"/>
+						<input id="nomusage" taille="large" />
+					</groupement>
+					<groupement>
+						<input id="datenaissance" date="mask"/>
+						<input id="lieunaissance" taille="large"/>
+					</groupement>
+					<groupement>
+						<input id="datedeces" date="both"/>
+						<input id="lieudeces" taille="large"/>
+					</groupement>
+					<groupement>
+						<input id="xnationalite" />
+					</groupement>
+					<groupement>
+						<input id="e_fkadrpardefaut" />
+					</groupement>
+					<groupement>
+						<input id="TestDoublon" taille="large"/>
+					</groupement>
+				</zone>
+				<zone titre="CAF" id="zone2">
+					<groupement alignement="vertical">
+						<input id="note_01" type="note"/>
+						<input id="numAllocataireCAF" taille="large"/>
+					</groupement>
+				</zone>
+			</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

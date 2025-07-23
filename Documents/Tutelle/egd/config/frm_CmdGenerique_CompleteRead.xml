@@ -1,0 +1,193 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+      
+      <!-- ****** Preambule : variables de session, etc. ****** -->
+      
+      <!-- ______________________________________________________
+	   Configuration Zend du formulaire
+	   ___________________________________________________________ -->
+<formConfig>
+	<name>frm_CmdGenerique_CompleteRead</name>
+	<!-- L'id html du formulaire : <form id="...  -->
+        <method>post</method>
+	<elements>
+	  <variables_session>
+	    <type>textarea</type>
+	    <options>
+	      <readonly/>
+	      <value>Var session = ?</value>
+	      <cols>143</cols> <rows>2</rows>
+	    </options>
+	  </variables_session>
+
+    <listeTableau>
+      <type>textarea</type>
+    </listeTableau>
+    <e_ajoutLigne>
+      <type>textarea</type>
+      <options>
+        <readonly/><cols>100</cols><rows>3</rows>
+      </options>
+    </e_ajoutLigne>
+	
+	  <submitAnnuler>
+	    <type>submit</type>
+	    <options>
+	      <label>Retour</label>
+	    </options>
+	  </submitAnnuler>
+	</elements>
+</formConfig>
+
+      <!-- **************************************************************************
+	   ____________   Configuration "métier" spécifique du formulaire    ___________
+	   _______________________________________________________________________________ -->
+<formConfigSql>
+	<defaultValues>
+		<!-- Lecture de l'objet présenté par le formulaire  -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+  <!-- ATTENTION Tous les champs rapportes par le SELECT doivent avoir un element de meme nom -->
+  SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+                , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+                , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+                , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+                , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+                ) AS variables_session;
+        </sql>
+      </defautValue>
+
+      <defautValue for="listeTableau" liste="liste">
+        <sql>
+SELECT Id AS donneeListe
+      , Ordre AS 'Ligne'
+      , Description AS Description
+      , Ref  AS 'Réf.'
+      , `Condition` AS 'Condit.'
+      , Qte AS Qté
+      , Prix AS Prix
+      , CONCAT('DOWN:act_CmdLigne_Update?POST_id2update=', Id) AS 'META_NAVIGATION'
+      , CONCAT('DOWN:act_CmdLigne_Update?POST_id2update=', Id) AS 'META_NAVIGATION_UPDATE'
+      , CONCAT('DOWN:act_CmdLigne_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', Id) AS 'META_NAVIGATION_DELETE'
+  FROM cpta_cmdligne
+  WHERE fkClient=%SESSION_ClientId% 
+    AND fkDossier=%SESSION_DossierId%
+    AND fkCmd=%SESSION_CmdId%
+  ORDER BY Ordre ASC;  
+        </sql>
+        <tabEntry>
+          <champ libelle="Ligne" />
+          <champ libelle="Description" />
+          <champ libelle="Réf." />
+          <champ libelle="Condit." />
+          <champ libelle="Qté" />
+          <champ libelle="Prix" />
+        </tabEntry>
+        <liste>donneeListe</liste>
+      </defautValue>
+
+    </champsTexte>
+
+    <!-- _______  Liste de références  _____________ -->
+    <listesReference><!-- Liste des champs devant faire l'objet d'une requête SQL pour alimentation -->
+    </listesReference>
+    
+  </defaultValues>
+
+  <defautValuesHtml>
+    <defautValue for="e_SyntheseCommande">
+      <sql>
+SELECT c.NumCmd             AS b_NumCmd
+     , p.Denomination       AS b_Dest
+     , p.Adresse            AS b_DestAdresse
+     , c.Intitule           AS b_Intitule
+     , c.Commentaires       AS b_Commentaires
+     , DATE_FORMAT(c.DEmission,'%%d/%%m/%%Y')          AS b_DEmission
+     , u.denomination       AS b_UserEmetteur
+     , c.xValidationStatut  AS b_xValidationStatut
+  FROM cpta_cmdcommande c
+    LEFT JOIN pegenerique_shortread_adresse p ON (p.fkClient=c.fkClient OR p.fkClient=0) AND p.Id=c.fkDest
+    LEFT JOIN peusers_shortread u ON u.fkClient=c.fkClient AND u.jos_users_id=c.fkUserEmetteur
+  WHERE c.fkclient=%SESSION_ClientId%
+    AND c.fkDossier=%SESSION_DossierId%
+    AND c.Id=%SESSION_CmdId%
+  ;
+      </sql>
+      <html>
+        <div class="font_default_color">
+          <fieldset id="BonDeCommande">
+            <legend>Bon de commande</legend>
+            <table style="width:500px;">
+              <tr>
+                <td>Commande n°</td><td><strong><var>b_NumCmd</var></strong></td>
+                <td>Fournisseur</td><td><strong><var>b_Dest</var></strong></td>
+              </tr>
+              <tr>
+                <td></td><td></td>
+                <td></td><td><strong><var>b_DestAdresse</var></strong></td>
+              </tr>
+              <tr>
+                <td>Intitulé</td><td colspan="3"><strong><var>b_Intitule</var></strong></td>
+              </tr>
+              <tr>
+                <td>Observations</td><td colspan="3"><strong><var>b_Commentaires</var></strong></td>
+              </tr>
+              <tr>
+                <td>Emise le</td><td><strong><var>b_DEmission</var></strong></td>
+                <td>par</td><td><strong><var>b_UserEmetteur</var></strong></td>
+              </tr>
+            </table>
+          </fieldset>
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+
+  <liens>
+    <lien id="Download">
+      <sql>
+    SELECT rpt.Doc_nom as nom, rpt.Url_Zoho AS adresse 
+      FROM cpta_cmdcommande c
+        LEFT JOIN dcrapport rpt ON (rpt.fkClient=c.fkClient AND rpt.fkDossier=c.fkDossier AND rpt.xType='DcRpCptaBonCommande' AND rpt.Rapport_param02 = c.Id)
+      WHERE c.fkclient=%SESSION_ClientId% AND c.fkDossier=%SESSION_DossierId% AND c.Id=%SESSION_CmdId%;
+      </sql>
+    </lien>
+  </liens>
+	
+	<!-- ________	SQL des actions  ______________ -->
+	<actions>
+		<submitSauver>
+			<prevalidation>
+			</prevalidation>
+			<validation>
+			</validation>
+		</submitSauver>
+	</actions>
+</formConfigSql>
+
+<!-- _________________________________________________
+________  Mise en page du formulaire  ________________
+______________________________________________________ -->
+<formConfigLayout update="DOWN:act_CmdGenerique_Update?POST_id2update=%SESSION_CmdId%">
+	<zone titre="Bon de commande" id="zone1">
+		<groupement type="static">
+				<!--<input id="variables_session" type="note" />-->
+		        <html id="e_SyntheseCommande" />  
+		</groupement>
+		<groupement>
+			<input id="listeTableau" liste="liste" popup="true" droite="6" espaceColonne="0"/>
+			<input id="e_ajoutLigne" bouton="bas">
+				<lienPopup libelle="+ Créer une nouvelle ligne" url="#" idForm="act_CmdLigne_Create">
+				</lienPopup>
+			</input>
+		</groupement>
+	</zone>
+	<zone titre="Edition du bon de commande" id="zone2">
+		<groupement>
+			<liens libelle="Télécharger le document pdf >>> " id="Download" typeLien="rapport"/>
+		</groupement>
+	</zone>
+</formConfigLayout>
+
+</user> </localhost> </form>

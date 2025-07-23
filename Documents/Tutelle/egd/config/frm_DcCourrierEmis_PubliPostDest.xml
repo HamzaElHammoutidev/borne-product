@@ -1,0 +1,452 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+	<localhost>
+		<user>
+
+			<passageSession>
+				<nom></nom>
+				<valeur></valeur>
+			</passageSession>
+
+			<!-- _______________	Configuration Zend du formulaire
+			__________________________________________________________________ -->
+
+			<formConfig>
+		 				<name>frm_DcCourrierEmis_PubliPostDest</name>		<!-- L'id html du
+			formulaire : <form id="...  --> <method>post</method> <elements> <!--
+			____________________________   ZONE DE TABLEAU CLIQUABLE
+			___________________________________ -->
+
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+
+		      <e_ModifFiltre>
+		        <type>textarea</type>
+		        <options>
+		          <readonly/>
+		          <cols>100</cols>
+		          <rows>2</rows>
+		        </options>
+		      </e_ModifFiltre>
+
+					<listeTableau1>
+						<type>textarea</type>
+					</listeTableau1>
+					<selection>
+						<type>hidden</type>
+					</selection>
+
+					<submitValider>
+            <type>submit</type>
+            <options>
+              <label>Suivant</label>
+            </options>
+          </submitValider>
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>
+				</elements>
+			</formConfig>
+
+			<!-- ______________________________________________________________________
+
+					Configuration "métier" spécifique du formulaire
+			____________________________________________________________________________ -->
+
+			<formConfigSql>
+				<!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+				<defaultValues>
+					<!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+					<champsTexte>
+						<defautValue>
+							<sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+								, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+								, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+								, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+								, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+							  , ' ; ctxDcCourrierEmisPubliPostDestFiltre=',IFNULL('%SESSION_ctxDcCourrierEmisPubliPostDestFiltre%','null')
+								, ' ; ProcessName=',IF('%SESSION_ProcessName%'='','','%SESSION_ProcessName%')
+<!--
+								, ' ; ctxDcCourrierEmisPubliPostDestFiltre=',IFNULL('%SESSION_ctxDcCourrierEmisPubliPostDestFiltre%','null')
+								, ' ; ProcessName=',IF('%SESSION_ProcessName%'='','','%SESSION_ProcessName%')
+								, ' ; Affr=',IFNULL('%SESSION_Affranchissement%','null')
+								, ' ; Couleur=',IFNULL('%SESSION_Couleur%','null')
+								, ' ; TypeEnvoi=',IF('%SESSION_TypeEnvoi%'='','','%SESSION_TypeEnvoi%')
+						    if(!isset($session->SESSION_ctxDcCourrierEmisPubliPostDestFiltre))  $session->ctxDcCourrierEmisPubliPostDestFiltre = '-1|-1|-1'; // TypeEnvoi|Categorie|Denomination
+-->
+
+						<!--		, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')	-->
+							) AS variables_session;
+							</sql>
+						</defautValue>
+						<!-- Dans le cadre d'une liste, le tag "for" indiquant la zone où écrire est indispensable,
+						 et le tag liste contenant "liste" permet d'indiquer qu'il s'agit d'une liste à afficher  -->
+
+						<defautValue for="listeTableau1" liste="liste">
+
+						<sql>
+						(SELECT
+                  CONCAT('Postal','|',p.ID,'|',IFNULL(ad.Id,''),'|',IFNULL(ob.Id,''),'|',IFNULL(p.fkAdrParDefaut,'')) AS donneeListe
+									-- CONCAT(p.ID,'-',IFNULL(ad.Id,'')) AS donneeListe
+                  , '&amp;nbsp;' as 'Type&lt;br/&gt;envoi'
+									, CONCAT(IF((ISNULL(p.LibelleCourt) || p.LibelleCourt = 'Fournisseur'),'',p.LibelleCourt), IFNULL(p.Nature_LibelleCourt,'')) AS 'Catégorie'
+									, CONCAT(p.Denomination_NP, IF(ISNULL(p.DateDeces),'','\n&lt;b&gt;(décédé)&lt;/b&gt;')) AS 'Dénomination'
+									, ad.Adresse AS Adresse
+									<!-- , IF(p.fkAdrParDefaut=ad.Id, '#et#nbsp;','#et#nbsp;#et#nbsp;') AS 'Adr. déf.'-->
+									-- , IF(p.fkAdrParDefaut=ad.Id, 'Def','') AS 'Type|Adr.'
+									, CONCAT(IFNULL(ad.intitule,''),'|',IF(p.fkAdrParDefaut=ad.Id, 'X','')) AS 'Adr. intitulé&lt;br/&gt;Adr. défaut'
+									, GROUP_CONCAT(CONCAT(IF(ISNULL(ob.DateFin) OR ob.DateFin > NOW(),'','(clos) '), ob.Intitule,IFNULL(CONCAT('-',ob.Reference),'')) SEPARATOR '\n') AS 'Contrat associé'
+									<!--, CONCAT('{"Adr. déf." : ', IF(p.fkAdrParDefaut=ad.Id,'"iconFavoriDel"',''), '}') AS 'CSS_CLASS' -->
+									, CONCAT('{'
+											,'"icon":['
+											 ,IFNULL(CONCAT('{"type" : "COURCREATE" , "action" : "DOWN:act_AdAdressePeTiers_Create?SESSION_PersonneId=', p.Id, '#et#SESSION_DossierId=', rs.fkDossier, '#et#SESSION_BienId=0#et#SESSION_ProcessName=prc_Publipostage", "class":"iconCourrierCreate", "legend" : "Ajouter une adresse postale" , "mode" : "nopopup"}'),'{}')
+											 ,IFNULL(CONCAT(',{"type" : "COURUPDATE" , "action" : "DOWN:act_AdAdressePeTiers_Update?POST_id2update=', ad.Id, '#et#SESSION_PersonneId=', p.Id, '#et#SESSION_DossierId=', rs.fkDossier, '#et#SESSION_BienId=0#et#SESSION_ProcessName=prc_Publipostage", "class":"iconCourrierUpdate", "legend" : "Modifier adresse postale" , "mode" : "nopopup"}'),'')
+											 ,IF( p.Id is not null AND rs.fkDossier is not null AND	ExtractString('%SESSION_ctxDcCourrierEmisPubliPostDestFiltre%', '|', 1) ='' AND %SESSION_ctxMail% -- Option Mail
+											  ,CONCAT(',{"type" : "MAILCREATE" , "action" : "DOWN:act_CoCoordonneePeTiers_Create?SESSION_PersonneId=', p.Id, '#et#SESSION_DossierId=', rs.fkDossier, '#et#SESSION_ProcessName=prc_Publipostage", "class":"iconMailCreate", "legend" : "Ajouter une adresse mail" , "mode" : "nopopup"}')
+											  ,'')
+										,']}'		) AS 'ICON_ACTION'
+									, CONCAT('{"Type&lt;br/&gt;envoi" : "iconEnvoiPostal"}'	) AS 'CSS_CLASS'
+									, CONCAT('{"Type&lt;br/&gt;envoi" : "Envoi postal"'
+										-- , ', "Adresse" : "', CONCAT(IFNULL(REPLACE(ad.Intitule,'"',"''"),''),'&lt;br/&gt;','&lt;i&gt;',IFNULL(REPLACE(ad.Commentaires,'"',"''"),''),'&lt;/i&gt;'), '"'
+										, ', "Adresse" : "', IFNULL(REPLACE(ad.Commentaires,'"',"''"),''), '"'
+								 		,'}'	) AS 'INFO_BULLE'
+						FROM pe_relationsociale rs
+						LEFT JOIN pegenerique p ON ((p.fkClient = rs.fkClient OR p.fkClient = 0) AND p.ID = rs.fkPE1)
+						LEFT JOIN adadresse ad ON ((ad.fkClient = rs.fkClient OR ad.fkClient = 0) AND ad.fkPers=p.ID)
+						LEFT JOIN ob_obligation ob ON (ob.fkClient=rs.fkClient AND ob.fkDossier=rs.fkDossier AND ob.fkIdRelation=rs.Id)
+						WHERE (rs.fkClient = %SESSION_ClientId% OR rs.fkClient = 0) AND rs.fkPE2 = %SESSION_PersonneProtegeeId% AND rs.fkPE1 != %SESSION_PersonneProtegeeId%
+						-- TypeEnvoi|Categorie|Denomination
+            AND (	ExtractString('%SESSION_ctxDcCourrierEmisPubliPostDestFiltre%', 		'|', 1) =''
+                  OR	( ExtractString('%SESSION_ctxDcCourrierEmisPubliPostDestFiltre%', 	'|', 1)!=''
+                        AND 'Postal'=ExtractString('%SESSION_ctxDcCourrierEmisPubliPostDestFiltre%', 	'|', 1))
+                )
+            AND (	ExtractString('%SESSION_ctxDcCourrierEmisPubliPostDestFiltre%', 		'|', 2) =''
+                  OR	( ExtractString('%SESSION_ctxDcCourrierEmisPubliPostDestFiltre%', 	'|', 2)!=''
+                        AND CONCAT(IF((ISNULL(p.LibelleCourt) || p.LibelleCourt = 'Fournisseur'),'',p.LibelleCourt), IFNULL(p.Nature_LibelleCourt,''))=ExtractString('%SESSION_ctxDcCourrierEmisPubliPostDestFiltre%', 	'|', 2))
+                )
+            AND (	ExtractString('%SESSION_ctxDcCourrierEmisPubliPostDestFiltre%', 		'|', 3) =''
+                  OR	( ExtractString('%SESSION_ctxDcCourrierEmisPubliPostDestFiltre%', 	'|', 3)!=''
+                        AND p.Denomination_NP=ExtractString('%SESSION_ctxDcCourrierEmisPubliPostDestFiltre%', 	'|', 3))
+                )
+						GROUP BY p.ID,ad.Id,ob.Id)
+				UNION
+						(SELECT
+                  CONCAT('Postal','|',p2.ID,'|',IFNULL(p2.fkAdrParDefaut,''),'||',IFNULL(p2.fkAdrParDefaut,'')) AS donneeListe
+						      -- CONCAT(p2.ID,'-',IFNULL(p2.fkAdrParDefaut,'')) AS donneeListe
+                  , '&amp;nbsp;' as 'Type|Envoi'
+									, 'Protégé' AS 'Catégorie'
+									, CONCAT(p2.Denomination_NP, IF(ISNULL(p2.DateDeces),'','\n&lt;b&gt;(décédé)&lt;/b&gt;')) AS 'Dénomination'
+									, p2.Adresse AS Adresse
+									-- , 'Def' AS 'Type|Adr.'
+									, CONCAT(IFNULL(ad.intitule,''),'|','X') AS 'Adr. intitulé&lt;br/&gt;Adr. défaut'
+									, NULL AS 'Contrat associé'
+									<!--, CONCAT('{"Adr. déf." : "iconFavoriDel"}') AS 'CSS_CLASS'-->
+									, CONCAT('{'
+											,'"icon":['
+
+											 ,IFNULL(
+											 		CONCAT('{"type" : "COURCREATE" , "action" : "DOWN:act_AdAdresse_Create?SESSION_PersonneId=', p2.Id, '#et#SESSION_DossierId=', p2.fkDossier, '#et#SESSION_BienId=0#et#SESSION_ProcessName=prc_Publipostage", "class":"iconCourrierCreate", "legend" : "Ajouter une adresse postale" , "mode" : "nopopup"}')
+													,'')
+											 ,IFNULL(
+											 		CONCAT(',{"type" : "COURUPDATE" , "action" : "DOWN:act_AdAdresse_Update?POST_id2update=', p2.fkAdrParDefaut, '#et#SESSION_PersonneId=', p2.Id, '#et#SESSION_DossierId=', p2.fkDossier, '#et#SESSION_BienId=0#et#SESSION_ProcessName=prc_Publipostage", "class":"iconCourrierUpdate", "legend" : "Modifier adresse postale" , "mode" : "nopopup"}')
+													,'')
+											 ,IF( p2.Id is not null AND p2.fkDossier is not null AND	ExtractString('%SESSION_ctxDcCourrierEmisPubliPostDestFiltre%', '|', 1) ='' AND %SESSION_ctxMail% -- Option Mail
+													 ,CONCAT(',{"type" : "MAILCREATE" , "action" : "DOWN:act_CoCoordonnee_Create?SESSION_PersonneId=', p2.Id, '#et#SESSION_DossierId=', p2.fkDossier, '#et#SESSION_ProcessName=prc_Publipostage", "class":"iconMailCreate", "legend" : "Ajouter une adresse mail" , "mode" : "nopopup"}')
+													 ,'')
+										,']}'		) AS 'ICON_ACTION'
+									, CONCAT('{"Type&lt;br/&gt;envoi" : "iconEnvoiPostal"}'	) AS 'CSS_CLASS'
+									, CONCAT('{"Type&lt;br/&gt;envoi" : "Envoi postal"'
+										-- , ', "Adresse" : "', CONCAT(IFNULL(REPLACE(ad.Intitule,'"',"''"),''),'&lt;br/&gt;','&lt;i&gt;',IFNULL(REPLACE(ad.Commentaires,'"',"''"),''),'&lt;/i&gt;'), '"'
+										, ', "Adresse" : "', IFNULL(REPLACE(ad.Commentaires,'"',"''"),''), '"'
+								 		,'}'	) AS 'INFO_BULLE'
+						FROM peprotegee_completeread p2
+           	LEFT JOIN adadresse          ad ON (  ad.fkClient = p2.fkClient AND ad.fkDossier = p2.fkDossier AND ad.Id = p2.fkAdrParDefaut)
+						WHERE p2.fkClient = %SESSION_ClientId% AND p2.Id = %SESSION_PersonneProtegeeId%
+						-- TypeEnvoi|Categorie|Denomination
+            AND (	ExtractString('%SESSION_ctxDcCourrierEmisPubliPostDestFiltre%', 		'|', 1) =''
+                  OR	( ExtractString('%SESSION_ctxDcCourrierEmisPubliPostDestFiltre%', 	'|', 1)!=''
+                        AND 'Postal'=ExtractString('%SESSION_ctxDcCourrierEmisPubliPostDestFiltre%', 	'|', 1))
+                )
+            AND (	ExtractString('%SESSION_ctxDcCourrierEmisPubliPostDestFiltre%', 		'|', 2) =''
+                  OR	( ExtractString('%SESSION_ctxDcCourrierEmisPubliPostDestFiltre%', 	'|', 2)!=''
+                        AND 'Protégé'=ExtractString('%SESSION_ctxDcCourrierEmisPubliPostDestFiltre%', 	'|', 2))
+                  OR	( ExtractString('%SESSION_ctxDcCourrierEmisPubliPostDestFiltre%', 	'|', 2)!=''
+                        AND 'Protégée'=ExtractString('%SESSION_ctxDcCourrierEmisPubliPostDestFiltre%', 	'|', 2))
+                )
+            AND (	ExtractString('%SESSION_ctxDcCourrierEmisPubliPostDestFiltre%', 		'|', 3) =''
+                  OR	( ExtractString('%SESSION_ctxDcCourrierEmisPubliPostDestFiltre%', 	'|', 3)!=''
+                        AND p2.Denomination_NP=ExtractString('%SESSION_ctxDcCourrierEmisPubliPostDestFiltre%', 	'|', 3))
+                )
+						)
+
+				UNION
+					-- Liste des adresses_mails du protégé
+					(SELECT
+								CONCAT('Mail','|',p2.fkPers,'|',IFNULL(p2.Id,''),'||',IFNULL(p.fkAdrParDefaut,'')) AS donneeListe
+								, '&amp;nbsp;&amp;nbsp;' as 'Type|Envoi'
+								, 'Protégé' AS 'Catégorie'
+								, CONCAT(p.Denomination_NP, IF(ISNULL(p.DateDeces),'','\n&lt;b&gt;(décédé)&lt;/b&gt;')) AS 'Dénomination'
+								, p2.Valeur AS Adresse
+								-- , substr(p2.xNature,6) AS 'Type&lt;br/&gt;Adr.'
+								, CONCAT(IFNULL(substr(p2.xNature,6),''),'|','&amp;nbsp;') AS 'Adr. intitulé&lt;br/&gt;Adr. défaut'
+								, NULL AS 'Contrat associé'
+									, CONCAT('{'
+											,'"icon":['
+											 , IF ( p2.fkPers is not null AND p2.fkDossier is not null
+											 				, CONCAT(
+											       		  CONCAT('{"type" : "COURCREATE" , "action" : "DOWN:act_AdAdresse_Create?SESSION_PersonneId=', p2.fkPers, '#et#SESSION_DossierId=', p2.fkDossier, '#et#SESSION_BienId=0#et#SESSION_ProcessName=prc_Publipostage", "class":"iconCourrierCreate", "legend" : "Ajouter une adresse postale" , "mode" : "nopopup"}')
+														 		, CONCAT(',{"type" : "MAILCREATE" , "action" : "DOWN:act_CoCoordonnee_Create?SESSION_PersonneId=', p2.fkPers, '#et#SESSION_DossierId=', p2.fkDossier, '#et#SESSION_ProcessName=prc_Publipostage", "class":"iconMailCreate", "legend" : "Ajouter une adresse mail" , "mode" : "nopopup"}')
+																)
+														 ,'')
+												, IF ( p2.fkPers is not null AND p2.Id is not null AND p2.fkDossier is not null, ',', '')
+											  , IF ( p2.Id is not null AND p2.fkDossier is not null
+											 			 , CONCAT('{"type" : "MAILUPDATE" , "action" : "DOWN:act_CoCoordonnee_Update?POST_id2update=', p2.Id, '#et#SESSION_PersonneId=', p2.fkPers, '#et#SESSION_DossierId=', p2.fkDossier, '#et#SESSION_ProcessName=prc_Publipostage", "class":"iconMailUpdate", "legend" : "Modifier adresse mail" , "mode" : "nopopup"}')
+											 			 ,'')
+											,']}'	) AS 'ICON_ACTION'
+								, CONCAT('{"Type&lt;br/&gt;envoi" : "iconEnvoiEmail"}'	) AS 'CSS_CLASS'
+								, CONCAT('{"Type&lt;br/&gt;envoi" : "Envoi mail"'
+										-- , ', "Adresse" : "', IF(p2.Commentaires IS NULL,'',CONCAT('&lt;i&gt;',REPLACE(p2.Commentaires,'"',"''"),'&lt;/i&gt;')), '"'
+										, ', "Adresse" : "', IF(p2.Commentaires IS NULL,'',REPLACE(p2.Commentaires,'"',"''")), '"'
+								 		,'}'	) AS 'INFO_BULLE'
+					FROM pe_coordonnee p2
+					LEFT JOIN pegenerique p ON (p.fkClient = p2.fkClient AND p.ID = p2.fkPers)
+					LEFT JOIN nmcoordtype n ON (n.Name = p2.xNature)
+					WHERE p2.fkClient = %SESSION_ClientId% AND p2.fkPers = %SESSION_PersonneProtegeeId%
+					-- TypeEnvoi|Categorie|Denomination
+					AND (	ExtractString('%SESSION_ctxDcCourrierEmisPubliPostDestFiltre%', 		'|', 1) =''
+								OR	( ExtractString('%SESSION_ctxDcCourrierEmisPubliPostDestFiltre%', 	'|', 1)!=''
+											AND 'Mail'=ExtractString('%SESSION_ctxDcCourrierEmisPubliPostDestFiltre%', 	'|', 1))
+							)
+					AND (	ExtractString('%SESSION_ctxDcCourrierEmisPubliPostDestFiltre%', 		'|', 2) =''
+								OR	( ExtractString('%SESSION_ctxDcCourrierEmisPubliPostDestFiltre%', 	'|', 2)!=''
+											AND 'Protégé'=ExtractString('%SESSION_ctxDcCourrierEmisPubliPostDestFiltre%', 	'|', 2))
+								OR	( ExtractString('%SESSION_ctxDcCourrierEmisPubliPostDestFiltre%', 	'|', 2)!=''
+											AND 'Protégée'=ExtractString('%SESSION_ctxDcCourrierEmisPubliPostDestFiltre%', 	'|', 2))
+							)
+					AND (	ExtractString('%SESSION_ctxDcCourrierEmisPubliPostDestFiltre%', 		'|', 3) =''
+								OR	( ExtractString('%SESSION_ctxDcCourrierEmisPubliPostDestFiltre%', 	'|', 3)!=''
+											AND p.Denomination_NP=ExtractString('%SESSION_ctxDcCourrierEmisPubliPostDestFiltre%', 	'|', 3))
+							)
+					AND p2.xNature in ('EmailPerso','EmailPro')
+					AND %SESSION_ctxMail% -- Option Mail
+					)
+
+				UNION
+					-- Liste des adresses_mails quand le filtre TypeEnvoi = Tous
+						(SELECT
+            CONCAT('Mail','|',p.ID,'|',IFNULL(email.Id,''),'|',IFNULL(ob.Id,''),'|',IFNULL(p.fkAdrParDefaut,'')) AS donneeListe
+						, '&amp;nbsp;&amp;nbsp;' as 'Type|Envoi'
+						, CONCAT(IF((ISNULL(p.LibelleCourt) || p.LibelleCourt = 'Fournisseur'),'',p.LibelleCourt), IFNULL(p.Nature_LibelleCourt,'')) AS 'Catégorie'
+						, CONCAT(p.Denomination_NP, IF(ISNULL(p.DateDeces),'','\n&lt;b&gt;(décédé)&lt;/b&gt;')) AS 'Dénomination'
+						, IFNULL(HtmlMailTo(email.Valeur),'') AS Adresse
+						-- , substr(email.xNature,6) AS 'Type&lt;br/&gt;Adr.'
+						, CONCAT(IFNULL(substr(email.xNature,6),''),'|','&amp;nbsp;') AS 'Adr. intitulé&lt;br/&gt;Adr. défaut'
+						, GROUP_CONCAT(CONCAT(IF(ISNULL(ob.DateFin) OR ob.DateFin > NOW(),'','(clos) '), ob.Intitule,IFNULL(CONCAT('-',ob.Reference),'')) SEPARATOR '\n') AS 'Contrat associé'
+						, CONCAT('{'
+								,'"icon":['
+								 , IF ( p.Id is not null AND rs.fkDossier is not null
+											 ,  CONCAT(
+											 			  CONCAT('{"type" : "COURCREATE" , "action" : "DOWN:act_AdAdressePeTiers_Create?SESSION_PersonneId=', p.Id, '#et#SESSION_DossierId=', rs.fkDossier, '#et#SESSION_BienId=0#et#SESSION_ProcessName=prc_Publipostage", "class":"iconCourrierCreate", "legend" : "Ajouter une adresse postale" , "mode" : "nopopup"}')
+											 			, CONCAT(',{"type" : "MAILCREATE" , "action" : "DOWN:act_CoCoordonneePeTiers_Create?SESSION_PersonneId=', p.Id, '#et#SESSION_DossierId=', rs.fkDossier, '#et#SESSION_ProcessName=prc_Publipostage", "class":"iconMailCreate", "legend" : "Ajouter une adresse mail" , "mode" : "nopopup"}'))
+											 ,'')
+									, IF ( p.Id is not null AND email.Id is not null AND rs.fkDossier is not null, ',', '')
+								  , IF ( email.Id is not null AND rs.fkDossier is not null
+								 			 , CONCAT('{"type" : "MAILUPDATE" , "action" : "DOWN:act_CoCoordonneePeTiers_Update?POST_id2update=', email.Id, '#et#SESSION_PersonneId=', p.Id, '#et#SESSION_DossierId=', rs.fkDossier, '#et#SESSION_ProcessName=prc_Publipostage", "class":"iconMailUpdate", "legend" : "Modifier adresse mail" , "mode" : "nopopup"}')
+								 			 ,'')
+								,']}'	) AS 'ICON_ACTION'
+						, CONCAT('{"Type&lt;br/&gt;envoi" : "iconEnvoiEmail"}'	) AS 'CSS_CLASS'
+					  , CONCAT('{"Type&lt;br/&gt;envoi" : "Envoi mail"'
+							-- , ', "Adresse" : "', IF(email.Commentaires IS NULL,'',CONCAT('&lt;i&gt;',REPLACE(email.Commentaires,'"',"''"),'&lt;/i&gt;')), '"'
+							, ', "Adresse" : "', IF(email.Commentaires IS NULL,'',REPLACE(email.Commentaires,'"',"''")), '"'
+							,'}'	) AS 'INFO_BULLE'
+						FROM pe_relationsociale rs
+						LEFT JOIN pegenerique p ON ((p.fkClient = rs.fkClient OR p.fkClient = 0) AND p.ID = rs.fkPE1)
+						LEFT JOIN ob_obligation ob ON (ob.fkClient=rs.fkClient AND ob.fkDossier=rs.fkDossier AND ob.fkIdRelation=rs.Id)
+						INNER JOIN pe_coordonnee email ON (email.fkClient IN (0,%SESSION_ClientId%) AND email.fkPers=p.ID AND email.xNature in ('EmailPerso','EmailPro'))
+						LEFT JOIN nmcoordtype n ON (n.Name = email.xNature)
+						WHERE (rs.fkClient = %SESSION_ClientId% OR rs.fkClient = 0) AND rs.fkPE2 = %SESSION_PersonneProtegeeId% AND rs.fkPE1 != %SESSION_PersonneProtegeeId%
+						-- TypeEnvoi|Categorie|Denomination
+            AND (	ExtractString('%SESSION_ctxDcCourrierEmisPubliPostDestFiltre%', 		'|', 1) ='')
+            AND (	ExtractString('%SESSION_ctxDcCourrierEmisPubliPostDestFiltre%', 		'|', 2) =''
+                  OR	( ExtractString('%SESSION_ctxDcCourrierEmisPubliPostDestFiltre%', 	'|', 2)!=''
+                        AND CONCAT(IF((ISNULL(p.LibelleCourt) || p.LibelleCourt = 'Fournisseur'),'',p.LibelleCourt), IFNULL(p.Nature_LibelleCourt,''))=ExtractString('%SESSION_ctxDcCourrierEmisPubliPostDestFiltre%', 	'|', 2))
+                )
+            AND (	ExtractString('%SESSION_ctxDcCourrierEmisPubliPostDestFiltre%', 		'|', 3) =''
+                  OR	( ExtractString('%SESSION_ctxDcCourrierEmisPubliPostDestFiltre%', 	'|', 3)!=''
+                        AND p.Denomination_NP=ExtractString('%SESSION_ctxDcCourrierEmisPubliPostDestFiltre%', 	'|', 3))
+                )
+						AND %SESSION_ctxMail% -- Option Mail
+						GROUP BY p.ID,email.Id,ob.Id)
+				UNION
+					-- Liste des adresses_mails quand le filtre TypeEnvoi = Mail
+						(SELECT
+            CONCAT('Mail','|',p.ID,'|',IFNULL(email.Id,''),'|',IFNULL(ob.Id,''),'|',IFNULL(p.fkAdrParDefaut,'')) AS donneeListe
+						, '&amp;nbsp;&amp;nbsp;' as 'Type|Envoi'
+						, CONCAT(IF((ISNULL(p.LibelleCourt) || p.LibelleCourt = 'Fournisseur'),'',p.LibelleCourt), IFNULL(p.Nature_LibelleCourt,'')) AS 'Catégorie'
+						, CONCAT(p.Denomination_NP, IF(ISNULL(p.DateDeces),'','\n&lt;b&gt;(décédé)&lt;/b&gt;')) AS 'Dénomination'
+						, IFNULL(HtmlMailTo(email.Valeur),'') AS Adresse
+						-- , substr(email.xNature,6) AS 'Type&lt;br/&gt;Adr.'
+						, CONCAT(IFNULL(substr(email.xNature,6),''),'|','&amp;nbsp;') AS 'Adr. intitlé&lt;br/&gt;Adr. défaut'
+						, GROUP_CONCAT(CONCAT(IF(ISNULL(ob.DateFin) OR ob.DateFin > NOW(),'','(clos) '), ob.Intitule,IFNULL(CONCAT('-',ob.Reference),'')) SEPARATOR '\n') AS 'Contrat associé'
+						, CONCAT('{'
+								,'"icon":['
+								 , IF ( p.Id is not null AND rs.fkDossier is not null
+											 ,  CONCAT('{"type" : "MAILCREATE" , "action" : "DOWN:act_CoCoordonneePeTiers_Create?SESSION_PersonneId=', p.Id, '#et#SESSION_DossierId=', rs.fkDossier, '#et#SESSION_ProcessName=prc_Publipostage", "class":"iconMailCreate", "legend" : "Ajouter une adresse mail" , "mode" : "nopopup"}')
+											 ,'')
+									, IF ( p.Id is not null AND email.Id is not null AND rs.fkDossier is not null, ',', '')
+								  , IF ( email.Id is not null AND rs.fkDossier is not null
+								 			 , CONCAT('{"type" : "MAILUPDATE" , "action" : "DOWN:act_CoCoordonneePeTiers_Update?POST_id2update=', email.Id, '#et#SESSION_PersonneId=', p.Id, '#et#SESSION_DossierId=', rs.fkDossier, '#et#SESSION_ProcessName=prc_Publipostage", "class":"iconMailUpdate", "legend" : "Modifier adresse mail" , "mode" : "nopopup"}')
+								 			 ,'')
+								,']}'	) AS 'ICON_ACTION'
+						, CONCAT('{"Type&lt;br/&gt;envoi" : "iconEnvoiEmail"}'	) AS 'CSS_CLASS'
+					  , CONCAT('{"Type&lt;br/&gt;envoi" : "Envoi mail"'
+							-- , ', "Adresse" : "', IF(email.Commentaires IS NULL,'',CONCAT('&lt;i&gt;',REPLACE(email.Commentaires,'"',"''"),'&lt;/i&gt;')), '"'
+							, ', "Adresse" : "', IF(email.Commentaires IS NULL,'',REPLACE(email.Commentaires,'"',"''")), '"'
+							,'}'	) AS 'INFO_BULLE'
+						FROM pe_relationsociale rs
+						LEFT JOIN pegenerique p ON ((p.fkClient = rs.fkClient OR p.fkClient = 0) AND p.ID = rs.fkPE1)
+						LEFT JOIN ob_obligation ob ON (ob.fkClient=rs.fkClient AND ob.fkDossier=rs.fkDossier AND ob.fkIdRelation=rs.Id)
+						LEFT JOIN pe_coordonnee email ON (email.fkClient IN (0,%SESSION_ClientId%) AND email.fkPers=p.ID AND email.xNature in ('EmailPerso','EmailPro'))
+						LEFT JOIN nmcoordtype n ON (n.Name = email.xNature)
+						WHERE (rs.fkClient = %SESSION_ClientId% OR rs.fkClient = 0) AND rs.fkPE2 = %SESSION_PersonneProtegeeId% AND rs.fkPE1 != %SESSION_PersonneProtegeeId% AND p.ID!= %SESSION_PersonneProtegeeId%
+						-- TypeEnvoi|Categorie|Denomination
+            AND (	ExtractString('%SESSION_ctxDcCourrierEmisPubliPostDestFiltre%', 		'|', 1) ='Mail')
+            AND (	ExtractString('%SESSION_ctxDcCourrierEmisPubliPostDestFiltre%', 		'|', 2) =''
+                  OR	( ExtractString('%SESSION_ctxDcCourrierEmisPubliPostDestFiltre%', 	'|', 2)!=''
+                        AND CONCAT(IF((ISNULL(p.LibelleCourt) || p.LibelleCourt = 'Fournisseur'),'',p.LibelleCourt), IFNULL(p.Nature_LibelleCourt,''))=ExtractString('%SESSION_ctxDcCourrierEmisPubliPostDestFiltre%', 	'|', 2))
+                )
+            AND (	ExtractString('%SESSION_ctxDcCourrierEmisPubliPostDestFiltre%', 		'|', 3) =''
+                  OR	( ExtractString('%SESSION_ctxDcCourrierEmisPubliPostDestFiltre%', 	'|', 3)!=''
+                        AND p.Denomination_NP=ExtractString('%SESSION_ctxDcCourrierEmisPubliPostDestFiltre%', 	'|', 3))
+                )
+						AND %SESSION_ctxMail% -- Option Mail
+						GROUP BY p.ID,email.Id,ob.Id)
+				ORDER BY `Catégorie`, `Dénomination`;
+
+						</sql>
+						<liste>donneeListe</liste>
+						<checktable id="unIdObligatoire" post="selection" libelle="Sél." position="gauche"/>
+						<tri>
+							<champ  libelle="Catégorie">
+								<champsql  ordre="croissant">`Catégorie` ASC</champsql>
+								<champsql  ordre="decroissant">`Catégorie` DESC</champsql>
+							</champ>
+							<champ  libelle="Dénomination">
+								<champsql  ordre="croissant">`Dénomination` ASC</champsql>
+								<champsql  ordre="decroissant">`Dénomination` DESC</champsql>
+							</champ>
+							<champ  libelle="Adresse">
+								<champsql  ordre="croissant">`Adresse` ASC</champsql>
+								<champsql  ordre="decroissant">`Adresse` DESC</champsql>
+							</champ>
+							<champ  libelle="Type&lt;br/&gt;Adr.">
+								<champsql  ordre="croissant">`Type&lt;br/&gt;Adr.` ASC</champsql>
+								<champsql  ordre="decroissant">`Type&lt;br/&gt;Adr.` DESC</champsql>
+							</champ>
+							<champ  libelle="Adr. intitlé&lt;br/&gt;Adr. défaut">
+								<champsql  ordre="croissant">`Adr. intitlé&lt;br/&gt;Adr. défaut` ASC</champsql>
+								<champsql  ordre="decroissant">`Adr. intitlé&lt;br/&gt;Adr. défaut` DESC</champsql>
+							</champ>
+							<champ  libelle="Contrat associé">
+								<champsql  ordre="croissant">`Contrat associé` ASC</champsql>
+								<champsql  ordre="decroissant">`Contrat associé` DESC</champsql>
+							</champ>
+						</tri>
+					</defautValue>
+
+					</champsTexte>
+
+					<!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+					<listesReference>
+					</listesReference>
+				</defaultValues>
+
+
+				 <!-- ______________________________  SQL d'alimentation du msg filtre _______________________________________ -->
+				<defautValuesHtml>
+
+			    <defautValue for="Filtre">
+			      <sql>
+						-- TypeEnvoi|Categorie|Denomination
+				  		SELECT
+							 IF( ExtractString('%SESSION_ctxDcCourrierEmisPubliPostDestFiltre%', '|', 1) = '', 'Tous',   ExtractString('%SESSION_ctxDcCourrierEmisPubliPostDestFiltre%', '|', 1)) AS v_fkTypeEnvoi
+						 , IF( ExtractString('%SESSION_ctxDcCourrierEmisPubliPostDestFiltre%', '|', 2) = '', 'Toutes', ExtractString('%SESSION_ctxDcCourrierEmisPubliPostDestFiltre%', '|', 2)) AS v_fkCategorie
+						 , IF( ExtractString('%SESSION_ctxDcCourrierEmisPubliPostDestFiltre%', '|', 3) = '', 'Toutes', ExtractString('%SESSION_ctxDcCourrierEmisPubliPostDestFiltre%', '|', 3)) AS v_fkDenomination;
+			      </sql>
+			      <html>
+			        <div class="font_default_color">
+			          <table style="width:80%;border-collapse:collapse; border: 0px solid; margin:auto;">
+			            <tr>
+			              <td style="width:33%;padding:5px;">Type Envoi : <b><var>v_fkTypeEnvoi</var></b></td>
+					          <td style="width:33%;padding:5px;">Catégorie : <b><var>v_fkCategorie</var></b></td>
+					          <td style="width:33%;padding:5px;">Dénomination : <b><var>v_fkDenomination</var></b></td>
+			            </tr>
+			          </table>
+			        </div>
+			      </html>
+			    </defautValue>
+
+				</defautValuesHtml>
+
+				<!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+				<liens>
+				</liens>
+
+				<!-- _________________________________    SQL des actions     _____________________________________________ -->
+				<actions>
+					<submitValider>
+            <validation>
+              <sql>
+				<!--CALL PS_DcCourrierEmis_Publipostage(@xml, %SESSION_UserId%, %SESSION_ClientId%, %SESSION_DossierId%, %SESSION_DocumentId%, %FIELD_selection%);-->
+				<!--CALL PS_DcMoCorEmisVariante_PublipostageEnvoiEnLigne_V2(@xml, %SESSION_UserId%, %SESSION_ClientId%, %SESSION_DossierId%, %SESSION_DocumentId%, %FIELD_selection%, '%SESSION_TypeEnvoi%', IF('%SESSION_Affranchissement%'='Null',NULL,'%SESSION_Affranchissement%'), IF('%SESSION_Couleur%'='Null',NULL,'%SESSION_Couleur%'));-->
+				CALL PS_DcMoCorEmisVariante_PublipostageEnvoiEnLigne_V2(@xml, %SESSION_UserId%, %SESSION_ClientId%, %SESSION_DossierId%, %SESSION_DocumentId%, %FIELD_selection%, IF('%SESSION_Affranchissement%'='Null',NULL,'%SESSION_Affranchissement%'), IF('%SESSION_Couleur%'='Null',NULL,'%SESSION_Couleur%'), IF('%SESSION_Signataire%'='Null',NULL,'%SESSION_Signataire%'));
+				<!-- CALL PS_DcMoCorEmisVariante_PublipostageEnvoiEnLigne_V2(@xml, %SESSION_UserId%, %SESSION_ClientId%, %SESSION_DossierId%, %SESSION_id2update%, %FIELD_selection%, IF('%SESSION_Affranchissement%'='Null',NULL,'%SESSION_Affranchissement%'), IF('%SESSION_Couleur%'='Null',NULL,'%SESSION_Couleur%'), IF('%SESSION_Signataire%'='Null',NULL,'%SESSION_Signataire%')); -->
+
+				SELECT @xml;
+			  </sql>
+	     </validation>
+          </submitValider>
+				</actions>
+			</formConfigSql>
+
+			<!-- ______________________________________________________________________
+
+							Mise en page du formulaire
+			_________________________________________________________________________ -->
+			<formConfigLayout>
+				<gauche>
+					<nouvellesActions>
+					</nouvellesActions>
+					<dossiers>
+					</dossiers>
+	 			</gauche>
+				<zone titre='Filtre' id="zone1">
+					<groupement>
+					  <html  id="Filtre"/>
+		        <input id="e_ModifFiltre" bouton="bas">
+		          <lienPopup libelle="Modifier le filtre" url="NOPOPUP" idForm="act_DcCourrierEmis_PubliPostDest_Filtre" />
+		        </input>
+		      </groupement>
+				</zone>
+				<zone titre="Choix des destinataires" id="zone2">
+					<displayButtons position="top">true</displayButtons>
+				  <!--<groupement alignement="vertical"><input id="variables_session" /></groupement>-->
+					<groupement>
+						<input id="selection" />
+						<input id="listeTableau1" liste="liste"/>
+					</groupement>
+				</zone>
+			</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

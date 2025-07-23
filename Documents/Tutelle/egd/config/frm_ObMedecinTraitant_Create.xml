@@ -1,0 +1,245 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+	<localhost>
+		<user>
+<!-- ****************************************************
+*********  Configuration Zend du formulaire  ************
+********************************************************* -->
+			<formConfig>
+				<name>frm_ObMedecinTraitant_Create</name>
+				<method>post</method>
+				<elements>
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+
+					<!-- __________  ELEMENTS DE LA ZONE "Choix des Tiers"  _______________ -->
+					<tiers_relation>
+						<type>text</type>
+						<options>
+							<label>Médecin traitant</label>
+							<required>true</required>
+							<infoBulle>Choisissez un médecin parmi ceux de votre annuaire</infoBulle>
+                            <infoBulleAddPopup>Le médecin n'existe pas dans votre annuaire ? Cliquez-ici pour le créer</infoBulleAddPopup>
+						</options>
+					</tiers_relation>
+
+					<!-- ___________  ELEMENTS DE LA ZONE "Contrat-Droit-Obligation"  _________ -->
+
+					<intitule>
+						<type>text</type>
+						<options>
+							<label>Intitulé</label>
+							<required>true</required>
+							<infoBulle>Cet intitulé sera restitué dans les documents et différentes listes du logiciel. Il est donc important qu'il soit explicite</infoBulle>
+						</options>
+					</intitule>
+					<date_debut>
+						<type>customElement</type>
+						<options>
+							<validators>
+								<isDate>
+									<validator>Date</validator>
+								</isDate>
+							</validators>
+							<label>Date ouverture</label>
+							<infoBulle>Si vous connaissez la date de début du contrat, indiquez-la ici.</infoBulle>
+						</options>
+					</date_debut>
+					<date_fin>
+						<type>customElement</type>
+						<options>
+							<validators>
+								<isDate>
+									<validator>Date</validator>
+								</isDate>
+							</validators>
+							<label>Date clôture</label>
+							<infoBulle>Pour clôturer un contrat, indiquez ici la date de fin du contrat.</infoBulle>
+						</options>
+					</date_fin>
+					<reference>
+						<type>text</type>
+						<options>
+							<label>n° d'identification médecin</label>
+							<infoBulle>n° d'identification du médecin</infoBulle>
+						</options>
+					</reference>
+
+					<commentaires>
+						<type>textarea</type>
+						<options>
+							<cols>89</cols> <rows>5</rows>
+						</options>
+					</commentaires>
+					
+					<def_code_compta>
+						<type>text</type>
+						<options>
+							<label>Code comptable par défaut</label>
+							<infoBulle>Utilisé lors la reconnaissance des opérations provenant de la télétransmission ou de l'import manuel de fichiers bancaires, ce code comptable sera affecté aux opérations que vous aurez décidé de rattacher à ce contrat.</infoBulle>
+						</options>
+					</def_code_compta>
+					<def_mode_paiement>
+						<type>text</type>
+						<options>
+							<label>Paiement par défaut</label>
+							<infoBulle>Utilisé lors la reconnaissance des opérations provenant de la télétransmission ou de l'import manuel de fichiers bancaires, ce mode de paiement sera affecté aux opérations que vous aurez décidé de rattacher à ce contrat.</infoBulle>
+						</options>
+					</def_mode_paiement>
+							
+					<!-- _______  BOUTONS ACTIONS DU FORMULAIRE  ________ -->
+					<submitSauver>
+						<type>submit</type>
+						<options>
+							<label>Valider</label>
+						</options>
+					</submitSauver>
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>
+				</elements>
+			</formConfig>
+
+
+<!-- **************************************************
+*******  Comportement "metier" du formulaire    *******
+******************************************************* -->
+			<formConfigSql>
+				<defaultValues>
+					<!-- ______  SQL de lecture de l'objet affiche  ___________ -->
+					<champsTexte>
+						<defautValue>
+							<sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+							, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+							, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+							, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+							, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+					<!--		, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')	-->
+							) AS variables_session
+							, 'Médecin traitant' AS intitule
+							, '62100' AS def_code_compta
+							, 'Virement' AS def_mode_paiement
+							;
+							</sql>
+						</defautValue>
+					   <defautValue for="def_code_compta" liste="liste" execution="noExecution">
+							<sql>
+							SELECT CONCAT(N1_Code, ' - ', N1_LibelleLong) AS cadre1, CONCAT(N2_Code, ' - ', N2_LibelleLong) AS cadre2
+                            , CleComptable AS Cle, CONCAT(CleComptable, ' - ', LibelleLong) AS Libelle
+                            , CleComptable AS JsBase_Compare, LibelleLong AS e_Libelle_input  
+							FROM cpta_plancomptable_completeread
+							WHERE (fkClient = %SESSION_ClientId% AND fkDossier = %SESSION_DossierId% AND Visible=1)
+							ORDER BY cadre1, cadre2, Cle;
+							</sql>
+							<valueCol>Cle</valueCol>
+							<labelCol>Libelle</labelCol>
+							<groupList>
+								<group>cadre1</group>
+								<group>cadre2</group>
+							</groupList>
+						   <pHolderLabel> --- Choisir une catégorie ---</pHolderLabel>
+						   <pHolderValue>null</pHolderValue>
+					   </defautValue>
+					   <defautValue for="def_mode_paiement" liste="liste" execution="noExecution">
+						   <sql>SELECT Name as Name, LibelleLong as LibelleLong FROM nmmodepaiement
+						   </sql>
+						   <valueCol>Name</valueCol>
+						   <labelCol>LibelleLong</labelCol>
+						   <pHolderLabel>Choisir un mode de paiement</pHolderLabel>
+						   <pHolderValue>null</pHolderValue>
+					   </defautValue>
+
+			<defautValue for="tiers_relation" liste="liste" execution="noExecution">     
+				<sql>
+				SELECT p.Id AS Id 
+				, CONCAT( p.LibList_NPAd, ' (', COUNT(rs.Id), ' doss.)') AS Denomination
+				, IF( p.xType = 'PeFournisseur', n.LibelleCourt, p.LibelleCourt ) AS Groupe 
+					FROM pegenerique_completeread p
+							LEFT JOIN nmcatfournastel n ON ( p.xCategorie = n.Name )
+						    <!-- 202003005_pegenerique_Groupe - Les tables mm_entite et tr_adresse font déjà partie de la vue pegenerique_completeread --> 
+						    <!-- utilisation de p.libellecourt à la place de m.libellecourt -->
+							<!-- LEFT JOIN mm_entite m ON ( p.xType = m.Name )
+							LEFT JOIN tr_adresse ad ON (p.fkClient = ad.fkClient AND p.fkAdrParDefaut = ad.Id) -->
+							LEFT JOIN pe_relationsociale rs ON (rs.fkClient = %SESSION_ClientId% AND rs.fkPE1 = p.Id AND rs.xType NOT IN ('RsLienProche','RsHierarchique'))
+					WHERE p.fkClient =%SESSION_ClientId%
+						AND (p.xType NOT IN ('PeProche','PeProtegee') 
+							OR (p.xType ='PeProche' AND p.fkDossier=%SESSION_DossierId%) 
+							OR (p.xType ='Peprotegee' AND p.fkDossier=%SESSION_DossierId%)
+							)
+						AND p.xCategorie IN ('14','80','101')
+				GROUP BY p.Id
+				ORDER BY Groupe,Denomination;
+  </sql>
+				<group>Groupe</group>
+				<valueCol>Id</valueCol>
+				<labelCol>Denomination</labelCol>
+				<pHolderLabel></pHolderLabel>
+				<pHolderValue>null</pHolderValue>
+			</defautValue>
+
+					</champsTexte>
+
+       				<!-- _______ SQL d'alimentation des listes deroulantes __________ -->
+	</defaultValues>
+								
+				
+				<!-- ________   SQL des actions   ___________ -->
+				<actions>
+					<submitSauver>
+						<validation>
+							<sql>CALL PS_ObGenerique_Create_Val_v03(@xml, %SESSION_UserId%, %SESSION_ClientId%, %SESSION_DossierId%
+								, 'ObGenerique', 'ObMedecinTraitant', NULL, %FIELD_intitule%, %FIELD_reference%
+								, %FIELD_date_debut%, %FIELD_date_fin%, NULL, NULL
+								, %SESSION_PersonneProtegeeId%, %FIELD_tiers_relation%, %FIELD_tiers_relation%
+								, %FIELD_commentaires%, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, %FIELD_def_code_compta%, %FIELD_def_mode_paiement%, null, null);
+								SELECT @xml;
+							</sql>
+						</validation>
+					</submitSauver>
+				</actions>
+			</formConfigSql>
+
+
+
+<!-- ****************************************************
+*************  Mise en page du formulaire  **************
+********************************************************* -->
+			<formConfigLayout>
+				<zone titre="Médecin traitant" id="zone1">
+					<groupement alignement="vertical" >
+						<input id="tiers_relation" taille="xl" addPopup="iconAdd" nom="DOWN:act_PeFournisseur_Create?SESSION_ctxNature=" ascenseur="oui" class="ListeAutoComplete" />
+						<input id="intitule" taille="xl"/>
+						<input id="reference" taille="xl"/>
+					</groupement>
+					<groupement>
+						<input id="date_debut" date="both"/>
+						<input id="date_fin" date="both"/>
+					</groupement>
+				</zone>
+				<zone titre="Valeurs par défaut des affectations comptables" id="zone2">
+					<groupement>
+						<input id="def_code_compta" taille="xl" class="ListeAutoComplete"/>
+					</groupement>
+					<groupement>
+						<input id="def_mode_paiement" taille="large" class="ListeAutoComplete"/>
+					</groupement>
+				</zone>
+				<zone titre="Commentaires" id="zone3">
+					<groupement>
+						<input id="commentaires" taille="xl"/>
+					</groupement>
+				</zone>
+			</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

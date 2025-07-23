@@ -1,0 +1,207 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+	<passageSession>
+		<nom></nom>
+		<valeur></valeur>
+	</passageSession>
+
+		<!-- ****** Preambule : variables de session, etc. ****** -->
+			
+			<!-- ______________________________________________________
+						Configuration Zend du formulaire
+			___________________________________________________________ -->
+			<formConfig>
+				<name>frm_DcImport_CompleteRead</name><!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method>
+				<elements>
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+					<!-- ______________________________________________________
+								DESCRIPTION DE L'OBLIGATION
+					___________________________________________________________ -->
+					<tout_sur_document>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<cols>100</cols> <rows>2</rows>
+						</options>
+					</tout_sur_document>
+					<listeTableau>
+						<type>textarea</type>
+					</listeTableau>
+					<date_debut>
+						<type>customElement</type>
+						<options>
+							<validators>
+								<isDate>
+									<validator>Date</validator>
+								</isDate>
+							</validators>
+							<label>Date de début incluse</label>
+							<infoBulle>Par défaut la période commence à la date de l'opération la plus ancienne. Vous pouvez la modifier si vous ne souhaitez importer qu'une partie des opérations</infoBulle>
+						</options>
+					</date_debut>
+					<date_fin>
+						<type>customElement</type>
+						<options>
+							<validators>
+								<isDate>
+									<validator>Date</validator>
+								</isDate>
+							</validators>
+							<label>Date de fin incluse</label>
+							<infoBulle>Par défaut la période se termine à la date de l'opération la plus récente. Vous pouvez la modifier si vous ne souhaitez importer qu'une partie des opérations</infoBulle>
+						</options>
+					</date_fin>
+					<submitSauver>
+						<type>submit</type>
+						<options>
+							<label>Importer les opérations sur la période indiquée</label>
+						</options>
+					</submitSauver>
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Retour</label>
+						</options>
+					</submitAnnuler>
+				</elements>
+			</formConfig>
+			
+			<!-- **************************************************************************
+			____________   Configuration "mtier" spcifique du formulaire    ___________
+			_______________________________________________________________________________ -->
+
+			<formConfigSql>
+				<defaultValues>
+					<!-- Lecture de l'objet prsent par le formulaire  -->
+					<champsTexte>
+						<defautValue>
+							<sql>
+							<!-- ATTENTION Tous les champs rapportes par le SELECT doivent avoir un element de meme nom -->
+							SELECT
+							CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+								, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+								, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+								, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+								, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+								, ' ; ObligationId=', IFNULL(%SESSION_ObligationId%,'null')
+								, ' ; DocumentId=', IFNULL(%SESSION_DocumentId%,'null')
+							) AS variables_session;
+							</sql>
+				 		</defautValue>
+
+						<defautValue>
+							<sql>
+SELECT CONCAT('Intitulé : ',IFNULL(doc.Intitule,' ? ')
+			) AS tout_sur_document
+			, doc.dateDebut AS DATECONVERT_date_debut
+			, doc.dateFin AS DATECONVERT_date_fin
+  FROM dcimport doc
+  LEFT JOIN ob_obligation ob ON (doc.fkOblig=ob.Id)
+  LEFT JOIN pegenerique_shortread pe ON (doc.fkPersonne=pe.Id)
+  LEFT JOIN bi_bien bi ON (doc.fkBien=bi.Id)
+  WHERE doc.fkclient=%SESSION_ClientId% AND doc.Id=%SESSION_DocumentId%;
+  							</sql>
+						</defautValue>
+								
+						<defautValue for="listeTableau" liste="liste">
+						
+							<sql>SELECT imp.Id AS donneeListeEcriture
+							, IF(imp.TopImportee=1,CONCAT('OUI - ', IFNULL(pe.Denomination_NP,'')), IF(imp.TopKO=1,CONCAT('KO - ',IFNULL(imp.ExplicationsKO,'-')),'EN ATTENTE')) AS 'Importées'
+							, IFNULL(CONCAT(LPAD(imp.CodeBanque, 5, '0'), '-', LPAD(imp.Indicatif, 5, '0'), '-', LPAD(imp.CpteNum, 11, '0')), '-') AS 'Compte'
+							, DATE_FORMAT(imp.Date, '%%d%/%%m%/%%Y') AS 'Date Ecriture'
+							,IF(Montant&lt;0, (imp.Montant * (-1)), imp.Debit) AS 'Débit'
+							, IF(Montant&gt;0, imp.Montant, imp.Credit) AS 'Crédit'
+							, CONCAT(IFNULL(imp.MoyenPaiement,''),'\n',IFNULL(imp.OpNum,'')) AS 'Paiement'
+							, imp.Libelle AS 'Libellé'
+							, imp.Detail AS 'Détail'
+							, CONCAT('DOWN:act_Import_Qif_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', imp.Id) AS 'META_NAVIGATION_DELETE'
+							, CONCAT('{"all" : "',IF(imp.TopImportee=1,'color:green',IF(imp.TopKO=1,'color:red','')),'"}') AS 'CSS_STYLE'
+							FROM import_qif imp
+							LEFT JOIN peprotegee_shortread pe ON (pe.fkClient=imp.fkClient AND pe.fkDossier=imp.fkDossier)
+							WHERE imp.fkClient=%SESSION_ClientId%
+							<!--AND imp.fkDossier=%SESSION_DossierId%-->
+							AND imp.fkDocument = %SESSION_DocumentId%
+						   ORDER BY imp.Date DESC ;</sql>
+						   
+							<liste>donneeListeEcriture</liste>
+							<tri>
+								<champ  libelle="Date">
+									<champsql  ordre="croissant">Date ASC</champsql>
+									<champsql  ordre="decroissant">Date DESC</champsql>
+								</champ>
+							</tri>
+						</defautValue>
+  	
+					</champsTexte>
+
+					<!-- _______  Liste de rfrences  _____________ -->
+					<listesReference><!-- Liste des champs devant faire l'objet d'une requte SQL pour alimentation -->
+					</listesReference>
+					
+				</defaultValues>
+
+				<liens>
+					<lien id="Download">
+						<sql>SELECT doc.Doc_nom as nom, doc.URL_acces_doc as adresse, doc.xStockage, doc.TailleFichier, doc.Id FROM `tr_document` doc
+							WHERE doc.fkclient=%SESSION_ClientId% AND doc.Id=%SESSION_DocumentId%;</sql>
+					</lien>
+				</liens>
+
+	
+				<!-- ________	SQL des actions  ______________ -->
+				<actions>
+					<submitSauver>
+						<validation>
+							<sql>CALL Import_EcritureBancaire_Complet_FichierImport(@xml, %SESSION_UserId%, %SESSION_ClientId%, %SESSION_DossierId%, %SESSION_DocumentId%, IFNULL(%FIELD_date_debut%,'2001-01-01'), IFNULL(%FIELD_date_fin%,'2099-12-31'));
+							SELECT @xml;
+							</sql>
+						</validation>
+					</submitSauver>
+				</actions>
+			</formConfigSql>
+			
+			<!-- ______________________________________________________
+					Mise en page du formulaire
+			______________________________________________________ -->
+			<formConfigLayout delete="DOWN:act_DcImport_Delete?SESSION_HierarchiqueRetourN=1#et#POST_id2delete=%SESSION_DocumentId%">
+			
+				<!--<zone titre="Caractéristiques du document" id="zone1">
+					<groupement type="static">
+						<input id="variables_session" type="note" />
+						
+					</groupement>
+				</zone>-->
+				<zone titre="Caractéristiques du fichier" id="zone2">
+					<groupement type="static">
+						<input id="tout_sur_document" />
+					</groupement>
+					<groupement>
+						<liens libelle="Télécharger >>> " id="Download" />
+					</groupement>
+				</zone>
+				<zone titre="Liste des opérations reconnues dans le fichier" id="zone3">
+					<groupement>
+				<!--		<input id="variables_session" type="note" /> -->
+						<input id="listeTableau" liste="liste" autoPagination="toutes"/>
+					</groupement>
+				</zone>
+				<zone titre="Paramétrage de la période à importer" id="zone4">
+					<groupement>
+						<input id="date_debut" date="both"/>
+						<input id="date_fin" date="both"/>
+					</groupement>
+				</zone>
+			</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

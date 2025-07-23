@@ -1,0 +1,230 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+<!-- Le nom de la balise principale n'a pas d'impact -->
+<localhost>
+<!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+<user>
+  <passageSession>
+    <nom>PersonneId,ObligationId,BienId,CompteBancaireId</nom>
+    <valeur>0,0,0,0</valeur>
+  </passageSession>
+      <!-- _____________________	Configuration Zend du formulaire
+	__________________________________________________________________ -->
+<formConfig>
+  <name>frm_PrPrefTachesAvanceesEtapes_List</name>
+  <!-- L'id html du formulaire : <form id="...  -->
+  <method>post</method>
+  <elements>
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+      
+    <e_CreateEtape>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>100</cols>
+        <rows>3</rows>
+      </options>
+    </e_CreateEtape>
+
+    <e_listeTableau>
+      <type>textarea</type>
+    </e_listeTableau>
+    
+  <!--    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Valider</label>
+      </options>
+    </submitSauver>   -->
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Retour</label>
+      </options>
+    </submitAnnuler>
+  </elements>
+</formConfig>
+      <!-- ______________________________________________________________________
+					Configuration "métier" spécifique du formulaire
+			____________________________________________________________________________ -->
+<formConfigSql>
+  <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+  <defaultValues>
+    <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+  , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+  , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+  , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+  , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+<!--	, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')	-->
+  ) AS variables_session;
+        </sql>
+      </defautValue>
+      
+      <!-- Pour une liste, le tag "for" indiquant la zone où écrire est indispensable,
+       et le tag "liste" contenant 'liste' permet d'indiquer qu'il s'agit d'une liste à afficher  -->
+      <defautValue for="e_listeTableau" liste="liste" >
+        <sql>
+  SELECT m.Id AS donneeListe
+       , m.Ordre_Value AS Ordre
+       , m.Intitule_Value AS Etape
+       , IF(LEFT(us.ID,3) = 'fn_',CONCAT(us.Intitule, ' &lt;i&gt;(Profil)&lt;/i&gt;'),us.Intitule) AS 'En charge'
+       , m.Directives AS Directives
+       , CASE m.topObligAuto
+           WHEN 0 THEN 'Facultative'
+           WHEN 1 THEN 'Obligatoire'
+           WHEN 2 THEN 'Clôture auto.'
+           ELSE ''
+         END AS 'Type étape'
+       , CONCAT( '{'
+               , IFNULL(CONCAT( '"globalAction":"DOWN:act_PrPrefTachesAvanceesEtapes_Update?SESSION_id2update=', m.Id, '",')
+               , '')
+               , '"icon":['
+               , IFNULL(CONCAT('{"type" : "UPDATE" , "action" : "DOWN:act_PrPrefTachesAvanceesEtapes_Update?SESSION_id2update=', m.Id, '", "legend" : "Modification" , "mode" : "nopopup"}'),'{}')
+               , IFNULL(CONCAT(',{"type" : "DELETE" , "action" : "DOWN:act_PrPrefTachesAvanceesEtapes_Delete?SESSION_id2update=', m.Id, '", "legend" : "Suppression" , "mode" : "nopopup"}'),'{}')
+               , IFNULL(CONCAT(',{"type" : "FAVORIDOWN" , "action" : "DOWN:act_PrPrefTachesAvanceesEtapes_Ordre?SESSION_id2update=', m.Id, '&amp;SESSION_Ordre=DOWN", "class":"iconDown", "legend" : "Descendre étape" , "mode" : "popup"}'),',{}')
+               , IFNULL(CONCAT(',{"type" : "FAVORIUP" , "action" : "DOWN:act_PrPrefTachesAvanceesEtapes_Ordre?SESSION_id2update=', m.Id, '&amp;SESSION_Ordre=UP", "class":"iconUp", "legend" : "Monter étape" , "mode" : "popup"}'),',{}')
+               ,']}'
+               ) AS 'ICON_ACTION'
+       -- , CONCAT('{"all" : "', m.Directives, '"}') AS 'INFO_BULLE'
+    FROM nmbptchetpnature n
+    JOIN bp_tacheetape_modele m
+      ON m.fkClient = n.fkClient
+      AND m.xNature_value=n.Name
+      AND m.xType='BpEtpMod'
+      AND m.xType_value='BpEtpGenerique'
+      AND m.fkTacheModele = '%SESSION_id2update%'
+  LEFT JOIN 
+    (SELECT 'fkUserTuteur' AS Id
+          , %SESSION_ClientId% AS fkClient
+          , 'Mandataire' AS Intitule
+    UNION
+    SELECT 'fkUserAdmin' AS Id
+          , %SESSION_ClientId% AS fkClient
+          , 'Administratif' AS Intitule
+    UNION
+    SELECT 'fkUserCompta' AS Id
+          , %SESSION_ClientId% AS fkClient
+          , 'Comptabilité' AS Intitule
+    UNION
+    SELECT 'fkUserPatrim' AS Id
+          , %SESSION_ClientId% AS fkClient
+          , 'Patrimoine' AS Intitule
+    UNION
+    SELECT 'fkUserJuridi' AS Id
+          , %SESSION_ClientId% AS fkClient
+          , 'Juridique' AS Intitule
+    UNION
+    SELECT CONCAT('jos_',u.jos_users_id) AS Id
+         , u.fkClient
+         , u.denomination_NP AS Intitule
+      FROM peusers u
+      WHERE u.fkClient = %SESSION_ClientId%
+      AND u.uti_si_actif = 1
+    UNION
+    SELECT CONCAT('fn_',p.Id) AS Id
+         , p.fkClient
+         , p.Name AS Intitule
+    FROM egd.hab_profil p
+    LEFT JOIN peusers u
+      ON u.fkClient = p.fkClient
+      AND u.fkProfil = p.Id
+      AND u.uti_si_actif = 1
+    WHERE p.fkClient = IF(FIND_IN_SET('HAB','%SESSION_Options%') > 0, %SESSION_ClientId%, 0)
+    GROUP BY p.Id
+    ) us
+      ON us.fkClient = m.fkClient
+      AND us.Id = m.fkUser_xSelect
+    WHERE n.fkClient = %SESSION_ClientId%
+    AND n.TopObsolete = 0
+    ORDER BY n.fkClient DESC, m.Ordre_Value;
+        </sql>
+        <liste>donneeListe</liste> <!-- modifié -->
+        <tri>
+          <champ libelle="Type étape" >
+            <champsql  ordre="croissant">
+               CASE m.topObligAuto
+                 WHEN 0 THEN 'Facultative'
+                 WHEN 1 THEN 'Obligatoire'
+                 WHEN 2 THEN 'Clôture auto.'
+                 ELSE ''
+               END ASC
+            </champsql>
+            <champsql ordre="decroissant">
+              CASE m.topObligAuto
+                 WHEN 0 THEN 'Facultative'
+                 WHEN 1 THEN 'Obligatoire'
+                 WHEN 2 THEN 'Clôture auto.'
+                 ELSE ''
+               END DESC
+            </champsql>
+          </champ>
+        </tri>
+      </defautValue>
+    </champsTexte>
+    ______________________________  SQL d'alimentation des listes deroulantes _______________________________________
+    <listesReference>
+      <!-- Liste des champs devant faire l'objet d'une requête SQL pour alimentation -->
+    </listesReference>
+  </defaultValues>
+  
+  <defautValuesHtml>
+    <defautValue for="Nom_Tache">
+      <sql>
+SELECT CONCAT('Liste des étapes de la tâche avancée "&lt;b&gt;',m.Intitule,'&lt;/b&gt;"') as v_name_tache
+    FROM bp_tache_modele m
+    WHERE m.fkClient = %SESSION_ClientId%
+    AND m.xType='BpTchMod'
+    AND m.xType_value='BpTache'
+    AND m.Id = '%SESSION_id2update%'
+      </sql>
+      <html>
+        <div class="font_default_color">
+          <var>v_name_tache</var>
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+  
+  <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+  <liens></liens>
+  <!-- _________________________________    SQL des actions     _____________________________________________ -->
+  <actions>
+  </actions>
+</formConfigSql>
+
+<!-- ___________   Mise en page du formulaire  ______________________ -->
+<formConfigLayout>
+  <gauche>
+    <dossiers>
+    </dossiers>
+    <archives>
+    </archives>	
+  </gauche>
+  <zone titre="Gestion des étapes" id="zone1">
+    <groupement>
+      <html id="Nom_Tache" />
+    </groupement> 
+    <groupement>
+     <input id="e_listeTableau" liste="liste" espace="0" popup="false" gauche="4" espaceColonne="0" iconeSelection="true" autoPagination="toutes"/>
+    </groupement>
+    <groupement type="static">
+      <input id="e_CreateEtape" bouton="bas">
+        <lienPopup libelle="+ Créer une étape" url="NOPOPUP" idForm="DOWN:/act_PrPrefTachesAvanceesEtapes_Create?SESSION_id2update=%SESSION_id2update%" />
+      </input>
+    </groupement>	
+  </zone>
+</formConfigLayout>
+</user>
+</localhost>
+</form>

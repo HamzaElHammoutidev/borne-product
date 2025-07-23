@@ -1,0 +1,300 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+	<localhost>
+		<user>
+		
+<!-- ****************************************************
+*********  Configuration Zend du formulaire  ************
+********************************************************* -->
+			
+			<formConfig>
+				<name>frm_ObGenerique_Update</name>
+				<method>post</method>
+				<elements>
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+
+					<!-- __________  ELEMENTS DE LA ZONE "Choix des Tiers"  _______________ -->
+					<tiers_relation>
+						<type>select</type>
+						<options>
+							<label>Tiers</label>
+						</options>
+					</tiers_relation>
+
+					<!-- ___________  ELEMENTS DE LA ZONE "Contrat-Droit-Obligation"  _________ -->
+					<type_obligation>
+						<type>select</type>
+						<options>
+							<label>Type d'obligation</label>
+						</options>
+					</type_obligation>
+					<intitule>
+						<type>text</type>
+						<options>
+							<label>Intitulé</label>
+							<required>True</required>
+						</options>
+					</intitule>
+					<date_debut>
+						<type>customElement</type>
+						<options>
+              <validators>
+                <isDate>
+                  <validator>Date</validator>
+                </isDate>
+              </validators>
+							<label>Date ouverture (jj/mm/aaaa)</label>
+						</options>
+					</date_debut>
+					<date_fin>
+						<type>customElement</type>
+						<options>
+              <validators>
+                <isDate>
+                  <validator>Date</validator>
+                </isDate>
+              </validators>
+							<label>Date clôture (jj/mm/aaaa)</label>
+						</options>
+					</date_fin>
+					<date_echeance>
+						<type>customElement</type>
+						<options>
+              <validators>
+                <isDate>
+                  <validator>Date</validator>
+                </isDate>
+              </validators>
+							<label>Date d'échéance (jj/mm/aaaa)</label>
+						</options>
+					</date_echeance>
+					<duree_preavis>
+            <type>text</type>
+            <options>
+              <label>Durée du préavis (en mois)</label>
+              <validators>
+                <isBetween>
+                  <validator>Between</validator>
+                  <options>
+											<min>0</min>
+											<max>24</max>
+									</options>		
+                </isBetween>
+                <isFloat>
+				        	<validator>Float</validator>
+<options>
+	<locale>en_US</locale>
+</options>
+<options>
+	<locale>en_US</locale>
+</options>
+      					</isFloat>
+              </validators>
+            </options>
+          </duree_preavis>
+					<reference>
+						<type>text</type>
+						<options>
+							<label>Reference</label>
+						</options>
+					</reference>
+
+					<commentaires>
+						<type>textarea</type>
+						<options>
+							<label>Commentaires</label>
+							<cols>47</cols> <rows>5</rows>
+						</options>
+					</commentaires>
+					
+					<def_code_compta>
+						<type>select</type>
+						<options>
+							<label>Code comptable par défaut</label>
+						</options>
+					</def_code_compta>
+					<def_mode_paiement>
+						<type>select</type>
+						<options>
+							<label>Paiement par défaut</label>
+						</options>
+					</def_mode_paiement>
+							
+					<!-- _______  BOUTONS ACTIONS DU FORMULAIRE  ________ -->
+					<submitSauver>
+						<type>submit</type>
+						<options>
+							<label>Sauver</label>
+						</options>
+					</submitSauver>
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>
+				</elements>
+			</formConfig>
+
+
+<!-- **************************************************
+*******  Comportement "metier" du formulaire    *******
+******************************************************* -->
+			<formConfigSql>
+				<defaultValues>
+					<!-- ______  SQL de lecture de l'objet affiche  ___________ -->
+					<champsTexte>
+						<defautValue>
+							<sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+							, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+							, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+							, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+							, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+							) AS variables_session;
+							</sql>
+						</defautValue>
+						<defautValue>
+							<sql>	SELECT xNature AS type_obligation
+								, Intitule AS intitule, Reference AS reference
+								, DateDebut AS DATECONVERT_date_debut, DateFin AS DATECONVERT_date_fin, DateEcheance AS DATECONVERT_date_echeance, DureePreavis AS duree_preavis
+								, Commentaires AS commentaires, TiersRelation AS tiers_relation, DefModePaiement AS def_mode_paiement, DefCodeCompta AS def_code_compta
+								FROM obgenerique_completeread
+								WHERE fkClient=%SESSION_ClientId% AND fkDossier=%SESSION_DossierId% AND ID=%POST_id2update%;
+							</sql>
+						</defautValue>
+
+						<!-- Partie generalement vide pour un formulaire de creation -->
+
+					</champsTexte>
+
+          				<!-- _______ SQL d'alimentation des listes deroulantes __________ -->
+					<listesReference>
+						<tiers_relation>     
+							<sql>(SELECT IF( p.xType = 'PeFournisseur', n.LibelleLong, m.Libelle ) AS Categorie, p.Id AS Id, p.Denomination AS Denomination
+							FROM pegenerique_shortread p
+							LEFT JOIN pe_relationsociale rs ON (p.ID = rs.fkPE1)
+							LEFT JOIN nmcatfournastel n ON ( p.xCategorie = n.Name )
+							LEFT JOIN mm_entite m ON ( p.xType = m.Name ) 
+							WHERE (p.fkClient =%SESSION_ClientId% AND (p.xType NOT IN ('PeProche','PeProtegee') OR (p.xType ='PeProche' AND p.fkDossier=%SESSION_DossierId%) OR (p.xType ='Peprotegee' AND p.fkDossier=%SESSION_DossierId%)))
+							OR (rs.fkClient = %SESSION_ClientId% AND rs.xType != 'RsLienProche'))
+							UNION
+							(SELECT '--' AS Categorie,0 AS Id, '-- Choisir un correspondant --' AS Libelle)
+							ORDER BY Categorie,Denomination;</sql>
+     					<group>Categorie</group>
+							<valueCol>Id</valueCol>
+							<labelCol>Denomination</labelCol>
+						</tiers_relation>
+						<type_obligation>
+							<sql>SELECT Name, LibelleLong FROM mm_entite WHERE Type='OB' AND Name NOT IN ('ObMesureProtection','ObCompteBancaire') AND xEntiteMere!='ObMesureProtection' ORDER BY LibelleLong;</sql>
+							<valueCol>Name</valueCol>
+							<labelCol>LibelleLong</labelCol>
+						</type_obligation>
+						<def_code_compta>
+              <sql>
+(
+SELECT CleComptable AS Cle, CONCAT(CleComptable, ' - ', LibelleLong) AS Libelle
+				, CONCAT('_TOUS_',N2_Code, ' - ', N2_LibelleLong) AS cadre
+                   	FROM cpta_plancomptable_completeread
+                   	WHERE (fkClient = %SESSION_ClientId%
+                            OR (fkClient = 0
+                                  AND CleComptable NOT IN (SELECT DISTINCT c2.CleComptable FROM cpta_plancomptable c2 WHERE c2.fkClient = %SESSION_ClientId%)))
+                         AND (fkDossier = 0 OR fkDossier = %SESSION_DossierId%)
+			ORDER BY N1_Code, CleComptable
+)
+UNION
+(SELECT 99999 AS Cle,'-- Choisir une catégorie --' as Libelle,'--' AS cadre)
+ORDER BY cadre,cle
+		</sql>
+		<group>cadre</group>
+              <valueCol>Cle</valueCol>
+              <labelCol>Libelle</labelCol>
+              <jsBase>def_code_compta</jsBase>
+            </def_code_compta>
+						<def_mode_paiement>
+              <sql>(SELECT Null AS Name, '-- Choisir un mode de paiement --' AS LibelleLong)
+              UNION
+              (SELECT Name as Name, LibelleLong as LibelleLong FROM nmmodepaiement);</sql>
+              <valueCol>Name</valueCol>
+              <labelCol>LibelleLong</labelCol>
+            </def_mode_paiement>
+						
+					</listesReference>
+					
+				</defaultValues>
+								
+				
+				<!-- ________   SQL des actions   ___________ -->
+				<actions>
+					<submitSauver>
+						<validation>
+              					<sql>	CALL PS_ObGenerique_Update_Val(@xml 
+                		                              , %SESSION_UserId%, %SESSION_ClientId%, %SESSION_DossierId% 
+		                                            , %POST_id2update%, 'ObGenerique', %FIELD_type_obligation%
+                                         			   , %FIELD_intitule%, %FIELD_reference%
+		                                            , %FIELD_date_debut%, %FIELD_date_fin%, %FIELD_date_echeance%, %FIELD_duree_preavis%
+		                                            , %FIELD_commentaires%, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, %FIELD_def_code_compta%, %FIELD_def_mode_paiement%);
+								SELECT @xml;
+							</sql>
+						</validation>
+					</submitSauver>
+				</actions>
+			</formConfigSql>
+
+
+
+<!-- ****************************************************
+*************  Mise en page du formulaire  **************
+********************************************************* -->
+			<formConfigLayout>
+				<zone titre="Modifier contrat" id="zone1">
+					<!-- <groupement alignement="vertical" >
+						<input id="tiers_relation" taille="xl"/>
+					</groupement> -->
+					<groupement type="vertical">
+						<input id="intitule" bouton="zone" taille="large">
+							<lienPopup libelle=">Supprimer" url="SUITE" idForm="act_ObGenerique_Delete">
+								<params>
+									<param>
+										<paramName>id2delete</paramName>
+										<paramValue>%POST_id2update%</paramValue>
+									</param>
+								</params>
+							</lienPopup>
+						</input>
+					</groupement>
+					<groupement alignement="vertical">
+						<input id="type_obligation"/>
+					</groupement>
+					<groupement>
+						<input id="date_debut" />
+						<input id="date_fin" />
+					</groupement>
+					<groupement>
+						<input id="date_echeance" />
+						<input id="duree_preavis" />
+					</groupement>
+					<groupement alignement="vertical">
+						<input id="reference" taille="large"/>
+						<input id="commentaires" taille="xl"/>
+					</groupement>
+				</zone>
+				<zone titre="Valeurs par défaut des affectations comptables" id="zone2">
+					<groupement>
+						<input id="def_code_compta"/>
+					</groupement>
+					<groupement>
+						<input id="def_mode_paiement"/>
+					</groupement>
+				</zone>
+			</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

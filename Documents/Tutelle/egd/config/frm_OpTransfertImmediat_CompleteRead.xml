@@ -1,0 +1,192 @@
+<?xml version="1.0" encoding="utf-8"?>
+<form>
+  <localhost>
+    <user>
+      <!-- *********** XML genere le 2009-04-19 02:12:26 avec la version 1 de tools_ConstruireXml ******** -->
+      <!-- ****** Preambule : variables de session, etc. ****** -->
+      <!-- Pas de preambule requis pour ce formulaire -->
+
+      <!-- ****** Configuration Zend du formulaire ******* -->
+      <formConfig>
+        <name>frm_OpTransfertImmediat_CompleteRead</name>
+        <method>post</method>
+        <elements>
+        	<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+					
+					<listeEcritures>
+						<type>textarea</type>
+					</listeEcritures>
+					
+          <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Retour</label>
+            </options>
+          </submitAnnuler>
+        </elements>
+      </formConfig>
+      <!-- ****** Configuration metier du formulaire ******* -->
+      <formConfigSql>
+        <defaultValues>
+          <!-- SQL de lecture du (ou des) objet(s) existant -->
+          <champsTexte>
+            <defautValue>
+							<sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+							, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+							, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+							, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+							, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+							) AS variables_session;
+							</sql>
+						</defautValue>
+						<defautValue for="listeEcritures" liste="liste">
+							<sql>
+SELECT ec.Id AS donneeListe
+	, IF(ec.MontantCredit=0,'-',FormaterMontant(ec.MontantCredit)) AS 'Débit'
+	, IF(ec.MontantDebit=0,'-',FormaterMontant(ec.MontantDebit)) AS 'Crédit'
+	, ec.xCleComptable AS 'Clé'
+	, IFNULL(LEFT(pc.LibelleCourt,20),'') AS 'Libellé'
+			FROM (((cpta_ecriturecomptable ec
+			LEFT JOIN cpta_plancomptable_c pc ON (pc.fkClient = ec.fkClient AND pc.fkDossier = ec.fkDossier AND pc.CleComptable = CONCAT(LEFT(ec.xCleComptable,4),'0')))
+			LEFT JOIN cpta_ecriturecomptable ec2 ON (ec2.fkClient=ec.fkClient AND ec2.fkDossier=ec.fkDossier AND ec2.fkLettrage=ec.fkLettrage AND ec2.Id!=ec.Id))
+			LEFT JOIN cpta_ecriture op2 ON ((op2.fkClient=ec2.fkClient) AND (op2.fkDossier=ec2.fkDossier) AND (op2.Id=ec2.fkEcriturePrincipale)))
+	WHERE ec.fkClient=%SESSION_ClientId% AND ec.fkDossier=%SESSION_DossierId% 
+		AND ec.fkEcriturePrincipale=%SESSION_OpId%
+		AND ec.xCleComptable LIKE '54__0'
+	ORDER BY ec.Id DESC;
+							</sql>
+							<liste>donneeListe</liste>
+						</defautValue>
+          </champsTexte>
+          <!-- SQL d'alimentation des listes deroulantes  -->
+          <listesReference>
+
+          </listesReference>
+        </defaultValues>
+
+				<defautValuesHtml>
+				  <defautValue for="e_SyntheseVirement">
+				    <sql>
+		SELECT DATE_FORMAT(op.DateComptable, '%%d%/%%m%/%%Y') AS v_DateComptable
+					, IFNULL(CONCAT(op.xCleComptableSource, ' : ', pc.LibelleLong), '') AS v_CpteEmetteur
+					, IFNULL(CONCAT(op.xCleComptable, ' : ', pc2.LibelleLong), '') AS v_CpteDestinataire
+					, IF(op.MontantDebit=0,'-',FormaterMontant(op.MontantDebit)) AS v_MontantDebit
+					, IF(op.MontantCredit=0,'-',FormaterMontant(op.MontantCredit)) AS v_MontantCredit
+					, op.Libelle AS v_Libelle
+					, op.Commentaires AS v_Commentaires
+					, CONCAT('op.Id=', IFNULL(op.Id,'Null')) AS v_LesIds
+		FROM ((cpta_ecriture op 
+				
+				LEFT JOIN cpta_plancomptable_c pc ON pc.fkClient=op.fkClient AND pc.fkDossier=op.fkDossier AND pc.CleComptable=op.xCleComptableSource)
+				LEFT JOIN cpta_plancomptable_c pc2 ON pc2.fkClient=op.fkClient AND pc2.fkDossier=op.fkDossier AND pc2.CleComptable=op.xCleComptable)
+			WHERE op.fkClient=%SESSION_ClientId% AND op.Id=%SESSION_OpId%;
+				    </sql>
+				    <html>
+				      <div class="font_default_color">
+								<fieldset id="Virement">
+									<legend>Virement</legend>
+									<img src="/img/virement.jpg" alt="Virement" style="float:left; margin:5px 10px 5px 5px;" />
+									<table>
+										<tr>
+											<td>Compte émetteur</td><td colspan="3"><strong><var>v_CpteEmetteur</var></strong></td>
+										</tr>
+										<tr>
+											<td>Compte bénéficiaire</td><td colspan="3"><strong><var>v_CpteDestinataire</var></strong></td>
+										</tr>
+										<tr>
+											<td>Date</td><td><strong><var>v_DateComptable</var></strong></td>
+											<td>Débit</td><td><strong><var>v_MontantDebit</var></strong></td>
+											<td>Crédit</td><td><strong><var>v_MontantCredit</var></strong></td>
+										</tr>
+										<tr>
+											<td>Libellé</td><td colspan="3"><strong><var>v_Libelle</var></strong></td>
+										</tr>
+										<tr>
+											<td>Commentaires</td><td colspan="3"><strong><var>v_Commentaires</var></strong></td>
+										</tr>
+									</table>
+									<!--<p><em>Réf internes : <var>v_LesIds</var></em></p>-->
+								</fieldset>
+				      </div>
+				    </html>
+				  </defautValue>
+					<defautValue for="e_apercu">
+						<sql>
+							SELECT  d.Id AS DocumentId
+									, IF(IFNULL(d.Id,'')='','Pas de document associé','') AS ApercuTitle
+									, IF(IFNULL(d.Id,'')='',' hidden','') AS hidden
+									, DATE_FORMAT(IFNULL(d.GED_DCreation,d.DCreation),'%%d/%%m/%%Y à %%kh%%i') AS DCreation
+									, IFNULL(d.ChronoClientType,'') AS NumChrono
+									, IF(d.NbPages=0,'',CONCAT(d.NbPages,' page(s) - ')) AS NbPages
+									, SUBSTRING_INDEX(d.emetteur, '@', 1) AS emetteur
+									, IF(IFNULL(d.GED_DocNom,'')='','', CONCAT(' - ',d.GED_DocNom)) AS NomOrigine
+									, CONCAT('&lt;br/&gt;Archivage : ', d.GED_BoiteArchive) AS BoiteArchive
+									, IFNULL(CONCAT('&lt;br/&gt;',REPLACE(d.Commentaires, '\n', '&lt;br/&gt;')),'&lt;br/&gt;aucun commentaire') AS Commentaires
+							FROM cpta_ecriture op
+							LEFT JOIN tr_document d ON (d.fkClient=op.fkClient AND d.Id=op.fkDocument)
+							WHERE op.fkClient=%SESSION_ClientId% AND op.Id=%SESSION_OpId%;
+						</sql>
+						<html>
+							<div class="font_default_color center"><var>ApercuTitle</var></div>
+							<div class="font_default_color center#var#hidden#/var#">
+								<span class="bold underline">Commentaires sur le document</span>
+								<var>Commentaires</var>
+								<br/><br/>
+								<b><var>NbPages</var></b>n°<var>NumChrono</var><var>NomOrigine</var>
+								 - chargé le <var>DCreation</var> par <var>emetteur</var>
+								<var>BoiteArchive</var><br/><br/>
+								<div id="thumbnail" data-document-id="#var#DocumentId#/var#"></div>
+							</div>
+						</html>
+					</defautValue>
+				</defautValuesHtml>
+				
+				<liens>
+					<lien id="Download">
+						<sql>	SELECT d.Doc_nom as nom, d.URL_acces_doc as adresse
+								FROM cpta_ecriture op
+								LEFT JOIN tr_document d ON (d.fkClient=op.fkClient AND d.Id=op.fkDocument)
+								WHERE op.fkClient=%SESSION_ClientId% AND op.Id=%SESSION_OpId%;</sql>
+					</lien>
+				</liens>
+        <!-- SQL d'execution des actions -->
+        <actions>
+          <submitSauver>
+          </submitSauver>
+        </actions>
+      </formConfigSql>
+      <!-- *********** Mise en page du formulaire *********** -->
+      <formConfigLayout>
+      	<gauche>
+					<nouvellesActions>
+						<!--<input libelle="Retour à la liste des virements" lien="act_Virement_List"/> -->
+					</nouvellesActions>
+					<dossiers>
+					</dossiers>
+	 			</gauche>
+        <!-- Début de formConfigLayout -->
+        <zone titre="Ordre de virement de compte à compte" id="zone1">
+          <groupement>
+		        <html id="e_SyntheseVirement" />
+				<input id="listeEcritures" liste="liste" popup="true" />
+          </groupement>
+        </zone>
+		<zone titre="Document associé : apercu et téléchargement" id="zone2">
+			<groupement>
+				<html id="e_apercu" />  
+			</groupement>
+			<groupement>
+				<liens libelle="" id="Download" />
+			</groupement>
+		</zone>
+      </formConfigLayout>
+    </user>
+  </localhost>
+</form>

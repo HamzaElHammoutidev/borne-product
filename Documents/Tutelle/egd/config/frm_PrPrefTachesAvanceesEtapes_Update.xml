@@ -1,0 +1,307 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+<passageSession>
+  <nom></nom>
+  <valeur></valeur>
+</passageSession>
+
+<!--*****************************************************************************
+*********  Partie 1 (formConfig): Configuration Zend du formulaire  *********-->
+<formConfig>
+  <name>frm_PrPrefTachesAvanceesEtapes_Update</name>
+  <method>post</method>
+  <elements>
+
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+
+   <e_EtapeValue>
+      <type>text</type>
+      <options>
+        <label>Libellé (Max 100 caractères)</label>
+        <required>true</required>
+        <validators>
+          <Lenght>
+            <validator>StringLength</validator>
+            <options>
+              <max>100</max>
+            </options>
+          </Lenght>
+        </validators>
+      </options>
+    </e_EtapeValue>
+    <e_OrdreValue>
+      <type>Text</type>
+      <options>
+        <label>Ordre</label>
+        <required>true</required>
+      </options>
+    </e_OrdreValue>
+    <e_fkUser>
+      <type>Text</type>
+      <options>
+        <label>En charge</label>
+        <required>true</required>
+      </options>
+    </e_fkUser>
+    <e_Directives>
+      <type>textarea</type>
+      <options>
+        <label>Directives (Max 2048 caractères)</label>
+        <cols>65</cols> <rows>5</rows>
+        <validators>
+          <Lenght>
+            <validator>StringLength</validator>
+            <options>
+              <max>2048</max>
+            </options>
+          </Lenght>
+        </validators>
+      </options>
+    </e_Directives>
+    <e_EtapeOblig>
+      <type>Text</type>
+      <options>
+        <label>Type d'étape</label>
+      </options>
+    </e_EtapeOblig>
+    <note_01>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>100</cols>
+        <rows>2</rows>
+      </options>
+    </note_01>
+
+  <!-- Les boutons de niveau formulaire -->
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Valider</label>
+      </options>
+    </submitSauver>
+    
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Annuler</label>
+      </options>
+    </submitAnnuler>
+
+  </elements>
+</formConfig>
+
+<!--*******************************************************************************************
+*******  Partie 2 (formConfigSql): Configuration "métier" spécifique du formulaire  *******-->
+<formConfigSql><!-- Exemple d'architecture pour les requêtes SQL -->
+<!--******** Si aiguillage statique **********-->
+<!--****** SQL d'alimentation des champs *****-->
+  <defaultValues>
+    <!-- Lecture de l'objet présenté par le formulaire  -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+        SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+          , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+          , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+          , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+          , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+        ) AS variables_session ;
+        </sql>
+      </defautValue>
+      <defautValue>
+        <sql>
+SELECT m.Intitule_value AS e_EtapeValue
+     , m.Ordre_value AS e_OrdreValue
+     , m.Directives AS e_Directives
+     , m.fkUser_xSelect AS e_fkUser
+     , m.topObligAuto AS e_EtapeOblig
+  FROM bp_tacheetape_modele m
+  WHERE m.fkClient = %SESSION_ClientId%
+  AND m.Id='%SESSION_id2update%'
+  AND xType = 'BpEtpMod'
+  AND xType_value = 'BpEtpGenerique';
+        </sql>
+      </defautValue>
+      <defautValue for="e_fkUser" liste="liste">
+        <sql>
+SELECT us.Id
+     , us.Groupe
+     , us.Ordre
+     , IF ((us.NbUsers = 0 OR us.NbUsers > 1)
+          , CONCAT('&lt;font color="grey"&gt;', us.Intitule,'&lt;/font&gt;')
+          , us.Intitule
+          ) AS Intitule
+     , us.Id AS JsBase_Compare
+     , CASE
+        WHEN us.NbUsers = 0 THEN 
+          'Aucun utilisateur n''est actuellement rattaché au profil sélectionné. Pour que cette tâche avancée puisse être utilisée, le profil doit comporter un seul utilisateur'
+        WHEN us.NbUsers > 1 THEN
+         'Plusieurs utilisateurs sont actuellement rattachés au profil sélectionné. Pour que cette tâche avancée puisse être utilisée, le profil doit comporter un seul utilisateur'
+        ELSE
+         ''
+       END AS note_01_input
+  FROM (
+    SELECT 'fkUserTuteur' AS Id
+          , 'Gestionnaires du dossier' AS Groupe
+          , 1 AS Ordre
+          , 'Mandataire' AS Intitule
+          , 1 AS NbUsers
+    UNION
+    SELECT 'fkUserAdmin' AS Id
+          , 'Gestionnaires du dossier' AS Groupe
+          , 1 AS Ordre
+          , 'Administratif' AS Intitule
+          , 1 AS NbUsers
+    UNION
+    SELECT 'fkUserCompta' AS Id
+          , 'Gestionnaires du dossier' AS Groupe
+          , 1 AS Ordre
+          , 'Comptabilité' AS Intitule
+          , 1 AS NbUsers
+    UNION
+    SELECT 'fkUserPatrim' AS Id
+          , 'Gestionnaires du dossier' AS Groupe
+          , 1 AS Ordre
+          , 'Patrimoine' AS Intitule
+          , 1 AS NbUsers
+    UNION
+    SELECT 'fkUserJuridi' AS Id
+          , 'Gestionnaires du dossier' AS Groupe
+          , 1 AS Ordre
+          , 'Juridique' AS Intitule
+          , 1 AS NbUsers
+    UNION
+    SELECT CONCAT('jos_',u.jos_users_id) AS Id
+         , 'Utilisateurs' AS Groupe
+         , 2 AS Ordre
+         , CONCAT(u.denomination_NP, ' (',u.trigramme,')') AS Intitule
+         , 1 AS NbUsers
+      FROM peusers u
+      WHERE u.fkClient = %SESSION_ClientId%
+      AND u.uti_si_actif = 1
+    UNION
+    SELECT CONCAT('fn_',p.Id) AS Id
+         , 'Profils' AS Groupe
+         , 3 AS Ordre
+         , CONCAT(p.Name, ' (', COUNT(u.jos_users_id),' utilisateurs)') AS Intitule
+         , COUNT(u.jos_users_id) AS NbUsers
+    FROM egd.hab_profil p
+    LEFT JOIN peusers u
+      ON u.fkClient = p.fkClient
+      AND u.fkProfil = p.Id
+      AND u.uti_si_actif = 1
+    WHERE p.fkClient = IF(FIND_IN_SET('HAB','%SESSION_Options%') > 0, %SESSION_ClientId%, 0)
+    GROUP BY p.Id) us
+ORDER BY us.Ordre, IF(us.NbUsers=0,1.1,us.NbUsers), us.Intitule
+;
+        </sql>
+          <valueCol>Id</valueCol>
+        <labelCol>Intitule</labelCol>
+        <group>Groupe</group>
+        <pHolderLabel></pHolderLabel>
+        <pHolderValue></pHolderValue>
+      </defautValue>
+      <defautValue for="e_OrdreValue" liste="liste">
+        <sql>
+SELECT m.Ordre_value AS Ordre
+     , CONCAT(m.Ordre_value, IF(m.Ordre_value=1,'ère','ème'), ' étape') AS Intitule
+  FROM bp_tacheetape_modele m
+  WHERE m.fkClient = %SESSION_ClientId%
+  AND m.fkTacheModele = (SELECT fkTacheModele
+                          FROM bp_tacheetape_modele
+                          WHERE Id='%SESSION_id2update%'
+                        )
+  -- AND m.Id != '%SESSION_id2update%'
+  ORDER BY m.Ordre_value;
+        </sql>
+          <valueCol>Ordre</valueCol>
+        <labelCol>Intitule</labelCol>
+      </defautValue>
+      <defautValue for="e_EtapeOblig" liste="liste">
+        <sql>
+  SELECT 0 AS Id
+       , 'Étape facultative' AS Intitule
+       , 2 AS Ordre
+  UNION
+  SELECT 1 AS Id
+       , 'Étape obligatoire pour déclarer la tâche comme terminée' AS Intitule
+       , 1 AS Ordre
+  UNION
+  SELECT 2 AS Id
+       , 'Étape clôturée automatiquement si la tâche est terminée' AS Intitule
+       , 3 AS Ordre
+  ORDER BY Ordre
+;
+        </sql>
+        <valueCol>Id</valueCol>
+        <labelCol>Intitule</labelCol>
+      </defautValue>
+    </champsTexte>
+
+    <!-- 	Contenu des listes de références -->
+    <listesReference>
+      <!-- Liste des champs devant faire l'objet d'une requête SQL pour alimentation -->
+    </listesReference>
+  </defaultValues>
+<!--********** SQL des actions **********-->
+  <actions>
+    <submitSauver>
+      <prevalidation>
+      </prevalidation>
+      <validation>
+        <sql>
+  CALL PS_PrPrefTAEtape_Update_Val( @xml
+                                  , %SESSION_UserId%
+                                  , %SESSION_ClientId%
+                                  , %SESSION_DossierId%
+                                  , %FIELD_e_fkUser%
+                                  , %FIELD_e_EtapeValue%
+                                  , %FIELD_e_Directives%
+                                  , %FIELD_e_OrdreValue%
+                                  , %FIELD_e_EtapeOblig%
+                                  , %SESSION_id2update%
+                                  );
+  SELECT @xml;
+        </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+<!--*****************************************************************************
+*********  Partie 3 (formConfigLayout): Mise en page du formulaire  *********-->
+<formConfigLayout>
+  <zone titre="Modification de l'étape">		
+    <groupement>
+      <input id="e_EtapeValue" taille="xxxl"/>
+    </groupement>
+    <groupement>
+      <input id="e_fkUser" taille="xl" class="ListeAutoComplete" />
+    </groupement>
+    <groupement>
+      <input id="note_01" type="note"/>
+    </groupement>
+    <groupement>
+      <input id="e_OrdreValue" taille="xl" class="ListeAutoComplete" />
+    </groupement>
+    <groupement>
+      <input id="e_EtapeOblig" taille="xl" class="ListeAutoComplete" />
+    </groupement>
+    <groupement>
+      <input id="e_Directives" taille="xxxl"/>
+    </groupement>
+  </zone>
+</formConfigLayout>
+
+</user>
+</localhost>
+</form>

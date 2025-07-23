@@ -1,0 +1,234 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+			<passageSession>
+				<nom>PersonneId,ObligationId,BienId,CompteBancaireId</nom>
+				<valeur>null,null,null,null</valeur>
+			</passageSession>
+
+      <!-- ______________________________________________________
+						Configuration Zend du formulaire
+			______________________________________________________ -->
+      <formConfig>
+        <name>frm_CliGestionTeletrans</name>
+        <!-- L'id html du formulaire : <form id="...  -->
+        <method>post</method>
+        <elements>
+          <!-- Eléments de la zone ZONE1  -->
+		  		<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+		  
+		  <note_01>
+		  	<type>textarea</type>
+			<options>
+				<readonly/>
+				<value>Ce menu vous permet de gérer vos télétransmissions :
+
+- Saisie, validation et envoi programmé de virements
+- Liste des comptes bancaires ayant des opérations récupérées auprès de la banque et en attente d'import (car le compte n'existe pas dans le logiciel) 
+- Paramétrage des liaisons avec les banques
+
+Si toutefois vous êtes contacté par mail ou par téléphone par nos services concernant une maintenance de votre télétransmission,
+voici un code de sécurité qui vous sera communiqué afin de vous assurer que nous sommes bien à l'origine du mail ou de l'appel téléphonique : 67g5hU</value>
+				<cols>150</cols>
+				<rows>8</rows>
+			</options>
+		  </note_01>
+		  <note_02>
+		  	<type>textarea</type>
+			<options>
+				<readonly/>
+				<value></value>
+				<cols>100</cols>
+				<rows>10</rows>
+			</options>
+		  </note_02>
+		  
+        </elements>
+      </formConfig>
+      <!-- ________________ Configuration "métier" spécifique du formulaire ________________________ -->
+      <formConfigSql>
+        <defaultValues>
+          <!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+          <champsTexte>
+          	<defautValue>
+				<sql>
+				<!-- ATTENTION Tous les champs rapportes par le SELECT doivent avoir un element de meme nom -->
+					SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+							, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+							, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+							, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+							, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+							, ' ; ObligationId=', IFNULL(%SESSION_ObligationId%,'null')
+							) AS variables_session;
+				</sql>
+			</defautValue>
+          </champsTexte>
+          <!-- _________________ SQL d'alimentation des listes de références _________________________ -->
+
+        </defaultValues>
+        <!-- ______________________	SQL d'alimentation des liens __________________________________ -->
+        <!--	<liens>
+				</liens>		-->
+        <!-- ______________________	SQL d'execution des actions ___________________________________ -->
+        <actions>
+          <submitValider>
+            <validation>
+            </validation>
+          </submitValider>
+        </actions>
+      </formConfigSql>
+      <!-- _________________________________________________________________________
+							Mise en page du formulaire
+			______________________________________________________________________________ -->
+      <formConfigLayout>
+				<gauche>
+					<sql>
+						SELECT 'Saisie de virements' 							AS groupement
+							, 'Virmt. - Saisir des virements'				AS libelle
+							, 'TRANS://..//act_VirementChoixCpte_List' 		AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						UNION
+						SELECT 'Saisie de virements' 							AS groupement
+							, 'Virmt. - Virement multiple'					AS libelle
+							, 'TRANS://..//act_AssCpta_MultiVirt' 			AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						UNION
+						SELECT 'Validation de virements'						AS groupement
+							, 'Virmt. - A Valider MJPM'						AS libelle
+							, 'TRANS://..//act_VirementAValiderMjpm_List' 	AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						FROM (SELECT 1) a 
+						WHERE IF(FIND_IN_SET('100605','%SESSION_Options%') > 0, 1, 0)
+						UNION
+						SELECT 'Validation de virements'						AS groupement
+							, 'Virmt. - A Valider MJPM WKF'						AS libelle
+							, 'TRANS://..//act_VirementAValiderMjpmWkf_List' 	AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						FROM (SELECT 1) a 
+						WHERE IF(FIND_IN_SET('100605','%SESSION_Options%') > 0, 1, 0)
+              AND IF(FIND_IN_SET('GED_WF','%SESSION_Options%') > 0, 1, 0)
+						UNION
+						SELECT 'Validation de virements' 							AS groupement
+							, 'Virmt. - A Valider hiérarchie'				AS libelle
+							, 'TRANS://..//act_VirementAValiderSup_List' 	AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup	
+						UNION
+						SELECT 'Validation de virements' 							AS groupement
+							, 'Virmt. - A Valider hiérarchie WKF'				AS libelle
+							, 'TRANS://..//act_VirementAValiderSupWkf_List' 	AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup	
+						FROM (SELECT 1) a 
+						WHERE IF(FIND_IN_SET('GED_WF','%SESSION_Options%') > 0, 1, 0)
+						UNION
+						SELECT 'Validation de virements' 							AS groupement
+							, 'Virmt. - A Valider pour envoi'				AS libelle
+							, 'TRANS://..//act_VirementAValider_List' 		AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup	
+						UNION
+						SELECT 'Validation de virements' 							AS groupement
+							, 'Virmt. - Fax à envoyer'						AS libelle
+							, 'TRANS://..//act_VirementFaxAEnvoyer_List' 		AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						UNION
+						SELECT 'Affichage de virements' 									AS groupement
+							, 'Virmt. - Saisis'								AS libelle
+							, 'TRANS://..//act_VirementSaisi_List' 			AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						UNION
+						SELECT 'Affichage de virements' 									AS groupement
+							, 'Virmt. - Validés'							AS libelle
+							, 'TRANS://..//act_VirementValide_List' 		AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						UNION
+						SELECT 'Affichage de virements' 									AS groupement
+							, 'Virmt. - Envoyés (par remise)'				AS libelle
+							, 'TRANS://..//act_LoRemiseVirt_List' 			AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						UNION
+						SELECT 'Affichage de virements' 									AS groupement
+							, 'Virmt. - Envoyés (tous)'						AS libelle
+							, 'TRANS://..//act_VirementEnvoye_List' 		AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						UNION
+						SELECT 'Affichage de virements' 									AS groupement
+							, 'Virmt. - Non reçus en banque'				AS libelle
+							, 'TRANS://..//act_VirementNonRecu_List' 		AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						UNION
+						SELECT 'Affichage de virements' 									AS groupement
+							, 'Virmt. - Délégations'						AS libelle
+							, 'DOWN://..//act_BpOrgUsrUsr_List' 			AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						UNION
+						SELECT 'Relevés de télétransmission' 									AS groupement
+							, 'Rlv. - Opérations en attente'				AS libelle
+							, 'TRANS://..//act_ImpEcEtape2_ListKO' 			AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						UNION
+						SELECT 'Relevés de télétransmission' 									AS groupement
+							, 'Rlv. - Libellés non enrichis'				AS libelle
+							, 'TRANS://..//act_CliGesBq_NonEnrichi_List' 			AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup 
+						UNION
+						SELECT 'Virements périodiques' 									AS groupement
+							, "Vir.Pér. - Suivi d'avancement"				AS libelle
+							, 'frm_AssTr_CpPat_SyntList' 					AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						UNION
+						SELECT 'Virements périodiques' 									AS groupement
+							, 'Vir.Pér. - Liste sur mes dossiers'			AS libelle
+							, 'frm_AssTr_CpPat_UserList' 					AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup	
+						UNION
+						SELECT 'Comptabilité/Participation' 									AS groupement
+							, 'Comptabilité Publique'						AS libelle
+							, 'DOWN://..//act_CliGestionCptaPub' 			AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						UNION
+						SELECT 'Comptabilité/Participation' 									AS groupement
+							, 'Participation - Virt à valider'				AS libelle
+							, 'TRANS://..//act_VirementAValider_List_AssCon' 	AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup  			
+						;
+					</sql>
+					
+	 			</gauche>
+        <zone titre="Télétransmission" id="zone1">
+          <groupement alignement="vertical">
+         <!-- 	<input id="variables_session" type="note" /> -->
+            <input id="note_01" type="note"/>
+          <!--   <input id="note_02" type="note"/>  -->
+          </groupement>
+        </zone>
+
+      </formConfigLayout>
+    </user>
+  </localhost>
+</form>

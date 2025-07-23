@@ -1,0 +1,251 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+<localhost>
+<user>
+
+  <passageSession>
+    <nom></nom>
+    <valeur></valeur>
+  </passageSession>
+
+  <!-- _______________	Configuration Zend du formulaire 
+  __________________________________________________________________ -->
+
+  <formConfig>
+    <name>frm_CmdGenerique_Create</name>		<!-- L'id html du formulaire : <form id="...  --> 
+    <method>post</method>
+    
+    <elements>
+      <variables_session>
+        <type>textarea</type>
+        <options>
+          <readonly/>
+          <value>Var session = ?</value>
+          <cols>100</cols> <rows>1</rows>
+        </options>
+      </variables_session>
+      <e_xNature>
+        <type>text</type>
+        <options>
+          <label>Nature :</label>
+        </options>
+      </e_xNature>
+      <e_Intitule>
+        <type>text</type>
+        <options>
+          <label>Intitulé</label>
+          <required>True</required>
+        </options>
+      </e_Intitule>
+      <e_fkUserEmetteur>
+        <type>text</type>
+        <options>
+          <label>Signataire</label>
+          <required>True</required>
+        </options>
+      </e_fkUserEmetteur>
+      <e_fkDest>
+        <type>text</type>
+        <options>
+          <label>Fournisseur</label>
+          <required>True</required>
+        </options>
+      </e_fkDest>
+      <e_Commentaires>
+        <type>textarea</type>
+        <options>
+          <label>Observations</label>
+		  <cols>60</cols> <rows>3</rows>
+        </options>
+      </e_Commentaires>
+
+      <e_Description>
+        <type>text</type>
+        <options>
+          <label>Description</label>
+        </options>
+      </e_Description>
+      <e_Condition>
+        <type>text</type>
+        <options>
+          <label>Conditionnement ou condition particulière</label>
+        </options>
+      </e_Condition>
+      <e_Qte>
+        <type>text</type>
+        <options>
+          <label>Quantité</label>
+        </options>
+      </e_Qte>
+      <e_Prix>
+        <type>text</type>
+        <options>
+          <label>Prix</label>
+          <validators>
+            <nomdufiltre>
+              <validator>Float</validator>
+              <options>
+                <locale>en_US</locale>
+              </options>
+            </nomdufiltre>
+          </validators>
+        </options>
+      </e_Prix>
+
+      <submitValider>
+        <type>submit</type>
+        <options>
+          <label>Valider</label>
+        </options>
+      </submitValider>
+
+      <submitAnnuler>
+        <type>submit</type>
+        <options>
+          <label>Annuler</label>
+        </options>
+      </submitAnnuler>
+    </elements>
+  </formConfig>
+  
+  <!-- ______________________________________________________________________
+
+      Configuration "métier" spécifique du formulaire
+  ____________________________________________________________________________ -->
+
+  <formConfigSql>
+    <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+    <defaultValues>
+      <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+      <champsTexte>
+        <defautValue>
+          <sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+              , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+              , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+              , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+              , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+            <!--		, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')	-->
+              ) AS variables_session;
+          </sql>
+        </defautValue>
+        <defautValue>
+          <sql>
+SELECT %SESSION_UserId% AS e_fkUserEmetteur;
+          </sql> 
+        </defautValue>
+
+        <defautValue for="e_fkUserEmetteur" liste="liste" execution="noExecution">
+          <sql>
+SELECT DISTINCT pe.jos_users_id AS UserId
+              , pe.denomination AS denomination
+  FROM do_dossier d
+    LEFT JOIN peusers_shortread pe ON (d.fkUserTuteur = pe.jos_users_id)
+  WHERE d.fkClient = %SESSION_ClientId%;
+          </sql>
+          <valueCol>UserId</valueCol>
+          <labelCol>denomination</labelCol>
+        </defautValue>
+        <defautValue for="e_fkDest" liste="liste" execution="noExecution">
+          <sql>
+SELECT IF(p.xType = 'PeFournisseur', n.LibelleLong, m.Libelle) AS Categorie
+    , p.ID AS Id
+    , p.Denomination AS Denomination
+  <!-- MAN_202006001_Optimisation_XML_Cli Inversion des 2 tables pe_relationsociale ET pegenerique_shortread -->	
+  FROM pegenerique_shortread p 
+    LEFT JOIN pe_relationsociale rs ON (p.ID = rs.fkPE1	AND (p.fkClient = rs.fkClient OR p.fkClient = 0) AND (p.fkDossier = rs.fkDossier OR p.fkDossier = 0))
+    LEFT JOIN nmcatfournastel n ON (p.xCategorie = n.Name)
+    LEFT JOIN mm_entite m ON ( p.xType=m.Name )
+  WHERE (rs.fkClient=%SESSION_ClientId% OR rs.fkClient=0)
+    AND rs.fkPE2=%SESSION_PersonneProtegeeId%
+  ORDER BY Categorie, Denomination;
+          </sql>
+          <group>Categorie</group>
+          <valueCol>Id</valueCol>
+          <labelCol>Denomination</labelCol>
+          <pHolderLabel></pHolderLabel>
+          <pHolderValue>null</pHolderValue>
+        </defautValue>
+
+      </champsTexte>
+
+      <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+      <listesReference>
+      </listesReference>
+    </defaultValues>
+
+    <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+    <liens>
+    </liens>
+
+    <!-- _______________________    SQL des actions     __________________________________ -->
+    <actions>
+      <submitValider>
+        <validation>
+          <sql>
+CALL PS_CmdGenerique_Create_Val(@xml, %SESSION_UserId%, %SESSION_ClientId%, %SESSION_DossierId%
+                              , 'CmdGenerique'
+                              , %FIELD_e_xNature%         -- xNature
+                              , %FIELD_e_Intitule%        -- Intitule
+                              , NOW()                     -- DEmission
+                              , %FIELD_e_fkUserEmetteur%  -- émetteur
+                              , %FIELD_e_fkDest%          -- destinataire de la commande
+                              , Null                      -- fkOb
+                              , %FIELD_e_Commentaires%    -- Commentaires
+                              , Null                      -- xValidationStatut
+                              , %FIELD_e_Description%     -- 1ère ligne : Description
+                              , %FIELD_e_Condition%       -- 1ère ligne : Condition
+                              , %FIELD_e_Qte%             -- 1ère ligne : Quantité
+                              , %FIELD_e_Prix%            -- 1ère ligne : Prix
+                              );
+SELECT @xml;
+          </sql>            
+        </validation>
+      </submitValider>
+    </actions>
+  </formConfigSql>
+  
+  <!-- ______________________________________________________________________
+
+          Mise en page du formulaire
+  _________________________________________________________________________ -->
+  <formConfigLayout>
+    <gauche>
+      <nouvellesActions>
+      </nouvellesActions>
+      <dossiers>
+      </dossiers>
+    </gauche>
+    
+    <zone titre="Nouveau bon de commande" id="zone1">
+      <groupement>
+        <input id="e_fkDest" taille="xl" class="ListeAutoComplete"/>
+      </groupement>
+      <groupement>
+        <input id="e_Intitule" taille="xl" />
+      </groupement>
+      <groupement>
+        <input id="e_Commentaires" taille="xl" />
+      </groupement>
+      <groupement>
+        <input id="e_fkUserEmetteur" taille="large"  class="ListeAutoComplete" />
+      </groupement>
+    </zone>
+    <zone titre="Détail" id="zone2">
+      <groupement>
+        <input id="e_Description" taille="xl" />
+      </groupement>
+      <groupement>
+        <input id="e_Condition" taille="xl" />
+      </groupement>
+      <groupement>
+        <input id="e_Qte" taille="moyen" />
+      </groupement>
+      <groupement>
+        <input id="e_Prix" taille="moyen" />
+      </groupement>
+    </zone>
+  </formConfigLayout>
+
+</user>
+</localhost>
+</form>

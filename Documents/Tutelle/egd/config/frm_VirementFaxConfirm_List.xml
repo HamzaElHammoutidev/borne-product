@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+			<passageSession>
+				<nom></nom>
+				<valeur></valeur>
+			</passageSession>
+
+			<!-- _______________	Configuration Zend du formulaire 
+			__________________________________________________________________ -->
+
+			<formConfig>
+		 				<name>frm_VirementFaxConfirm_List</name>		<!-- L'id html du 
+			formulaire : <form id="...  --> <method>post</method> <elements> <!--
+			____________________________   ZONE DE TABLEAU CLIQUABLE 
+			___________________________________ -->
+
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+
+					<!-- listeTableau va contenir par la suite le tableau.
+					 Il faut toujours mettre une balise type, contenant l'information "textarea" -->
+					<listeTableau1>
+						<type>textarea</type>
+					</listeTableau1>
+
+			<!--<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>	-->
+				</elements>
+			</formConfig>
+			
+			<!-- ______________________________________________________________________
+
+					Configuration "métier" spécifique du formulaire
+			____________________________________________________________________________ -->
+
+			<formConfigSql>
+				<!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+				<defaultValues>
+					<!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+					<champsTexte>
+						<defautValue>
+							<sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+								, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+								, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+								, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+								, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+						<!--		, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')	-->
+							) AS variables_session;
+							</sql>
+						</defautValue>
+						<!-- Dans le cadre d'une liste, le tag "for" indiquant la zone où écrire est indispensable,
+						 et le tag liste contenant "liste" permet d'indiquer qu'il s'agit d'une liste à afficher  -->
+
+						<defautValue for="listeTableau1" liste="liste">
+						
+						<sql>	SELECT DISTINCT d.ID AS donneeListeDoc
+								, m.NomVisuel AS 'Modele' 
+								, IF(CHAR_LENGTH(d.Intitule) #sup# 20,CONCAT(LEFT(d.Intitule,20),'...'),d.Intitule) AS 'Intitule'
+								, DATE_FORMAT(d.Dmaj, '%%d%/%%m%/%%Y') AS 'Modifié le'
+								, d.TailleFichier AS 'Taille(ko)'
+								, CONCAT('act_', d.xType, '_CompleteRead') AS ACTION_FORM
+							<!-- 202003002_optimisation_XML_Dcrapport : utilisation de la vue dcrapport_shortread au lieu de dcrapport -->
+							<!-- FROM dcrapport d -->
+							FROM dcrapport_shortread d
+								LEFT JOIN report_modele m ON (m.Name=d.xNature)
+							WHERE d.fkclient=%SESSION_ClientId% AND d.fkDossier=0 AND TopSuppr = 0 AND d.xNature='RpFaxConfirmVirement'
+							ORDER BY d.DMaj DESC;
+						</sql>
+						<liste>donneeListeDoc</liste>
+						</defautValue>
+						
+					</champsTexte>
+
+					<!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+					<listesReference>
+					</listesReference>
+				</defaultValues>
+				
+				<!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+				<liens>
+				<lien id="Download">
+					<sql>SELECT doc.Doc_nom AS nom, doc.Url_Zoho AS adresse
+					FROM dcrapport doc
+					WHERE doc.fkclient = %SESSION_ClientId% AND doc.fkDossier=0 AND doc.TopSuppr = 0 AND doc.xNature='RpFaxConfirmVirement'
+					ORDER BY doc.DMaj DESC;</sql>
+        </lien>
+			</liens>
+
+				<!-- _________________________________    SQL des actions     _____________________________________________ -->
+				<actions>
+					<submitSauver>
+						<validation>
+						</validation>
+					</submitSauver>
+				</actions>
+			</formConfigSql>
+			
+			<!-- ______________________________________________________________________
+
+							Mise en page du formulaire
+			_________________________________________________________________________ -->
+			<formConfigLayout>
+				<gauche>
+					<nouvellesActions>
+						<input libelle="Virmt. - Saisir des virements" lien="TRANS://..//act_VirementChoixCpte_List" />
+						<input libelle="Virmt. - A Valider immédiatement" lien="TRANS://..//act_VirementAValider_List" />
+						<input libelle="Virmt. - Fax à envoyer" lien="TRANS://..//act_VirementFaxAEnvoyer_List" />
+					</nouvellesActions>
+					<dossiers>
+						<input libelle="Virmt. - Saisis" lien="TRANS://..//act_VirementSaisi_List" />
+						<input libelle="Virmt. - Validés" lien="TRANS://..//act_VirementValide_List" />
+						<input libelle="Virmt. - Envoyés (par remise)" lien="TRANS://..//act_LoRemiseVirt_List" />
+						<input libelle="Virmt. - Envoyés (tous)" lien="TRANS://..//act_VirementEnvoye_List" />
+						<input libelle="Virmt. - Comptes autorisés" lien="TRANS://..//act_OcTeletransCpteVirt_List" />
+						<input libelle="----------------------------" lien="TRANS://..//act_CliGestionTeletrans" />
+						<input libelle="Rlv. - Opérations en attente" lien="TRANS://..//act_ImpEcEtape2_ListKO" />
+					</dossiers>
+	 			</gauche>
+				<zone titre="Fax de confirmation" id="zone1">
+					<groupement>
+						<liens libelle="Cliquez ici >>> " id="Download" typeLien='rapport'/>
+					</groupement>
+				</zone>
+			</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

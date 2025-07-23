@@ -1,0 +1,2209 @@
+<?php /* $begin = microtime(true); */ ?>
+<link rel="stylesheet" href="<?php echo $this->baseUrl(); ?>/js/jquery-ui-1.12.1/jquery-ui.css" />
+<script type="text/javascript">
+	var IdentiteProtege = "<?php
+													$session = Zend_Registry::get('session');
+													if (strtolower($session->typeAction) == 'monbureau')
+														echo "";
+													else if ($session->DossierId)
+														echo $session->infoPersonneProtegee['Identite'] . '<br>' . str_replace("\n", "<br>", $session->infoPersonneProtegee['Mesure']);
+													?>";
+	var adresseEGD = "<?php echo adresseEgd; ?>"
+</script>
+<?php
+include_once("php2js.php");
+include_once("collabora/get_collabora_url.php");
+$typeExplorer = "FIREFOX";
+if (preg_match("/MSIE/", $_SERVER["HTTP_USER_AGENT"]))
+	$typeExplorer = "MSIE";
+function is_utf8($str)
+{
+	/**
+	 * fonction non utilisée;
+	 */
+	$c = 0;
+	$b = 0;
+	$bits = 0;
+	$len = strlen($str);
+	for ($i = 0; $i < $len; $i++) {
+		$c = ord($str[$i]);
+		if ($c > 128) {
+			if (($c >= 254)) return false;
+			elseif ($c >= 252) $bits = 6;
+			elseif ($c >= 248) $bits = 5;
+			elseif ($c >= 240) $bits = 4;
+			elseif ($c >= 224) $bits = 3;
+			elseif ($c >= 192) $bits = 2;
+			else return false;
+			if (($i + $bits) > $len) return false;
+			while ($bits > 1) {
+				$i++;
+				$b = ord($str[$i]);
+				if ($b < 128 || $b > 191) return false;
+				$bits--;
+			}
+		}
+	}
+	return true;
+}
+
+function enleve_remplace_retour_chariot($entree_a_convertir)
+{
+	$arrayvalueavecretour = explode("\n", $entree_a_convertir);
+	$arrayretourvalue = "";
+	$flagChariot = 0;
+	for ($i = 0; $i < count($arrayvalueavecretour); $i++) {
+		if ($arrayvalueavecretour[$i] != "") {
+			if ($flagChariot != 0)
+				$arrayretourvalue .= "<br>";
+			$arrayretourvalue .= $arrayvalueavecretour[$i];
+			$flagChariot = 1;
+		}
+	}
+	$arrayretourvalue = str_replace('|', '<br/>', $arrayretourvalue);
+	return $arrayretourvalue;
+}
+
+// Base de l'url pour les images
+$baseUrl = $this->baseUrl();
+$form = $this->element; // $this->element est l'élément sur lequel le viewScript porte, soit le Zend_Form
+$nomDuFormulaire = $form->xmlConfig->user->formConfig->name;
+//print_r('<pre>' . Zend_debug::dump($form) . '</pre>');
+// Est-on dans une fenetre popup ?
+$isPopup = $form->isPopupEdition();
+$session = Zend_Registry::get('session');
+// Intégration remplissage automatique
+$js_preremplissage = array();
+if (!empty($form->xmlFormConfigLayout->jsRemplissage)) {
+	// Ajout d'un slash pour chaque intitulé si présence d'une apostrophe
+	foreach ($session->js_preremplissage as $nom => $contenu) {
+		foreach ($contenu as $cle => $valeur) {
+			foreach ($valeur as $input => $value) {
+				$value = addslashes($value);
+				$value = str_replace(array("\n", "\r"), array("\\n", ""), $value);
+				$js_preremplissage[$nom][$cle][$input] = $value;
+			}
+		}
+	}
+	unset($session->js_preremplissage);
+	$fonctionJSRendue = "<script type=\"text/javascript\">\n"
+		. php2js($js_preremplissage, 'tabRemplir') . "\n"
+		. "function jsRemplissage(input)\n"
+		. "{\n"
+
+		. "  for(var inputBase in tabRemplir)\n"
+		. "  {\n"
+		. "    if(inputBase == input)\n"
+		. "    {\n"
+		. "       for(var idComparaison in tabRemplir[inputBase])"
+		. "       {"
+		. "          for(var inputName in tabRemplir[inputBase][idComparaison])"
+		. "          {"
+		. "              var info =  document.getElementById(inputBase).value;"
+		. "              if(idComparaison == info)"
+		. "              {"
+		. "                  document.getElementById(inputName).value=tabRemplir[inputBase][idComparaison][inputName];\n"
+		. "              }"
+		. "           }"
+		. "        }"
+		. "    }\n"
+		. "  }\n"
+		. "}\n";
+	if (empty($form->xmlFormConfigLayout->javascript))
+		$fonctionJSRendue .= "</script>";
+	echo $fonctionJSRendue;
+	unset($session->js_preremplissage);
+}
+
+//Recherche d'élément javascript à intégrer
+if (!empty($form->xmlFormConfigLayout->javascript)) {
+	$javascript = $form->xmlFormConfigLayout->javascript;
+	$nombreDeFunction = (int) $javascript->getAttribute("nombre");
+	if ($nombreDeFunction == NULL)
+		$nombreDeFunction = 1;
+	$messageInput = array();
+	for ($i = 0; $i < $nombreDeFunction; $i++) {
+		$titreFunctionJS = (string) $javascript->titreFonctionJS[$i];
+		$tableauInformation = (string) $javascript->tableauInformation[$i];
+		$nomInputReference = (string) $javascript->nomInputReference[$i];
+		$nomInputDestination = (string) $javascript->nomInputDestination[$i];
+		$messageInputReferenceZero = (string) $javascript->messageInputReferenceZero[$i];
+		$messageInput[] = $messageInputReferenceZero;
+		$messageInputDestinationZero = (string) $javascript->messageInputDestinationZero[$i];
+		$messageDest[] = $messageInputDestinationZero;
+		//$messageInputDestinationZeroUTF8 = utf8_encode($messageInputDestinationZero);
+		// Récupération du nom de la session:
+		$nomSession = str_replace("%SESSION_", "", $tableauInformation);
+		$nomSession = str_replace("%", "", $nomSession);
+		$lasession = $session->$nomSession;
+		foreach ($lasession as $cle => $valeur) {
+			foreach ($valeur as $key => $value) {
+				$value = str_replace("'", "\'", $value);
+				$lasession[$cle][$key] = $value;
+			}
+		}
+		$fonctionJSRendue = "";
+		if (empty($form->xmlFormConfigLayout->jsRemplissage))
+			$fonctionJSRendue = "<script type=\"text/javascript\">\n";
+		$fonctionJSRendue .= "function " . $titreFunctionJS . "(typeExplorer)\n"
+			. "{\n"
+			. php2js($lasession, 'tableauDestinataire') . "\n"
+			. "var numeroInit = document.getElementById('$nomInputReference').value;\n"
+			. "document.getElementById('$nomInputDestination').disabled=false;\n"
+			. "var select_destination = \"\";\n\n"
+			. "if(typeExplorer==\"MSIE\")\n"
+			. "{\n";
+		$select = "  select_destination = \"<select name='$nomInputDestination' id='$nomInputDestination'>\";\n";
+		if (!empty($form->xmlFormConfigLayout->jsRemplissage))
+			$select = "  select_destination = \"<select name='$nomInputDestination' id='$nomInputDestination' onchange=jsRemplissage('" . (string) $form->xmlFormConfigLayout->jsRemplissage . "');>\";\n";
+		$fonctionJSRendue .= $select
+			. "}\n\n"
+			. "if(numeroInit == \"0\")\n{\n"
+			. "  select_destination += \"<option value='0'>$messageInputReferenceZero</option>\";\n}\n"
+			. "else\n{\n"
+			. "  var flag=0;\n"
+			. "  for(var i=0;i<tableauDestinataire.length;i++)\n"
+			. "  {\n"
+			. "    if(tableauDestinataire[i]['IDCOMPARAISON'] == numeroInit)\n"
+			. "    {\n"
+			. "      select_destination += \"<option value='\" + tableauDestinataire[i]['ID'] + \"'>\" + tableauDestinataire[i]['LIBELLE'] + \"</option>\";\n"
+			. "      flag=1;\n"
+			. "    }\n"
+			. "  }\n "
+			. "  if(flag==0)\n  {\n"
+			. "    select_destination += \"<option value='0'>$messageInputDestinationZero</option>\";\n"
+			. "  }\n}\n"
+			. "if(typeExplorer==\"MSIE\")\n"
+			. "{\n"
+			. "  select_destination += \"</select>\";\n"
+			. "  " . $nomInputDestination . "Div.innerHTML = select_destination;\n"
+			. "}\n"
+			. "else\n{\n"
+			. "  selDest = document.getElementById('$nomInputDestination');\n"
+			. "  selDest.innerHTML = select_destination;\n"
+			. "}\n\n"
+			. "if(numeroInit == '0' || flag == 0)\n{\n"
+			. "  document.getElementById('$nomInputDestination').disabled=true;\n}\n}\n\n\n";
+		echo $fonctionJSRendue;
+?>
+
+		window.onload = Load;
+
+		function Load()
+		{
+		<?php echo $titreFunctionJS ?>('<?php echo $typeExplorer ?>');
+		}
+
+		</script>
+
+
+<?php
+
+	}
+}
+
+
+$onSubmit = "";
+//$name = $form->xmlFormConfigLayout->elements->getAttribute('name');
+foreach ($form->xmlFormConfigLayout->zone as $zone) {
+	foreach ($zone->groupement as $groupement) {
+		foreach ($groupement->input as $input) {
+			$name = (string) $input->getAttribute('name');
+			if (!empty($name) && strtolower($name) == "qas") {
+				$onSubmitQAS = ' onSubmit="return validateQAS(this);"';
+				$referenceQAS = (string) $input->getAttribute('reference');
+				break;
+			}
+		}
+	}
+}
+
+/* Checks the user has entered some address terms and calls setCountryValue  */
+// require("../application/classes/QAS/constants.inc");
+?>
+
+<script type="text/javascript">
+	<?php if (!empty($onSubmitQAS)) {
+		$elements = $form->xmlConfig->user->formConfig->elements;
+
+		$afficheElement = array();
+		$increment = 0;
+		foreach ($elements as $elementId => $donnees) {
+
+			if (!is_null($donnees->options->QAS)) {
+				$referenceChamp = (string) $donnees->options->QAS;
+				if ($referenceChamp == $referenceQAS) {
+					$element = $form->getElement($elementId);
+					$afficheElement[] = $element->getName();
+					$increment++;
+				}
+			}
+		}
+	?>
+
+		function validateQAS(theForm) {
+			setCountryValue(theForm);
+			<?php echo php2js($afficheElement, 'aUserInput'); ?>
+			//var aUserInput = theForm.elements[ '<?php echo USER_INPUT ?>[]' ];
+			var booleenKLEE = false;
+			var message = "";
+			if (aUserInput) {
+				// on boucle sur tous les champs sauf : PAYS / LOCALITE / CODE POSTAL ( -3 )
+				for (var i = 0; i < aUserInput.length - 3; i++) { // at least one address term
+					if (document.getElementById(aUserInput[i]).value != "")
+						booleenKLEE = true;
+				}
+				// Y-a-t-il un code postal ou une localité ?
+				if (booleenKLEE) {
+					var positionCodePostal = aUserInput.length - 3;
+					var positionLocalite = aUserInput.length - 2;
+					if (document.getElementById(aUserInput[positionCodePostal]).value == "" &&
+						document.getElementById(aUserInput[positionLocalite]).value == "") {
+						booleenKLEE = false;
+						message = "Veuillez entrer un code postal ou une localité.";
+					}
+				}
+
+				if (!booleenKLEE) {
+					if (message != "")
+						alert(message);
+					else
+						alert("Veuillez entrer une adresse");
+					return false;
+				}
+			} else
+				return true;
+		}
+
+		/*  This function sets the value of the CountryName field to be the text
+		 *  selected in the select control */
+		function setCountryValue(theForm) {
+			//var iSelected = theForm.<?php echo DATA_ID ?>.selectedIndex;
+			//theForm.<?php echo COUNTRY_NAME ?>.value = theForm.<?php echo DATA_ID ?>.options[iSelected].text;
+			var iSelected = document.getElementById('<?php echo DATA_ID ?>').selectedIndex;
+			document.getElementById('<?php echo COUNTRY_NAME ?>').value = document.getElementById('<?php echo DATA_ID ?>').options[iSelected].text;
+		}
+	<?php
+	}
+	?>
+
+	function fenCentre(url, largeur, hauteur, ascenseur) {
+		if (ascenseur == null)
+			ascenseur = 'no';
+		var Dessus = (screen.height / 2) - (hauteur / 2);
+		var Gauche = (screen.width / 2) - (largeur / 2);
+		var features = 'height=' + hauteur + ',width=' + largeur + ',top=' + Dessus + ',left=' + Gauche + ",location=no,resizable=no,scrollbars=" + ascenseur + ",directories=no,menubar=no,status=no,toolbar=no";
+		var data = '';
+		$('[data-popupTarget]').each(function(index, elem) {
+			var targets = $(elem).attr('data-popupTarget').split(',');
+			data = targets.map(function(target) {
+					target = target.split('|');
+					var targetLabel = target[1] ? target[1] : target[0],
+						value = $('#' + target[0]).val();
+					var res = (value) ? (targetLabel + '=' + value) : '';
+					return res;
+				})
+				.filter(function(elem) {
+					return elem.length;
+				})
+				.join('&');
+		});
+		if (data)
+			data = '?' + data;
+		var win = window.open(url + data, 'fenetre_popup', features);
+	}
+
+	function makeAppear(name) {
+		if (document.getElementById('selectPaginationDiv' + name).style.display == 'none')
+			document.getElementById('selectPaginationDiv' + name).style.display = 'block';
+		else
+			document.getElementById('selectPaginationDiv' + name).style.display = 'none';
+	}
+</script>
+<?php
+$compteMessageInput = 0;
+$compteMessageDest = 0;
+$elementIdPrecedent = "";
+// CAS D'UNE POPUP :
+$class = "";
+if (!$form->isPopupEdition()) {
+	echo '<div id="colgauche">'; // LAURENT GENE CLEAN
+	// menu gauche
+	function setLeftMenuVal($menu)
+	{
+		if (!empty($menu)) {
+			$entries = array();
+			foreach ($menu->input as $entry) {
+				$libelle = (string) $entry->getAttribute('libelle');
+				$lien = (string) $entry->getAttribute('lien');
+				$infoBulle = (string) $entry->getAttribute('infoBulle');
+				if (!empty($lien))
+					array_push($entries, array('url' => $lien, 'libelle' => $libelle, 'infoBulle' => $infoBulle));
+				else {
+					$controller = (string) $entry->getAttribute('controller');
+					$action = (string) $entry->getAttribute('action');
+					array_push($entry, array('controller' => $controller, 'action' => $action, 'libelle' => $libelle));
+				}
+			}
+			return $entries;
+		}
+	}
+	//Formulaire dynamique
+	//$form->executeSqlQuery($sql);
+	//$logger = Zend_Registry::get('logger');
+	//pour écrire dans le logger
+	//$logger->debug('title'.print_r('str'));
+
+	// INCLUSION DU FICHIER qui va afficher le menu de gauche !
+	include_once("gauche.phtml");
+	if (!empty($form->xmlFormConfigLayout->gauche->sql)) {
+		// INCLUSION DU FICHIER qui va afficher les actions dynamiques du menu de gauche !
+		include_once("gauche_actions_dynamic.phtml");
+	} else {
+		//partie ACTION EN COURS
+		$session->actionEnCours = setLeftMenuVal($form->xmlFormConfigLayout->gauche->actions);
+		//partie DOSSIERS
+		$session->dossiers = setLeftMenuVal($form->xmlFormConfigLayout->gauche->dossiers);
+		//partie ARCHIVES
+		$session->archives = setLeftMenuVal($form->xmlFormConfigLayout->gauche->archives);
+		//partie NOUVELLES ACTIONS
+		$session->nouvellesActions = setLeftMenuVal($form->xmlFormConfigLayout->gauche->nouvellesActions);
+		// INCLUSION DU FICHIER qui va afficher les actions par defaut du menu de gauche !
+		include_once("gauche_actions_default.phtml");
+	}
+
+	echo '</div>'; // LAURENT GENE CLEAN
+} else {
+	foreach ($form->xmlFormConfigLayout as $test) {
+		$attribut = $test->getAttributeNames();
+		// pour la réduction de l'image de fond !
+		if (!empty($attribut)) {
+			foreach ($attribut as $name) {
+				$valeur = $test->getAttribute($name);
+				$class = " class='" . $valeur . "'";
+			}
+		}
+	}
+}
+echo '<div id="colcentre" ' . $class . '>'; // LAURENT GENE CLEAN
+
+if ($form->getEnctype() != "")
+	$enctype = $form->getEnctype();
+else
+	$enctype = "application/x-www-form-urlencoded";
+/*
+ * Laurent Pouyet 23/05/2011
+ * page edition : gestion des boutons delete/update (a coté du bouton imprimé)
+ */
+$actionDelete = NULL;
+$actionUpdate = NULL;
+$actionInfo = NULL;
+$winFocus = "";
+if (($actionDelete = ($form->xmlFormConfigLayout['delete'])) != NULL) {
+	$lienDelete = array('action' => 'index', 'controller' => 'index', 'xml' => base64_encode(urlencode($actionDelete)));
+	$lienDelete[base64_encode('popupEdition')] = base64_encode('true');
+	$lienDelete[base64_encode('popupAgain')] = base64_encode('true');
+	if (($modeDelete = $form->xmlFormConfigLayout['deleteMode']) == 'repopup')
+		$javascriptDelete = "window.location.replace";
+	else {
+		$javascriptDelete = "var win = window.open";
+		$winFocus = "win.focus();";
+	}
+}
+if (($actionUpdate = ($form->xmlFormConfigLayout['update'])) != NULL) {
+	$lienUpdate = array('action' => 'index', 'controller' => 'index', 'xml' => base64_encode(urlencode($actionUpdate)));
+	$lienUpdate[base64_encode('popupEdition')] = base64_encode('true');
+	$lienUpdate[base64_encode('popupAgain')] = base64_encode('true');
+	if (($modeUpdate = $form->xmlFormConfigLayout['updateMode']) == 'repopup')
+		$javascriptUpdate = "window.location.replace";
+	else {
+		$javascriptUpdate = "var win = window.open";
+		$winFocus = "win.focus();";
+	}
+}
+if (($actionInfo = ($form->xmlFormConfigLayout['info'])) != NULL) {
+	$lienInfo = array('action' => 'index', 'controller' => 'index', 'xml' => base64_encode(urlencode(strval($actionInfo))));
+	$javascriptInfo = "chargerPage";
+}
+
+
+//-- BLE - 20191117 - Bascule vers la gestion en base de l'ativation ou non de l'option 'favori" écran
+
+//$favorite = $form->xmlFormConfigLayout->getAttribute('favorite');
+
+$favoriteLink = "";
+$topFavorite = null;
+$context = ContextsManager::getInstance()->getCurrentContext();
+$currentAction = $context->getId();
+// Traitement de Action url pour permettre la recherche dans le référentiel en base
+$currentAction = substr($currentAction, strripos($currentAction, "act_"));
+
+$currentActionNoParam = strtolower($currentAction);
+if (strpos($currentAction, "?") > 0) {
+	$currentActionNoParam = substr($currentAction, 0, strpos($currentAction, "?"));
+}
+
+
+// Gestion progressive du déploiement du système de favoris écran  => à désactiver pour un déploiement global
+$IsFavOn = False;
+// $list_ClientId = array(10000054,54); // liste des clients pour lesquels on autorise l'affichage des favoris
+// foreach($list_ClientId as $id) if ($id == $session->ClientId) $IsFavOn = True;
+$IsFavOn = True;
+
+if ($IsFavOn) {
+
+	// on va vérifier que l'option favori est activée pour cet écran
+	$isTopFavoriteQuery = "SELECT ID FROM `egd`.ihm_action_config WHERE TopFavorite=1 AND LOWER(Action) = '{$currentActionNoParam}'";
+	$db = Zend_Db_Table_Abstract::getDefaultAdapter();
+	$topFavorite = $db->fetchAll($isTopFavoriteQuery);
+
+	// Si l'option favori est activée, on recherche alors si l'écran est dans la liste des favoris de l'utilisateur. (-> affichage étoile pleine / vide)
+	if (!empty($topFavorite)) {
+
+		$isInFavQuery = "SELECT Action,CmdParam, Libelle, IsLocked
+						 FROM `egd`.nav_favitem
+						 WHERE Action = " . '"' . str_replace('"', '""', $currentAction). '"' . " AND fkClient in ({$session->ClientId},0) AND fkUser in ({$session->UserId},0)";
+		$db = Zend_Db_Table_Abstract::getDefaultAdapter();
+		$isInFav = $db->fetchAll($isInFavQuery);
+
+		// var_dump($isInFavQuery);die;
+
+		if(isset($isInFav[0]))
+		$favIsLocked = $isInFav[0]['IsLocked'];
+
+		$favLink = [
+			'controller' => 'index',
+			'action' => 'index',
+			base64_encode('popupEdition') => base64_encode('true'),
+			base64_encode('popupAgain') => base64_encode('true'),
+			// 'GET_id' => $form->getId()
+		];
+		if ($isInFav) {
+			$favId = 'delFromFav';
+			$favIcon = 'favoriDel';
+			$favTitle = 'Retirer cet écran des favoris';
+			$favLink['xml'] = base64_encode(urlencode('frm_Favorite_update'));
+		} else {
+			$favId = 'addToFav';
+			$favIcon = 'favoriAdd';
+			$favTitle = 'Mettre cet écran en favori';
+			$favLink['xml'] = base64_encode(urlencode('frm_Favorite_create'));
+		}
+
+		$url = $this->url($favLink, null, true) . "?POST_id={$form->getId()}";
+		$popupString = "width=900,height=250,left=0,top=0,location=no,resizable=no,scrollbars=no,directories=no,menubar=no,status=no,toolbar=no,addressbar=no";
+		$openFavLink = "window.open(\"{$url}\",\"Popup\",\"{$popupString}\");";
+
+		//-- Conditionnement de l'activation du lien en fonction de l'appartenance du favori à l'utilisateur ou non (s'il s'agit d'un favori global utilisateur, on désactive le lien
+		if (!empty($isInFav) && $favIsLocked == 1) {
+			$favTitle = "Favori global non modifiable par l'utilisateur";
+			$openFavLink = '';
+		}
+
+		$favoriteLink = "<a id='{$favId}' title='{$favTitle}' href='/#' onclick='{$openFavLink} return false;'><span>&nbsp;</span></a>";
+	}
+}
+// LPO GENE CLEAN BEGIN
+echo '<div  class="reduireDeroulerTout">';
+//echo '##DEBUG##<p>favFkClient: '.$favFkClient.'<br/>favFkUser: '.$favFkUser.'<br/>topFavorite: '.empty($topFavorite[ID]).'<br/>$context->getId: '.$context->getId().'<br/>currentAction : '.$currentAction.'<br/>currentActionNoParam: '.$currentActionNoParam.'</p>';
+echo '<a  title="Tout réduire" class="reduiretout" href="#"><img src="' . $this->baseUrl() . '/img/collapse.gif" /></a>';
+echo "<a  title='Tout détailler' class='deroulertout' href='#'><img src='{$this->baseUrl()}/img/expand.gif' /></span>";
+echo $favoriteLink;
+// echo "<a id='{$favId}' title='{$favTitle}' href='/#' onclick='{$openFavLink} return false;'><img src='{$this->baseUrl()}/img/{$favIcon}.png'/></a>";
+// echo "<a id='addToFav' title='ajoutez la page aux favoris' href='/#' onclick='${openAddFav} return false;'><img src='{$this->baseUrl()}/img/favoriadd.png'/></a>";
+// echo "<a id='delFromFav' class='hidden' title='supprimez la page des favoris' href='/#' onclick='${openDelFav} return false;'><img src='{$this->baseUrl()}/img/favoridel.png'/></a>";
+// echo '<a id="delFromFav" class="hidden title="supprimez la page des favoris" href="/#"><img src="' . $this->baseUrl() . '/img/favoridel.png"/></a>';
+echo '<a style="float:right" title="Imprimer" class="printColCentre" href="#" onclick="return false;"><img src="' . $baseUrl . '/img/imprimer.gif"  /></a>';
+if ($actionDelete != NULL)
+	echo '<a href="#" title="Supprimer" style="float:right" onclick="javascript:' . $javascriptDelete . '(\'' . $this->url($lienDelete, null, true) . '\',\'Popup\',\'width=600,height=200,location=no,resizable=no,scrollbars=1,directories=no,menubar=no,status=no,toolbar=no\');' . $winFocus . ' return false;" ><img src="' . $baseUrl . '/img/cross2.png" /></a>';
+if ($actionUpdate != NULL)
+	echo '<a href="#" title="Modifier" style="float:right" onclick="javascript:' . $javascriptUpdate . '(\'' . $this->url($lienUpdate, null, true) . '\',\'Popup\',\'width=600,height=200,location=no,resizable=no,scrollbars=1,directories=no,menubar=no,status=no,toolbar=no\');' . $winFocus . ' return false;" ><img src="' . $baseUrl . '/img/pencil2.png" /></a>';
+if ($actionInfo != NULL)
+  echo '<a href="#" title="Eléments associés" style="float:right" onclick="javascript:'. $javascriptInfo .'(\'' . $this->url($lienInfo, null, true) .'\');"><img src="' . $baseUrl . '/img/iconInfo.png" /></a>';
+echo '</div>';
+echo '<form id="' . $form->getId() . '" class="ihmform" action="' . $form->getAction() . '" method="' . $form->getMethod() . '" enctype="' . $enctype . '"' . $onSubmit . ' >';
+// LPO GENE CLEAN END
+
+//------------------------
+// Les messages d'erreur :
+//------------------------
+$messages = $form->getMessages();
+if (isset($messages) && sizeof($messages) > 0) {
+	// LCH 05/2014 : ajout de la class "messages" pour permettre un style spécifique
+	$errorBloc = '<ul class="messages">';
+	foreach ($messages as $champKey => $messagesArray) {
+		if (is_array($messagesArray)) {
+			foreach ($messagesArray as $messageKey => $messageValue) {
+				$errorBloc .= '<li>';
+				$errorBloc .= (string) $form->xmlFormConfig->elements->$champKey->options->label . " : " . $messageValue;
+				$errorBloc .= '</li>';
+			}
+		} else {
+			$errorBloc .= '<li>';
+			$errorBloc .= $messagesArray;
+			$errorBloc .= '</li>';
+		}
+	}
+	$errorBloc .= '</ul>';
+	echo $errorBloc;
+}
+$elementsArray = $form->getElements();
+foreach ($elementsArray as $element) {
+	$element->clearDecorators();
+	// Temporaire
+	$element->addDecorator('ViewHelper');
+	//$element->addDecorator('Errors');
+	$element->addDecorator('Label', array('requiredSuffix' => ' (*)'));
+	$labelDeco = $element->getDecorator('Label');
+	$labelDeco->setOption("escape", false);
+	//		$labelDeco->setOption('requiredPrefix', '<em>*</em>');
+}
+//contenu centre
+foreach ($form->xmlFormConfigLayout->zone as $zone) {
+	//echo 'une zone trouvée<br />';
+	$classe = "zone";
+	foreach ($zone->groupement as $groupement) {
+		$nombreInput = count($groupement->input);
+		foreach ($groupement->children() as $element) {
+			$bouton = (string) $element->getAttribute('bouton');
+			$typeAction = (string) $element->getAttribute('type');
+			$id = (string) $element->getAttribute('id');
+			$elementId = $form->getElement($id);
+			if (!empty($elementId))
+				$value = $form->getElement($id)->getValue();
+			$post_id = ContextsManager::getInstance()->getRequest()->getParam($id);
+			//echo '$postId = '.$post_id . '$' . 'val = ' . $value . "$\n";
+			if (isset($post_id) && !is_array($post_id) && empty($value)) {
+				// echo 'in'; // LAURENT TEST
+				$elementToRender = $form->getElement($id);
+				$elementToRender->setValue($post_id);
+			}
+			if ($bouton == "zone")
+				$classe = 'zone zoneStatic';
+		}
+	}
+
+	// LAURENT GENE CLEAN BEGIN
+	echo '<div class="', $classe, '" id="', $zone['id'], '">';
+	echo '<div class="reduire">';
+	echo '<a title="Reduire/Détailler" onclick="return false ; " href="#"><img class="bouton" alt="Réduire" src="', $baseUrl, '/img/bt_moins.gif"/></a>';
+	echo '</div>';
+	/**
+	 * affichage des titres de la zones
+	 **/
+	echo '<h3>', $zone['titre'], '&nbsp;</h3>';
+	echo '<div class="intzone">';
+	echo '<div class="clear debutDeZone"></div>'; // TODO: a enlever
+	// LAURENT GENE CLEAN END
+
+	if (isset($zone->displayButtons) && $zone->displayButtons) {
+		$attributes = get_mangled_object_vars($zone->displayButtons->attributes());
+		if (isset($attributes['@attributes']['position']) && ($attributes['@attributes']['position'] == 'top' || $attributes['@attributes']['position'] == 'both'))
+			displayElementsSubmit($form);
+	}
+
+	$total_input_dans_groupement = count($zone->groupement);
+	$vue_suivante = 0;
+	$compteType = 0;
+	/*echo '<pre>';
+				var_dump($zone->groupement);
+				echo '</pre>';*/
+	foreach ($zone->groupement as $groupement) {
+		$libelleGroupement = $groupement->getAttribute('libelle');
+		$infoBulleGroupement = $groupement->getAttribute('infoBulle');
+		$alignement = $groupement->getAttribute('alignement');
+		$position = $groupement->getAttribute('position');
+		$type = $groupement->getAttribute('type');
+		if (empty($libelleGroupement)) {
+			if ($alignement == "horizontal") // Un type d'alignement des input est-il spécifié?
+			{
+				foreach ($groupement->children() as $element) {
+					$iElement++;
+					$typeElement = $element->getName();
+					$elementId = (string) $element->getAttribute('id');
+					$taille = (string) $element->getAttribute('taille');
+					$titre = (string) $element->getAttribute('titre');
+					$bouton = (string) $element->getAttribute('bouton');
+					$date = (string) $element->getAttribute('date');
+					$time = (string) $element->getAttribute('time');
+					$class = (string) $element->getAttribute('class');
+					$liste = (string) $element->getAttribute('liste');
+					$reference = (string) $element->getAttribute('reference'); //Laurent Pouyet listeAutocomplete
+					$reference_col = (string) $element->getAttribute('reference_col');
+					$typeAction = (string) $element->getAttribute('type');
+					$lienTraitementInfoBulle = preg_replace('/"/', "''", (string) $element->getAttribute('infoBulle'));
+					$noLoad = (string) $element->getAttribute('noLoad');
+					/** Laurent Pouyet liste auto-complete(chargement a la recherche) **/
+					$typeElementConfig = (string) $form->xmlFormConfig->elements->$elementId->type;
+					$typeAction2 = (string) $element->getAttribute('type2');
+					$addPopupTarget = (string) $element->getAttribute('addPopupTarget');
+					$elementToRender = $form->getElement($elementId);
+					switch ($typeElement) {
+
+						case 'input':
+							//Récupérer l'input du formulaire :
+							$elementToRender = $form->getElement($elementId);
+							//Zend_debug::dump($elementId);
+							if (!empty($taille))
+								$elementToRender->setAttrib('class', $taille);
+							if ($date == 'mask')
+								$elementToRender->setAttrib('class', 'date ' . $class);
+							elseif ($date == 'calendar')
+								$elementToRender->setAttrib('class', 'datepicker ' . $class);
+							elseif ($date == 'both')
+								$elementToRender->setAttrib('class', 'datepicker date ' . $class);
+							if ($time == 'mask')
+								$elementToRender->setAttrib('class', 'time');
+							elseif ($time == 'both')
+								$elementToRender->setAttrib('class', 'timepicker time');
+
+							$infoBulle = preg_replace('/"/', "''", $form->xmlFormConfig->elements->{$elementId}->options->infoBulle);
+							/** LPO 28/07/11 INFOBULLES **/
+							$infoBullePrefix = '';
+							$infoBullesuffix = '';
+
+							if (!empty($addPopupTarget))
+								$elementToRender->setAttrib('data-popupTarget', $addPopupTarget);
+							if ($typeAction2 == "toRetrieve")
+								$elementToRender->setAttrib('data-retrieve', true);
+
+							if ($infoBulle) {
+								$label = $elementToRender->getLabel();
+								/*echo '<div class="infoBulle"><label for="'.$elementId.'">'.$label.'</label><span class="spanBulle">'.$infoBulle.'</span></div>';*/
+								$infoBullePrefix = '<div title="' . $infoBulle . '" class="infoBulle">';
+								$infoBullesuffix = '</label></div>';
+								//echo '<div title="'.$infoBulle.'" class="infoBulle"><label for="'.$elementId.'">'.$label.'</label></div>';
+								//$elementToRender->removeDecorator('label');
+							}
+							// Classe css 'entre' pour les éléments après le premier
+							/*
+																 * Laurent Pouyet 29/06/2011
+																 */
+							if (preg_match("/\bListeAutoComplete\b/i", $class)) {
+								$element->setAttrib('url', $this->url(array("action" => "liste", "controller" => "ajax")));
+								$element->setAttrib('formName', $nomDuFormulaire);
+								if ($liste)
+									$element->setAttrib('listeId', $liste);
+								if ($reference)
+									$element->setAttrib('reference', $reference);
+								if ($noLoad)
+									$element->setAttrib('noLoad', $noLoad);
+								if ($reference_col)
+									$element->setAttrib('reference_col', $reference_col);
+							}
+							if ($iElement > 1) {
+								echo '<div class="clear"></div>';  // LAURENT GENE CLEAN
+								//$labelDeco = $elementToRender->getDecorator('Label');
+								//$labelDeco->setOption('class', 'entre');
+							}
+							echo $infoBullePrefix . $elementToRender->render() . $infoBullesuffix;
+							break;
+						case  'html':
+							$for = (string) $element->getAttribute("id");
+							$config = $form->xmlFormConfigSql->defautValuesHtml->xpath("defautValue[@for='" . $for . "']");
+							$html = "";
+							if ($config->html != NULL)
+								foreach ($config->html->children() as $balise)
+									$html .= $balise->asXML();
+
+							foreach ($config->sql as $confsql) {
+								$req = $form->executeSqlQuery((string) $confsql);
+								if ($res = mysqli_fetch_array($req))
+									foreach ($res as $key => $value) {
+										$html = str_replace("<var>" . $key . "</var>", $value, $html);
+										$html = str_replace("#var#" . $key . "#/var#", $value, $html);
+									}
+							}
+							echo "<div>" . $html . "</div>";
+							break;
+						case  'lienTraitement':
+							$actionString = new ActionSqlString(((string) $element->getAttribute("parametres")), '%', $form);
+							$parametres = $actionString->populate()->toString();
+							$parametres = str_replace("&", "|", $parametres);
+							//$infoBulleSpan = '';
+							/*if ($lienTraitementInfoBulle)
+																		$infoBulleSpan = '<span class="spanBulle">'.$lienTraitementInfoBulle. '</span>';*/
+							echo '<div><div title="' . $lienTraitementInfoBulle . '" class="infoBulle"><div class="bouton lienTraitement"><a href="#" onclick="return false ; " onfinished="' . ((string) $element->getAttribute("onfinished")) . '" url="' . $this->baseUrl() . '/tt/index/?ttType=' . ((string) $element->getAttribute("type")) . '&parametres=' . $parametres . '">' . ((string) $element->getAttribute("libelle")) . '</a></div></div></div>';
+							/*echo  '<div><div class="infoBulle"><div class="bouton lienTraitement"><a href="#" onclick="return false ; " onfinished="'.((string) $element->getAttribute("onfinished")).'" url="'.$this->baseUrl().'/tt/index/?ttType='.((string) $element->getAttribute("type")).'&parametres='.$parametres.'">'.((string) $element->getAttribute("libelle")).'</a>'.$infoBulleSpan.'</div></div></div>' ; */
+							break;
+						default:
+							break;
+					}
+				}
+			} elseif ($alignement == "vertical") {
+				if ($this->escape($libelleGroupement) != "")
+					echo '<span class="label">' . $this->escape($libelleGroupement) . '</span>';
+				echo '<div class="verticalAlignement">';
+				$elementsVerticaux = array();
+				foreach ($groupement->children() as $elementsRecus)
+					$elementsVerticaux[] = $elementsRecus;
+				foreach ($elementsVerticaux as $elementsRecus) {
+					$name = (string) $elementsRecus->getAttribute('name');
+					if (strtoupper($name) == 'QAS') {
+						$reference = (string) $elementsRecus->getAttribute('reference');
+						ajouteFormulaireQAS($form, $reference, $elementsRecus);
+						break;
+					}
+
+					if (empty($session->uploadSPECIFIQUE))
+						$session->uploadSPECIFIQUE = array();
+					$elementId = (string) $elementsRecus->getAttribute('id');
+					$typeElement = $elementsRecus->getName();
+					//Zend_debug::dump($elementId);
+					// Cas upload de fichiers !!!
+					if ($elementId == "uploadSPECIFIQUE") /////SPECIFIQUE
+					{
+						$nombre = (int) $elementsRecus->getAttribute('nombre');
+						$nom = (string) $elementsRecus->getAttribute('nom');
+						$typeUpload = (string) $elementsRecus->getAttribute('type');
+						$session->uploadSPECIFIQUE[] = array('nom' => $nom, 'type' => $typeUpload);
+						if (empty($nombre))
+							$nombre = 1;
+
+						$formUpload = new Zend_Form();
+						$formUpload->removeDecorator('Form');
+						$element = new Zend_Form_Element_File($nom);
+						$label = "Fichier 1";
+						$element->setLabel($label)
+							->setDestination('c:/');
+						// ensure only 1 file
+						$element->addValidator('Count', false, array('min' => 1, 'max' => 3));
+						// limit to 100K
+						$element->addValidator('Size', false, 102400);
+						$element->setAttrib('class', 'upload');
+						$element->setMultiFile($nombre);
+						// only JPEG, PNG, and GIFs
+						//$element->addValidator('Extension', false, 'jpg,png,gif');
+						//$formUpload->setDecorators( array('ViewHelper') );
+						//$element->addDecorators(array( 'FormElements', array('HtmlTag', array('tag'=>'td')),	));
+						//Zend_debug::dump($element);
+						$formUpload->addElement($element, $nom);
+						//$formUpload->setDecorators(array( 'FormElements', array('HtmlTag', array('tag'=>'tr')),	));
+						//Zend_debug::dump($formUpload);
+						$variableUpload = "upload";
+						//echo "<table>";
+						$formToRender = $formUpload->render();
+						$formToRenderArray = explode("class=\"upload\" />", $formToRender);
+						for ($upload = 0; $upload < $nombre; $upload++) {
+							if ($nombre > 0)
+								$formToRenderArray[$upload] = str_replace("\n", "", $formToRenderArray[$upload]);
+							if ($upload != ($nombre - 1)) {
+								$label = "Fichier " . ($upload + 2);
+								$formToRenderArray[$upload] .= "class=\"upload\" /></dd>\n<dt><label for=\"$nom\" class=\"optional\">$label</label></dt>\n<dd>";
+							} else
+								$formToRenderArray[$upload] .= "class=\"upload\" />";
+						}
+						$nombreExplode = count($formToRenderArray);
+						$formToRenderFinal = "";
+						for ($mise = 0; $mise < $nombreExplode; $mise++)
+							$formToRenderFinal .= $formToRenderArray[$mise];
+						//$formToRender = str_replace("class=\"upload\" />","class=\"upload\" /><div class=\"clear\"></div>",$formToRender);
+						echo $formToRenderFinal;
+						break;
+					}
+
+					$type = (string) $elementsRecus->getAttribute('type');
+					$taille = (string) $elementsRecus->getAttribute('taille');
+					$javascript = (string) $elementsRecus->getAttribute('javascript');
+					$action = (string) $elementsRecus->getAttribute('action');
+					$addPopupAttribute = $elementsRecus->getAttribute('addPopup');
+					$nomxml = $elementsRecus->getAttribute('nom');
+					$ascenseur = (string) $elementsRecus->getAttribute('ascenseur');
+					$inputBase = (string) $elementsRecus->getAttribute('jsBase');
+					$date = (string) $elementsRecus->getAttribute('date');
+					$time = (string) $elementsRecus->getAttribute('time');
+					$class = (string) $elementsRecus->getAttribute('class');
+					$reference = (string) $elementsRecus->getAttribute('reference'); //Laurent Pouyet 23/06/2011 attribut listes liées
+					$reference_col = (string) $elementsRecus->getAttribute('reference_col');
+					$listeName = (string) $elementsRecus->getAttribute('liste'); //Laurent Pouyet 23/06/2011 attribut listes autocomplete
+					$typeAction2 = (string) $elementsRecus->getAttribute('type2');
+					$addPopupTarget = (string) $elementsRecus->getAttribute('addPopupTarget');
+					$elementsRecus = $form->getElement($elementId);
+
+					if (!empty($addPopupTarget))
+						$elementsRecus->setAttrib('data-popupTarget', $addPopupTarget);
+					if ($typeAction2 == "toRetrieve")
+						$elementsRecus->setAttrib('data-retrieve', true);
+
+					if ($type == "note")
+						echo '</div><div class="note">';
+					elseif ($elementsRecus->getLabel() != "") {
+						$br = "";
+						if ($vue_suivante == 1) {
+							$br = "<br>";
+							$vue_suivante = 0;
+						}
+						if ((string) $elementsRecus->helper == "formSelect")
+							$vue_suivante = 1;
+						$option = "optional";
+						$etoile = "";
+						if ($elementsRecus->isRequired()) {
+							$option = "required";
+							$etoile = " (*)";
+						}
+						echo '</div>';
+						echo $br;
+						echo '<div class="verticalAlignement">';
+						$label = '<LABEL class="' . $option . '" for="' . $elementId . '" id="' . $elementId . 'Id">' . $elementsRecus->getLabel() . $etoile . '</LABEL>';/*Laurent Pouyet 30/06/2011 alignement*/
+						$infoBulle = preg_replace('/"/', "''", $form->xmlFormConfig->elements->{$elementId}->options->infoBulle);
+						/** LPO 28/07/11 INFOBULLES **/
+						if ($infoBulle) {
+							$label = '<div title="' . $infoBulle . '" class="infoBulle">' . $label . '</div>';
+							//$label = '<div class="infoBulle">'.$label.'<span class="spanBulle">'.$infoBulle.'</span></div>';
+							$elementsRecus->removeDecorator('label');
+						}
+						echo $label;
+					}
+					if (!empty($javascript) && $javascript == "reference") {
+						$action .= "('$typeExplorer')";
+						if (!empty($inputBase))
+							$action .= ";jsRemplissage('$elementId');";
+						$elementsRecus->setAttrib('onChange', $action);
+						$multiOption = $elementsRecus->getMultiOptions();
+						$elementsRecus->clearMultiOptions();
+						$elementsRecus->addMultiOption('0', $messageInput[$compteMessageInput]);
+						$elementsRecus->addMultiOptions($multiOption);
+						$elementIdPrecedent = $elementId;
+						$compteMessageInput++;
+					}
+					//$session->$nomSession
+					if (!empty($javascript) && $javascript == "destination") {
+						//$action .= "('$typeExplorer')";
+						//$elementsRecus->setAttrib('onChange',$action);
+						if (!empty($inputBase))
+							$action = "jsRemplissage('$elementId');";
+						$elementsRecus->setAttrib('onChange', $action);
+						$elementsRecus->clearMultiOptions();
+						$elementsRecus->addMultiOption('0', $messageDest[$compteMessageDest]);
+						$nombreSession = count($session->$nomSession);
+						$leNomSession = $session->$nomSession;
+						for ($compteSession = 0; $compteSession < $nombreSession; $compteSession++)
+							$elementsRecus->addMultiOption($leNomSession[$compteSession]['ID'], $leNomSession[$compteSession]['LIBELLE']);
+
+						$compteMessageDest++;
+						//unset($session->$nomSession);
+					}
+					/*
+												 * LPO 17/05/2011
+												 * rajout d'une classe pour autocomplete de list
+												 */
+					//  echo '$' . $elementsRecus->helper . '$';
+					/*if($elementsRecus->helper == 'formSelect')
+							$elementsRecus->setAttrib('class', (!empty($taille)? $taille : 'large') . ' autoComplete');
+												else */
+					if (!empty($taille) || !empty($class))
+						$elementsRecus->setAttrib('class', $taille . (empty($class) ? '' : ' ' . $class));
+					if (preg_match("/\bListeAutoComplete\b/i", $class)) {
+						$elementsRecus->setAttrib('url', $this->url(array("action" => "liste", "controller" => "ajax")));
+						$elementsRecus->setAttrib('formName', $nomDuFormulaire);
+						if ($listeName)
+							$elementsRecus->setAttrib('listeId', $listeName);
+						if ($reference)
+							$elementsRecus->setAttrib('reference', $reference);
+						if ($reference_col)
+							$elementsRecus->setAttrib('reference_col', $reference_col);
+					}
+					/*
+												 * fin modif
+												 */
+					$elementsRecus->clearDecorators();
+					$elementsRecus->addDecorator('ViewHelper');
+					if (!empty($javascript) && $javascript == "destination") {
+						echo "<div style='display:inline;' id=" . $elementId . "Div>";
+						$elementsRecus->setRegisterInArrayValidator(false);
+					}
+					if (!empty($javascript) && $javascript == "reference")
+						$elementsRecus->setRegisterInArrayValidator(false);
+					switch ($typeElement) {
+						case 'input':
+							//Zend_debug::dump($inputBase);
+							if ($date == 'mask')
+								$elementsRecus->setAttrib('class', 'date ' . $class);
+							elseif ($date == 'calendar')
+								$elementsRecus->setAttrib('class', 'datepicker ' . $class);
+							elseif ($date == 'both')
+								$elementsRecus->setAttrib('class', 'datepicker date ' . $class);
+							if ($time == 'mask')
+								$elementsRecus->setAttrib('class', 'time');
+							elseif ($time == 'both')
+								$elementsRecus->setAttrib('class', 'timepicker time');
+							if (!empty($inputBase) && empty($javascript))
+								$elementsRecus->setAttrib('onChange', "jsRemplissage('$elementId')");
+
+							if (!empty($addPopupAttribute)) {
+								//$addPopupDeco = new Decorators_AddPopup();
+								if ($ascenseur == 'oui')
+									$ascenseur = "'yes'";
+								else
+									$ascenseur = "'no'";
+								//$addPopupDeco = new App_Form_Decorator_AddPopup();
+								//$addPopupDeco->setLien('quelLienAMettre');
+								$addPopupDeco = new App_Form_Decorator_AddPopup();
+								$addPopupDeco->setPicture($addPopupAttribute);
+								$array_lien = array();
+								$array_lien['action'] = 'index';
+								$array_lien['controller'] = 'index';
+								$array_lien['xml'] = base64_encode(urlencode($nomxml));
+								$array_lien[base64_encode('popupEdition')] = base64_encode('true');
+								if ($isPopup)
+									$array_lien[base64_encode('popupAgain')] = base64_encode('true');
+								//$lien = '#" onclick="javascript:window.open(\''.$this->baseUrl()."/index/index/xml/".$adresse64.'\',\'Popup\',\'width=600,height=200,location=no,resizable=no,scrollbar=no,directories=no,menubar=no,status=no,toolbar=no\');return false;';
+								$lien = '#" onclick="javascript:fenCentre(\'' . $this->url($array_lien) . '\',600,200,' . $ascenseur . ');return false;';
+								//$lien = '#" onclick="javascript:fenCentre(\''.$url.'\',600,200);return false;';
+								$addPopupDeco->setLien($lien);
+								if (!empty($javascript) && $javascript == "destination")
+									$addPopupDeco->setOption("javascript", "oui");
+								//$addPopupDeco->setLien($nomxml);
+								$elementsRecus->addDecorator($addPopupDeco);
+							}
+							break;
+						case 'html':
+							$for = (string) $element->getAttribute("id");
+							$config = $form->xmlFormConfigSql->defautValuesHtml->xpath("defautValue[@for='" . $for . "']");
+							$html = "";
+							foreach ($config->html->children() as $balise)
+								$html .= $balise->asXML();
+							foreach ($config->sql as $confsql) {
+								$req = $form->executeSqlQuery((string) $confsql);
+
+								if ($res = mysqli_fetch_array($req))
+									foreach ($res as $key => $value) {
+										$html = str_replace("<var>" . $key . "</var>", $value, $html);
+										$html = str_replace("#var#" . $key . "#/var#", $value, $html);
+									}
+							}
+							echo "<div>" . $html . "</div>";
+						case  'lienTraitement':
+							$actionString = new ActionSqlString(((string) $element->getAttribute("parametres")), '%', $form);
+							$parametres = $actionString->populate()->toString();
+							$parametres = str_replace("&", "|", $parametres);
+							echo  '<div><div class="bouton lienTraitement"><a href="#" onclick="return false ; " onfinished="' . ((string) $element->getAttribute("onfinished")) . '" url="' . $this->baseUrl() . '/tt/index/?ttType=' . ((string) $element->getAttribute("type")) . '&parametres=' . $parametres . '">' . ((string) $element->getAttribute("libelle")) . '</a></div></div>';
+							break;
+						default:
+							echo 'Type d\'élément non reconnu pour l\'instant : ' . $typeElement;
+					}
+					// LAURENT GENE CLEAN BEGIN
+					echo $elementsRecus->render();
+					if (!empty($javascript) && $javascript == "destination")
+						echo "</div>";
+					echo '<br />';
+					if ($type == "note")
+						echo '</div><div class="verticalAlignement">';
+					// LAURENT GENE CLEAN END
+					/*elseif($elementsRecus->getLabel() != "")
+						{
+							?>
+							</div><div class="verticalAlignement">
+							<?php
+						}*/
+					$elementIdPrecedent = $elementId;
+				}
+				echo '</div><div class="clear"></div>';
+			} elseif (empty($alignement)) {
+				// Cas d'un groupement standard :
+				// Si la balise groupement n'a pas d'attribut 'libelle'
+				$classe = "static";
+				if ($bouton == "droite")
+					$classe .= " zoneStatic";
+
+				if ($type == "static" && $typeAction != "listeBouton")
+					echo ('<div class="' . $classe . '">');
+				$iElement = 0;
+				$passage = 0;
+				foreach ($groupement->children() as $element) {
+					$iElement++;
+					$typeElement = $element->getName();
+					$elementId = (string) $element->getAttribute('id');
+					$taille = (string) $element->getAttribute('taille');
+					$titre = (string) $element->getAttribute('titre');
+					$bouton = (string) $element->getAttribute('bouton');
+					$style = (string) $element->getAttribute('style');
+					$liste = (string) $element->getAttribute('liste');
+					$class = (string) $element->getAttribute('class');
+					$reference = (string) $element->getAttribute('reference');
+					$reference_col = (string) $element->getAttribute('reference_col');
+					$inputBase = (string) $element->getAttribute('jsBase');
+					$typeAction = (string) $element->getAttribute('type');
+					$typeAction2 = (string) $element->getAttribute('type2');
+					$addPopupTarget = (string) $element->getAttribute('addPopupTarget');
+					$lienTraitementInfoBulle = preg_replace('/"/', "''", (string) $element->getAttribute('infoBulle'));
+					// Correction du bug mozilla firefox pour textarea à 1 ligne (2 s'affichent)
+					$typeElementConfig = (string) $form->xmlFormConfig->elements->$elementId->type;
+					$elementsRecusModif = $form->getElement($elementId);
+					/*echo '<pre>';
+												print_r($form->xmlFormConfig->elements->{$elementId});
+												echo '</pre>';*/
+
+					if (preg_match("/\bListeAutoComplete\b/i", $class)) {
+						/** Laurent Pouyet liste auto-complete **/
+						$elementsRecusModif->setAttrib('url', $this->url(array("action" => "liste", "controller" => "ajax")));
+						$elementsRecusModif->setAttrib('formName', $nomDuFormulaire);
+						if ($liste)
+							$elementsRecusModif->setAttrib('listeId', $liste);
+						if ($reference)
+							$elementsRecusModif->setAttrib('reference', $reference);
+						if ($reference_col)
+							$elementsRecusModif->setAttrib('reference_col', $reference_col);
+					}
+
+					if (!empty($addPopupTarget))
+						$elementsRecusModif->setAttrib('data-popupTarget', $addPopupTarget);
+					if ($typeAction2 == "toRetrieve")
+						$elementsRecusModif->setAttrib('data-retrieve', true);
+
+					/** fin modifications **/
+					if (strtolower($typeElementConfig) == 'textarea' && !preg_match("/MSIE/", $_SERVER["HTTP_USER_AGENT"]) && (int) $form->xmlFormConfig->elements->$elementId->options->rows == 1) {
+						$elementsRecus = $form->getElement($elementId);
+						$elementsRecus->style = "height:15px;";
+					}
+					///////////////////////////////////////////////////////////////////
+					if ($typeAction == "note") {
+						// LAURENT GENE CLEAN BEGIN
+						echo '<div class="note">';
+						$elementsRecus = $form->getElement($elementId);
+						$elementsRecus->clearDecorators();
+
+						$elementsRecus->addDecorator('ViewHelper');
+						//$elementsRecus->setOption('size', 5);
+
+						echo $elementsRecus->render();
+						echo '<br />';
+						echo '</div>';
+					} elseif ($typeAction == "repetition" && $iElement == 1)
+						echo "</div>";
+					// LAURENT GENE CLEAN END
+					/** LPO test intégration sencha grid */
+					if ((string) $form->xmlFormConfig->elements->$elementId->moteur == 'Sencha_extJS') {
+						$nom = (string) $element->getAttribute('nom');
+						$popup = (string) $element->getAttribute('popup');
+						if (empty($popup))
+							$popup = 'false';
+						if (empty($nom)) {
+							$nom = $session->nomSession;
+							unset($session->nomSession);
+						}
+						echo '<p id="' . $elementId . '_loading" class="load"></p>';
+						echo "<table id='" . $elementId . "' class='ihmliste ajaxGrid' form='" . $nomDuFormulaire . "' url='" . $this->url(array("action" => "table", "controller" => "ajax")) . "' popup='" . $popup . "' position='" . $zone->getAttribute('id') . "' ></table>";
+					} else if ($liste == "liste") {
+						/** Laurent Pouyet 20/05/2011 partie affichage liste container **/
+						$nom = (string) $element->getAttribute('nom');
+						$espace = (int) $element->getAttribute('espace');
+						$popup = (string) $element->getAttribute('popup');
+						if (empty($popup))
+							$popup = 'false';
+						$droite = (string) $element->getAttribute('droite');
+						$droites = $droite;
+						if (empty($droites))
+							$droites = '';
+						$droiteExplode = explode(",", $droite);
+						$nolien = (string) $element->getAttribute('nolien');
+						if (!empty($droiteExplode[1]))
+							$droite = $droiteExplode;
+						$espaceColonne = (int) $element->getAttribute('espaceColonne');
+						$iconeSelection = (string) $element->getAttribute('iconeSelection');
+
+						$xpath = $form->xmlFormConfigSql->xpath("defaultValues/champsTexte/defautValue[@for='" . $elementId . "' and @liste='liste']");
+						$defautvalue = $xpath[0];
+						$checktables = $defautvalue->checktable;
+
+						if (empty($iconeSelection))
+							$iconeSelection = 'false';
+						if (empty($nom)) {
+							$nom = $session->nomSession;
+							unset($session->nomSession);
+						}
+						$defautvalueAttribute = $defautvalue->attributes();
+						/** Laurent modif requete no execution */
+						$array_valeur_ligne = ContextsManager::getInstance()->getRequest()->getParam($nom);
+						if ($defautvalueAttribute['execution'] && strtolower($defautvalueAttribute['execution']) == 'noexecution')
+							$total = $array_valeur_ligne[0]['nb_ligne'];
+						else
+							$total = count($array_valeur_ligne);
+						$nomTitre = $nom . "Titre";
+						$array_valeur_titre = ContextsManager::getInstance()->getRequest()->getParam($nomTitre);
+						if ($total && $defautvalueAttribute['execution'] && strtolower($defautvalueAttribute['execution']) == 'noexecution') {
+							/**
+							 * ne pas se fier au tri
+							 * $champs = $defautvalue->tri;
+							 */
+							if ($defautvalue->tabEntry)
+								$champs = $defautvalue->tabEntry;
+							$champs = $champs->champ;
+							foreach ($champs as $key => $val) {
+								$attribs = $val->attributes();
+								$array_valeur_titre[] = (string) $attribs['libelle'];
+							}
+						}
+						/*echo '<pre> array valeur titre = ';
+														print_r($array_valeur_titre);
+														echo 'end </pre>';*/
+						$nomLien = $nom . "_lien_liste";
+						$array_donnee_liste = $session->$nomLien;
+						unset($session->$nomLien);
+
+						/*else
+							{
+								$array_valeur_ligne = $_POST['liste'];
+
+								$array_valeur_titre = $_POST['listeTitre'];
+								$array_donnee_liste = $session->donnee_lien_liste ;
+								unset($session->donnee_lien_liste);
+
+							}*/
+						$donnee_a_passer = $array_donnee_liste['contenu'];
+						//$formListe = new Zend_Form();
+						//$formListe->removeDecorator('Form');
+						//$subForm = new Zend_Form_SubForm();
+
+						/* Gestion du titre du tableau */
+						$rowForm = new Zend_Form_SubForm();
+						if (preg_match("/MSIE/", $_SERVER["HTTP_USER_AGENT"]))
+							$taille_rows = 2;
+						else
+							$taille_rows = 1;
+
+						if (!empty($array_valeur_titre) && !empty($array_valeur_ligne)) {
+							//$total = count($array_valeur_ligne);
+							//echo '$'.$total.'$';
+							/*
+														 * Mallo 2011/01/21 : Ajout des liens de pagination en haut de page si il y a plus de 6 lignes
+														 */
+							$sessionNamePage = "numPage_" . $nomDuFormulaire . "_" . $elementId;
+							$param = ContextsManager::getInstance()->getCurrentContext()->getParam($sessionNamePage);
+							$preselected = !empty( $param['page']) ? $param['page'] : 1;
+							$tri =  !empty( $param['tri'])  ? $param['tri'] : 'null';
+							$ordre =  !empty( $param['ordre'])  ? $param['ordre'] : "croissant";
+
+							$nb = 1;
+							$nblignes = nbligne_par_page;
+							/* 
+							DKH 02/05/2024: corriger le problème de concurence entre les appels ajax dans le cas ou l'autopagination est définie
+							*/
+							$autoPagination = (string) $element->getAttribute('autoPagination');
+							if (!empty($autoPagination)){
+								if ($autoPagination == 'toutes')
+								{
+									$autoPagination = '2000';
+									$nblignes = '2000';
+								}
+								else{
+									$nblignes = $autoPagination;
+								}
+							}
+							/* FIN DKH */
+							$nbmax = ceil($total/*count($array_valeur_ligne)*/ / $nblignes);
+
+							/* DKH 02/05/2024: commenter ce code car il est déplacé en haut
+							$autoPagination = (string) $element->getAttribute('autoPagination');
+							if ($autoPagination == 'toutes') 
+								$autoPagination = '2000';
+							*/
+							
+							if (!empty($autoPagination))
+								echo "<span class='autoPagination'  onclick='return false;' total='" . $total . "' ordre='" . $ordre . "' popup='" . $popup . "' canchange='yes' iconeSelection='" . $iconeSelection . "' espaceColonne=" . $espaceColonne . " droite='" . $droites . "' selected ='" . (($nb == 1) ? 1 : 0) . "' style='display:none' tri='" . $tri . "' url='" . $this->url(array("action" => "index", "controller" => "ajax")) . "' selectnblignes='" . $autoPagination . "' pagination='1' idform='" . $elementId . "' form='" . $nomDuFormulaire . "' nolien='" . $nolien . "'>x</span>";
+							if ($total > 6) {
+								echo "<div class='paginationTop'>";
+								echo "<a href='#' title='Première page'onclick='return false;' total='" . $total . "' ordre='" . $ordre . "' popup='" . $popup . "' canChange='yes' iconeSelection='" . $iconeSelection . "' espaceColonne=" . $espaceColonne . " droite='" . $droites . "' selected ='" . (($nb == 1) ? 1 : 0) . "' style='' tri='" . $tri . "' url='" . $this->url(array("action" => "index", "controller" => "ajax")) . "' selectnblignes='" . $nblignes . "' class='paginationlien extremitegauche' pagination='1' idform='" . $elementId . "' form='" . $nomDuFormulaire . "' nolien='" . $nolien . "' type='extremity' >&lt;&lt;</a>";
+								while ($nb <= $nbmax) {
+									echo "<a href='#' title='Page " . $nb . "' onclick='return false;'" . ($preselected == $nb ? "preselected='1'" : '') . " total='" . $total . "' ordre='" . $ordre . "' canchange='yes' popup='" . $popup . "' iconeSelection='" . $iconeSelection . "' espaceColonne=" . $espaceColonne . " droite='" . $droites . "' selected ='" . (($nb == 1) ? 1 : 0) . "' style='" . (($nb == 1) ? 'color :#99379d ; text-decoration:underline; font-weight : bold;' : '') . (($nb > 10) ? 'display:none' : '') . "' tri='" . $tri . "' url='" . $this->url(array("action" => "index", "controller" => "ajax")) . "' selectnblignes='" . $nblignes . "' class='paginationlien " . (($nb == 1) ? 'first ' : '') . " ' pagination='" . $nb . "' idform='" . $elementId . "' form='" . $nomDuFormulaire . "' nolien='" . $nolien . "' type='top'>" . $nb . "</a>";
+									$nb++;
+								}
+								echo "<a href='#' title='Dernière page' onclick='return false;' total='" . $total . "' ordre='" . $ordre . "' popup='" . $popup . "' canchange='yes' iconeSelection='" . $iconeSelection . "' espaceColonne=" . $espaceColonne . " droite='" . $droites . "' selected ='" . (($nb == 1) ? 1 : 0) . "' style='' tri='" . $tri . "' url='" . $this->url(array("action" => "index", "controller" => "ajax")) . "' class='paginationlien extremitedroite " . (($nb == 1) ? 'first' : '') . "' selectnblignes='" . $nblignes . "' pagination='" . $nbmax . "' idform='" . $elementId . "' form='" . $nomDuFormulaire . "' nolien='" . $nolien . "' type='extremity'>&gt;&gt;</a>";
+							}
+							echo '</div>';
+
+							/*
+																																		 * Laurent Pouyet 20/05/2011 ajout de boutons (supprimer/download/validate/....)
+																																		 */
+							$table = "
+								<table id='" . $elementId . "' style='float : left' class='ihmliste' url='" . $this->url(array("action" => "index", "controller" => "ajax")) . "'><thead><tr>";
+							$tableInser = "";
+							$numeroColonne = 0;
+							/*$compteNombreTitre = count($array_valeur_titre);
+								if(in_array('META_NAVIGATION',$array_valeur_titre))
+									$compteNombreTitre--;
+								if(in_array('META_NAVIGATION_UPDATE',$array_valeur_titre))
+									$compteNombreTitre--;
+								if(in_array('META_NAVIGATION_DELETE',$array_valeur_titre))
+									$compteNombreTitre--;
+								if(in_array('ACTION_FORM',$array_valeur_titre))
+									$compteNombreTitre--;
+								if(in_array('META_NAVIGATION_EXTRACT',$array_valeur_titre))
+									$compteNombreTitre--;
+								if(in_array('META_NAVIGATION_DOWNLOAD',$array_valeur_titre))
+									$compteNombreTitre--;
+																if(in_array('META_NAVIGATION_VALIDATE',$array_valeur_titre))
+									$compteNombreTitre--;
+																if(in_array('CSS_STYLE',$array_valeur_titre))
+									$compteNombreTitre--;
+																if(in_array('INFO_BULLE',$array_valeur_titre))
+									$compteNombreTitre--;
+																if (in_array('CSS_CLASS',$array_valeur_titre))
+																		$compteNombreTitre--;
+																if (in_array('META_NAVIGATION_GENERIQUE',$array_valeur_titre))
+																		$compteNombreTitre--;
+																if (in_array('ICON_ACTION',$array_valeur_titre))
+																		$compteNombreTitre--;*/
+
+							if ($checktables && $checktables[0] && $checktables[0]->getAttribute('position') == 'gauche')
+								foreach ($checktables as $checktable)
+									$tableInser .= "<th id='checkAll' class='checkAll' type='check' title='Sélectionner tout'>" . ((string) $checktable->getAttribute('libelle')) . "</th>";
+
+							foreach ($array_valeur_titre as $key => $value) {
+								$numeroColonne++;
+								if (
+									$value != "META_NAVIGATION" && $value != 'ACTION_FORM' && $value != 'META_NAVIGATION_UPDATE'
+									&& $value != 'META_NAVIGATION_DELETE' && $value != 'META_NAVIGATION_EXTRACT'
+									&& $value != 'META_NAVIGATION_DOWNLOAD' && $value != 'META_NAVIGATION_VALIDATE'
+									&& $value != 'CSS_STYLE' && $value != 'INFO_BULLE' && $value != 'CSS_CLASS'
+									&& strpos($value, 'META_NAVIGATION_GENERIQUE') === false && $value != 'ICON_ACTION'
+								) {
+									$tri = $value;
+									//traitement tri multiple
+									$tris = explode('|', $tri);
+
+									$align = "";
+									if (is_array($droite)) {
+										for ($iColonne = 0; $iColonne < count($droite); $iColonne++) {
+											if ($numeroColonne == $droite[$iColonne]) {
+												$align = "align=\"right\"";
+												break;
+											}
+										}
+									} elseif ($numeroColonne == $droite)
+										$align = "align=\"right\"";
+
+									$colspan = "";
+
+									$tableInser .= "<th class='nocursor' " . $align . $colspan . ">";
+
+									$sessionNamePage = "numPage_" . $nomDuFormulaire . "_" . $elementId;
+									$param = ContextsManager::getInstance()->getCurrentContext()->getParam($sessionNamePage);
+									$triSauv = NULL;
+									if ($param != NULL)
+										$triSauv = $param['tri'] ? $param['tri'] : 'null';
+									$preselectStyle = "style = 'color :#99379d ; text-decoration:underline;'";
+
+									foreach ($tris as $tri) {
+										/*
+																								 * Laurent Pouyet 20/05/2 colonne des listes container
+																								 */
+										$style = $triSauv == $tri ? $preselectStyle : '';
+										$tableInser .= "<a href='#' onclick='return false;' " . $style . " tri='" . $tri . "' ordre='croissant' url='" . $this->url(array("action" => "index", "controller" => "ajax")) . "' class='trilien' pagination='1' selectnblignes='" . nbligne_par_page . "' total='" . $total/*count($array_valeur_ligne)*/ . "' idform='" . $elementId . "' form='" . $nomDuFormulaire . "' iconeSelection='" . $iconeSelection . "' espaceColonne=" . $espaceColonne . " droite='" . $droites . "' popup='" . $popup . "' nolien='" . $nolien . "'><b>" . enleve_remplace_retour_chariot($tri) . "</b></a><br />";
+									}
+									$tableInser .= "</th>";
+
+									if (!empty($espaceColonne)) {
+										$tableInser .= "<th class='nocursor'  $colspan nowrap>";
+										for ($nombreInter = 0; $nombreInter < $espaceColonne; $nombreInter++)
+											$tableInser .= "&nbsp;";
+										$tableInser .= "</th>";
+									}
+								}
+								//$rowForm->addElement( 'textarea',$value, array( 'value' => $value, 'readOnly'=>true, 'cols'=>'20px', 'rows'=>$taille_rows) );
+							}
+							//$tableInser.="<th></th>" ;
+							if (strcmp((string) $element->getAttribute('disableExport'), 'true') != 0)
+								$tableInser .= "<th class='liensoutils'><a  title='Exporter sous Excel' href='" . $this->url(array('action' => 'index', 'controller' => 'xls', 'id' => $elementId, 'form' => $nomDuFormulaire, 'titre' => $zone['titre'])) . "'><img src='" . $this->baseUrl() . "/img/export_excel.gif'></a></th>";
+							else
+								$tableInser .= "<th></th>";
+
+							if ($checktables && $checktables[0] && $checktables[0]->getAttribute('position') != 'gauche')
+								foreach ($checktables as $checktable)
+									$tableInser .= "<th id='checkAll' class='checkAll' type='check' title='Sélectionner tout'>" . ((string) $checktable->getAttribute('libelle')) . "</th>";
+
+							$table .= $tableInser . "</tr></thead>";
+							//$rowForm->setElementDecorators(array('ViewHelper', 'Errors', array('HtmlTag', array('tag' => 'th'))));
+							//$subForm->addSubForm($rowForm, 'titre');
+						}
+						/* Fin de gestion du titre du tableau  */
+
+						$i = 0;
+						$cursor = "cursor";
+						// LAURENT GENE CLEAN
+						echo '<div class="liste ' . $cursor . '">';
+						// LAURENT GENE CLEAN END
+						if (!empty($array_valeur_titre) && !empty($array_valeur_ligne)) {
+							$table .= "<tbody></tbody></table>";
+							echo $table;
+						}
+							
+						echo "<div style='clear:both'></div>";
+						//PAGINATION//
+						$sessionNamePage = "numPage_" . $nomDuFormulaire . "_" . $elementId;
+						$param = ContextsManager::getInstance()->getCurrentContext()->getParam($sessionNamePage);
+						$preselected = !empty( $param['page'])  ? $param['page'] : 1;
+						$tri = !empty( $param['tri']) ? $param['tri'] : 'null';
+						$ordre = !empty( $param['ordre']) ? $param['ordre'] : "croissant";
+
+						$nb = 1;
+						$nblignes = nbligne_par_page;
+						/* 
+						DKH 02/05/2024: corriger le problème de concurence entre les appels ajax dans le cas ou l'autopagination est définie
+						*/
+						if (!empty($autoPagination)){
+							if ($autoPagination == 'toutes')
+							{
+								$autoPagination = '2000';
+								$nblignes = '2000';
+							}
+							else{
+								$nblignes = $autoPagination;
+							}
+						}
+						/* FIN DKH */
+
+						$nbmax = ceil(/*count($array_valeur_ligne)*/$total / $nblignes);
+						//$nbmax = $nbmax?$nbmax:1;
+						//$total = count($array_valeur_ligne);
+						if ($nbmax != 0) {
+							// Selection du nombre de pages par ligne
+							echo "<div class='pagination_left' onclick='javascript:makeAppear(\"" . $elementId . "\")' title='Nombre de lignes par page'>lignes par page : <span class='currentPagination' idform='" . $elementId . "'>" . nbligne_par_page . "</span><img src='" . $this->baseUrl() . "/img/bullet_down.png' style='float:right;position:absolute'>";
+							echo "<div id='selectPaginationDiv" . $elementId . "' style='display:none;margin-left:83px;'>";
+							if (nbligne_par_page <= 10)
+								echo "<a href='#' title='10 lignes par page' onclick='return false;' total='" . $total . "' ordre='" . $ordre . "' popup='" . $popup . "' iconeSelection='" . $iconeSelection . "' espaceColonne=" . $espaceColonne . " droite='" . $droites . "' style='' tri='" . $tri . "' url='" . $this->url(array("action" => "index", "controller" => "ajax")) . "' selectnblignes='10' class='paginationlien' pagination='1' idform='" . $elementId . "' form='" . $nomDuFormulaire . "' nolien='" . $nolien . "'  >10</a><br>";
+							if (nbligne_par_page <= 20)
+								echo "<a href='#' title='20 lignes par page' onclick='return false;' total='" . $total . "' ordre='" . $ordre . "' popup='" . $popup . "' iconeSelection='" . $iconeSelection . "' espaceColonne=" . $espaceColonne . " droite='" . $droites . "' style='' tri='" . $tri . "' url='" . $this->url(array("action" => "index", "controller" => "ajax")) . "' selectnblignes='20' class='paginationlien' pagination='1' idform='" . $elementId . "' form='" . $nomDuFormulaire . "' nolien='" . $nolien . "'  >20</a><br>";
+							if (nbligne_par_page <= 50)
+								echo "<a href='#' title='50 lignes par page' onclick='return false;' total='" . $total . "' ordre='" . $ordre . "' popup='" . $popup . "' iconeSelection='" . $iconeSelection . "' espaceColonne=" . $espaceColonne . " droite='" . $droites . "' style='' tri='" . $tri . "' url='" . $this->url(array("action" => "index", "controller" => "ajax")) . "' selectnblignes='50' class='paginationlien' pagination='1' idform='" . $elementId . "' form='" . $nomDuFormulaire . "' nolien='" . $nolien . "'  >50</a><br>";
+							if (nbligne_par_page <= 100)
+								echo "<a href='#' title='100 lignes par page' onclick='return false;' total='" . $total . "' ordre='" . $ordre . "' popup='" . $popup . "' iconeSelection='" . $iconeSelection . "' espaceColonne=" . $espaceColonne . " droite='" . $droites . "' style='' tri='" . $tri . "' url='" . $this->url(array("action" => "index", "controller" => "ajax")) . "' selectnblignes='100' class='paginationlien' pagination='1' idform='" . $elementId . "' form='" . $nomDuFormulaire . "' nolien='" . $nolien . "'  >100</a><br>";
+							echo "<a href='#' title='toutes les lignes' onclick='return false;' total='" . $total . "' ordre='" . $ordre . "' popup='" . $popup . "' iconeSelection='" . $iconeSelection . "' espaceColonne=" . $espaceColonne . " droite='" . $droites . "' style='' tri='" . $tri . "' url='" . $this->url(array("action" => "index", "controller" => "ajax")) . "' selectnblignes='2000' class='paginationlien' pagination='1' idform='" . $elementId . "' form='" . $nomDuFormulaire . "' nolien='" . $nolien . "'  >toutes</a>";
+							echo "</div></div>";
+							// Nombre de pages :
+							echo "<div class='pagination_right' idform='" . $elementId . "' style='text-align:right'>page 1/" . $nbmax . "<br>" . $total/*count($array_valeur_ligne)*/ . " enregistrement(s)</div>";
+							// Affichage des liens des pages :
+							echo "<div class='pagination'>";
+							echo "<a href='#' title='Première page'onclick='return false;' total='" . $total . "' ordre='" . $ordre . "' popup='" . $popup . "' canChange='yes' iconeSelection='" . $iconeSelection . "' espaceColonne=" . $espaceColonne . " droite='" . $droites . "' selected ='" . (($nb == 1) ? 1 : 0) . "' style='' tri='" . $tri . "' url='" . $this->url(array("action" => "index", "controller" => "ajax")) . "' selectnblignes='" . $nblignes . "' class='paginationlien extremitegauche' pagination='1' idform='" . $elementId . "' form='" . $nomDuFormulaire . "' nolien='" . $nolien . "' type='extremity' >&lt;&lt;</a>";
+							while ($nb <= $nbmax) {
+								echo "<a href='#' title='Page " . $nb . "' onclick='return false;'" . ($preselected == $nb ? "preselected='1'" : '') . " total='" . $total . "' ordre='" . $ordre . "' canchange='yes' popup='" . $popup . "' iconeSelection='" . $iconeSelection . "' espaceColonne=" . $espaceColonne . " droite='" . $droites . "' selected ='" . (($nb == 1) ? 1 : 0) . "' style='" . (($nb == 1) ? 'color :#99379d ; text-decoration:underline; font-weight : bold;' : '') . (($nb > 10) ? 'display:none' : '') . "' tri='" . $tri . "' url='" . $this->url(array("action" => "index", "controller" => "ajax")) . "' selectnblignes='" . $nblignes . "' class='paginationlien " . (($nb == 1) ? 'first ' : '') . " ' pagination='" . $nb . "' idform='" . $elementId . "' form='" . $nomDuFormulaire . "' nolien='" . $nolien . "' type='bottom'>" . $nb . "</a>";
+								$nb++;
+							}
+							echo "<a href='#' title='Dernière page' onclick='return false;' total='" . $total . "' ordre='" . $ordre . "' popup='" . $popup . "' canchange='yes' iconeSelection='" . $iconeSelection . "' espaceColonne=" . $espaceColonne . " droite='" . $droites . "' selected ='" . (($nb == 1) ? 1 : 0) . "' style='' tri='" . $tri . "' url='" . $this->url(array("action" => "index", "controller" => "ajax")) . "' class='paginationlien extremitedroite " . (($nb == 1) ? 'first' : '') . "' selectnblignes='" . $nblignes . "' pagination='" . $nbmax . "' idform='" . $elementId . "' form='" . $nomDuFormulaire . "' nolien='" . $nolien . "' type='extremity'>&gt;&gt;</a>";
+						} else
+							echo "<div>";
+
+						unset($table);
+						echo '</div>';
+					}
+					switch ($typeElement) {
+						case 'input':
+							//Récupérer l'input du formulaire :
+							$date = $element->getAttribute('date');
+							$time = $element->getAttribute('time');
+							$class = $element->getAttribute('class');
+							$taille = $element->getAttribute('taille');
+							$liste = $element->getAttribute('liste');
+							$reference = $element->getAttribute('reference');
+							$reference_col = (string) $element->getAttribute('reference_col');
+							$elementToRender = $form->getElement($elementId);
+							//Zend_debug::dump($elementToRender);
+							/*if(isset($_POST[$elementId]))
+								{
+									$elementToRender->setValue($_POST[$elementId]);
+								}*/
+							/** Laurent Pouyet 23/06/2011 listeAutocomplete*/
+							if(isset($class))
+							if (preg_match("/\bListeAutoComplete\b/i", $class)) {
+								$elementToRender->setAttrib('url', $this->url(array("action" => "liste", "controller" => "ajax")));
+								$elementToRender->setAttrib('formName', $nomDuFormulaire);
+								if ($liste)
+									$elementToRender->setAttrib('listeId', $liste);
+								if ($reference)
+									$elementToRender->setAttrib('reference', $reference);
+								if ($reference_col)
+									$elementToRender->setAttrib('reference_col', $reference_col);
+							}
+							if ($date == 'mask')
+								$elementToRender->setAttrib('class', 'date ' . $class);
+							elseif ($date == 'calendar')
+								$elementToRender->setAttrib('class', 'datepicker ' . $class);
+							elseif ($date == 'both')
+								$elementToRender->setAttrib('class', 'datepicker date ' . $class);
+							if ($time == 'mask')
+								$elementToRender->setAttrib('class', 'time');
+							elseif ($time == 'both')
+								$elementToRender->setAttrib('class', 'timepicker time');
+							if (!empty($inputBase) && (empty($jsBase) || $jsBase != "reference"))
+								$elementToRender->setAttrib('onChange', "jsRemplissage('$elementId')");
+							if (!empty($taille)) {
+								/*
+																 * LPO 18/05/2011
+																 * modification car ecrase class autocomplete rajouté aux list
+																 */
+								/*  if(strtolower($typeElementConfig) == 'select')
+																						$elementToRender->setAttrib('class', $taille . ' autoComplete' . (empty($class) ? '' : ' ' . $class));
+																	else*/
+								$elementToRender->setAttrib('class', $taille . ' ' . $class);
+								/*
+																	 * fin modif
+																	 */
+							}
+							if (!empty($style)) {
+								if ($style == "gras")
+									$elementToRender->setAttrib('style', "font-weight:bold;");
+							}
+							if (!empty($javascript) && $javascript == "reference") {
+								$action = (string) $element->getAttribute('action');
+								$action .= "('$typeExplorer')";
+								if (!empty($inputBase))
+									$action .= ";jsRemplissage('$elementId');";
+								$elementToRender->setAttrib('onChange', $action);
+								$multiOption = $elementToRender->getMultiOptions();
+								$elementToRender->clearMultiOptions();
+								$elementToRender->addMultiOption('0', $messageInputReferenceZero);
+								$elementToRender->addMultiOptions($multiOption);
+							}
+							/*if(!empty($titre))
+								{
+									$elementToRender->setAttrib('class','titreSouligne');
+								}*/
+
+							// Classe css 'entre' pour les éléments après le premier
+							if ($iElement > 1) {
+								$labelDeco = $elementToRender->getDecorator('Label');
+								$labelDeco->setOption('class', 'entre');
+							}
+							// CAS : Bouton Ajouter de popup
+							$addPopupAttribute = $element->getAttribute('addPopup');
+							if (!empty($addPopupAttribute)) {
+								//$addPopupDeco = new Decorators_AddPopup();
+								$arrayAddPopup = array();
+								$arrayAddPopup['action'] = 'index';
+								$arrayAddPopup['controller'] = 'index';
+								$nomxml = $element->getAttribute('nom');
+								$arrayAddPopup['xml'] = base64_encode(urlencode($nomxml));
+								$arrayAddPopup[base64_encode('popupEdition')] = base64_encode('true');
+								if ($isPopup)
+									$arrayAddPopup[base64_encode('popupAgain')] = base64_encode('true');
+
+								//$addPopupDeco = new App_Form_Decorator_AddPopup();
+								//$addPopupDeco->setLien('quelLienAMettre');
+								$addPopupDeco = new App_Form_Decorator_AddPopup();
+								$addPopupDeco->setPicture($addPopupAttribute);
+								//$lien = '#" onclick="javascript:window.open(\''.$this->baseUrl()."/index/index/xml/".$adresse64.'\',\'Popup\',\'width=600,height=200,location=no,resizable=no,scrollbar=no,directories=no,menubar=no,status=no,toolbar=no\');return false;';
+								$lien = '#" onclick="javascript:fenCentre(\'' . $this->url($arrayAddPopup) . '\',600,200);return false;';
+
+								$addPopupDeco->setLien($lien);
+								//$addPopupDeco->setLien($nomxml);
+								$elementToRender->addDecorator($addPopupDeco);
+							}
+
+							// CAS : Bouton popup Calendrier
+							$calPopupAttribute = $element->getAttribute('dateChooser');
+							if (!empty($calPopupAttribute)) {
+								$calPopupDeco = new App_Form_Decorator_CalendarChooser();
+								$calPopupDeco->setLien('#');
+								$elementToRender->addDecorator($calPopupDeco);
+							}
+							// CAS : lien modifier
+							$lien = $element->xpath('lienPopup');
+
+							if (!empty($lien) || $typeAction == "repetition") {
+								if ($typeAction == "listeBouton" || $typeAction == "repetition") {
+									$listeBouton = ContextsManager::getInstance()->getRequest()->getParam($elementId);
+									//Zend_debug::dump($listeBouton);
+									if ($listeBouton == "")
+										$listeBouton = ContextsManager::getInstance()->getRequest()->getParam('listeBouton');
+
+									//$listeBouton = $_POST['listeBouton'];
+									//["TITRE"]=>"Maison",
+									//["donnee"]=>"2",
+									//["CONTENU"]=>"10 avenue Parisienne
+									//75000 Paris
+									//Commentaires : Tres belle"
+									/*if($typeAction=="listeBouton")
+										{
+											$nomParam = (string)$element->getAttribute('nomParam');
+										}*/
+									for ($i = 0; $i < count($listeBouton); $i++) {
+										// Les initialisations //
+										$rowFormTitre = new Zend_Form_SubForm();
+										$rowForm = new Zend_Form_SubForm();
+										$rowForm2 = new Zend_Form_SubForm();
+										$formAdresse = new Zend_Form();
+										$formAdresse->removeDecorator("form");
+										$subForm = new Zend_Form_SubForm();
+										$tableau_des_valeurs = $listeBouton[$i];
+
+										//  *********************  //
+
+										$titre = $tableau_des_valeurs['TITRE'];
+										$donnee = $tableau_des_valeurs['DONNEE'] != NULL ? $tableau_des_valeurs['DONNEE'] : "donnee";
+
+										$contenu = $tableau_des_valeurs['CONTENU'];
+										$nombre_ligne = count(explode("\n", $contenu));
+
+										if (!preg_match("/MSIE/", $_SERVER["HTTP_USER_AGENT"])) {
+											if ($nombre_ligne != 1)
+												$nombre_ligne = $nombre_ligne - 1;
+										}
+										// Pour le titre //
+										if ($titre != "") {
+											if (preg_match("/[A-Za-z0-9]/", $titre) == 0) //Si le champ ne contient pas de caractères alphanumériques
+											{
+												$tmp = "Intitulé: " . $titre;
+												$titre = $tmp;
+											}
+											if (!preg_match("/MSIE/", $_SERVER["HTTP_USER_AGENT"]))
+												$rowFormTitre->addElement('textarea', $donnee, array('value' => $titre, 'readOnly' => true, 'cols' => 100, 'rows' => 1, 'style' => 'height:15px;'));
+											else
+												$rowFormTitre->addElement('textarea', $donnee, array('value' => $titre, 'readOnly' => true, 'cols' => 100, 'rows' => 1));
+										}
+
+
+										// Pour le contenu //
+										// s'il s'agit de Firefox : bug du navigateur si ROWS=1 : contournement avec imposition d'une height:
+										if (!preg_match("/MSIE/", $_SERVER["HTTP_USER_AGENT"]) && $nombre_ligne == 1)
+											$rowForm->addElement('textarea', $donnee, array('value' => $contenu, 'readOnly' => true, 'cols' => 100, 'rows' => 1, 'style' => 'height:15px;'));
+										else
+											$rowForm->addElement('textarea', $donnee, array('value' => $contenu, 'readOnly' => true, 'cols' => 100, 'rows' => $nombre_ligne));
+										if ($typeAction == "listeBouton") {
+											// Pour le bouton modifier //
+											$libelle_bouton = $element->lienPopup->getAttribute('libelle');
+											$rowForm2->addElement('textarea', $donnee, array('value' => $libelle_bouton, 'readOnly' => true, 'cols' => 10, 'rows' => 1));
+
+											// Mise en session de la donnée, sera utilisée par la suite pour déterminer le numéro d'adresse à utiliser //
+											//$session->$nomParam = $donnee;
+											$lienDeco = new App_Form_Decorator_LienPopup();
+											$lienDeco->setBaseUrl($baseUrl);
+											$lienDeco->setUrl($element->lienPopup->getAttribute('url'));
+											$lienDeco->setLibelle($element->lienPopup->getAttribute('libelle'));
+											$identifiant = $i + 1;
+											$lienDeco->setIdFormulaire($element->lienPopup->getAttribute('idForm'));
+											if ($bouton == "zone")
+												$lienDeco->setPlacementBouton($zone['id']);
+											elseif ($bouton == "droite") {
+												$chaine = strtr($titre,  "ÀÁÂÃÄÅàáâãäåÒÓÔÕÖØòóôõöøÈÉÊËèéêëÇçÌÍÎÏìíîïÙÚÛÜùúûüÿÑñ",  "aaaaaaaaaaaaooooooooooooeeeeeeeecciiiiiiiiuuuuuuuuynn");
+												$chaine = str_replace(' ', '', $chaine);
+												$lienDeco->setPlacementBouton("adresse-$identifiant-" . trim($chaine));
+											}
+
+											// Récupérer les éventuelles paramètres à fournir au lien de la popup.
+											$params = $element->lienPopup->xpath('params');
+											$urlParams = array();
+
+											if (!empty($params)) {
+												foreach ($element->lienPopup->params->children() as $param) {
+													$nomParam = (string) $param->paramName;
+													$session->$nomParam = $donnee;
+													$sqlParam = new SqlParam((string) $param->paramValue);
+													$urlParams[(string) $param->paramName] = $sqlParam->getValue();
+												}
+												$lienDeco->setUrlParams($urlParams);
+											}
+											$concat = "";
+											$arrayURL = array();
+											foreach ($urlParams as $key => $value)
+												$arrayURL[base64_encode($key)] = base64_encode($value);
+											$idFormulaire = $element->lienPopup->getAttribute('idForm');
+
+											$arrayURL['action'] = 'index';
+											$arrayURL['controller'] = 'index';
+											$arrayURL['xml'] = base64_encode(urlencode($idFormulaire));
+											$arrayURL[base64_encode('popupEdition')] = base64_encode('true');
+											if ($isPopup)
+												$arrayURL[base64_encode('popupAgain')] = base64_encode('true');
+											//$formulaire = $idFormulaire. '/popupEdition/true/' .$concat ;
+											//	$formulaire = base64_encode($formulaire);
+											//$url = $baseUrl . '/index/index/xml/' . $formulaire;
+											//$click = 'javascript:fenCentre(\''.$url.'\',600,200);return false;';
+											$click = 'javascript:fenCentre(\'' . $this->url($arrayURL) . '\',600,200);return false;';
+											//$click = 'javascript:window.open(\'' . $baseUrl . '/index/index/xml/' . $formulaire //. '/popupEdition/true/' . $urlparams
+											//. '\',\'Popup\',\'width=600,height=200,location=no,resizable=no,scrollbar=no,directories=no,menubar=no,status=no,toolbar=no\');return false;' ;
+										}
+
+										$rowForm->setElementDecorators(array('ViewHelper', 'Errors', array('HtmlTag', array('tag' => 'tr'))));
+										if ($titre != "") {
+											$rowFormTitre->setElementDecorators(array('ViewHelper', 'Errors', array('decorator' => array('Titre' => 'HtmlTag'), 'options' => array('tag' => 'div', 'class' => "titreSouligne")), array('HtmlTag', array('tag' => 'tr')),));
+											$subForm->addSubForm($rowFormTitre, 'subForm1');
+										}
+										$subForm->addSubForm($rowForm, 'subForm2');
+										if ($typeAction == "listeBouton") {
+											$rowForm2->setElementDecorators(array('ViewHelper', 'Errors', array('HtmlTag', array('tag' => 'a', 'href' => '#', 'onClick' => $click)), array('decorator' => array('Bouton' => 'HtmlTag'), 'options' => array('tag' => 'div', 'class' => "btnmodif", 'id' => 'toto')),));
+											$subForm->addSubForm($rowForm2, 'subForm3');
+										}
+										//$subForm->setElementDecorators(array('ViewHelper', 'Errors', array('HtmlTag', array('tag'=>'a', 'href'=>"toto"))));
+										$subForm->setSubFormDecorators(array('FormElements', array('HtmlTag', array('tag' => 'table'))));
+										$formAdresse->addSubForm($subForm, 'adresse');
+										$classeStatic = "";
+
+										if ($nombreInput == 1)
+											$classeStatic = "static ";
+										$formAdresse->setSubFormDecorators(array('FormElements', array('HtmlTag', array('tag' => 'div', 'class' => $classeStatic . "zoneStatic")),));
+
+
+										echo $formAdresse->render();
+									}
+									if ($typeAction == "listeBouton")
+										echo "</div>";
+									if ($typeAction != "")
+										echo '<div class="static">';
+									//$subForm->setSubFormDecorators(array( 'FormElements', array('HtmlTag', array('tag'=>'tr')),	));
+
+									//$formAdresse->addSubForm($subForm, 'liste');
+									//$formAdresse->setSubFormDecorators(array(  'FormElements', array('HtmlTag', array('tag' => 'table')),));
+
+									//echo $formAdresse->render();
+
+								} else {
+									$lienDeco = new App_Form_Decorator_LienPopup();
+									$lienDeco->setBaseUrl($baseUrl);
+									$lienDeco->setUrl($element->lienPopup->getAttribute('url'));
+									$lienDeco->setLibelle($element->lienPopup->getAttribute('libelle'));
+									$lienDeco->setIdFormulaire($element->lienPopup->getAttribute('idForm'));
+									$infoBulle = @preg_replace('/"/', "''", $form->xmlFormConfig->elements->{$elementId}->options->infoBulle);
+									$lienDeco->setInfoBulle($infoBulle);									
+									if ($bouton == "zone")
+										$lienDeco->setPlacementBouton($zone['id']);
+									elseif ($bouton == "droite")
+										$lienDeco->setPlacementBouton($elementId);
+
+									// Récupérer les éventuelles paramètres à fournir au lien de la popup.
+									$params = $element->lienPopup->xpath('params');
+									$urlParams = array();
+
+									if (!empty($params)) {
+										foreach ($element->lienPopup->params->children() as $param) {
+											$sqlParam = new SqlParam((string) $param->paramValue);
+											$urlParams[(string) $param->paramName] = $sqlParam->getValue($form);
+										}
+
+										$lienDeco->setUrlParams($urlParams);
+									}
+									//										else
+									//										{
+									//											//echo $elementToRender->render();
+									//											//echo 'pas de paramètres supplémentaires à fournir au lien';
+									//										}
+									$elementToRender->addDecorator($lienDeco);
+									if ($bouton == "bas") {
+										//$rowForm = new Zend_Form_SubForm();
+										$formCreation = new Zend_Form();
+										$formCreation->removeDecorator("form");
+										$formCreation->addDecorator($lienDeco);
+										echo $formCreation->render();
+									}
+								}
+							}
+							if (!isset($lienDeco)) {
+								$infoBulle = preg_replace('/"/', "''", $form->xmlFormConfig->elements->{$elementId}->options->infoBulle);
+								if ($infoBulle) {
+									/** Laurent Pouyet 28/07/11 INFOBULLES **/
+									$etoile = "";
+									if ($elementToRender->isRequired())
+										$etoile = " (*)";
+									$label = $elementToRender->getLabel();
+									echo '<div title="' . $infoBulle . '" class="infoBulle"><label for="' . $elementId . '">' . $label . $etoile . '</label></div>';
+									/*echo '<div class="infoBulle"><label for="'.$elementId.'">'.$label.'</label><span class="spanBulle">'.$infoBulle.'</span></div>';*/
+									$elementToRender->removeDecorator('label');
+								}
+							}
+							//KLEE CORRECTIF BUG MANTIS 4533  :   if(($elementToRender != NULL) && (($elementToRender->getValue()!= "") || ($bouton == "" && $liste == "" && $typeAction==""))) // on vérifie qu'on peut bien afficher l'élément
+							if (($elementToRender != NULL) && (($elementToRender->getValue() != "" || $bouton == "zone" || $bouton == "droite") || ($bouton == "" && $liste == "" && $typeAction == ""))) // on vérifie qu'on peut bien afficher l'élément
+							{
+								if ($typeAction != "listeBouton" && $typeAction != "repetition" && $typeAction != "note") {
+									if (!empty($javascript) && $javascript == "destination")
+										echo "<div id=" . $elementId . "Div>";
+
+									echo $elementToRender->render();
+
+									if (!empty($javascript) && $javascript == "destination")
+										echo "</div>";
+									if ($bouton == 'zone')
+										ContextsManager::getInstance()->getRequest()->setParam($nomTitre, null);
+								}
+							}
+							$typeAction == "";
+							break;
+
+						case 'liens':
+							// TODO à factoriser : comment récupérer la portion de xml représentant la requête SQL
+							// qui renverra les liens
+							$idLiens = (string) $element->getAttribute('id');
+							$libelleLiens = (string) $element->getAttribute('libelle');
+							$type = (string) $element->getAttribute('typeLien');
+							//echo $idLiens;
+							if (isset($form->liensArray[$idLiens])) {
+								// Le libellé
+								echo '<span class="label">' . $libelleLiens . '</span>';
+								// foreach de tous les liens:
+								$compteLien = 0;
+								if ($type == "") {
+									// $keys = array_keys($form->liensArray[$idLiens]);
+
+									foreach ($form->liensArray[$idLiens] as $lien) {
+										$keys = array_keys($lien);
+										$compteLien += 1;
+										if ($compteLien > 1)
+											echo '<span class="label">&nbsp;</span>';
+										if ($keys[0] == 'adresse') {
+											$adresse = $lien[$keys[0]];
+											$libelle = $lien[$keys[1]];
+											$xStockage = $lien[$keys[2]];
+											$tailleDB = taille_2($lien[$keys[3]]);
+										} else {
+											$adresse = $lien[$keys[1]];
+											$libelle = $lien[$keys[0]];
+											$xStockage = $lien[$keys[2]];
+											$tailleDB = taille_2($lien[$keys[3]]);
+										}
+										
+										if (strtolower($xStockage) === 'objectstorage')
+											$tailleFINALE = $tailleDB;
+										else
+											$tailleFINALE = taille($adresse);
+
+										$adresse64 = base64_encode($adresse);
+										$libelle64 = base64_encode($libelle);
+										// print_r($lien);
+										//$adresseTelechargement = 'envoi_fichier?adresse='.$adresse64.'&realName='.$libelle64;
+										//$adresseTelechargement = base64_encode($adresseTelechargement);
+										if (file_exists($adresse) || strtolower($xStockage) === 'objectstorage') {
+											$title = "Télécharger le fichier " . $libelle . " , " . $tailleFINALE;
+											$titreAffiche = $libelle . " , " . $tailleFINALE;
+											$urlParameters = [];
+											if (isset($lien['Id']))
+												$urlParameters[]  = 'SESSION_id2download=' . $lien['Id'];
+											if (isset($lien['docSource']))
+												$urlParameters[]  = 'SESSION_docSource=' . $lien['docSource'];
+											if (isset($lien['adresse']) && !isset($lien['Id']))
+												$urlParameters[]  = 'SESSION_filePath=' . base64_encode($lien['adresse']);
+											if (isset($lien['fromMail']) && $lien['fromMail'] && !isset($lien['Id']))
+												$urlParameters[]  = 'SESSION_fromMail=1';
+
+											$urlParametersJoined = implode("&", $urlParameters);
+											// print_r([$urlParameters, $urlParametersJoined, $lien]);
+											$arrayURLTelechargement = [
+												'controller' => 'index',
+												'action' => 'index',
+												'xml' =>  base64_encode(urlencode("NONE:act_DownloadFile?{$urlParametersJoined}")),
+											];
+											echo '<a class="lien" title="' . $title . '"';
+											//echo ' href="' . $adresseTelechargement . '">';
+											echo ' href="' . $this->url($arrayURLTelechargement) . '">';
+											echo '<img class="middle" alt="Télécharger" src="' . $baseUrl . '/img/bt_telecharger.gif"/>';
+											echo $titreAffiche;
+											echo '</a>';
+										} else
+											//echo "<div style=\"margin-top:5px;font-weight:bold;\">$libelle fichier non disponible</div>";
+											echo "";
+										echo '<div class="clear"></div>';
+										$passage = 1;
+									}
+
+									if (0 == $passage) {
+										$message = "Pas de fichier";
+										echo $message;
+									}
+								} else {
+									if ($type == 'rapport') {
+										$liens = $form->liensArray[$idLiens];
+										while (sizeof($liens) > 0) {
+											$lienConfig = array_shift($liens);
+											// print_r($lienConfig);
+											// Y a-t-il un FKCLIENT=0 dans l'adresse ?
+											$adresse = $lienConfig['adresse'];
+											$adresse = str_replace('FKCLIENT=0&', '', $adresse);
+											// GBA - 20130204 - On retire le target="_blank" qui envoie systématiquement un message d'avertissement sous Chrome
+											//echo '<a target="_blank" title="' . $lienConfig['nom'] . '"';
+											echo '<a title="' . $lienConfig['nom'] . '"';
+											echo ' href="' . $adresse . '">';
+											echo '<img class="middle" alt="Télécharger" src="' . $baseUrl . '/img/bt_telecharger.gif"/>';
+											echo $lienConfig['nom'];
+											echo '</a>';
+											echo '<div class="clear"></div>';
+											// S'ils restent d'autres liens :
+											if (sizeof($liens) > 0)
+												echo '<span class="label">&nbsp;</span>';
+										}
+									} else {
+										$liens = $form->liensArray[$idLiens];
+										while (sizeof($liens) > 0) {
+											$lienConfig = array_shift($liens);
+											// print_r($lienConfig);
+											echo '<a title="' . $lienConfig['title'] . '"';
+											echo ' href="' . $lienConfig['href'] . '">';
+											echo '<img class="middle" alt="Télécharger" src="' . $baseUrl . '/img/bt_telecharger.gif"/>';
+											echo $lienConfig['filename'];
+											echo '</a>';
+											echo '<div class="clear"></div>';
+
+											// S'ils restent d'autres liens :
+											if (sizeof($liens) > 0)
+												echo '<span class="label">&nbsp;</span>';
+										}
+									}
+								}
+							}
+							break;
+						case 'html':
+							$for = (string) $element->getAttribute("id");
+							$config = $form->xmlFormConfigSql->defautValuesHtml->xpath("defautValue[@for='" . $for . "']");
+
+							$html = "";
+							foreach ($config[0]->html->children() as $balise)
+								$html .= $balise->asXML();
+							foreach ($config[0]->sql as $confsql) {
+								$req = $form->executeSqlQuery((string) $confsql);
+								if ($res = mysqli_fetch_array($req))
+									foreach ($res as $key => $value) {
+										if ($key === "Url_Collabora") {
+											$html = str_replace("#var#" . $key . "#/var#", get_collabora_url($value, 0), $html);
+										} elseif ($key === "Url_Modele_Collabora") {
+											$html = str_replace("#var#" . $key . "#/var#", get_collabora_url($value, 1), $html);
+										} else {
+											$html = @str_replace("<var>" . $key . "</var>", $value, $html);
+											$html = @str_replace("#var#" . $key . "#/var#", $value, $html);
+										}
+									}
+							}
+							echo "<div>" . $html . "</div>";
+
+							break;
+						case  'lienTraitement':
+							$actionString = new ActionSqlString(((string) $element->getAttribute("parametres")), '%', $form);
+							$parametres = $actionString->populate()->toString();
+							$parametres = str_replace("&", "|", $parametres);
+							//$infoBulleSpan = '';
+							/*if ($lienTraitementInfoBulle)
+																		$infoBulleSpan = '<span class="spanBulle" >'.$lienTraitementInfoBulle. '</span>';*/
+							echo  '<div><div title="' . $lienTraitementInfoBulle . '" class="infoBulle"><div class="bouton lienTraitement"><a href="#" onclick="return false ; " onfinished="' . ((string) $element->getAttribute("onfinished")) . '" url="' . $this->baseUrl() . '/tt/index/?ttType=' . ((string) $element->getAttribute("type")) . '&parametres=' . $parametres . '">' . ((string) $element->getAttribute("libelle")) . '</a></div></div></div>';
+							/*echo  '<div><div class="infoBulle"><div class="bouton lienTraitement"><a href="#" onclick="return false ; " onfinished="'.((string) $element->getAttribute("onfinished")).'" url="'.$this->baseUrl().'/tt/index/?ttType='.((string) $element->getAttribute("type")).'&parametres='.$parametres.'">'.((string) $element->getAttribute("libelle")).'</a>'.$infoBulleSpan.'</div></div></div>' ; */
+							break;
+						default:
+							echo 'Type d\'élément non reconnu pour l\'instant : ' . $typeElement;
+					}
+				}
+			}
+			if ($type == "static" && $typeAction != "listeBouton")
+				echo '</div>'; //<!-- fin div static-->
+		} else {
+			//echo '$'.$typeElementConfig.'$';
+			if (!empty($type) && $type == 'checkbox') {
+				$elements_checkbox = array();
+				foreach ($groupement->children() as $elementsRecus)
+					$elements_checkbox[] = $elementsRecus;
+
+				$type2 = $elementsRecus->getAttribute('type');
+
+				foreach ($elements_checkbox as $elementsRecus) {
+					$elementId = (string) $elementsRecus->getAttribute('id');
+					$elementsRecus = $form->getElement($elementId);
+					$elementsRecus->clearDecorators();
+					$elementsRecus->addDecorator('label', $libelleGroupement);
+					//$elementsRecus->setOption('size', 5);
+					echo $elementsRecus->render();
+				}
+				// LAURENT GENE CLEAN
+				echo '<div class="checkboxclass">';
+				foreach ($elements_checkbox as $elementsRecus) {
+					$elementId = (string) $elementsRecus->getAttribute('id');
+					$elementsRecus = $form->getElement($elementId);
+					$elementsRecus->clearDecorators();
+					$elementsRecus->addDecorator('ViewHelper');
+
+					if (!empty($type2) && $type2 == 'multicheckbox') {
+						$elementsRecus->setAttrib('onclick', 'alimenteCheckbox($(this).attr("post"),$(this).attr("checked"),$(this).attr("value"));');
+						$elementsRecus->setAttrib('post', 'selection');
+						$elementsRecus->setAttrib('type2', $type2);
+					}
+					//$elementsRecus->setOption('size', 5);
+					echo $elementsRecus->render();
+				}
+				echo '</div><br /><br />';
+				// LAURENT GENE CLEAN END
+			}
+
+			//				if(empty($alignement)) //  Un type d'alignement des input est-il spécifié? Par défaut, alignement NORMAL
+			//				{
+			//				}
+			if ($alignement == "vertical") // alignement vertical collé les uns aux autres
+			{
+				// Le libelle du groupement :
+				// LAURENT GENE CLEAN
+				echo '<span class="label">' . $this->escape($libelleGroupement) . '</span>';
+				echo '<div class="verticalAlignement">';
+				// LAURENT GENE CLEAN END
+				$elementsVerticaux = array();
+				foreach ($groupement->children() as $elementsRecus)
+					$elementsVerticaux[] = $elementsRecus;
+
+				foreach ($elementsVerticaux as $elementsRecus) {
+					$elementId = (string) $elementsRecus->getAttribute('id');
+					$type = (string) $elementsRecus->getAttribute('type');
+					$taille = (string) $elementsRecus->getAttribute('taille');
+					$infoBulle = preg_replace('/"/', "''", $form->xmlFormConfig->elements->{$elementId}->options->infoBulle);
+					$elementsRecusModif = $form->getElement($elementId);
+					if ($infoBulle) {
+						/** Laurent Pouyet 28/07/11 INFOBULLES **/
+						$etoile = "";
+						if ($elementsRecusModif->isRequired())
+							$etoile = " (*)";
+						$label = $elementsRecusModif->getLabel();
+						echo '<div title="' . $infoBulle . '" class="infoBulle" ><label for="' . $elementId . '">' . $label . $etoile . '</label></div>';
+						/*echo '<div class="infoBulle" ><label for="'.$elementId.'">'.$label.'</label><span class="spanBulle" >'.$infoBulle.'</span></div>';*/
+						$elementsRecusModif->removeDecorator('label');
+					}
+					if ($type == "note")
+						echo '</div><div class="note">';
+
+					$elementsRecus = $form->getElement($elementId);
+					if (!empty($taille))
+						$elementsRecus->setAttrib('class', $taille);
+					$elementsRecus->clearDecorators();
+					$elementsRecus->addDecorator('ViewHelper');
+					//$elementsRecus->setOption('size', 5);
+					echo $elementsRecus->render() . '<br>';
+					if ($type == "note")
+						echo '</div><div class="verticalAlignement">';
+				}
+				echo '</div><div class="clear"></div>';
+			} elseif ($alignement == "horizontal") {
+				if (!empty($position) && $position == "top") // TYPE RIB
+				{
+					echo '<div class="labelsUp">';
+					$elementsDuGroupRIB = array();
+					foreach ($groupement->children() as $elementDuGroupRIB)
+						$elementsDuGroupRIB[] = $elementDuGroupRIB;
+
+					foreach ($elementsDuGroupRIB as $elementDuGroupRIB) {
+						$elementId = (string) $elementDuGroupRIB->getAttribute('id');
+						// Récupération du type :
+						$typeInput = (string) $form->xmlFormConfig->elements->$elementId->type;
+						$taille = (string) $elementDuGroupRIB->getAttribute('taille');
+						$date = (string) $elementDuGroupRIB->getAttribute('date');
+						$time = (string) $elementDuGroupRIB->getAttribute('time');
+						$class = (string) $elementDuGroupRIB->getAttribute('class');
+						$infoBulle = preg_replace('/"/', "''", $form->xmlFormConfig->elements->{$elementId}->options->infoBulle);
+						$elementDuGroupRIB = $form->getElement($elementId);
+						$elementDuGroupRIB->clearDecorators();
+						$elementDuGroupRIB->addDecorator('Label', array('requiredSuffix' => ' (*)'));
+						/** Laurent Pouyet 28/07/11 INFOBULLES */
+						if ($infoBulle)
+							$elementDuGroupRIB->addDecorator('label', array(
+								'requiredSuffix' => ' (*)',
+								'class' => 'infoBulle',
+								'title' => $infoBulle,
+								'style' => 'display: block'
+							));
+						/*if ($infoBulle) {
+															$etoile = "";
+															if($elementDuGroupRIB->isRequired())
+									$etoile = " (*)";
+																$label = $elementDuGroupRIB->getLabel();
+																echo '<div title="'.$infoBulle.'" class="infoBulle" style="display: block"><label for="'.$elementId.'">'.$label.$etoile.'</label></div>';
+																//echo '<div class="infoBulle" style="display: block"><label for="'.$elementId.'">'.$label.'</label><span //class="spanBulle">'.$infoBulle.'</span></div>';
+																$elementDuGroupRIB->removeDecorator('label');
+														}*/
+								//RBE 29/06/2023 AJOUT d'un label vide afin d'aligner les LabelsUp aux input
+								if($elementDuGroupRIB->render() != ""){
+									echo $elementDuGroupRIB->render().'<label id="space" style="width:3px;height:-5px;"></label>';
+								}
+					}
+					// LAURENT GENE CLEAN
+					echo '</div>'; //<!-- fin de <div class="labelsUp"> -->
+					echo '<div class="clear clearDelimitantUnGroupementDeTypeRIB"></div>';
+					//<!-- Le libelle du groupement : -->
+					/** LPO libelle groupement + infobulle */
+					if ($infoBulleGroupement) {
+						echo '<div title="' . $infoBulleGroupement . '" class="infoBulle" style="display: block"><span class="label">' . $this->escape($libelleGroupement) . '</span>';
+					} else
+						echo '<span class="label">' . $this->escape($libelleGroupement) . '</span>';
+					// LAURENT GENE CLEAN END
+					foreach ($elementsDuGroupRIB as $elementDuGroupRIB) {
+						$elementId = (string) $elementDuGroupRIB->getAttribute('id');
+						$taille = (string) $elementDuGroupRIB->getAttribute('taille');
+						$class = (string) $elementDuGroupRIB->getAttribute('class');
+						$liste = (string) $elementDuGroupRIB->getAttribute('liste');
+						$reference = (string) $elementDuGroupRIB->getAttribute('reference');
+						$reference_col = (string) $elementDuGroupRIB->getAttribute('reference_col');
+						$date = (string) $elementDuGroupRIB->getAttribute('date');
+						$time = (string) $elementDuGroupRIB->getAttribute('time');
+						$elementDuGroupRIB = $form->getElement($elementId);
+						$elementDuGroupRIB->clearDecorators();
+						$elementDuGroupRIB->addDecorator('ViewHelper');
+						if (preg_match("/\bListeAutoComplete\b/i", $class)) {
+							$elementDuGroupRIB->setAttrib('url', $this->url(array("action" => "liste", "controller" => "ajax")));
+							$elementDuGroupRIB->setAttrib('formName', $nomDuFormulaire);
+							if ($liste)
+								$elementDuGroupRIB->setAttrib('listeId', $liste);
+							if ($reference)
+								$elementDuGroupRIB->setAttrib('reference', $reference);
+							if ($reference_col)
+								$elementDuGroupRIB->setAttrib('reference_col', $reference_col);
+							$elementDuGroupRIB->setAttrib('class', $class . (empty($taille) ? '' : ' ' . $taille));
+						} else
+							$elementDuGroupRIB->setAttrib('class', $taille);
+						if ($date == 'mask')
+							$elementDuGroupRIB->setAttrib('class', 'date ' . $class . (empty($taille) ? '' : ' ' . $taille));
+						elseif ($date == 'calendar')
+							$elementDuGroupRIB->setAttrib('class', 'datepicker ' . $class . (empty($taille) ? '' : ' ' . $taille));
+						elseif ($date == 'both')
+							$elementDuGroupRIB->setAttrib('class', 'datepicker date ' . $class . (empty($taille) ? '' : ' ' . $taille));
+						if ($time == 'mask')
+							$elementDuGroupRIB->setAttrib('class', 'time');
+						elseif ($time == 'both')
+							$elementDuGroupRIB->setAttrib('class', 'timepicker time');
+						echo $elementDuGroupRIB->render();
+					}
+					if ($infoBulleGroupement)
+						echo '</div>';
+				}
+			}
+		}
+		echo '<div class="clear finDeGroupement"></div>';
+	}
+	if (isset($zone->displayButtons) && $zone->displayButtons) {
+		$attributes = get_mangled_object_vars($zone->displayButtons->attributes());
+		if (!isset($attributes['@attributes']['position']) || $attributes['@attributes']['position'] == "bottom" || $attributes['@attributes']['position'] == "both")
+			displayElementsSubmit($form);
+	}
+	echo '</div><!-- fin de <div class="intzone"> -->';
+	echo '</div><!-- fin de <div class="zone"> -->';
+}
+// Zone de soumission
+// $submitElements = $form->getElementsSubmit();
+
+// if (!empty($submitElements)) {
+
+// 	echo '<div class="boutons">';
+
+// 	foreach($submitElements as $submitElement) {
+// 		$boutonDecorator = new Decorators_Bouton();
+// 		//$InfoBulleDecorator = new Decorators_InfoBulles();
+// 		$submitElement->addDecorator($boutonDecorator);
+// 		//$submitElement->addDecorator($InfoBulleDecorator);
+// 		$submitElement->removeDecorator("Label");
+// 		$submitElement->setAttrib('class', 'singleclick');
+
+// 		echo $submitElement->render();
+// 	}
+
+// 	/*foreach ($elementsSubmit as $submitElement) {
+// 		$submitElement->clearDecorators();
+// 		$submitElement->addDecorator('ViewHelper');
+// 		$submitElement->addDecorator('HtmlTag', array('tag' => 'div', 'class' => 'bouton'));
+
+// 		echo $submitElement->render();
+// 	}*/
+
+// 	echo '</div><!-- fin de <div class="boutons"> -->';
+// 	echo '<div class="clear"></div>';
+// }
+
+// Zone de soumission UPDATE MCO 2014-03-18
+displayElementsSubmit($form);
+
+function displayElementsSubmit($form)
+{
+	$submitElements = $form->getElementsSubmit();
+	if (empty($submitElements))
+		return;
+	echo '<div class="boutons">';
+	foreach ($submitElements as $submitElement) {
+		$boutonDecorator = new Decorators_Bouton();
+		//$InfoBulleDecorator = new Decorators_InfoBulles();
+		$submitElement->addDecorator($boutonDecorator);
+		//$submitElement->addDecorator($InfoBulleDecorator);
+		$submitElement->removeDecorator("Label");
+		$submitElement->setAttrib('class', 'singleclick');
+
+		echo $submitElement->render();
+	}
+	echo '</div><!-- fin de <div class="boutons"> -->';
+	echo '<div class="clear"></div>';
+}
+echo '</form>';
+/**
+ * Fonction d'ajout à l'écran du formulaire QAS.
+ *
+ */
+function ajouteFormulaireQAS($formulaire, $reference, $elementsRecus)
+{
+	// Réaffichage des infos en cas d'erreur
+	$userId = ContextsManager::getInstance()->getRequest()->getParam(USER_INPUT);
+	if (is_array($userId)) {
+		$adresse1 = $userId[0];
+		$adresse2 = $userId[1];
+		$codePostal = $userId[2];
+		$ville = $userId[3];
+	}
+	$paysSelectionne = ContextsManager::getInstance()->getRequest()->getParam(DATA_ID);
+	if (empty($paysSelectionne))
+		$paysSelectionne = "FRX";
+	// Récupération de la liste des Pays
+	$fichierListePays = "../application/classes/QAS/countries.all.inc";
+	$handle = fopen($fichierListePays, "r");
+	$contents = fread($handle, filesize($fichierListePays));
+	fclose($handle);
+	$ListePays = explode("\n", $contents);
+	$elements = $formulaire->xmlConfig->user->formConfig->elements;
+	$afficheElement = array();
+	echo '</div><div class="clear"></div>';
+	$increment = 0;
+	foreach ($elements as $elementId => $donnees) {
+		/**
+		 * Laurent Pouyet 20/05/2011 list autocomplete
+		 */
+		$taille = (string) $elementsRecus->getAttribute('taille');
+		$liste = (string) $elementsRecus->getAttribute('liste');
+		$class = (string) $elementsRecus->getAttribute('class');
+		$reference = (string) $elementsRecus->getAttribute('reference');
+		$reference_col = (string) $elementsRecus->getAttribute('reference_col');
+		$elementToRender = $formulaire->getElement($elementId);
+		if (preg_match("/\bListeAutoComplete\b/i", $class)) {
+			$elementToRender->setAttrib('url', $this->url(array("action" => "liste", "controller" => "ajax")));
+			$elementToRender->setAttrib('formName', $nomDuFormulaire);
+			if ($liste)
+				$elementToRender->setAttrib('listeId', $liste);
+			if ($reference)
+				$elementToRender->setAttrib('reference', $reference);
+			if ($reference_col)
+				$elementToRender->setAttrib('reference_col', $reference_col);
+		}
+		/*fin modif*/
+		if (!is_null($donnees->options->QAS)) {
+			$referenceChamp = (string) $donnees->options->QAS;
+			if ($referenceChamp == $reference) {
+				$ordre = (int) $donnees->options->ordre;
+				$element = $formulaire->getElement($elementId);
+				$value = ContextsManager::getInstance()->getRequest()->getParam(USER_INPUT);
+				if ((string) $element->getName() == DATA_ID)
+					$element->setValue($paysSelectionne);
+				elseif (is_array($value))
+					$element->setValue($value[$increment]);
+				echo $element->render();
+				if ((string) $element->getName() != DATA_ID)
+					echo '<div class="clear"></div>';
+				$increment++;
+			}
+		}
+	}
+	//$formulaireQAS = '<LABEL class="optional" for="QASpayx" id="payx">Pays</LABEL>';
+	$formulaireQAS .= '<div class="verticalAlignement">';
+	/*$formulaireQAS .= '<select name="'.DATA_ID.'" id="QASpays" value="" class="large" />';
+
+		foreach($ListePays AS $donnee)
+		{
+			if(!empty($donnee))
+			{
+				$compare = '<option value="'.$paysSelectionne.'">';
+				if(!empty($paysSelectionne) && strpos($donnee,$compare)!== false)
+				{
+					$donnee = str_replace($compare,'<option value="'.$paysSelectionne.'" selected="selected">',$donnee);
+				}
+				$formulaireQAS .= $donnee;
+			}
+		}
+
+		$formulaireQAS .= '</select>';*/
+	if (activeQAS == 1) {
+		$formulaireQAS .= '<div class="bouton" style="margin:-2px 0 5px 5px;"><input type="submit" value="Vérifier l\'adresse" id="submit_QAS_verify" name="submit_QAS_verify_' . $reference . '" style="border:none;" onclick="return validateQAS(this);"></div>';
+		$formulaireQAS .= '<input type="hidden" name="' . COUNTRY_NAME . '" id="' . COUNTRY_NAME . '">';
+		$formulaireQAS .= '<input type="hidden" name="' . CONTROL_COMMAND . '" id="' . CONTROL_COMMAND . '" value="' . CONTROL_VERIFY . '">';
+	}
+	echo $formulaireQAS;
+}
+//echo microtime(true) - $begin;
+?>

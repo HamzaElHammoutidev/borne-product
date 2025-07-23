@@ -1,0 +1,208 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+  <localhost>
+    <user>
+
+	<passageSession>
+		<nom></nom>
+		<valeur></valeur>
+	</passageSession>
+
+<!-- ****************************************************
+*********  Configuration Zend du formulaire  ************
+********************************************************* -->
+<formConfig>
+	<name>frm_BuPrevisionnel_AnneeList</name>
+	<method>post</method>
+	<elements>
+		<!-- Elements -->
+
+		<liste_tableau>
+			<type>textarea</type>
+		</liste_tableau>
+		<liste_tableau2>
+			<type>textarea</type>
+		</liste_tableau2>
+		
+		<e_NouveauBudget>
+			<type>textarea</type>
+			<options>
+				<readonly/><cols>100</cols><rows>3</rows>
+			</options>
+		</e_NouveauBudget>
+		
+		<e_ajoutFormulaire>
+			<type>textarea</type>
+			<options>
+				<readonly/>
+				<cols>100</cols><rows>3</rows>
+			</options>
+		</e_ajoutFormulaire>
+
+		<!-- Boutons action -->
+		<!-- <submitSauver>
+			<type>submit</type>
+			<options>
+				<label>OK</label>
+			</options>
+		</submitSauver>
+		<submitAnnuler>
+			<type>submit</type>
+			<options>
+				<label>Annuler</label>
+			</options>
+		</submitAnnuler> -->
+
+	</elements>
+</formConfig>
+
+
+<!-- **************************************************
+*******  Comportement "métier" du formulaire    *******
+******************************************************* -->
+<formConfigSql>
+
+	<defaultValues>
+		<!-- ______  SQL de lecture de l'objet affiche  ___________ -->
+		<champsTexte>
+<!--			<defautValue>
+				<sql> 
+					SELECT CONCAT(	IFNULL(p.Denomination,'')
+											, '\n\n'
+											, "Cliquer sur une ligne ci-dessous pour saisir/modifier le scénario budgétaire.") AS e_note1
+					FROM peprotegee_completeread p
+					WHERE p.fkClient=%SESSION_ClientId% AND p.fkDossier=%SESSION_DossierId%;
+				</sql>
+			</defautValue>
+-->			<!-- "for" indique la zone a ecrire (indispensable) et le tag "liste" (='liste') indique qu'il s'agit d'une liste a afficher  -->
+			<defautValue for="liste_tableau" liste="liste">
+				<sql>
+			SELECT b.Id AS donneeListe
+					, b.Annee AS `Année`
+					, b.Intitule AS `Intitulé`
+					, IFNULL(FormaterMontant(SUM(IF(LEFT(bc.xCleComptable,1)='6',(bc.MontantUnitaire * bc.Frequence),0))),'0,00') AS `Charges annuelles`
+					, IFNULL(FormaterMontant(SUM(IF(LEFT(bc.xCleComptable,1)='7',(bc.MontantUnitaire * bc.Frequence),0))),'0,00') AS `Revenus annuels`
+					, IFNULL(FormaterMontantSigne(SUM(IF(LEFT(bc.xCleComptable,1)='7',(bc.MontantUnitaire * bc.Frequence),0)) - SUM(IF(LEFT(bc.xCleComptable,1)='6',(bc.MontantUnitaire * bc.Frequence),0))),'0,00') AS 'Equilibre annuel'
+					, IFNULL(FormaterMontant(SUM(IF(LEFT(bc.xCleComptable,1)='6',(bc.MontantUnitaire * bc.Frequence)/12,0))),'0,00') AS 'Charges mensuelles'
+					, IFNULL(FormaterMontant(SUM(IF(LEFT(bc.xCleComptable,1)='7',(bc.MontantUnitaire * bc.Frequence)/12,0))),'0,00') AS 'Revenus mensuels'
+					, IFNULL(FormaterMontantSigne(SUM(IF(LEFT(bc.xCleComptable,1)='7',(bc.MontantUnitaire * bc.Frequence)/12,0)) - SUM(IF(LEFT(bc.xCleComptable,1)='6',(bc.MontantUnitaire * bc.Frequence)/12,0))),'0,00') AS 'Equilibre mensuel'
+					, b.xStatut AS `Statut`
+					, CONCAT('{'
+					,IFNULL(CONCAT('"globalAction":"DOWN:act_',b.xType,'_CompleteRead?SESSION_BudgetId=', b.Id, '",'), '')
+					,'"icon":['
+					,IFNULL(CONCAT('{"type" : "READ" , "action" : "DOWN:act_', b.xType,'_CompleteRead?SESSION_BudgetId=', b.Id, '", "legend" : "Afficher le détail du budget" , "mode" : "nopopup"}'),'{}')
+					,IFNULL(CONCAT(',{"type" : "UPDATE" , "action" : "DOWN:act_', b.xType,'_Update?POST_id2update=', b.Id, '", "legend" : "Modifier les caractéristiques du budget" , "mode" : "popup"}'),'{}')
+					,IFNULL(CONCAT(',{"type" : "DELETE" , "action" : "DOWN:act_BuScenario_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', CAST(b.Id AS CHAR), '", "legend" : "Supprimer le budget" , "mode" : "popup"}'),'{}')
+					,IF	(b.Favori=0
+						, IFNULL(CONCAT(',{"type" : "FAVORIADD" , "action" : "DOWN:act_BuGenerique_Favori?POST_id2update=', b.Id, '&amp;SESSION_FavoriMode=ADD", "class":"iconFavoriAdd", "legend" : "Mettre ce budget par défaut (sur la page de synthèse et dans l inventaire de patrimoine)" , "mode" : "popup"}'),',{}')
+						, IFNULL(CONCAT(',{"type" : "FAVORI" , "class":"iconFavoriDel", "legend" : "Ce budget est par défaut (il sera affiché sur la page de synthèse et dans l inventaire du patrimoine)" , "mode" : "popup"}'),',{}')
+						)
+					,']}'		) AS 'ICON_ACTION'
+							
+					, CONCAT('{"all" : "',IF(b.Favori=1,'font-weight:bold',''),'"'
+							,', "Equilibre annuel" : "'
+							,IF(SUM(IF(LEFT(bc.xCleComptable,1)='7',(bc.MontantUnitaire * bc.Frequence),0)) - SUM(IF(LEFT(bc.xCleComptable,1)='6',(bc.MontantUnitaire * bc.Frequence),0)) #inf# 0
+								,'color:red'
+								,'color:green')
+							, '"'
+							,', "Equilibre mensuel" : "'
+							,IF(SUM(IF(LEFT(bc.xCleComptable,1)='7',(bc.MontantUnitaire * bc.Frequence),0)) - SUM(IF(LEFT(bc.xCleComptable,1)='6',(bc.MontantUnitaire * bc.Frequence),0)) #inf# 0
+								,'color:red'
+								,'color:green')
+							, '"'
+							,'}') AS 'CSS_STYLE'
+					, CONCAT('{"Intitulé" : "',REPLACE(b.Commentaires,'"',"''"),'"}') AS 'INFO_BULLE'
+			FROM cpta_budget_scenario b
+					LEFT JOIN cpta_budget_composante bc
+					ON (    (bc.fkClient = b.fkClient)
+							 AND (bc.fkDossier = b.fkDossier)
+							 AND (bc.fkBudget = b.Id))
+					LEFT JOIN `nmouinondisplayrp` `ip` on (`ip`.`Name` = `b`.`AfficheIP`)
+			WHERE b.fkClient=%SESSION_ClientId% AND b.fkDossier=%SESSION_DossierId%
+			GROUP BY b.Id
+			ORDER BY b.Favori DESC, b.Annee DESC, b.Intitule, b.Id;
+				</sql>
+				<liste>donneeListe</liste>
+			</defautValue>
+			<defautValue for="liste_tableau2" liste="liste">
+						
+						<sql>	SELECT DISTINCT d.ID AS donneeListeDoc
+								, DATE_FORMAT(d.DCreation, '%%d%/%%m%/%%Y') AS 'Date de création'
+								, d.Intitule AS 'Intitulé'
+								, b.Intitule AS 'Budget choisi'
+								, b.Annee AS 'Année'
+								, CONCAT('{'
+									,IFNULL(CONCAT('"globalAction":"DOWN:act_DcRapport_CompleteRead?POST_donneeListeDoc=', d.Id,'",'), '')
+									,'"icon":['
+									,IFNULL(CONCAT('{"type" : "READ" , "action" : "DOWN:act_DcRapport_CompleteRead?POST_donneeListeDoc=', d.Id, '", "legend" : "Afficher le détail du document" , "mode" : "nopopup"}'),'{}')
+									,IFNULL(CONCAT(',{"type" : "UPDATE" , "action" : "DOWN:act_DcRapport_Update?POST_id2update=', d.Id, '", "legend" : "Modifier les caractéristiques du document" , "mode" : "popup"}'),'{}')
+									,IFNULL(CONCAT(',{"type" : "DELETE" , "action" : "DOWN:act_DcGenerique_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', d.Id, '", "legend" : "Supprimer le document" , "mode" : "popup"}'),'{}')
+									,IFNULL(CONCAT(',{"type" : "DOWNLOAD" , "action" : "DOWN:act_DownloadFile?SESSION_id2download=', d.Id, '", "legend" : "Télécharger le document" , "mode" : "popup"}'),'{}')
+									,']}'		) AS 'ICON_ACTION'
+									, CONCAT('{"all" : "',IF(d.Favori=1,'font-weight:bold',''),'"}') AS 'CSS_STYLE'
+							<!-- 202003002_optimisation_XML_Dcrapport : utilisation de la vue dcrapport_shortread au lieu de dcrapport -->
+							<!-- FROM dcrapport d -->
+							FROM dcrapport_shortread d
+							LEFT JOIN cpta_budget_scenario b ON (b.fkClient=d.fkClient AND b.Id=d.Rapport_param03)
+							WHERE d.fkclient=%SESSION_ClientId% AND d.fkDossier=%SESSION_DossierId% AND TopSuppr = 0 AND d.xNature='DcRpBuPrevisionnel'
+							ORDER BY d.DCreation DESC;
+						</sql>
+						<!--<meta_navigation_generique_list>
+                            <meta_navigation_generique_refresh icone="update.png" title="Mettre à jour les données" />
+                        </meta_navigation_generique_list>-->
+						<liste>donneeListeDoc</liste>
+						</defautValue>
+		</champsTexte>
+
+		<!-- _______  SQL d'alimentation des listes deroulantes  ________ -->
+		<listesReference>
+		</listesReference>
+	</defaultValues>
+
+	<!-- ________  SQL de definition des listes de liens  _____ -->
+	<liens>
+	</liens>
+
+	<!-- ________   SQL des actions   _________ -->
+	<actions>
+		<submitSauver>
+			<validation></validation>
+		</submitSauver>
+	</actions>
+
+</formConfigSql>
+
+
+<!-- ****************************************************
+*************  Mise en page du formulaire  **************
+********************************************************* -->
+<formConfigLayout>
+	<gauche>
+		<nouvellesActions>
+		</nouvellesActions>
+		<dossiers>
+		</dossiers> 
+	</gauche>
+	<zone titre="Gestion des budgets" id="zone1">
+		<groupement>
+			<input id="liste_tableau" liste="liste"  droite="3,4,5,6" espaceColonne="1" nom="donneeListe"/>
+			<input id="e_NouveauBudget" bouton="bas">
+				<lienPopup libelle="+ Créer un nouveau budget" url="#" idForm="act_BuScenario_Create">
+				</lienPopup>
+			</input>	
+		</groupement>
+	</zone>
+	<zone titre="Budgets éditables au format PDF" id="zone2">
+					<groupement>
+						<input id="liste_tableau2" liste="liste" espace="0" popup="false" espaceColonne="0" iconeSelection="true" nom="donneeListeDoc"/>
+						<input id="e_ajoutFormulaire" bouton="bas">
+							<lienPopup libelle="Editer un budget au format PDF" url="NOPOPUP" idForm="DOWN:/act_DcRapport_ChoixModele?POST_donneeListe='DcRpBuPrevisionnel'" />
+						</input>	
+					</groupement>
+				</zone>
+</formConfigLayout>
+
+
+    </user>
+  </localhost>
+</form>

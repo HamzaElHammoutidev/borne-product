@@ -1,0 +1,312 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><!-- Le nom de la balise principale n'a pas d'impact -->
+  <localhost><!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+    <user><!-- On pourra réduire d'un niveau ici -->
+
+      <passageSession>
+        <nom>PersonneId</nom>
+        <valeur>%SESSION_PersonneProtegeeId%</valeur>
+      </passageSession>
+      <!-- ______________________________________________________
+
+            Configuration Zend du formulaire
+      ______________________________________________________ -->
+
+      <formConfig>
+        <name>frm_PeProtegee_CompleteRead</name><!-- L'id html du formulaire : <form id="...  -->
+        <method>post</method>
+        <elements>
+        <!-- Les éléments de la zone "IDENTITE" -->
+          <variables_session>
+            <type>textarea</type>
+            <options>
+              <readonly/>
+              <value>Var session = ?</value>
+              <cols>100</cols> <rows>1</rows>
+            </options>
+          </variables_session>
+
+          <identite>
+            <type>textarea</type>
+            <options>
+              <readonly/>
+              <cols>50</cols><!-- KLEE: A ne pas changer -->
+              <rows>1</rows>
+            </options>
+          </identite>
+          <naissance>
+            <type>textarea</type>
+            <options>
+              <readonly/>
+              <cols>50</cols><!-- KLEE: A ne pas changer -->
+              <rows>1</rows>
+            </options>
+          </naissance>
+        <!-- Les éléments de la zone "ADRESSES" -->
+
+          <adresses>
+            <type>textarea</type>
+          </adresses>
+
+
+          <ajoutAdresse>
+            <type>textarea</type>
+            <options>
+              <readonly/>
+              <cols>100</cols><!-- KLEE: A ne pas changer -->
+              <rows>3</rows>
+            </options>
+          </ajoutAdresse>
+
+        <!-- Les éléments de la zone "COORDONNEES" -->
+
+          <coordonnees>
+            <type>textarea</type>
+          </coordonnees>
+
+          <ajoutCoordonnee>
+            <type>textarea</type>
+            <options>
+              <readonly/>
+              <cols>100</cols><!-- KLEE: A ne pas changer -->
+              <rows>3</rows>
+            </options>
+          </ajoutCoordonnee>
+
+          <e_ListeHebergement>
+            <type>textarea</type>
+          </e_ListeHebergement>
+          <e_ajoutHebergement>
+            <type>textarea</type>
+            <options>
+              <readonly/>
+              <cols>100</cols>
+              <rows>3</rows>
+            </options>
+          </e_ajoutHebergement>
+
+<!-- GBA TEST SUPPRESSION	-->
+          <Supprimer>
+            <type>textarea</type>
+            <options>
+              <label>Supprimer</label>
+            </options>
+          </Supprimer>
+<!-- GBA FIN TEST SUPPRESSION	-->
+
+        <!-- PAV : Les boutons (ou liens htxt actifs ?) de niveau formulaire
+        GBA le 21-04-2009 : masque les boutons valider et annuler car NA
+          <submitSauver>
+            <type>submit</type>
+            <options>
+              <label>Valider</label>
+            </options>
+          </submitSauver>
+          <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Annuler</label>
+            </options>
+          </submitAnnuler>
+        -->
+        </elements>
+      </formConfig>
+
+      <!-- ______________________________________________________
+
+          Configuration "métier" spécifique du formulaire
+
+      ______________________________________________________ -->
+
+      <formConfigSql><!-- Exemple d'architecture pour les requêtes SQL -->
+
+        <!-- _____________________________________________
+              Si aiguillage statique
+        _____________________________________________ -->
+
+        <!-- _____________________________________________
+              Alimentation des champs
+        _____________________________________________ -->
+        <defaultValues>
+          <!-- Lecture de l'objet présenté par le formulaire  -->
+          <champsTexte>
+            <defautValue>
+              <sql>
+                <!-- ATTENTION Tous les champs rapportes par le SELECT doivent avoir un element de meme nom -->
+                SELECT Denomination AS identite, Naissance AS naissance,
+                CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+                  , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+                  , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+                  , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+                  , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+                ) AS variables_session
+                FROM peprotegee_shortread WHERE ID =%SESSION_PersonneProtegeeId%;
+              </sql>
+            </defautValue>
+
+<!-- GBA TEST SUPPRESSION	-->
+            <!--<defautValue>
+              <sql>
+              SELECT 'Supprimer' AS Supprimer;
+              </sql>
+            </defautValue>-->
+<!-- GBA FIN TEST SUPPRESSION	-->
+
+            <defautValue for="adresses" liste="liste" >
+              <sql>
+                SELECT ad.Id as id2update1
+                  , ad.Intitule as Intitulé
+                  , CONCAT(IFNULL(ad.Adresse,''),'\n','Tél. : ',IFNULL(ad.tel_fixe,''),'\n','Commentaires : ',IFNULL(ad.commentaires,'')) AS Adresse
+                  <!--, CONCAT('DOWN:act_',ad.xType,'_Update?POST_id2update=', ad.Id) AS 'META_NAVIGATION'
+                  , CONCAT('DOWN:act_',ad.xType,'_Update?POST_id2update=', ad.Id) AS 'META_NAVIGATION_UPDATE'
+                  , CONCAT('DOWN:act_',ad.xType,'_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', ad.Id) AS 'META_NAVIGATION_DELETE'-->
+                  , IF(ad.checkAdresse is null ,'',CONCAT( '&lt;FONT color="#fc7e1e"&gt;',' X','&lt;/FONT&gt;'))	AS 'NC'
+                  , CONCAT('{'
+                    ,IFNULL(CONCAT('"globalAction":"DOWN:act_',ad.xType,'_UPDATE?POST_id2update=', ad.Id,'",'), '')
+                    ,'"icon":['
+                    ,IFNULL(CONCAT('{"type" : "UPDATE" , "action" : "DOWN:act_PeProtegeeAdr_Update?POST_id2update=', ad.Id, '", "legend" : "Modifier" , "mode" : "popup"}'),'{}')
+                    ,IFNULL(CONCAT(',{"type" : "DELETE" , "action" : "DOWN:act_PeProtegeeAdr_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', ad.Id, '", "legend" : "Supprimer" , "mode" : "popup"}'),'{}')
+                    ,IF	(ad.Id!=pe.fkAdrParDefaut
+                      , IFNULL(CONCAT(',{"type" : "FAVORIADD" , "action" : "DOWN:act_PeProtegee_AdrParDefaut?POST_id2update=', ad.Id, '&amp;SESSION_FavoriMode=ADD", "class":"iconFavoriAdd", "legend" : "Mettre cette adresse par défaut" , "mode" : "popup"}'),',{}')
+                      , IFNULL(CONCAT(',{"type" : "FAVORI" , "class":"iconFavoriDel", "legend" : "Cette adresse est par défaut" , "mode" : "popup"}'),',{}')
+                      )
+                  ,']}'		) AS 'ICON_ACTION'
+                  , CONCAT('{"all" : "',IF(ad.Id=pe.fkAdrParDefaut,'font-weight:bold',''),'"}') AS 'CSS_STYLE'
+                  , IF(ad.checkAdresse is null, '',
+                      CONCAT('{"all":"", "NC" : "','  ADRESSE NON CONFORME POUR ENVOI POSTAL : \n',replace(check_adresse_explain(ad.fkClient,ad.Id),'"','_'),'"}')
+                     ) AS 'INFO_BULLE'
+                  FROM tr_adresse ad
+                  LEFT JOIN pe_personne pe ON (pe.fkClient=ad.fkClient AND pe.fkDossier=ad.fkDossier AND pe.Id=ad.fkPers)
+                 WHERE ad.fkClient=%SESSION_ClientId% AND ad.fkDossier=%SESSION_DossierId% AND ad.fkPers=%SESSION_PersonneProtegeeId%
+                 ORDER BY IF(ad.Id=pe.fkAdrParDefaut,1,0) DESC;
+                </sql>
+                <tabEntry>
+                  <champ libelle="Intitulé" />
+                  <champ libelle="Adresse" />
+                </tabEntry>
+              <liste>id2update1</liste>
+            </defautValue>
+
+            <defautValue for="coordonnees" liste="liste">
+              <sql>
+                SELECT c.Id as id2update2
+                  , n.LibelleLong as Intitulé
+                  , CONCAT(IFNULL(IF(c.xNature IN ('EmailPro','EmailPerso'),HtmlMailTo(c.valeur),c.valeur),''),'\n','Commentaires : ',IFNULL(c.commentaires,'')) AS Coordonnée
+                  -- , CONCAT('DOWN:act_',xType,'_Update?POST_id2update=', Id) AS 'META_NAVIGATION'
+                  , CONCAT('DOWN:act_',xType,'_Update?POST_id2update=', Id) AS 'META_NAVIGATION_UPDATE'
+                  , CONCAT('DOWN:act_',xType,'_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', Id) AS 'META_NAVIGATION_DELETE'
+                  FROM pe_coordonnee c LEFT JOIN nmcoordtype n ON (c.xNature = n.Name)
+                 WHERE c.fkPers=%SESSION_PersonneProtegeeId%;
+                </sql>
+              <liste>id2update2</liste>
+            </defautValue>
+
+            <defautValue for="e_listeHebergement" liste="liste">
+              <sql>
+                SELECT s.Id AS donneeListe4
+                      , s.Periode_LibelleLong AS Période
+                      , s.Nature_LibelleLong AS Situation
+                    , s.TypEtab_LibelleCourt  AS 'Type établisst'
+                , CONCAT( '{'
+                        , '"icon":['
+                                  , IFNULL(CONCAT('{"type" : "UPDATE"'
+                                                , ', "action" : "DOWN:act_SitHebergement_Update?POST_id2update=', IFNULL(s.Id,0), '"'
+                                                , ', "legend" : "Modifier", "mode" : "nopopup"}')
+                                          , '{}')
+                                  , ','
+                                  , IFNULL(CONCAT('{"type" : "DELETE"'
+                                                , ', "action" : "DOWN:act_SitHebergement_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', IFNULL(s.Id,0), '"'
+                                                , ', "legend" : "Supprimer", "mode" : "popup"}')
+                                          , '{}')
+                              , ']'
+                        , '}'
+                        ) AS 'ICON_ACTION'
+                  FROM  sithebergement s
+                  WHERE s.fkClient=%SESSION_ClientId% AND s.fkDossier=%SESSION_DossierId%
+                  ORDER BY IFNULL(s.DDebIncluse,'1900-01-01') DESC;
+              </sql>
+              <liste>donneeListe4</liste>
+            </defautValue>
+
+          </champsTexte>
+
+          <!-- 	Contenu des listes de références -->
+          <listesReference>
+          </listesReference>
+
+        </defaultValues>
+
+        <defautValuesHtml>
+          <defautValue for="e_NoteHebergement">
+
+            <html>
+              <div class="font_default_color" align="center">
+                <p>Cette zone permet de saisir l'historique d'hébergement du majeur (période, domicile/établissement, type d'hébergement).</p>
+                <p>Ces données seront utilisées pour les statistiques DDETS et pour le calcul de la participation du majeur.</p>
+                <p><i>(Cette zone est également présente dans l'écran dédié à la participation du majeur)</i></p>
+              </div>
+            </html>
+          </defautValue>
+        </defautValuesHtml>
+        <!-- _____________________________________________
+                SQL des actions
+        _____________________________________________ -->
+        <actions>
+          <submitSauver>
+            <prevalidation>
+
+            </prevalidation>
+            <validation>
+
+            </validation>
+          </submitSauver>
+        </actions>
+      </formConfigSql>
+
+      <!-- ______________________________________________________
+
+          Mise en page du formulaire
+      ______________________________________________________ -->
+      <formConfigLayout>
+        <gauche>
+          <nouvellesActions>
+            <!-- <input libelle="Modifier l'organisation" lien="act_DoDossier_CompleteRead" /> -->
+          </nouvellesActions>
+          <dossiers>
+            <!-- <input libelle="Organisation interne" lien="act_DoDossier_CompleteRead" /> -->
+          </dossiers>
+      </gauche>
+
+        <zone titre="Adresse(s)" id="zone1">
+          <groupement>
+            <input id="adresses" liste="liste" popup="true" nom="id2update1"/>
+            <input id="ajoutAdresse" bouton="bas">
+              <lienPopup libelle="+ Créer une nouvelle adresse" url="#" idForm="act_PeProtegeeAdr_Create">
+              </lienPopup>
+            </input>
+          </groupement>
+        </zone>
+        <zone titre="Coordonnées" id="zone2">
+          <groupement>
+            <input id="coordonnees" liste="liste" popup="true" nom="id2update2"/>
+            <input id="ajoutCoordonnee" bouton="bas">
+              <lienPopup libelle="+ Créer une nouvelle coordonnée" url="#" idForm="act_CoCoordonnee_Create">
+              </lienPopup>
+            </input>
+          </groupement>
+        </zone>
+        <zone titre="Historique de l'hébergement du majeur" id="zone40">
+          <groupement>
+            <html id="e_NoteHebergement" />
+          </groupement>
+          <groupement>
+            <input id="e_listeHebergement" liste="liste" nom="donneeListe4" popup="false"/>
+            <input id="e_ajoutHebergement" bouton="bas">
+              <lienPopup libelle="+ Créer une nouvelle période" url="#" idForm="act_SitHebergement_Create" />
+            </input>
+          </groupement>
+        </zone>
+      </formConfigLayout>
+    </user>
+  </localhost>
+</form>

@@ -1,0 +1,217 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+  <localhost>
+    <user>
+
+<!-- ****************************************************
+*********  Configuration Zend du formulaire  ************
+********************************************************* -->
+<formConfig>
+  <name>frm_FcPeProtegee_CompleteRead</name>
+  <method>post</method>
+  <elements>
+    <e_fil_intitule><type>text</type></e_fil_intitule>
+    <!-- Elements -->
+    <e_personne>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>99</cols><rows>3</rows>
+      </options>
+    </e_personne>
+
+    <e_ListeLigneFacture>
+      <type>textarea</type>
+    </e_ListeLigneFacture>
+    <e_ajoutLigneFactureEmolument>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>100</cols><!-- KLEE: A ne pas changer -->
+        <rows>3</rows>
+      </options>
+    </e_ajoutLigneFactureEmolument>
+    <e_ajoutLigneFactureGenerique>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>100</cols><!-- KLEE: A ne pas changer -->
+        <rows>3</rows>
+      </options>
+    </e_ajoutLigneFactureGenerique>
+
+    <e_xStatut>
+      <type>select</type>
+      <options>
+        <label>Statut de validation</label>
+        <required>True</required>
+      </options>
+    </e_xStatut>
+
+    <!-- Boutons action -->
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Valider</label>
+      </options>
+    </submitSauver>
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Annuler</label>
+      </options>
+    </submitAnnuler>
+
+  </elements>
+</formConfig>
+
+
+<!-- **************************************************
+*******  Comportement "métier" du formulaire    *******
+******************************************************* -->
+<formConfigSql>
+
+  <defaultValues>
+    <!-- ______  SQL de lecture de l'objet affiche  ___________ -->
+    <champsTexte>
+  <!--1er cas d'erreur : la requête qui remplit "e_fil_intitule" est isolée
+      <defautValue>
+        <sql> 
+          SELECT	CONCAT('Facture no', f.Id) AS e_fil_intitule
+          FROM fcpeprotegee f
+          WHERE f.fkClient=%SESSION_ClientId% AND f.Id=%POST_donneeListe3%;
+        </sql>
+      </defautValue>	-->
+
+      <defautValue>
+        <sql>
+  <!-- 2nd cas d'erreur : la requête qui remplit "e_fil_intitule" est commune avec d'autres éléments
+  -->
+    SELECT  CONCAT( 'Facture n°', f.No) AS e_fil_intitule
+          , f.xValidationStatut AS e_xStatut
+          FROM fcpeprotegee f
+          WHERE f.fkClient=%SESSION_ClientId% AND f.Id=%SESSION_FactureId%;
+        </sql>
+      </defautValue>
+      <defautValue for="e_ListeLigneFacture" liste="liste">
+            <sql>SELECT Id AS donneeListe
+          , Nature_LibelleLong AS Nature
+          , IFNULL(Intitule, '-') AS 'Intitulé'
+          , IF(	PerPrestMoisDebInc=PerPrestMoisFinInc
+            , CONCAT(PerPrestMoisDebInc,'/',AnneePrestation)
+            , CONCAT(PerPrestMoisDebInc,'-',PerPrestMoisFinInc,'/',AnneePrestation)) AS 'Mois facturés'
+          , Montant AS 'Montant'
+          , IF('%SESSION_DejaReglee%' = '0', CONCAT('DOWN:act_', xType, '_Update'), '') AS 'META_NAVIGATION'
+          , IF('%SESSION_DejaReglee%' = '0', CONCAT('DOWN:act_', xType, '_Update'), '') AS 'META_NAVIGATION_UPDATE'
+          , IF('%SESSION_DejaReglee%' = '0', CONCAT('DOWN:act_', xType, '_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', Id),'') AS 'META_NAVIGATION_DELETE'
+      FROM flemolument			
+      WHERE fkClient=%SESSION_ClientId%
+        AND fkFacture=%SESSION_FactureId%
+      ORDER BY AnneePrestation,PerPrestMoisDebInc;
+        </sql>
+        <liste>donneeListe</liste>
+      </defautValue>
+      </champsTexte>
+            <!-- _______  SQL d'alimentation des listes deroulantes  ________ -->
+        <listesReference>
+            <e_xStatut>
+              <sql>	SELECT Name, LibelleLong 
+          FROM nmstatutinfo
+          ORDER BY Ordre, Name;
+              </sql>
+              <valueCol>Name</valueCol>
+              <labelCol>LibelleLong</labelCol>
+            </e_xStatut>
+    </listesReference>
+  </defaultValues>
+  <defautValuesHtml>
+     <defautValue for="infoFacture">
+      <sql> 
+    SELECT  CONCAT( f.No, ' pour ', IFNULL(f.p_Denomination,'')) AS v_NumFac
+          , IFNULL(f.Intitule,'-') AS v_Intitule
+          , IFNULL(DATE_FORMAT(DEmission,'%%d%/%%m%/%%Y'),'Non renseignée') AS v_Date
+          , IF(ISNULL(ob.Id), 'Aucun', IFNULL(ob.Intitule,'Aucun')) AS v_Contrat
+      FROM fcpeprotegee f
+      LEFT JOIN obgenerique_shortread ob
+        ON ob.fkClient = f.fkClient
+       AND ob.Id = f.fkOb
+      WHERE f.fkClient=%SESSION_ClientId% AND f.Id=%SESSION_FactureId%;
+      </sql>
+      <html>
+        <div class="font_default_color">
+          <fieldset>
+            <strong>Facture : </strong><var>v_NumFac</var><br/>
+            <strong>Intitulé : </strong><var>v_Intitule</var><br/>
+            <strong>Contrat associé : </strong><var>v_Contrat</var><br/>
+            <strong>Date : </strong><var>v_Date</var><br/>
+          </fieldset>
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+  <!-- ________  SQL de definition des listes de liens  _____ -->
+  <liens>
+    <lien id="DownloadReport">
+      <sql>	SELECT Doc_nom as nom, Url_Zoho as adresse 
+          FROM dcrapport 
+          WHERE fkClient=%SESSION_ClientId% AND xType='DcRpChoixMPFacture' AND Rapport_param02=%SESSION_FactureId%;
+      </sql>
+        </lien>
+  </liens>
+
+  <!-- ________   SQL des actions   _________ -->
+  <actions>
+    <submitSauver>
+      <validation>
+        <sql>CALL PS_FcGenerique_ChgtStatut_Val(@xml, %SESSION_UserId%, %SESSION_ClientId%
+                            , %SESSION_FactureId%, %FIELD_e_xStatut%, Null);
+          SELECT @xml;
+        </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+
+</formConfigSql>
+
+
+<!-- ****************************************************
+*************  Mise en page du formulaire  **************
+********************************************************* -->
+<formConfigLayout update="DOWN:act_FcPeProtegee_Update?POST_id2update=%SESSION_FactureId%">
+   <gauche>
+    <nouvellesActions>
+    </nouvellesActions>
+    <dossiers>
+    </dossiers>
+   </gauche>
+  <zone titre="En-tête de la facture" id="zone1">
+    <groupement type="static">
+      <html id="infoFacture" />
+    </groupement>
+  </zone>
+  <zone titre="Lignes de facturation" id="zone2">
+    <groupement>
+      <input id="e_ListeLigneFacture" liste="liste" espace="0" popup="true" droite="4,5,6" espaceColonne="1" iconeSelection="true" />
+      <!-- PAV : Lorsqu'il n'y a qu'une seule liste il ne faut pas mettre l'attribut nom sinon elle ne s'affiche pas !!! -->
+      <input id="e_ajoutLigneFactureEmolument" bouton="bas">
+        <lienPopup libelle="+ Ajouter une ligne avec l'assistant" url="#" idForm="frm_FlEmolument_Create" />
+      </input>
+      <input id="e_ajoutLigneFactureGenerique" bouton="bas">
+        <lienPopup libelle="+ Ajouter une ligne en mode manuel" url="#" idForm="frm_FlMensuelle_Create" />
+      </input>
+    </groupement>
+  </zone>
+  <zone titre="Validation et émission de la facture" id="zone3">
+    <groupement>
+            <input id="e_xStatut"/>
+    </groupement>
+    <groupement>
+      <liens libelle="Cliquez ici pour visualiser la facture >>> " id="DownloadReport" typeLien='rapport'/>
+    </groupement>
+  </zone>
+</formConfigLayout>
+
+
+    </user>
+  </localhost>
+</form>

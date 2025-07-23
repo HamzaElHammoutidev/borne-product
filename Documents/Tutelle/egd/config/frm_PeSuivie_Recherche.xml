@@ -1,0 +1,253 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+<passageSession>
+  <nom></nom>
+  <valeur></valeur>
+</passageSession>
+
+<!-- _______________	Configuration Zend du formulaire 
+__________________________________________________________________ -->
+
+<formConfig>
+  <name>frm_PeSuivie_Recherche</name>		<!-- L'id html du 
+formulaire : <form id="...  --> <method>post</method>
+
+  <elements> <!--
+____________________________   ZONE DE TABLEAU CLIQUABLE 
+___________________________________ -->
+
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+
+      <!-- listeTableau va contenir par la suite le tableau.
+       Il faut toujours mettre une balise type, contenant l'information "textarea" -->
+    <note_01>
+        <type>textarea</type>
+      <options>
+      <readonly/>
+      <value>Entrez dans l'un des champs ci-dessous une chaîne de caractères à rechercher</value>
+      <cols>100</cols>
+      <rows>1</rows>
+      </options>
+    </note_01>
+
+    <e_ref_dossier>
+      <type>text</type>
+      <options>
+        <label>Réf. dossier</label>
+      </options>
+    </e_ref_dossier>
+    <e_num_tel>
+      <type>text</type>
+      <options>
+        <label>N° de téléphone</label>
+      </options>
+    </e_num_tel>
+    <e_Mail>
+      <type>text</type>
+      <options>
+        <label>Mail</label>
+      </options>
+    </e_Mail>
+    <e_num_caf>
+      <type>text</type>
+      <options>
+        <label>n° CAF</label>
+      </options>
+    </e_num_caf>
+    <e_Nom>
+      <type>Text</type>
+      <options>
+        <label>Nom contient</label>
+        <infoBulle>Pour rechercher rapidement un protégé, tapez une série de caractères contenue dans son nom ou son prénom ou sa référence interne puis utilisez la touche "Entrée" du clavier pour lancer la recherche</infoBulle>
+      </options>
+    </e_Nom>
+    <e_num_chrono>
+      <type>text</type>
+      <options>
+        <label>Réf. chrono</label>
+      </options>
+    </e_num_chrono>
+    <e_adresse>
+      <type>text</type>
+      <options>
+        <label>Adresse</label>
+      </options>
+    </e_adresse>
+    <e_nir>
+      <type>text</type>
+      <options>
+        <label>NIR</label>
+      </options>
+    </e_nir>
+    <e_datenaissance>
+      <type>customElement</type>
+      <options>
+        <validators>
+          <isDate>
+            <validator>Date</validator>
+          </isDate>
+        </validators>
+        <label>Date de naissance</label>
+      </options>
+    </e_datenaissance>
+    <e_datedeces>
+      <type>customElement</type>
+      <options>
+        <validators>
+          <isDate>
+            <validator>Date</validator>
+          </isDate>
+        </validators>
+        <label>Date de décès</label>
+      </options>
+    </e_datedeces>
+    <e_num_RG>
+      <type>text</type>
+      <options>
+        <label>n° RG</label>
+      </options>
+    </e_num_RG>
+    <submitSauver>
+        <type>submit</type>
+        <options>
+          <label>Rechercher</label>
+        </options>
+    </submitSauver>
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Annuler</label>
+      </options>
+    </submitAnnuler>
+  </elements>
+</formConfig>
+
+<!-- ______________________________________________________________________
+
+    Configuration "métier" spécifique du formulaire
+____________________________________________________________________________ -->
+
+<formConfigSql>
+  <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+  <defaultValues>
+    <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+          , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+          , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+          , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+          , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+      <!--		, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')	-->
+        ) AS variables_session;
+        </sql>
+      </defautValue>
+      <!-- Dans le cadre d'une liste, le tag "for" indiquant la zone où écrire est indispensable,
+       et le tag liste contenant "liste" permet d'indiquer qu'il s'agit d'une liste à afficher  -->
+
+    </champsTexte>
+
+    <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+  
+  <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+  <liens>
+  </liens>
+
+  <!-- _________________________________    SQL des actions     _____________________________________________ -->
+  <actions>
+    <submitSauver>
+      <prevalidation></prevalidation>
+      <validation>
+        <sql>
+  CALL PS_Charge_5_VariableSession_Val( @xml
+                                      , 'ctxActPeSuivieRecherche'
+                                      , CONCAT_WS( '|'
+                                                 , IFNULL(%FIELD_e_ref_dossier%,'')
+                                                 , IFNULL(%FIELD_e_num_tel%,'')
+                                                 , IFNULL(%FIELD_e_Mail%,'')
+                                                 , IFNULL(%FIELD_e_num_caf%,'')
+                                                 , IFNULL(%FIELD_e_Nom%,'')
+                                                 , IFNULL(%FIELD_e_num_chrono%,'')
+                                                 , IFNULL(%FIELD_e_adresse%,'')
+                                                 , IFNULL(%FIELD_e_nir%,'')
+                                                 , IFNULL(%FIELD_e_num_RG%,'')
+                                                 , IFNULL(%FIELD_e_datenaissance%,'')
+                                                 , IFNULL(%FIELD_e_datedeces%,'')
+                                                 )
+                                      , NULL, NULL
+                                      , NULL, NULL
+                                      , NULL, NULL
+                                      , 'ctxActPeSuivieRecherche_sqlString'
+                                      , fn_Pe_ExtractStringToSQL( 'frm_PeSuivie_Recherche'
+                                                                , CONCAT_WS( '|'
+                                                                           , IFNULL(%FIELD_e_ref_dossier%,'')
+                                                                           , IFNULL(%FIELD_e_num_tel%,'')
+                                                                           , IFNULL(%FIELD_e_Mail%,'')
+                                                                           , IFNULL(%FIELD_e_num_caf%,'')
+                                                                           , IFNULL(%FIELD_e_Nom%,'')
+                                                                           , IFNULL(%FIELD_e_num_chrono%,'')
+                                                                           , IFNULL(%FIELD_e_adresse%,'')
+                                                                           , IFNULL(%FIELD_e_nir%,'')
+                                                                           , IFNULL(%FIELD_e_num_RG%,'')
+                                                                           , IFNULL(%FIELD_e_datenaissance%,'')
+                                                                           , IFNULL(%FIELD_e_datedeces%,'')
+                                                                           )
+                                                               )
+                                      );
+  SELECT @xml;
+  </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+<!-- ______________________________________________________________________
+
+        Mise en page du formulaire
+_________________________________________________________________________ -->
+<formConfigLayout>
+  <gauche>
+  </gauche>
+  <zone titre="Rechercher une personne suivie" id="zone1">
+    <groupement>
+      <input id="note_01" type="note"/>
+    </groupement>
+    <groupement>
+      <input id="e_ref_dossier" taille="xl" />
+      <input id="e_num_chrono" taille="xl" />
+    </groupement>
+    <groupement>
+      <input id="e_num_RG" taille="xl" />
+      <input id="e_nir" taille="xl" />
+    </groupement>
+    <groupement>
+      <input id="e_Nom" taille="xl" />
+      <input id="e_num_caf" taille="xl" />
+    </groupement>
+    <groupement>
+      <input id="e_Mail" taille="xl" />
+      <input id="e_num_tel" taille="xl" />
+    </groupement>
+    <groupement>
+      <input id="e_adresse" taille="xl" />
+    </groupement>
+    <groupement>
+      <input id="e_datenaissance" date="both" />
+      <input id="e_datedeces" date="both" />
+    </groupement>
+  </zone>
+</formConfigLayout>
+</user>
+</localhost>
+</form>

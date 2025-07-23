@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+			<passageSession>
+				<nom></nom>
+				<valeur></valeur>
+			</passageSession>
+			
+		<!--*****************************************************************************
+			*********  Partie 1 (formConfig): Configuration Zend du formulaire  *********-->
+			<formConfig>
+				<name>frm_PrPrefTexte_Create</name>
+				<method>post</method>
+				<elements>
+
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+
+					<Valeur>
+						<type>textarea</type>
+						<options>
+							<label>Valeur</label>
+							<cols>75</cols> <rows>5</rows>
+						</options>
+					</Valeur>
+					
+				<!-- Les boutons de niveau formulaire -->
+					<submitSauver>
+						<type>submit</type>
+						<options>
+							<label>Valider</label>
+						</options>
+					</submitSauver>
+					
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>
+
+				</elements>
+			</formConfig>
+			
+		<!--*******************************************************************************************
+			*******  Partie 2 (formConfigSql): Configuration "métier" spécifique du formulaire  *******-->
+			<formConfigSql><!-- Exemple d'architecture pour les requêtes SQL -->
+			<!--******** Si aiguillage statique **********-->
+			<!--****** SQL d'alimentation des champs *****-->
+				<defaultValues>
+					<!-- Lecture de l'objet présenté par le formulaire  -->
+					<champsTexte>
+						<defautValue>
+							<sql>
+							SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+								, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+								, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+								, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+								, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+								, ' ; POST_IdClient=',IFNULL(%POST_IdClient%,'null')
+								, ' ; POST_IdDossier=',IFNULL(%POST_IdDossier%,'null')
+								, ' ; POST_IdEntite=',IFNULL(%POST_IdEntite%,'null')
+								, ' ; POST_IdNewEntite=',IFNULL(%POST_IdNewEntite%,'null')
+								, ' ; POST_IdUser=',IFNULL(%POST_IdUser%,'null')
+								, ' ; POST_prefName=',IFNULL(%POST_prefName%,'null')
+							) AS variables_session ;
+							</sql>
+						</defautValue>
+						<defautValue>
+							<sql>
+								SELECT pr.ValeurTxt	AS Valeur
+								FROM tr_preference pr
+								WHERE pr.fkClient=%POST_IdClient%
+								  AND pr.fkDossier=%POST_IdDossier%
+								  AND pr.fkEntite=%POST_IdEntite%
+								  AND pr.fkUser=%POST_IdUser%
+								  AND pr.Name=%POST_prefName%;
+							</sql>
+						</defautValue>
+					</champsTexte>
+
+					<!-- 	Contenu des listes de références -->
+					<listesReference>
+						<!-- Liste des champs devant faire l'objet d'une requête SQL pour alimentation -->
+					</listesReference>
+				</defaultValues>
+				
+				<defautValuesHtml>
+					<defautValue for="e_preference">
+						<sql> 	SELECT  nm.Description AS 'Description'
+									  , en.LibelleLong AS 'Entite'
+								FROM tr_nomenclatures nm
+								JOIN tr_preference pr ON pr.Name = nm.Name
+								JOIN do_entite en ON en.fkClient=%SESSION_ClientId% AND en.Id=%POST_IdNewEntite%
+								WHERE pr.fkClient=%POST_IdClient%
+								  AND pr.fkDossier=%POST_IdDossier%
+								  AND pr.fkEntite=%POST_IdEntite%
+								  AND pr.fkUser=%POST_IdUser%
+								  AND pr.Name=%POST_prefName%
+								  AND nm.xType='NmPrefName';
+						</sql>
+						<html>
+							<div class="font_default_color">
+								<fieldset>
+									<legend><strong>Personnalisation d'une préférence</strong></legend>
+									<strong>Entité concernée : </strong><var>Entite</var><br/>
+									<strong>Description : </strong><var>Description</var><br/>
+								</fieldset>
+							</div>
+						</html>
+					</defautValue>				
+				</defautValuesHtml>
+
+			<!--********** SQL des actions **********-->
+				<actions>
+					<submitSauver>
+						<prevalidation>
+						</prevalidation>
+						<validation>
+							<sql>
+								CALL PS_PrPrefTexte_Create_Val(@xml
+															  , %SESSION_UserId%
+															  , %SESSION_ClientId%
+															  , %POST_IdDossier%
+															  , %POST_IdNewEntite%
+															  , %POST_prefName%
+															  , %FIELD_Valeur%
+								);
+							 	SELECT @xml;
+							</sql>
+						</validation>
+					</submitSauver>
+				</actions>
+			</formConfigSql>
+
+		<!--*****************************************************************************
+			*********  Partie 3 (formConfigLayout): Mise en page du formulaire  *********-->
+			<formConfigLayout>
+				<zone titre="Paramétrage de la préférence">
+					<groupement>
+						<html id="e_preference" />
+					</groupement>
+					<groupement>
+						<input id="Valeur" taille="xl"/>
+					</groupement>
+				</zone>
+			</formConfigLayout>
+			
+		</user>
+	</localhost>
+</form>

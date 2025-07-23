@@ -1,0 +1,463 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+<localhost>
+<user>
+
+<passageSession>
+  <nom/>
+  <valeur/>
+</passageSession>
+
+<!-- ________________________________________________________________
+      Configuration Zend du formulaire
+__________________________________________________________________ -->
+
+<formConfig>
+  <name>frm_DcCourrierEmis_List</name>
+  <!-- L'id html du formulaire : <form id="...  -->
+  <method>post</method>
+  <elements>
+    <!-- ____________________________   ZONE DE TABLEAU CLIQUABLE   ___________________________________ -->
+
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols>
+        <rows>1</rows>
+      </options>
+    </variables_session>
+
+    <!-- listeTableau va contenir par la suite le tableau.
+     Il faut toujours mettre une balise type, contenant l'information "textarea" -->
+    <listeTableau1>
+      <type>textarea</type>
+    </listeTableau1>
+    <listeTableau2>
+      <type>textarea</type>
+    </listeTableau2>
+    <listeTableau3>
+      <type>textarea</type>
+    </listeTableau3>
+    <e_FiltreActuel>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>100</cols>
+        <rows>1</rows>
+      </options>
+    </e_FiltreActuel>
+    <ajoutDcCourrierEmis>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>100</cols>
+        <!-- KLEE: A ne pas changer -->
+        <rows>3</rows>
+      </options>
+    </ajoutDcCourrierEmis>
+  </elements>
+</formConfig>
+
+<!-- ______________________________________________________________________
+
+    Configuration "métier" spécifique du formulaire
+____________________________________________________________________________ -->
+
+<formConfigSql>
+  <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+  <defaultValues>
+    <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+    <champsTexte>
+
+      <defautValue>
+        <sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+          , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+          , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+          , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+          , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+          <!--		, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')	-->
+        ) AS variables_session;
+        </sql>
+      </defautValue>
+      <defautValue>
+        <sql>SELECT CONCAT('Filtre actuel : Statut = ',IF('%SESSION_FiltreName%'='','Tous','%SESSION_FiltreName%')) AS e_FiltreActuel;
+        </sql>
+      </defautValue>
+
+      <!-- Dans le cadre d'une liste, le tag "for" indiquant la zone où écrire est indispensable,
+       et le tag liste contenant "liste" permet d'indiquer qu'il s'agit d'une liste à afficher  -->
+      <defautValue for="listeTableau1" liste="liste">
+        <sql>SELECT d.Id AS donneeListeDoc
+        , CONCAT(ChronoClientType,'|',if(d.fkVariante is not null and v.xStatut='Temporaire','Publip.','')) AS 'Chrono|Publip.'
+        , CONCAT(DATE_FORMAT(d.DCreation, '%%d%/%%m%/%%y %%H:%%i'), '|', DATE_FORMAT(d.DMaj, '%%d%/%%m%/%%y %%H:%%i')) AS 'Création|Maj'
+        -- , d.c_destinataire AS 'Destinataire'
+        , IF(d.TypeEnvoi='Mail', CONCAT_WS('|',p.Denomination_NP,d.mail_To,d.mail_Cc,d.mail_Cci), d.c_destinataire) AS 'Destinataire'
+        , CONCAT(IFNULL(LEFT(d.Intitule,50),''),'|',IFNULL(LEFT(REPLACE(HtmlToText_v2(cour_Objet),'\n',''),50),'')) AS 'Intitulé du document|Objet du courrier'
+          <!--, IF(CHAR_LENGTH(d.cour_Objet) #sup# 50,CONCAT(LEFT(d.cour_Objet,50),'...'),d.cour_Objet) AS 'Objet'-->
+        , CONCAT(IFNULL(stat.LibelleCourt,'')
+            ,IF(d.xStatut='EchecEnvoi' AND d.TypeEnvoi!='Mail',IFNULL(CONCAT('\n',IF(CHAR_LENGTH(histo.shortstatus) #sup# 20,CONCAT(LEFT(histo.shortstatus,20),'...'),histo.shortstatus)),''),'')
+            ,IF(d.TypeEnvoi='Mail' and histo.shortstatus='EchecEnvoi' and d.xStatut!='EnvoyeManuellement' and d.xStatut!='EchecEnvoi', REPLACE(IFNULL(CONCAT('\n',IF(CHAR_LENGTH(histo.shortstatus) #sup# 20,CONCAT(LEFT(histo.shortstatus,20),'...'),histo.shortstatus)),''),'EchecEnvoi','Envoi en echec') ,'')
+            ,IF(d.TypeEnvoi!='Mail' and d.xStatut!='EnvoyeManuellement',IFNULL(CONCAT('\n',HtmlLinkLRAR(Courrier_NumLRAR)),''),'')
+            ) AS 'Statut'
+          <!--, d.TailleFichier AS 'Taille\n(ko)'
+        , CONCAT(n.LibelleCourt,' / ',nb.LibelleCourt,'\nArch std : ',archs.LibelleCourt,'\nArch lég. : ',archs.LibelleCourt) AS 'Envoi Postal' -->
+        , CONCAT(pe.trigramme,'|',pee.trigramme) AS 'Rédac.|Sign.'
+        , IF(d.TypeEnvoi='Mail','&amp;nbsp;&amp;nbsp;','&amp;nbsp;') as 'Type&lt;br/&gt;envoi'
+        <!-- , CONCAT(IFNULL(d.TypeEnvoi,''),'\n',IFNULL(n.LibelleCourt,''),'\n',IFNULL(nb.LibelleCourt,'')) AS 'Option\nenvoi' -->
+        , CONCAT(IFNULL(n.LibelleCourt,''),'\n',IFNULL(nb.LibelleCourt,'')) AS 'Option\nenvoi'
+          <!--, CONCAT('DOWN:act_DcCourrierEmis_CompleteRead?SESSION_DocumentId=',d.Id) AS 'META_NAVIGATION'
+        , CONCAT('DOWN:act_',d.xType,'_Update?POST_id2update=', d.Id) AS 'META_NAVIGATION_UPDATE'
+        , CONCAT('DOWN:act_DcGenerique_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', d.Id) AS 'META_NAVIGATION_DELETE'
+        , CONCAT('NONE:act_DownloadFile?SESSION_id2download=',d.Id) AS 'META_NAVIGATION_DOWNLOAD'-->
+        , CONCAT('{'
+            ,IFNULL(CONCAT('"globalAction":"DOWN:act_DcCourrierEmis_CompleteRead?SESSION_DocumentId=', d.Id,'",'), '')
+            ,'"icon":['
+            ,IFNULL(CONCAT('{"type" : "READ" , "action" : "NONE:act_DcCourrierEmis_CompleteRead?SESSION_DocumentId=', d.Id, '", "legend" : "Afficher le détail du courrier" , "mode" : "nopopup"}'),'{}')
+            ,IFNULL(CONCAT(',{"type" : "UPDATE" , "action" : "DOWN:act_',d.xType,'_Update?POST_id2update=', d.Id, '", "legend" : "Mettre à jour les informations générales" , "mode" : "popup"}'),',{}')
+            ,IFNULL(CONCAT(',{"type" : "DELETE" , "action" : "DOWN:act_',d.xType,'_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', d.Id, '", "legend" : "Supprimer le courrier" , "mode" : "popup"}'),',{}')
+            ,IFNULL(CONCAT(',{"type" : "COURCOPY" , "action" : "DOWN:act_DcCourrierEmis_CreateCopy?POST_id2update=', d.Id, '#et#SESSION_DocumentId=', d.Id, '", "class":"iconCourrierCopy", "legend" : "Copier le courrier" , "mode" : "nopopup"}'),',{}')
+            , IF( d.Courrier_xType = 1
+                , CASE
+                    WHEN d.xStatut IN ('Envoye','EnvoyeManuellement') THEN
+                      IFNULL(CONCAT(',{"type" : "COURUPDATELOCK" , "action" : "", "class":"iconCourrierUpdateLock", "legend" : "Le courrier a déjà été envoyé et n''est donc plus modifiable" , "mode" : "popup"}'),',{}')
+                    WHEN (d.xStatut IN ('SignatureSup','SignatureResp') AND FIND_IN_SET('SIGN_VAL', '%SESSION_Options%')) THEN
+                      IFNULL(CONCAT(',{"type" : "COURUPDATELOCK" , "action" : "", "class":"iconCourrierUpdateLock", "legend" : "Le courrier a déjà été signé et n''est donc plus modifiable" , "mode" : "popup"}'),',{}')
+                    WHEN d.xStatut IN ('Initialise','OkPourFusion','Fusionner','EnvoiEnCours') THEN
+                      IFNULL(CONCAT(',{"type" : "COURUPDATELOCK" , "action" : "", "class":"iconCourrierUpdateLock", "legend" : "Le courrier n''est pas modifiable" , "mode" : "popup"}'),',{}')
+                    WHEN d.xStatut IN ('Genere','OkPourEnvoi','EchecEnvoi','Echec') THEN
+                      IFNULL(CONCAT(',{"type" : "COURUPDATE" , "action" : "NONE:act_DcMoCorEmisCourrier_UpdateTexteCollabora?SESSION_id2update=', d.Id, '#et#SESSION_ODTName=', d.Stock_doc_idSource, '", "class":"iconCourrierUpdate", "legend" : "Editer le courrier" , "mode" : "popup"}'),',{}')
+                    ELSE
+                      IFNULL(CONCAT(',{"type" : "COURUPDATELOCK" , "action" : "", "class":"iconCourrierUpdateLock", "legend" : "Le courrier n''est pas modifiable" , "mode" : "popup"}'),',{}')
+                  END
+                , CASE
+                    WHEN d.xStatut IN ('Envoye','EnvoyeManuellement') THEN
+                      IFNULL(CONCAT(',{"type" : "COURUPDATELOCK" , "action" : "", "class":"iconCourrierUpdateLock", "legend" : "Le courrier a déjà été envoyé et n''est donc plus modifiable" , "mode" : "popup"}'),',{}')
+                    WHEN (d.xStatut IN ('SignatureSup','SignatureResp') AND FIND_IN_SET('SIGN_VAL', '%SESSION_Options%')) THEN
+                      IFNULL(CONCAT(',{"type" : "COURUPDATELOCK" , "action" : "", "class":"iconCourrierUpdateLock", "legend" : "Le courrier a déjà été signé et n''est donc plus modifiable" , "mode" : "popup"}'),',{}')
+                    WHEN d.xStatut IN ('Initialise','OkPourFusion','Fusionner','EnvoiEnCours') THEN
+                      IFNULL(CONCAT(',{"type" : "COURUPDATELOCK" , "action" : "", "class":"iconCourrierUpdateLock", "legend" : "Le courrier n''est pas modifiable" , "mode" : "popup"}'),',{}')
+                    WHEN d.xStatut IN ('Genere','OkPourEnvoi','EchecEnvoi','Echec') THEN
+                      IFNULL(CONCAT(',{"type" : "COURUPDATE" , "action" : "DOWN:act_DcCourrierEmis_UpdateTexte?POST_id2update=', d.Id, '#et#SESSION_DocumentId=', d.Id, '#et#SESSION_dcType=DcCourrierEmis", "class":"iconCourrierUpdate", "legend" : "Editer le courrier" , "mode" : "nopopup"}'),',{}')
+                    ELSE
+                      IFNULL(CONCAT(',{"type" : "COURUPDATELOCK" , "action" : "", "class":"iconCourrierUpdateLock", "legend" : "Le courrier n''est pas modifiable" , "mode" : "popup"}'),',{}')
+                  END
+                )
+            , IFNULL(CONCAT(',{"type" : "DOWNLOAD" , "action" : "NONE:act_DownloadFile?SESSION_id2download=', d.Id, '", "legend" : "Visualiser le courrier" , "mode" : "nopopup"}'),',{}')
+            , IF ( peu.isAdmin = 1 AND d.xStatut NOT IN ('Initialise','Genere', 'OkPourEnvoi')
+                 , IFNULL(CONCAT(',{"type" : "READ" , "action" : "DOWN:act_DcCourrierEmis_UpdateStatutGenere?SESSION_DocumentId=', d.Id, '", "class":"iconUndo", "legend" : "Repasser le statut en Généré" , "mode" : "nopopup"}'),',{}')
+                 , ',{"class" : "iconEmpty"}'
+                 )
+            , IF ( (peu.isAdmin = 1 AND FIND_IN_SET('EDITEURV2', '%SESSION_Options%') > 0)
+                 , IFNULL(CONCAT(',{"type" : "UNLOCK" , "action" : "DOWN:act_DebloqueMail_Update?SESSION_Type=DcCourrierEmis#et#SESSION_id2update=', d.Id,  '#et#SESSION_ODTName=', d.Stock_doc_idSource, '", "class":"iconCourrierDebloc", "legend" : "Débloquer le courrier", "mode" : "nopopup"}'),',{}')
+                 , ''
+                 )
+            , ']}') AS 'ICON_ACTION'
+        <!--, CONCAT('{"all" : "',IF(d.xStatut='EchecEnvoi' OR histo.state=200,'color:red@ font-weight:bold',''),'"}') AS 'CSS_STYLE'-->
+        <!-- ici changement -->
+        , CONCAT('{"Statut" : "'
+              ,CASE
+                WHEN (histo.provider='MailSmtp' and histo.shortstatus='EchecEnvoi') THEN 'color:DarkOrange@ font-weight:bold'
+                WHEN (histo.provider='neopost' and histo.state>=200 and d.xStatut!='EnvoyeManuellement') THEN 'color:DarkOrange@ font-weight:bold'
+                WHEN (histo.shortstatus != '' AND d.xStatut='EchecEnvoi') THEN 'color:DarkOrange@ font-weight:bold'
+                WHEN (histo.shortstatus = '' AND d.xStatut='EchecEnvoi') THEN 'color:red@ font-weight:bold'
+                WHEN (d.xStatut='Envoye' OR histo.state=100) THEN 'color:green@ font-weight:bold'
+                WHEN (d.xStatut='EnvoiEnCours') THEN 'color:DarkBlue@ font-weight:bold'
+                WHEN (d.xStatut='OkPourEnvoi') THEN 'font-weight:bold'
+                ELSE ''
+              END
+            ,'"}'
+            ) AS 'CSS_STYLE'
+        <!-- ici changement -->
+          -- , CONCAT('{"all" : "',IF(d.xStatut='EchecEnvoi' OR histo.state=200,REPLACE((SELECT histo2.message FROM histo_courrier histo2 WHERE histo2.id_client=d.fkClient AND histo2.id_doc=d.Id ORDER BY histo2.id DESC LIMIT 1),'"',' '),''),'"}') AS 'INFO_BULLE'
+          , CONCAT('{"all" : "',IF(d.xStatut!='EnvoyeManuellement' and (d.xStatut='EchecEnvoi' OR histo.state=200),CONCAT(IFNULL(CONCAT(REPLACE(histo.shortstatus,'"',' '),' - '),''),IFNULL(REPLACE(histo.message,'"',' '),'')),''),'"',
+                    ',"Type&lt;br/&gt;envoi" : "',IF(d.TypeEnvoi='Mail','Envoi mail',IF(d.TypeEnvoi='Lettre','Envoi postal','')),'"'
+                    ',"Chrono|Publip." : "',IF(d.fkVariante is not null and v.xStatut='Temporaire',CONCAT('Publi #',d.fkVariante),''),'"'
+                    ',"Intitulé du document|Objet du courrier" : "',IF(!ISNULL(d.Commentaires),d.Commentaires,''),'"'
+                    ,'}') AS 'INFO_BULLE'
+          , CONCAT('{"Type&lt;br/&gt;envoi" : "', IF(d.TypeEnvoi='Mail','iconEnvoiEmail',IF(d.TypeEnvoi='Lettre','iconEnvoiPostal','')), '"}' ) AS 'CSS_CLASS'
+
+-- histo.shortstatus	pour neopost
+-- histo.message pour mail
+
+        <!-- ici changement -->
+        FROM dccourrieremis_shortread d
+          left join cor_ct_variante v ON (v.fkClient=d.fkClient AND v.Id=d.fkVariante)
+          left join pegenerique p ON ((p.fkClient = d.fkClient OR p.fkClient = 0) AND p.ID = d.fkPersonne)
+          left join nmdccoemisaffr n on (n.Name=d.Courrier_Envoi_Affr)
+          left join nmdccoemisnb_c nb on (nb.Name=d.Courrier_Envoi_NB_Couleur)
+          left join nmdccoemisarchstd archs on (archs.Name = d.ArchStdDuree)
+          left join nmdccoemisarchlegal archl on (archs.Name=d.ArchLegDuree)
+        <!-- ici changement -->
+          -- left join (SELECT * FROM histo_courrier WHERE id_client=%SESSION_ClientId% ORDER BY id DESC LIMIT 1) histo ON (histo.id_doc=d.Id AND histo.id_client=d.fkClient AND (histo.state=200 OR histo.shortstatus='EchecEnvoi'))
+          left join (
+                  select h.id, h.id_doc, h.id_client, h.id_dossier, h.shortstatus, h.state, h.provider, h.message FROM histo_courrier h
+                  inner join (SELECT id_doc, id_client, id_dossier, max(id) max FROM histo_courrier where id_client=%SESSION_ClientId%  AND id_dossier=%SESSION_DossierId% group by id_doc, id_client, id_dossier) t on t.id_client=h.id_client and t.id_dossier=h.id_dossier and t.max=h.id
+                  where h.id_client=%SESSION_ClientId% AND h.id_dossier=%SESSION_DossierId%
+              ) histo ON (histo.id_doc=d.Id AND histo.id_client=d.fkClient AND histo.id_dossier=d.fkdossier AND  -- (histo.state=200 OR histo.shortstatus='EchecEnvoi')
+((histo.provider='neopost' and histo.state>=200) OR (d.TypeEnvoi='Mail' and histo.shortstatus='EchecEnvoi' and d.xStatut!='EnvoyeManuellement'))
+              )
+        <!-- ici changement -->
+        left join nmdccoemisstatut stat on (stat.Name=d.xStatut)
+        left join peusers_shortread pe on pe.fkClient=d.fkClient AND pe.jos_users_id=d.fkRedacteur
+        left join peusers_shortread pee on pee.fkClient=d.fkClient AND pee.jos_users_id=d.fkSignataire
+        left join peusers_shortread peu on peu.fkClient=d.fkClient AND peu.jos_users_id=%SESSION_UserId%
+        WHERE d.fkClient=%SESSION_ClientId% AND d.fkDossier=%SESSION_DossierId% AND d.TopSuppr = 0
+        AND (CASE '%SESSION_FiltreName%'
+              WHEN 'En Attente' THEN d.xStatut IN('OkPourEnvoi','EnvoiEnCours')
+              WHEN 'Envoyé' THEN d.xStatut IN('Envoye','EnvoyeManuellement','EchecEnvoi')
+              ELSE 1=1
+              END)
+        GROUP BY d.Id
+        ORDER BY if(histo.provider='neopost' and histo.state>=200 and d.xStatut!='EnvoyeManuellement',1,0) desc, if(d.TypeEnvoi='Mail' and histo.shortstatus='EchecEnvoi' and d.xStatut!='EnvoyeManuellement',1,0) desc, d.DCreation DESC, d.ChronoClientType DESC;
+      </sql>
+        <!-- Entre deux balises "liste" : la donnée a passer en paramètre d'appel du formulaire suivant.
+         Elle NE SERA PAS AFFICHEE dans le tableau et le formulaire y fera reference par %POST_donneeListe% -->
+        <liste>donneeListeDoc</liste>
+        <tri>
+          <champ  libelle="Chrono">
+            <champsql  ordre="croissant">d.ChronoClientType ASC</champsql>
+            <champsql  ordre="decroissant">d.ChronoClientType DESC</champsql>
+          </champ>
+          <champ  libelle="Publip.">
+            <champsql  ordre="croissant">CONCAT(if(d.fkVariante is not null and v.xStatut='Temporaire','Publip.','')) ASC, d.fkVariante ASC</champsql>
+            <champsql  ordre="decroissant">CONCAT(if(d.fkVariante is not null and v.xStatut='Temporaire','Publip.','')) DESC, d.fkVariante DESC</champsql>
+          </champ>
+          <champ  libelle="Création">
+            <champsql  ordre="croissant">d.DCreation ASC</champsql>
+            <champsql  ordre="decroissant">d.DCreation DESC</champsql>
+          </champ>
+          <champ  libelle="Maj">
+            <champsql  ordre="croissant">d.DMaj ASC</champsql>
+            <champsql  ordre="decroissant">d.DMaj DESC</champsql>
+          </champ>
+          <champ  libelle="Intitulé du document">
+            <champsql  ordre="croissant">d.Intitule ASC</champsql>
+            <champsql  ordre="decroissant">d.Intitule DESC</champsql>
+          </champ>
+          <champ  libelle="Objet du courrier">
+            <champsql  ordre="croissant">TRIM(REPLACE(cour_Objet,'Objet :','')) ASC</champsql>
+            <champsql  ordre="decroissant">TRIM(REPLACE(cour_Objet,'Objet :','')) DESC</champsql>
+          </champ>
+          <champ  libelle="Rédac.">
+            <champsql  ordre="croissant">pe.trigramme ASC</champsql>
+            <champsql  ordre="decroissant">pe.trigramme DESC</champsql>
+          </champ>
+          <champ  libelle="Sign.">
+            <champsql  ordre="croissant">pee.trigramme ASC</champsql>
+            <champsql  ordre="decroissant">pee.trigramme DESC</champsql>
+          </champ>
+        </tri>
+      </defautValue>
+
+      <defautValue for="listeTableau2" liste="liste">
+        <sql>	SELECT d.Id AS donneeListeDoc2
+      , d.Intitule AS 'Intitulé'
+      , CONCAT(IFNULL(ob.Intitule,'-'),' ',IFNULL(ob.Reference,''),'|',IFNULL(pe.Denomination_NP,'-'),'|',IFNULL(bi.Intitule,'-')) AS 'Contrat|Correspondant|Bien'
+      , DATE_FORMAT(d.DateReelle, '%%d%/%%m%/%%Y') AS 'Date réelle'
+      , d.TailleFichier AS 'Taille(ko)'
+      , CONCAT('{'
+            ,IFNULL(CONCAT('"globalAction":"DOWN:act_',d.xType,'_CompleteRead?POST_donneeListeDoc=', d.Id,'",'), '')
+            ,'"icon":['
+            ,IFNULL(CONCAT('{"type" : "READ" , "action" : "DOWN:act_',d.xType,'_CompleteRead?POST_donneeListeDoc=', d.Id, '&amp;SESSION_DocumentId=', d.Id, '&amp;SESSION_BpId=', IFNULL(ta.Id,'NULL'), '", "legend" : "Afficher le détail du document" , "mode" : "nopopup"}'),'{}')
+            ,IFNULL(CONCAT(',{"type" : "UPDATE" , "action" : "DOWN:act_',d.xType,'_Update?POST_id2update=', d.Id, '&amp;SESSION_DocumentId=', d.Id, '&amp;SESSION_BpId=', IFNULL(ta.Id,'NULL'), '", "legend" : "Modifier les caractéristiques du document" , "mode" : "popup"}'),',{}')
+            ,IFNULL(CONCAT(',{"type" : "DELETE" , "action" : "DOWN:act_DcGenerique_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', d.Id, '", "legend" : "Supprimer le document" , "mode" : "popup"}'),',{}')
+            ,IFNULL(CONCAT(',{"type" : "DOWNLOAD" , "action" : "NONE:act_DownloadFile?SESSION_id2download=', d.Id, '", "legend" : "Télécharger le document" , "mode" : "popup"}'),',{}')
+            ,']}'		) AS 'ICON_ACTION'
+      FROM dcdocrecus_shortread d
+      LEFT JOIN bp_tache ta ON (ta.fkClient=d.fkClient AND ta.xType='BpTacheDoc' AND ta.fkDocument=d.Id)
+      LEFT JOIN ob_obligation ob ON (ob.fkClient=d.fkClient AND ob.fkDossier=d.fkDossier AND ob.Id=d.fkOblig)
+      <!-- MAN_202005001_Optimisation_XML_pegenerique UTILISATION de pegenerique_shortread à la place de pegenerique  -->
+      LEFT JOIN pegenerique_shortread pe ON (pe.Id=d.fkPersonne)
+      LEFT JOIN bi_bien bi ON (bi.fkClient=d.fkClient AND bi.fkDossier=d.fkDossier AND bi.Id=d.fkBien)
+      WHERE d.fkClient=%SESSION_ClientId%
+      AND d.fkDossier=%SESSION_DossierId%
+      AND d.xNature IN ('CourrierEmis', 'DcCourEmisDiv')
+      ORDER BY d.DateReelle DESC, d.Intitule ;
+        </sql>
+        <liste>donneeListeDoc2</liste>
+      </defautValue>
+      <!--
+      <defautValue for="listeTableau3" liste="liste">
+        <sql>
+        SELECT d.Id AS donneeListeDoc3, ChronoClientType AS 'Chrono'
+        , CONCAT(DATE_FORMAT(d.DCreation, '%%d%/%%m%/%%y %%H:%%i'), '|', DATE_FORMAT(d.DMaj, '%%d%/%%m%/%%y %%H:%%i')) AS 'Création|Maj'
+        , d.c_destinataire AS 'Destinataire', CONCAT(IFNULL(LEFT(d.Intitule,50),''),'|',IFNULL(LEFT(REPLACE(HtmlToText_v2(cour_Objet),'\n',''),50),'')) AS 'Intitulé du document|Objet du courrier'
+        , CONCAT(IFNULL(stat.LibelleCourt,' - '),'|',t.shortstatus) as Statut
+        , CONCAT(pe.trigramme,'|',pee.trigramme) AS 'Rédac.|Sign.', CONCAT(IFNULL(d.TypeEnvoi,''),'\n',IFNULL(n.LibelleCourt,''),'\n',IFNULL(nb.LibelleCourt,'')) AS 'Option\nenvoi'
+        , CONCAT('{'
+            ,IFNULL(CONCAT('"globalAction":"DOWN:act_DcCourrierEmis_CompleteRead?SESSION_DocumentId=', d.Id,'",'), '')
+            ,'"icon":['
+            ,IFNULL(CONCAT('{"type" : "READ" , "action" : "DOWN:act_DcCourrierEmis_CompleteRead?SESSION_DocumentId=', d.Id, '", "legend" : "Afficher le détail du courrier" , "mode" : "nopopup"}'),'{}')
+            ,IFNULL(CONCAT(',{"type" : "UPDATE" , "action" : "DOWN:act_',d.xType,'_Update?POST_id2update=', d.Id, '", "legend" : "Mettre à jour les informations générales" , "mode" : "popup"}'),'{}')
+            ,IFNULL(CONCAT(',{"type" : "DELETE" , "action" : "DOWN:act_',d.xType,'_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', d.Id, '", "legend" : "Supprimer le courrier" , "mode" : "popup"}'),'{}')
+            ,IFNULL(CONCAT(',{"type" : "COURCOPY" , "action" : "DOWN:act_DcCourrierEmis_CreateCopy?POST_id2update=', d.Id, '#et#SESSION_DocumentId=', d.Id, '", "class":"iconCourrierCopy", "legend" : "Copier le courrier" , "mode" : "nopopup"}'),'{}')
+            ,IFNULL(CONCAT(',{"type" : "COURUPDATE" , "action" : "DOWN:act_DcCourrierEmis_UpdateTexte?POST_id2update=', d.Id, '#et#SESSION_DocumentId=', d.Id, '#et#SESSION_dcType=DcCourrierEmis", "class":"iconCourrierUpdate", "legend" : "Editer le courrier" , "mode" : "nopopup"}'),'{}')
+            ,IFNULL(CONCAT(',{"type" : "DOWNLOAD" , "action" : "NONE:act_DownloadFile?SESSION_id2download=', d.Id, '", "legend" : "Visualiser le courrier" , "mode" : "nopopup"}'),'{}')
+          ,']}'		) AS 'ICON_ACTION'
+        , CONCAT('{"all" : "'
+          ,REPLACE(t.message,'"',' ')
+          ,'(Etat '
+          , t.state
+          ,')"}') AS 'INFO_BULLE'
+        FROM dccourrieremis_completeread d
+        inner join (
+          select h.id,h.id_doc,h.id_client,h.id_dossier,h.id_user,h.provider,h.message, /* h.shortstatus */
+                 replace(h.shortstatus,'No attachment to send','Aucune pièce jointe à envoyer') shortstatus	,h.state
+           from histo_courrier h
+          inner join (SELECT id_client,id_dossier,id_doc,max(id) id from histo_courrier group by id_client,id_dossier,id_doc  having id_client=%SESSION_ClientId%  AND id_dossier=%SESSION_DossierId%
+          ) t on t.id=h.id
+          where
+          (h.shortstatus in (
+          'Adresse postale du destinataire trop courte.',
+          'Au moins une ligne de l\'adressse postale du destinataire est trop longue.',
+          'Code postal et/ou ville invalide pour ce pays (FRANCE).',
+          'L\'adresse postale du destinataire contient trop de lignes.',
+          'Nom du destinataire et société non spécifiés',
+          'N\'habite pas à l\'adresse indiquée',
+          'No attachment to send',
+          'Nom du destinataire et société non spécifiés'
+          ) or h.shortstatus like '%does not have the required format (\'A4\')'
+          )
+          AND h.state in (200,299,9999)  AND h.id_client=%SESSION_ClientId% AND h.id_dossier=%SESSION_DossierId%
+        ) t on t.id_client=d.fkClient AND t.id_doc=d.Id AND t.id_dossier=d.fkDossier
+        left join nmdccoemisaffr n on (n.Name=d.Courrier_Envoi_Affr)
+        left join nmdccoemisnb_c nb on (nb.Name=d.Courrier_Envoi_NB_Couleur)
+        left join nmdccoemisarchstd archs on (archs.Name = d.ArchStdDuree)
+        left join nmdccoemisarchlegal archl on (archs.Name=d.ArchLegDuree)
+        left join nmdccoemisstatut stat on (stat.Name=d.xStatut)
+        left join peusers pe on pe.fkClient=d.fkClient AND pe.jos_users_id=d.fkRedacteur
+        left join peusers pee on pee.fkClient=d.fkClient AND pee.jos_users_id=d.fkSignataire
+        WHERE d.fkClient=%SESSION_ClientId% AND d.TopSuppr = 0 AND d.fkDossier=%SESSION_DossierId%
+        ORDER BY d.DCreation DESC;</sql>
+      -->
+        <!-- Entre deux balises "liste" : la donnée a passer en paramètre d'appel du formulaire suivant.
+         Elle NE SERA PAS AFFICHEE dans le tableau et le formulaire y fera reference par %POST_donneeListe% -->
+         <!--
+        <liste>donneeListeDoc3</liste>
+        <tri>
+          <champ  libelle="Création">
+            <champsql  ordre="croissant">d.DCreation ASC</champsql>
+            <champsql  ordre="decroissant">d.DCreation DESC</champsql>
+          </champ>
+          <champ  libelle="Maj">
+            <champsql  ordre="croissant">d.DMaj ASC</champsql>
+            <champsql  ordre="decroissant">d.DMaj DESC</champsql>
+          </champ>
+          <champ  libelle="Intitulé du document">
+            <champsql  ordre="croissant">d.Intitule ASC</champsql>
+            <champsql  ordre="decroissant">d.Intitule DESC</champsql>
+          </champ>
+          <champ  libelle="Objet du courrier">
+            <champsql  ordre="croissant">TRIM(REPLACE(cour_Objet,'Objet :','')) ASC</champsql>
+            <champsql  ordre="decroissant">TRIM(REPLACE(cour_Objet,'Objet :','')) DESC</champsql>
+          </champ>
+        </tri>
+      </defautValue>-->
+
+
+    </champsTexte>
+
+    <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+
+
+     <!-- ______________________________  SQL d'alimentation du msg _______________________________________ -->
+    <defautValuesHtml>
+      <defautValue for="msg_tableau_vide">
+        <sql>
+          SELECT IF(count(d.id)>=1,'',"Il n'existe pas de courrier en erreur.") AS Alerte
+          <!-- MAN_202005005_Optimisation_Pegenerique_lot3 dccourrieremis_shortread_libelle au lieu de dccourrieremis_completeread -->
+          FROM dccourrieremis_shortread d
+          inner join (
+            select h.id,h.id_doc,h.id_client,h.id_dossier,h.id_user,h.provider,h.message,h.shortstatus,h.state
+             from histo_courrier h
+            inner join (SELECT id_client,id_dossier,id_doc,max(id) id from histo_courrier group by id_client,id_dossier,id_doc  having id_client=%SESSION_ClientId%  AND id_dossier=%SESSION_DossierId%
+            ) t on t.id=h.id
+            where
+            (h.shortstatus in (
+            'Adresse postale du destinataire trop courte.',
+            'Au moins une ligne de l\'adressse postale du destinataire est trop longue.',
+            'Code postal et/ou ville invalide pour ce pays (FRANCE).',
+            'L\'adresse postale du destinataire contient trop de lignes.',
+            'Nom du destinataire et société non spécifiés',
+            'N\'habite pas à l\'adresse indiquée',
+            'No attachment to send',
+            'Nom du destinataire et société non spécifiés'
+            ) or h.shortstatus like '%does not have the required format (\'A4\')'
+            )
+            AND h.state in (200,299,9999)  AND h.id_client=%SESSION_ClientId% AND h.id_dossier=%SESSION_DossierId%
+          ) t on t.id_client=d.fkClient AND t.id_doc=d.Id AND t.id_dossier=d.fkDossier
+          left join nmdccoemisaffr n on (n.Name=d.Courrier_Envoi_Affr)
+          left join nmdccoemisnb_c nb on (nb.Name=d.Courrier_Envoi_NB_Couleur)
+          left join nmdccoemisarchstd archs on (archs.Name = d.ArchStdDuree)
+          left join nmdccoemisarchlegal archl on (archs.Name=d.ArchLegDuree)
+          left join nmdccoemisstatut stat on (stat.Name=d.xStatut)
+          <!-- MAN_202005005_Optimisation_Pegenerique_lot3 peusers_shortread au lieu de peusers -->
+          left join peusers_shortread pe on pe.fkClient=d.fkClient AND pe.jos_users_id=d.fkRedacteur
+          left join peusers_shortread pee on pee.fkClient=d.fkClient AND pee.jos_users_id=d.fkSignataire
+          WHERE d.fkClient=%SESSION_ClientId% AND d.TopSuppr = 0 AND d.fkDossier=%SESSION_DossierId%;
+        </sql>
+      <html>
+        <div class="font_default_color" align="center">
+        <p><var>Alerte</var></p>
+        </div>
+      </html>
+      </defautValue>
+    </defautValuesHtml>
+
+  <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+  <liens>
+  </liens>
+
+  <!-- _________________________________    SQL des actions     _____________________________________________ -->
+  <actions>
+    <submitValider>
+      <validation>
+      </validation>
+    </submitValider>
+  </actions>
+</formConfigSql>
+
+<!-- ______________________________________________________________________
+
+        Mise en page du formulaire
+_________________________________________________________________________ -->
+<formConfigLayout>
+  <gauche>
+    <nouvellesActions>
+      <input libelle="Nouveau courrier" lien="DOWN:/act_AssCourrierPreparation_Create?SESSION_ProcessName=prc_CourrierPreparation#et#SESSION_dcType=DcCourrierEmis#et#SESSION_PersonneId=0#et#SESSION_AdresseId=0#et#SESSION_ObligationId=0" />
+      <!--<input libelle="Publipostage old" lien="DOWN:act_DcCourrierEmis_PubliPostChxVar?SESSION_dcType=DcMoCoEmisVarianteTemp" />-->
+      <input libelle="Publipostage" lien="DOWN:/act_AssCourrierPreparation_Create?SESSION_ProcessName=prc_Publipostage#et#SESSION_dcType=DcMoCoEmisVarianteTemp" />
+    </nouvellesActions>
+    <dossiers>
+      <input libelle="Tous" lien="TRANS://act_DcCourrierEmis_List?SESSION_FiltreName=#et#SESSION_TriName=" />
+      <input libelle="En préparation" lien="DOWN:act_DcCourrierEmis_EnPrepa_List" />
+      <input libelle="En attente d'envoi" lien="TRANS://act_DcCourrierEmis_List?SESSION_FiltreName=En Attente#et#SESSION_TriName=" />
+      <input libelle="Envoyés" lien="TRANS://act_DcCourrierEmis_List?SESSION_FiltreName=Envoyé#et#SESSION_TriName=" />
+    </dossiers>
+  </gauche><!--
+  <zone titre='Liste des courriers en echec' id="zone4">
+    <groupement>
+      <html  id="msg_tableau_vide"/>
+      <input id="listeTableau3" liste="liste" nom="donneeListeDoc3"/>
+    </groupement>
+  </zone>-->
+  <zone titre="Liste des courriers générés" id="zone5">
+    <groupement>
+      <input id="e_FiltreActuel"  type="note" />
+      <input id="listeTableau1" liste="liste" nom="donneeListeDoc" />
+    </groupement>
+  </zone>
+  <zone titre='Liste des courriers numérisés et chargés (de nature "Courrier émis")' id="zone6">
+    <groupement>
+      <input id="listeTableau2" liste="liste" nom="donneeListeDoc2"/>
+    </groupement>
+  </zone>
+</formConfigLayout>
+</user>
+</localhost>
+</form>

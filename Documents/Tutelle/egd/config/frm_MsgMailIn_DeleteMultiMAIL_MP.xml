@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><!-- Le nom de la balise principale n'a pas d'impact -->
+<localhost><!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+<user><!-- On pourra réduire d'un niveau ici -->
+
+<!-- ****** Preambule : variables de session, etc. ****** -->
+<passageSession>
+  <nom></nom>
+  <valeur></valeur>
+</passageSession>
+
+<!-- ______________________________________________________
+      Configuration Zend du formulaire
+___________________________________________________________ -->
+<formConfig>
+  <name>frm_MsgMailIn_DeleteMultiMAIL_MP</name><!-- L'id html du formulaire : <form id="...  -->
+  <method>post</method>
+  <elements>
+
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+
+  <!-- Les boutons de niveau formulaire -->
+    <submitValider>
+      <type>submit</type>
+      <options>
+        <label>Valider</label>
+      </options>
+    </submitValider>
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Annuler</label>
+      </options>
+    </submitAnnuler>
+  </elements>
+</formConfig>
+
+<!-- ________________ Configuration "métier" spécifique du formulaire ______________________ -->
+<formConfigSql>
+  <defaultValues>
+    <!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+    <champsTexte>
+    </champsTexte>
+    <!-- _________________ SQL d'alimentation des listes de références _________________________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+
+  <defautValuesHtml>
+    <defautValue for="Filtre">
+      <sql>
+          SELECT  IF(COUNT(Id)>0,
+                   CONCAT('Voulez-vous vraiment &lt;b&gt;'
+                          , CASE (ExtractString('%SESSION_ctxActMsgMailIn_DeleteMulti%', '|', 2))
+                              WHEN 1 THEN
+                                'supprimer &lt;/b&gt;le'
+                              WHEN 2 THEN
+                                'marquer comme lu &lt;/b&gt;le'
+                              ELSE
+                                'marquer comme non lu &lt;/b&gt;le'
+                            END
+                          ,IF(COUNT(Id)>1,CONCAT('s',' ',COUNT(Id)),''),' mail',IF(COUNT(Id)>1,'s',''),' suivant',IF(COUNT(Id)>1,'s',''),' ?','&lt;br/&gt;')
+                    , FN_GET_CODE_RETOUR_MESSAGE('404'))as v_Question
+                 , IF(COUNT(Id)>0
+                      , CONCAT( ' - '
+                              , GROUP_CONCAT(CONCAT('Dossier \''
+                                                    , Dossier
+                                                    , '\''
+                                                    , ' : '
+                                                    , ' Mail du '
+                                                    , Date,' - \''
+                                                    , Objet
+                                                    , '\''
+                                                    )
+                                            SEPARATOR '&lt;br/&gt; - '
+                                            )
+                              )
+                      , '')	AS v_Mail
+          FROM (
+            SELECT  m.Id
+                  , pe.Denomination_NP AS 'Dossier'
+                  , DATE_FORMAT(m.date, '%%d%/%%m%/%%y %%H:%%i') AS 'Date'
+                  , IFNULL(m.subject,'') AS 'Objet'
+            FROM msg_mail m
+            LEFT JOIN msg_mail_attach a ON a.fkclient=m.fkclient AND a.fkdossier=m.fkdossier AND a.fkMail=m.Id
+            LEFT JOIN peprotegee_shortread pe ON (pe.fkClient=m.fkClient AND pe.fkDossier=m.fkDossier)
+            LEFT JOIN do_dossier d ON (d.fkclient = m.fkclient AND d.Id=m.fkDossier AND d.fkPersProtegee=pe.Id)
+            LEFT JOIN do_entite en ON (en.fkClient = m.fkClient AND en.Id = d.fkEntite)
+            WHERE m.fkClient=%SESSION_ClientId% AND m.TopSuppr = 0
+            AND FIND_IN_SET(m.Id, ExtractString('%SESSION_ctxActMsgMailIn_DeleteMulti%', '|', 1))
+            GROUP BY m.Id
+            ORDER BY m.date DESC
+            )t
+      </sql>
+      <html>
+        <div class="font_default_color">
+          <table style="width:80%;border-collapse:collapse; border: 0px solid; margin:auto;">
+            <tr>
+              <var>v_Question</var>
+              <br/>
+              <var>v_Mail</var>
+            </tr>
+          </table>
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+
+  <!-- ______________________	SQL d'alimentation des liens __________________________________ -->
+<!--	<liens>
+  </liens>		-->
+
+  <!-- ______________________	SQL d'execution des actions ___________________________________ -->
+  <actions>
+    <submitValider>
+      <validation>
+        <sql>
+          CALL PS_MsgMailIn_Action_Val( @xml
+                                      , %SESSION_UserId%
+                                      , %SESSION_ClientId%
+                                      , ExtractString('%SESSION_ctxActMsgMailIn_DeleteMulti%', '|', 1)
+                                      , ExtractString('%SESSION_ctxActMsgMailIn_DeleteMulti%', '|', 2)
+                                     );
+          SELECT @xml;
+        </sql>
+      </validation>
+    </submitValider>
+  </actions>
+</formConfigSql>
+
+<!-- _________________________________________________________________________
+        Mise en page du formulaire
+______________________________________________________________________________ -->
+<formConfigLayout>
+  <zone titre="Validation" id="zone1">
+    <groupement type="static">
+      <html id="Filtre" />
+    </groupement>
+  </zone>
+</formConfigLayout>
+
+</user>
+</localhost>
+</form>

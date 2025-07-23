@@ -1,0 +1,232 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+<passageSession>
+	<nom></nom>
+	<valeur></valeur>
+</passageSession>
+			
+<!--*****************************************************************************
+	*********  Partie 1 (formConfig): Configuration Zend du formulaire  *********-->
+<formConfig>
+	<name>frm_DcRpRecepisse_Create</name><!-- L'id html du formulaire : <form id="...  -->
+	<method>post</method>
+	<elements>
+
+		<variables_session>
+			<type>textarea</type>
+			<options>
+				<readonly/>
+				<value>Var session = ?</value>
+				<cols>100</cols> <rows>1</rows>
+			</options>
+		</variables_session>
+
+		<e_NomRapport>
+            <type>textarea</type>
+            <options>
+				<readonly/>
+				<cols>100</cols>
+				<rows>1</rows>
+            </options>
+          </e_NomRapport>
+
+		<note_generer>
+ 			<type>textarea</type>
+				<options>
+					<readonly/>
+					<value>Veuillez remplir les champs ci-dessous :</value>
+					<cols>100</cols>
+					<rows>1</rows>
+				</options>
+  		</note_generer>
+					
+          <e_adresse>
+            <type>select</type>
+            <options>
+              <label>Adresse du protégé</label>
+            </options> 
+          </e_adresse>
+          
+          <e_tel1>
+            <type>select</type>
+            <options>
+              <label>Tél. 1 du protégé</label>
+            </options> 
+          </e_tel1>
+          
+          <e_tel2>
+            <type>select</type>
+            <options>
+              <label>Tél. 2 du protégé</label>
+            </options> 
+          </e_tel2>
+
+          <e_mail>
+            <type>select</type>
+            <options>
+              <label>Mail du protégé</label>
+            </options> 
+          </e_mail>
+          
+          <e_mandataire>
+            <type>select</type>
+            <options>
+              <label>Mandataire désigné</label>
+            </options> 
+          </e_mandataire>          
+
+	<!-- Les boutons de niveau formulaire -->
+		<submitSauver>
+			<type>submit</type>
+			<options>
+				<label>Valider</label>
+			</options>
+		</submitSauver>
+
+		<submitAnnuler>
+			<type>submit</type>
+			<options>
+				<label>Annuler</label>
+			</options>
+		</submitAnnuler>
+	</elements>
+</formConfig>
+			
+<!--*******************************************************************************************
+	*******  Partie 2 (formConfigSql): Configuration "métier" spécifique du formulaire  *******-->
+<formConfigSql><!-- Exemple d'architecture pour les requêtes SQL -->
+<!--******** Si aiguillage statique **********-->
+<!--****** SQL d'alimentation des champs *****-->
+	<defaultValues>
+		<!-- Lecture de l'objet présenté par le formulaire  -->
+		<champsTexte>
+<!--			<defautValue>
+				<sql>
+				SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+					, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+					, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+					, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+					, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+				) AS variables_session ;
+				</sql>
+			</defautValue> -->
+			<defautValue>
+				<sql> SELECT pe.jos_users_id AS e_mandataire
+					FROM do_dossier d
+					LEFT JOIN peusers_shortread pe ON (d.fkUserTuteur = pe.jos_users_id)
+						WHERE	d.fkClient = %SESSION_ClientId%
+							  AND d.Id = %SESSION_DossierId%;
+				</sql>
+			</defautValue>
+
+			<defautValue>
+				<sql> SELECT NomVisuel as e_NomRapport
+							FROM report_modele
+							WHERE Name='RpMoRecepisseIndiv';
+				</sql>
+			</defautValue>
+		</champsTexte>
+			<!-- 	Contenu des listes de références -->
+		<listesReference>
+			<!-- Liste des champs devant faire l'objet d'une requête SQL pour alimentation -->
+			<e_adresse>
+				<sql>SELECT Id AS Id,Intitule AS Intitule FROM tr_adresse 
+					WHERE fkClient=%SESSION_ClientId% AND fkDossier=%SESSION_DossierId% AND fkPers=%SESSION_PersonneProtegeeId%;</sql>
+				<valueCol>Id</valueCol>		<!-- indique la colonne dont les valeurs seront enregistrées -->
+				<labelCol>Intitule</labelCol>	<!-- indique la colonne dont les valeurs seront affichées -->
+			</e_adresse>
+			<e_tel1>
+				<sql>	(SELECT '-1' AS Id, '------' AS Intitule
+					) 
+				UNION
+					(SELECT co.Id AS Id, CONCAT(nm.LibelleCourt,' - ',co.Valeur) AS Intitule
+					FROM pe_coordonnee co	LEFT JOIN nmcoordtype nm ON (nm.Name = co.xNature)
+					WHERE 	co.fkClient=%SESSION_ClientId% 
+						AND fkDossier=%SESSION_DossierId% 
+						AND co.fkPers=%SESSION_PersonneProtegeeId% 
+						AND co.xNature NOT IN ('EmailPro','EmailPerso')
+					);
+				</sql>
+				<valueCol>Id</valueCol>		<!-- indique la colonne dont les valeurs seront enregistrées -->
+				<labelCol>Intitule</labelCol>	<!-- indique la colonne dont les valeurs seront affichées -->
+			</e_tel1>
+			<e_tel2>
+				<sql>	(SELECT '-1' AS Id, '------' AS Intitule)
+				UNION
+					(SELECT co.Id AS Id,CONCAT(nm.LibelleCourt,' - ',co.Valeur) AS Intitule
+					FROM pe_coordonnee co	LEFT JOIN nmcoordtype nm ON (nm.Name = co.xNature)
+					WHERE co.fkClient=%SESSION_ClientId% AND fkDossier=%SESSION_DossierId% AND co.fkPers=%SESSION_PersonneProtegeeId% AND co.xNature NOT IN ('EmailPro','EmailPerso'));</sql>
+				<valueCol>Id</valueCol>		<!-- indique la colonne dont les valeurs seront enregistrées -->
+				<labelCol>Intitule</labelCol>	<!-- indique la colonne dont les valeurs seront affichées -->
+			</e_tel2>
+			<e_mail>
+				<sql>	(SELECT '-1' AS Id, '------' AS Intitule) 
+				UNION
+					(SELECT co.Id AS Id,CONCAT(nm.LibelleCourt,' - ',co.Valeur) AS Intitule
+					FROM pe_coordonnee co	LEFT JOIN nmcoordtype nm ON (nm.Name = co.xNature)
+					WHERE	co.fkClient=%SESSION_ClientId% 
+						AND fkDossier=%SESSION_DossierId% 
+						AND co.fkPers=%SESSION_PersonneProtegeeId% 
+						AND co.xNature IN ('EmailPro','EmailPerso')
+					);
+				</sql>
+				<valueCol>Id</valueCol>		<!-- indique la colonne dont les valeurs seront enregistrées -->
+				<labelCol>Intitule</labelCol>	<!-- indique la colonne dont les valeurs seront affichées -->
+			</e_mail>
+			<e_mandataire>
+              		<sql>	(SELECT null AS id, '-- Choisir le mandataire --' AS completeName)
+             			UNION
+					(SELECT u.jos_users_id AS id
+						, CONCAT(IFNULL(CONCAT(u.civilite, ' '), '')
+						, IFNULL(CONCAT(u.firstname, ' '), '')
+						, IFNULL(CONCAT(u.name, ''), '')) AS completeName
+					FROM peusers_shortread u
+					WHERE u.fkClient=%SESSION_ClientId% 
+					ORDER BY u.name);
+				</sql>
+ 				<valueCol>id</valueCol>
+				<labelCol>completeName</labelCol>
+           		</e_mandataire>
+		</listesReference>
+	</defaultValues>
+
+	<!--********** SQL des actions **********-->
+	<actions>
+		<submitSauver>
+			<prevalidation>
+			</prevalidation>
+			<validation>
+				<sql> CALL PS_DcRapport_Create_Val(@xml, %SESSION_UserId%, %SESSION_ClientId%, %SESSION_DossierId%
+					, 'RpMoRecepisseIndiv'
+					,%SESSION_ClientId%,%SESSION_DossierId%,%FIELD_e_mandataire%,%FIELD_e_adresse%,%FIELD_e_tel1%,%FIELD_e_tel2%,%FIELD_e_mail%,null,null
+					,null,null,null,null,null,null,null,null,null,null);
+					SELECT @xml;
+				</sql>
+			</validation>
+		</submitSauver>
+	</actions>
+</formConfigSql>
+
+<!--*****************************************************************************
+	*********  Partie 3 (formConfigLayout): Mise en page du formulaire  *********-->
+<formConfigLayout>
+	<zone titre="Détail du rapport">
+<!--					<groupement>
+						<input id="variables_session" type="note" />
+					</groupement> -->
+					<groupement>
+						<input id="e_NomRapport" type="note"/>
+						<input id="note_generer" type="note"/>
+					</groupement>
+					<groupement alignement="vertical">
+						<input id="e_adresse" />
+						<input id="e_tel1" />
+						<input id="e_tel2" />
+						<input id="e_mail" />
+						<input id="e_mandataire" />
+					</groupement>
+	</zone>
+</formConfigLayout>
+			
+</user> </localhost> </form>

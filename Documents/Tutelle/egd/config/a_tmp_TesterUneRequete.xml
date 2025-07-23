@@ -1,0 +1,394 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+<passageSession>
+	<nom>DossierId,FiltreAnnee</nom>
+	<valeur>0,2010</valeur>
+</passageSession>
+
+<!-- ****************************************************
+*********  Configuration Zend du formulaire  ************
+********************************************************* -->
+<formConfig>
+	<name>frm_AssCon_Financement_List</name>		<!-- L'id html du formulaire : <form id="...  -->
+	<method>post</method>
+	<elements>
+	<!-- ____________________________   ZONE DE TABLEAU CLIQUABLE   ___________________________________ -->
+
+		<variables_session>
+			<type>textarea</type>
+			<options>
+				<readonly/>
+				<value>Var session = ?</value>
+				<cols>100</cols> <rows>1</rows>
+			</options>
+		</variables_session>
+		<e_filtre>
+			<type>textarea</type>
+			<options>
+				<readonly/>
+				<cols>100</cols> <rows>1</rows>
+			</options>
+		</e_filtre>
+
+		<listeTableau>
+			<type>textarea</type>
+		</listeTableau>
+
+<!--<submitAnnuler>
+			<type>submit</type>
+			<options>
+				<label>Annuler</label>
+			</options>
+		</submitAnnuler>	-->
+	</elements>
+</formConfig>
+
+<!-- **************************************************
+*******  Comportement "métier" du formulaire    *******
+******************************************************* -->
+<formConfigSql>
+	<defaultValues>
+		<!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+		<champsTexte>
+			<defautValue>
+				<sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+					, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+					, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+					, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+					, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+			<!--		, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')	-->
+				) AS variables_session;
+				</sql>
+			</defautValue>
+			<defautValue>
+				<sql>SELECT CONCAT("Financement public pour les prestations de l'année : ",IFNULL(%SESSION_FiltreAnnee%,YEAR(now()))
+										) AS e_filtre;
+				</sql>
+			</defautValue>
+
+			<!-- Dans le cadre d'une liste, le tag "for" indiquant la zone où écrire est indispensable,
+			 et le tag liste contenant "liste" permet d'indiquer qu'il s'agit d'une liste à afficher  -->
+			<defautValue for="listeTableau" liste="liste">
+			<sql>
+SELECT CONCAT(e_m.Annee_Prestation,LPAD(e_m.Mois,2,'0')) AS donneeListe
+		, CONCAT(IFNULL(e_m.Denomination,'?'),'\n',IFNULL(e_m.Ref,'')) AS 'Personne protégée\nRéf dossier'
+		, CONCAT(IFNULL(e_m.xAllocPrincipale,'non renseigné'),'\n', IFNULL(e_m.fkPeFinanceur,'non renseigné')) AS 'Alloc princ.\nFinanceur'
+		, CONCAT(LPAD(e_m.Mois,2,'0'),'/',RIGHT(e_m.Annee_Prestation,2)) AS Mois
+		, CONCAT(  REPLACE(e_m.Prestation,' ; ','\n')
+<!--				, '\n',e_m.RemGarantie_NoteCalcul
+					, '\n',e_m.ContribProv_NoteCalcul
+					, '\n',e_m.ContribReelle_NoteCalcul		-->
+					) AS Prestation
+		, IFNULL(FORMAT(e_m.RemGarantie_per,2),'-') AS 'Rém.\ngarantie'
+		, CONCAT(	IFNULL(FORMAT(e_m.ContribProv_per,2),' - '), ' + '
+					, IFNULL(FORMAT(greatest((e_m.RemGarantie_per - IFNULL(e_m.ContribProv_per,0)),0),2),' - ')
+					, '\n'
+					, IFNULL(FORMAT(e_m.ContribReelle_per,2),' - '), ' + '
+					, IFNULL(FORMAT(greatest((e_m.RemGarantie_per - IFNULL(e_m.ContribReelle_per,0)), 0),2),' - ')
+					) AS 'Part.MP+Org.Fin.\nProv et Réel'
+		, Null AS ACTION_FORM
+FROM
+(SELECT e_p.fkClient
+		, e_p.fkDossier
+		, e_p.Ref
+		, e_p.fkPersProtegee
+		, e_p.Denomination
+		, e_p.Annee_Prestation
+		, e_p.xAllocPrincipale
+		, e_p.fkPeFinanceur
+		, e_p.Mois
+		, e_p.Per_DDebIncluse
+		, group_concat(Prestation order by e_p.Per_DDebIncluse ASC separator ' ; ') AS Prestation
+		, CONCAT('Note calcul rém garantie = '
+					, group_concat(ROUND(e_p.RemGarantie_per,2), '€ du ', date_format(e_p.Per_DDebIncluse,'%%d')
+												,' au ', date_format((e_p.Per_DFinExcluse - interval 1 day),'%%d')
+						  order by e_p.Per_DDebIncluse ASC separator ' + ')
+					) AS RemGarantie_NoteCalcul
+		, CONCAT('Note calcul contrib prov MP = '
+					, group_concat(ROUND(e_p.ContribProv_per,2), '€ du ', date_format(e_p.Per_DDebIncluse,'%%d')
+												,' au ', date_format((e_p.Per_DFinExcluse - interval 1 day),'%%d')
+						  order by e_p.Per_DDebIncluse ASC separator ' + ')
+					) AS ContribProv_NoteCalcul
+		, CONCAT('Note calcul contrib déf MP = '
+					, group_concat(ROUND(e_p.ContribReelle_per,2), '€ du ', date_format(e_p.Per_DDebIncluse,'%%d')
+												,' au ', date_format((e_p.Per_DFinExcluse - interval 1 day),'%%d')
+						  order by e_p.Per_DDebIncluse ASC separator ' + ')
+					) AS ContribReelle_NoteCalcul
+		, e_p.AssProv_Id
+		, e_p.AssProv_Statut
+		, e_p.AssProv_a
+		, e_p.ContribProv_a
+		, SUM(e_p.ContribProv_per) AS ContribProv_per
+		, e_p.AssReelle_Id
+		, e_p.AssReelle_Statut
+		, e_p.AssReelle_a
+		, e_p.ContribReelle_a
+		, SUM(e_p.ContribReelle_per) AS ContribReelle_per
+		, e_p.RemGarantie_m
+		, SUM(e_p.RemGarantie_per) AS RemGarantie_per
+FROM
+(SELECT ref.fkClient
+		, ref.fkDossier
+		, ref.Ref
+		, ref.fkPersProtegee
+		, ref.Denomination
+		, ref.Annee_Prestation
+		, ref.xAllocPrincipale
+		, ref.fkPeFinanceur
+		, per.Mois
+		, per.Per_DDebIncluse
+		, per.Per_DFinExcluse
+		, concat(per.mp_xType_LibelleLong, ' ', per.sh_Nature_LibelleCourt
+					,' du ', date_format(per.Per_DDebIncluse,'%%d')
+					,' au ', date_format((per.Per_DFinExcluse - interval 1 day),'%%d')) AS Prestation
+		, ref.AssProv_Id
+		, ref.AssProv_Statut
+		, ref.AssProv_a
+		, ref.ContribProv_a
+		, SUM(CAST(((ref.ContribProv_a * per.Per_NbJours)/(12*per.m_NbJours)) as decimal(12,4))) AS ContribProv_per
+		, ref.AssReelle_Id
+		, ref.AssReelle_Statut
+		, ref.AssReelle_a
+		, ref.ContribReelle_a
+		, SUM(CAST(((ref.ContribReelle_a*per.Per_NbJours)/(12*per.m_NbJours)) as decimal(12,4))) AS ContribReelle_per
+		, per.m_RemGarantie AS RemGarantie_m
+		, (SUM((per.m_RemGarantie*per.Per_NbJours)/per.m_NbJours)/(COUNT(*)/COUNT(DISTINCT per.Per_DDebIncluse))) AS RemGarantie_per
+FROM
+(
+<!-- Sous-requête  'ref' -->
+	(SELECT d.fkClient
+		  , d.Id AS `fkDossier`
+		  , d.Ref 
+		  , d.fkPersProtegee 
+		  , d.Denomination 
+		  , an.Annee AS Annee_Prestation
+		  , s1.Id AS `AssProv_Id`
+		  , s1.xValidationStatut AS `AssProv_Statut`
+		  , s1.Assiette AS `AssProv_a`
+		  , s2.Id AS `AssReelle_Id`
+		  , s2.xValidationStatut AS `AssReelle_Statut`
+		  , s2.Assiette AS `AssReelle_a`
+		  , s2.xAllocPrincipale
+		  , s2.fkPeFinanceur
+		  , SUM(((greatest(if(isnull(`b`.`FinTrancheExclus`)
+							  , `s1`.`Assiette`
+							  , least(`s1`.`Assiette`, (`b`.`FinTrancheExclus` * 12)))
+						  , (`b`.`DebutTrancheInclus` * 12))
+				 - (`b`.`DebutTrancheInclus` * 12))
+				* `b`.`ValeurBareme`)
+			  / 100)
+				 AS `ContribProv_a`
+		  , SUM(((greatest(if(isnull(`b`.`FinTrancheExclus`)
+							  , `s2`.`Assiette`
+							  , least(`s2`.`Assiette`, (`b`.`FinTrancheExclus` * 12)))
+						  , (`b`.`DebutTrancheInclus` * 12))
+				 - (`b`.`DebutTrancheInclus` * 12))
+				* `b`.`ValeurBareme`)
+			  / 100)
+				 AS `ContribReelle_a`
+		FROM (   (   (   (synt_liste_dossiers d
+									LEFT JOIN tr_cal_an an
+										ON (    (`an`.`Annee` #sup# (year(now()) - 2))
+											 AND (`an`.`Annee` #inf# (year(now()) + 1)) )
+								)
+								LEFT JOIN
+									(SELECT s.fkClient, s.fkDossier, s.Id
+											, s.xNature, s.Annee, s.Commentaires
+											, s.xValidationStatut
+											, s.xAllocPrincipale, s.fkPeFinanceur
+											, SUM(r.Assiette) AS Assiette
+										FROM (asscon_situation s
+											LEFT JOIN asscon_ressource r
+											  ON (((r.fkClient = s.fkClient)
+													 AND (r.fkDossier = s.fkDossier)
+													 AND (r.Annee = year(s.DDebIncluse)))))
+										WHERE (s.fkClient = %SESSION_ClientId% AND s.xType = 'SitAssiette')
+										GROUP BY s.Id
+									) s1
+								  ON (    s1.fkClient = d.fkClient
+										AND s1.fkDossier = d.Id
+										AND s1.Annee = (an.Annee - 1)))
+							LEFT JOIN
+								(SELECT s.fkClient, s.fkDossier, s.Id
+										, s.xNature, s.Annee, s.Commentaires
+										, s.xValidationStatut
+										, s.xAllocPrincipale, s.fkPeFinanceur
+										, SUM(r.Assiette) AS Assiette
+									FROM (asscon_situation s
+											LEFT JOIN asscon_ressource r
+											ON (   r.fkClient = s.fkClient
+												AND r.fkDossier = s.fkDossier
+												AND r.Annee = year(s.DDebIncluse) ))
+									WHERE (s.fkClient = %SESSION_ClientId% AND s.xType = 'SitAssiette')
+									GROUP BY s.Id
+								) s2
+						ON (   s2.fkClient = d.fkClient
+							AND s2.fkDossier = d.Id
+							AND s2.Annee = (an.Annee)))
+					LEFT JOIN tr_bareme b
+					ON (   b.xType = 'ContributionMP'
+						AND year(b.DebutPeriodeInclus) = `an`.`Annee`))
+			  WHERE d.fkClient=%SESSION_ClientId%
+			  GROUP BY d.fkClient, d.Id, an.Annee
+	) ref
+<!-- jointure entre les sous-requêtes 'ref' et 'per' -->
+        LEFT JOIN
+<!-- Sous-requête  'per' -->
+	(SELECT per1.`fkClient` AS `fkClient`
+		  , per1.`fkDossier` AS `fkDossier`
+		  , per1.`AnneeN` AS `AnneeN`
+		  , per1.`Mois` AS `Mois`
+		  , greatest(ifnull(sh.DDebIncluse, '1900-01-01'), per1.Per_DDebIncluse)
+				 AS `Per_DDebIncluse`
+		  , least(ifnull(sh.DFinExcluse, '2100-01-01'), per1.Per_DFinExcluse)
+				 AS `Per_DFinExcluse`
+		  , (to_days(least(ifnull(sh.DFinExcluse, '2100-01-01'), per1.Per_DFinExcluse))
+			  - to_days(greatest(ifnull(sh.DDebIncluse, '1900-01-01'), per1.Per_DDebIncluse)))
+				 AS `Per_NbJours`
+
+		  , per1.mp_ID AS `mp_ID`
+		  , per1.mp_xType AS `mp_xType`
+		  , per1.mp_xType_LibelleLong AS `mp_xType_LibelleLong`
+		  , per1.m_NbJours AS `m_NbJours`
+		  
+		  , sh.DDebIncluse AS `sh_DDebIncluse`
+		  , sh.DFinExcluse AS `sh_DFinExcluse`
+		  , sh.xNature AS `sh_xNature`
+		  , ifnull(sh.Nature_LibelleCourt, '(héb. inconnu)')
+				 AS sh_Nature_LibelleCourt
+		  , (CASE sh.xNature
+				  WHEN 'Domicile' THEN b1.ValeurBareme
+				  WHEN 'Etablissement' THEN b2.ValeurBareme
+				  ELSE 0
+			  END)
+				 AS `m_RemGarantie`
+		  , b1.ValeurBareme AS `m_RemDom`
+		  , b2.ValeurBareme AS `m_RemEtab`
+
+		  FROM 	(	(	(	(	SELECT `mp`.`fkClient` AS `fkClient`
+								  , `mp`.`fkDossier` AS `fkDossier`
+								  , `m`.`Annee` AS `AnneeN`
+								  , `m`.`Mois` AS `Mois`
+								  , greatest(`mp`.`DateDebut`, `m`.`DateDebut`) AS `Per_DDebIncluse`
+								  , least(ifnull(`mp`.`DateFin`, '2100-01-01'), `m`.`DateFinExcluse`)
+										  AS `Per_DFinExcluse`
+								  , (to_days(least(ifnull(`mp`.`DateFin`, '2100-01-01')
+														, `m`.`DateFinExcluse`))
+										- to_days(greatest(`mp`.`DateDebut`, `m`.`DateDebut`)))
+										  AS `Per_NbJours`
+								  , `mp`.`ID` AS `mp_ID`
+								  , `mp`.`xType` AS `mp_xType`
+								  , `mp`.`xType_LibelleLong` AS `mp_xType_LibelleLong`
+								  , (to_days(`m`.`DateFinExcluse`) - to_days(`m`.`DateDebut`))
+										  AS `m_NbJours`
+								FROM (   (SELECT `o`.`fkClient` AS `fkClient`
+												  , `o`.`fkDossier` AS `fkDossier`
+												  , `o`.`ID` AS `ID`
+												  , `o`.`xType` AS `xType`
+												  , `e`.`LibelleLong` AS `xType_LibelleLong`
+												  , `o`.`Intitule` AS `Intitule`
+												  , `o`.`Reference` AS `Reference`
+												  , `o`.`DAT01` AS `DateAudience`
+												  , `o`.`DateDebut` AS `DateDebut`
+												  , `o`.`DAT02` AS `DateLevee`
+												  , `o`.`DateFin` AS `DateFin`
+												FROM (   `ob_obligation` `o`
+														LEFT JOIN
+														  `mm_entite` `e`
+														ON ((`e`.`Name` = `o`.`xType`)))
+											 WHERE o.fkClient=%SESSION_ClientId% AND `EstFilleDe`(`o`.`xType`, 'ObMesureProtection')) `mp`
+										LEFT JOIN
+										  `tr_calendrier_mens` `m`
+										ON (((isnull(`mp`.`DateFin`) OR (`m`.`DateDebut` #inf# `mp`.`DateFin`))
+											 AND (isnull(`mp`.`DateDebut`)
+													 OR (`mp`.`DateDebut` #inf# `m`.`DateFin`)))))
+								WHERE ((`m`.`Annee` #sup# 2007) AND (`m`.`Annee` #inf# (year(now())+1)))
+							) per1
+						LEFT JOIN `sithebergement` `sh`
+							 ON ((sh.fkClient = per1.fkClient)
+									AND (sh.fkDossier = per1.fkDossier)
+									AND (isnull(sh.DFinExcluse)
+										  OR (per1.Per_DDebIncluse #inf# sh.DFinExcluse))
+									AND (isnull(sh.DDebIncluse)
+										  OR (sh.DDebIncluse #inf# per1.Per_DFinExcluse)))
+						)
+					LEFT JOIN `tr_bareme` `b1`
+					ON ((b1.xType = 'RemMJPMTutDom')
+						  AND NOT (b1.DebutPeriodeInclus #sup# per1.Per_DDebIncluse)
+						  AND (isnull(b1.FinPeriodeExclus)
+								 OR NOT(b1.FinPeriodeExclus #inf# per1.Per_DFinExcluse)))
+					)
+				LEFT JOIN `tr_bareme` `b2`
+				  ON ((b2.xType = 'RemMJPMTutEtab')
+						 AND NOT(b2.DebutPeriodeInclus #sup# per1.Per_DDebIncluse)
+						 AND (isnull(b2.FinPeriodeExclus)
+								OR NOT(b2.FinPeriodeExclus #inf# per1.Per_DFinExcluse)))
+				)
+	)	per
+<!-- critères de jointure entre les sous-requêtes 'ref' et 'per' -->
+            ON (    per.fkClient  =ref.fkClient
+                AND per.fkDossier =ref.fkDossier
+                AND per.AnneeN    =ref.Annee_Prestation)
+)
+ WHERE ref.fkClient=%SESSION_ClientId% 
+<!--	AND ref.fkDossier=%SESSION_DossierId%		-->
+	AND (ref.Annee_Prestation #inf# (YEAR(now())+2)) 
+	AND (ref.Annee_Prestation #sup# (YEAR(now())-2))
+	AND (ref.Annee_Prestation #sup# 2008)
+ GROUP BY ref.fkClient, ref.fkDossier, per.AnneeN, per.Per_DDebIncluse
+ ) e_p
+ GROUP BY e_p.fkClient, e_p.fkDossier, e_p.Annee_Prestation, e_p.Mois
+ ) e_m
+	 WHERE e_m.fkClient=%SESSION_ClientId%
+	ORDER BY e_m.fkClient, e_m.fkDossier, e_m.Annee_Prestation, e_m.Mois, e_m.Per_DDebIncluse ASC;
+			</sql>
+			<liste>donneeListe</liste>
+			</defautValue>
+		</champsTexte>
+
+		<!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+		<listesReference>
+		</listesReference>
+	</defaultValues>
+	
+	<!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+	<liens>
+	</liens>
+
+	<!-- _________________________________    SQL des actions     _____________________________________________ -->
+	<actions>
+		<submitSauver>
+			<validation>
+			</validation>
+		</submitSauver>
+	</actions>
+</formConfigSql>
+
+<!-- ______________________________________________________________________
+
+				Mise en page du formulaire
+_________________________________________________________________________ -->
+<formConfigLayout>
+	<gauche>
+		<nouvellesActions>
+		</nouvellesActions>
+		<dossiers>
+		</dossiers>
+	</gauche>
+	<zone titre="Suivi des financements publics" id="zone5">
+		<groupement>
+			<input id="e_filtre" type='note' />
+		</groupement>
+		<groupement>
+<!--				<input id="variables_session" type="note" />
+-->				<!-- Ici encore il faut indiquer que l'on traite une liste (par  liste="liste" )
+			 et il faut indiquer le fichier vers lequel on va se rediriger grace au tag "lien" -->
+			<input id="listeTableau" liste="liste" espace="0" popup="false" droite="5,6" espaceColonne="0" iconeSelection="true" />
+		</groupement>
+	</zone>
+</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

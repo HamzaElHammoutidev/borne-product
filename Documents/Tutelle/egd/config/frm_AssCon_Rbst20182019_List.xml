@@ -1,0 +1,315 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><localhost><user>
+
+<!-- __________	Configuration Zend du formulaire  ______________ -->
+<formConfig>
+  <name>frm_AssCon_Rbst20182019_List</name>
+  <!-- L'id html du formulaire : <form id="...  -->
+  <method>post</method>
+  <elements>
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols>
+        <rows>1</rows>
+      </options>
+    </variables_session>
+
+    <listeTableau>
+      <type>textarea</type>
+    </listeTableau>
+
+    <!-- Les boutons de niveau formulaire -->
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Retour</label>
+      </options>
+    </submitAnnuler>
+  </elements>
+</formConfig>
+
+<!-- ___ Configuration "métier" spécifique du formulaire ___ -->
+
+<formConfigSql>
+  <!-- ________   Alimentation des champs   _______ -->
+  <defaultValues>
+    <!-- _______ SQL de lecture de l'objet affiche  _______ -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+          , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+      --    , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+      --    , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+      --    , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+          <!-- , ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null') -->
+              ) AS variables_session;
+        </sql>
+      </defautValue>
+
+      <defautValue for="listeTableau" liste="liste" >
+        <sql>
+
+          SELECT 
+                 CONCAT(IFNULL(pp.Denomination_Courante_NP, '')
+                        , '|', IFNULL(mjpm.trigramme, '')
+                        , '|', IFNULL(ent.LibelleCourt, '')     )             AS 'Majeur protégé|MJPM|Entité'
+          --      , IF( dc.Miss_FinDate > now(), 'EC', 'T')                   AS Sit
+                , IF( dc.Miss_FinDate > now()
+                    , CONCAT('En cours | ', IFNULL(mp.xType_LibelleLong, ''))
+                    , CONCAT('Terminée le ', IFNULL(DATE_FORMAT(dc.Miss_FinDate,'%%e/%%c/%%y'),''), '| ', IFNULL(mp.MotifFin, ''))      )   AS 'Situation actuelle|Mesure ou Motif Fin'
+                , GROUP_CONCAT( 'Du ', IFNULL(DATE_FORMAT(tmp2.DDebIncluse,'%%e/%%c/%%y'),'')
+                              , ' au ', IFNULL(DATE_FORMAT(tmp2.DFinIncluse,'%%e/%%c/%%y'),''), ' : '
+                              , IF(tmp2.topExonere = 1, 'Exonéré', tmp2.Explication)
+                               ORDER BY tmp2.DDebIncluse ASC SEPARATOR '\n')  AS 'Calculs détaillés'
+                , CONCAT(IFNULL(pp.Nom,''),'|',IFNULL(pp.Prenom,''))          AS 'Nom|Prenom'
+                , CONCAT(      IFNULL(ROUND(SUM(IF(tmp2.Annee=2018, tmp2.IndResReel_Valeur, 0)) / SUM(IF(tmp2.Annee=2018, 1, 0))),'')
+                        , '|', IFNULL(ROUND(SUM(IF(tmp2.Annee=2019, tmp2.IndResReel_Valeur, 0)) / SUM(IF(tmp2.Annee=2019, 1, 0))),'')
+                        ) AS 'Ress2018|Ress2019'
+                , CONCAT(     DateNbMoisGestion(  MIN(IF(tmp2.Annee=2018,tmp2.DDebIncluse, Null))
+                                                , MAX(IF(tmp2.Annee=2018,tmp2.DFinIncluse, Null))
+                                                )
+                        , '|', DateNbMoisGestion( MIN(IF(tmp2.Annee=2019,tmp2.DDebIncluse, Null))
+                                                , MAX(IF(tmp2.Annee=2019,tmp2.DFinIncluse, Null))
+                                                )
+                        )           AS 'Nb mois 2018|Nb Mois 2019'
+                , CONCAT(SUM(tmp2.FcDiff2018),'|',SUM(tmp2.FcDiff2019))       AS 'Rbst2018|Rbst2019'
+                , SUM(tmp2.FcDiffTotal)                                       AS RbstTotal
+                , IF(MIN(tmp2.DDebIncluse) #sup# '2018-09-01' OR MAX(tmp2.DFinIncluse) #inf# '2019-12-31', 'P', '')   AS P
+                , IF(SUM(IF(tmp2.topExonere = 1 OR tmp2.topRbstNonStd = 0, 0, 1)) #sup# 0, 'NS', '')                  AS NS
+				, tmp2.Iban AS 'Iban'
+
+            FROM (
+          SELECT  tmp1.fkClient
+                , tmp1.fkDossier
+                , tmp1.Annee
+                , ROUND(tmp1.IndResReel_Valeur) AS IndResReel_Valeur
+                , MIN(tmp1.per_DDebIncluse)                                       AS DDebIncluse
+                , MAX(tmp1.per_DFinExcluse) - INTERVAL 1 DAY                      AS DFinIncluse
+                , CONCAT( 'Mes=', IFNULL(tmp1.IndMes_XL,' ? ')
+                        , ', Couv=', IFNULL(tmp1.IndCouv_XL    ,' ? ')
+                        , ', Heb=', IFNULL(tmp1.IndHeb_XL     ,' ? ')
+                        , ', Res=', IFNULL(ROUND(tmp1.IndResReel_Valeur)   ,'?')
+                        , ' (', IFNULL(tmp1.IndResReel_Annee    ,'?'), ')'
+                        , ', TM = ', IFNULL(tmp1.TarifMesure,'? ')
+                        , ', PMmax avant/après = ', IFNULL(tmp1.ContribMaxAvant,'?')
+                                                  , ' / ', IFNULL(tmp1.ContribMaxApres,'? ')
+                        , ', PM avant/après = ', IFNULL(tmp1.ParticipMensAvant, '?')
+                                               , ' / ', IFNULL(tmp1.ParticipMensApres, '?')
+                        , ', DM = ', IFNULL(tmp1.ParticipMensAvant - tmp1.ParticipMensApres, '?')
+                        , ', Rbst période = ', IFNULL(SUM(tmp1.FcDiff),'')      ) AS Explication
+                , SUM(IF(tmp1.Annee = 2018, tmp1.FcDiff, 0))                      AS FcDiff2018
+                , SUM(IF(tmp1.Annee = 2019, tmp1.FcDiff, 0))                      AS FcDiff2019
+                , SUM(tmp1.FcDiff)                                                AS FcDiffTotal
+                , IF((tmp1.ParticipMensAvant - tmp1.ParticipMensApres) = IF(tmp1.Annee = 2018, 4.85, 4.94), 0, 1) AS topRbstNonStd
+                , IF(tmp1.ParticipMensAvant = 0 AND tmp1.ParticipMensApres = 0, 1, 0) AS topExonere
+				, (SELECT ri.Iban
+						FROM ob_obligation cp
+						  JOIN ob_obligation_caract oc
+							ON (oc.fkClient=cp.fkClient AND oc.fkDossier=cp.fkDossier
+							AND oc.xType='OcTeletransCpteVirt' AND oc.fkObligation=cp.Id AND oc.NUM02=1)
+						  JOIN cpta_rib ri ON ri.fkClient=cp.fkClient AND ri.fkDossier=cp.fkDossier AND ri.Id=cp.fkRibParDefaut
+						WHERE cp.fkClient = tmp1.fkClient 
+						  AND cp.fkDossier = tmp1.fkDossier
+						  AND cp.xType='ObCompteBancaire' AND cp.xNature='CpteCourant'
+						ORDER BY cp.Favori DESC, cp.FavoriPoids
+						LIMIT 1
+					) AS Iban
+
+            FROM (
+              SELECT fkClient
+                   , fkDossier
+                   , Annee
+                   , Mois
+                   , m_NbJours
+                   , per_DDebIncluse
+                   , per_DFinExcluse
+                   , per_NbJours
+                   , IndMiss_Id
+                   , IndMes_Valeur
+                   , IndMes_XL
+                   , IndCouv_XL
+                   , IndHeb_XL
+                   , IndResReel_Valeur
+                   , IndResReel_Annee
+                   , Contrib2011_8_FcAnneeRess
+                   , perm.RemMensReel       AS TarifMesure
+                   , perm.ContribReel_m                                                   AS ContribMaxAvant
+                   , GREATEST(perm.ContribReel_m - IF(perm.Annee = 2018, 4.85, 4.94), 0)  AS ContribMaxApres
+                   
+                   , LEAST(perm.RemMensReel, perm.ContribReel_m)                                                  AS ParticipMensAvant
+                   , LEAST(perm.RemMensReel, GREATEST(perm.ContribReel_m - IF(perm.Annee = 2018, 4.85, 4.94), 0)) AS ParticipMensApres
+                   
+                   , perm.per_FcMajeurReel  AS FcMajeurAvant
+                   , ROUND(LEAST(perm.RemMensReel, GREATEST(perm.ContribReel_m - IF(perm.Annee = 2018, 4.85, 4.94), 0)) * per_NbJours / m_NbJours, 2) AS FcMajeurApres
+                   , perm.per_FcMajeurReel
+                     - ROUND(LEAST(perm.RemMensReel, GREATEST(perm.ContribReel_m - IF(perm.Annee = 2018, 4.85, 4.94), 0)) * per_NbJours / m_NbJours, 2) AS FcDiff
+                FROM asscon_periode_c_m_completeread perm
+                WHERE perm.fkClient = %SESSION_ClientId%
+                  AND perm.Annee IN (2018, 2019)
+                  AND per_DDebIncluse #sup# '2018-08-31'
+                  ) tmp1
+            GROUP BY tmp1.fkClient, tmp1.fkDossier, tmp1.Annee, tmp1.TarifMesure
+            ) tmp2
+            JOIN hab_user_acces_c hab ON hab.fkClient=tmp2.fkClient AND hab.fkUser=%SESSION_UserId% AND hab.xType='habUsrDosAcces' AND topListeTrans='1' AND hab.fkDossier=tmp2.fkDossier
+            LEFT JOIN peprotegee_shortread pp
+              ON pp.fkClient = tmp2.fkClient
+              AND pp.fkDossier = tmp2.fkDossier
+            LEFT JOIN do_dossier do
+              ON do.fkClient = tmp2.fkClient
+              AND do.Id = tmp2.fkDossier
+            LEFT JOIN do_dossier_c dc
+              ON dc.fkClient = do.fkClient
+              AND dc.Id = do.Id
+            LEFT JOIN do_entite ent
+              ON ent.fkClient = do.fkClient
+              AND ent.Id = do.fkEntite
+            LEFT JOIN peusers mjpm
+              ON mjpm.fkClient = do.fkClient
+              AND mjpm.jos_users_id = do.fkUserTuteur
+            LEFT JOIN obmesureprotection mp
+              ON mp.fkClient = dc.fkClient
+              AND mp.fkDossier = dc.Id
+              AND mp.Id = dc.Miss_FinObId
+            GROUP BY tmp2.fkClient, pp.Denomination_Courante_NP, tmp2.fkDossier
+          ;
+        </sql>
+        <tri>
+             <champ libelle="Majeur protégé">
+                <champsql  ordre="croissant">IFNULL(pp.Denomination_Courante_NP, '') ASC</champsql>
+                <champsql ordre="decroissant">IFNULL(pp.Denomination_Courante_NP, '') DESC</champsql>
+            </champ>
+            <champ libelle="MJPM">
+                <champsql  ordre="croissant">IFNULL(mjpm.trigramme, '') ASC</champsql>
+                <champsql ordre="decroissant">IFNULL(mjpm.trigramme, '') DESC</champsql>
+            </champ>
+             <champ libelle="Entité">
+                <champsql  ordre="croissant">IFNULL(ent.LibelleCourt, '')  ASC</champsql>
+                <champsql ordre="decroissant">IFNULL(ent.LibelleCourt, '')  DESC</champsql>
+            </champ>
+             <champ libelle="Situation actuelle">
+                <champsql  ordre="croissant">IF( dc.Miss_FinDate > now(), 'En cours', CONCAT('Terminée le ', IFNULL(DATE_FORMAT(dc.Miss_FinDate,'%%e/%%c/%%y'),''))) ASC</champsql>
+                <champsql ordre="decroissant">IF( dc.Miss_FinDate > now(), 'En cours', CONCAT('Terminée le ', IFNULL(DATE_FORMAT(dc.Miss_FinDate,'%%e/%%c/%%y'),''))) DESC</champsql>
+            </champ> 
+             <champ libelle="Mesure ou Motif Fin">
+                <champsql  ordre="croissant">IF( dc.Miss_FinDate > now(), IFNULL(mp.xType_LibelleLong, ''), IFNULL(mp.MotifFin, '')) ASC</champsql>
+                <champsql ordre="decroissant">IF( dc.Miss_FinDate > now(), IFNULL(mp.xType_LibelleLong, ''), IFNULL(mp.MotifFin, '')) DESC</champsql>
+            </champ> 
+            
+            <champ libelle="Rbst2018">
+                <champsql  ordre="croissant">SUM(tmp2.FcDiff2018) ASC</champsql>
+                <champsql ordre="decroissant">SUM(tmp2.FcDiff2018) DESC</champsql>
+            </champ>
+            <champ libelle="Rbst2019">
+                <champsql  ordre="croissant">SUM(tmp2.FcDiff2019) ASC</champsql>
+                <champsql ordre="decroissant">SUM(tmp2.FcDiff2019) DESC</champsql>
+            </champ>
+			<champ libelle="Iban">
+                <champsql  ordre="croissant">Iban ASC</champsql>
+                <champsql ordre="decroissant">Iban DESC</champsql>
+            </champ>
+        </tri>            
+      </defautValue>
+    </champsTexte>
+
+    <!-- _____  SQL d'alimentation des listes deroulantes ________ -->
+    <listesReference>
+		</listesReference>
+  </defaultValues>
+
+  <defautValuesHtml>
+
+    <defautValue for="Explications">
+      <sql>
+SELECT '' AS v_session
+;
+      </sql>
+      <html>
+        <div class="font_default_color">
+          <p><u>Légende :</u></p>
+          <table style="width:95%;border-collapse:collapse; border: 0px solid; margin:auto">
+            <tr>
+              <td style="width:6%;padding:1px; vertical-align:top;"><b>TM</b></td>
+              <td style="padding:1px;">= Tarif Mensuel de la mesure</td>
+            </tr>
+            <tr>
+              <td style="padding:1px; vertical-align:top;"><b>PMmax</b></td>
+              <td style="padding:1px;">= Participation Mensuelle maximum du majeur avant et après exonération de la 1ère tranche</td>
+            </tr>
+            <tr>
+              <td style="padding:1px; vertical-align:top;"><b>PM</b></td>
+              <td style="padding:1px;">= Participation Mensuelle effective (plus petit montant entre TM et PMmax) avant et après exonération de la 1ère tranche</td>
+            </tr>
+            <tr>
+              <td style="padding:1px; vertical-align:top;"><b>DM</b></td>
+              <td style="padding:1px;">= Différence Mensuelle à rembourser (PM avant - PM après)</td>
+            </tr>
+            <tr>
+              <td style="padding:1px; vertical-align:top;"><b>P</b></td>
+              <td style="padding:1px;">= Partielle : la mission ne couvrait pas intégralement la période du 01/09/2018 au 31/12/2019. Il y a donc des calculs de prorata-temporis.
+Le détail des périodes figure dans "Calculs détaillés".</td>
+            </tr>
+            <tr>
+              <td style="padding:1px; vertical-align:top;"><b>NS</b></td>
+              <td style="padding:1px;">= Situation Non Standard, c’est-à-dire lorsque la Différence Mensuelle n'est pas égale à 4,85€ en 2018 ou 4,94€ en 2019 (et que le dossier n'est pas exonéré).<br/>
+Cela peut être tout à fait normal, notamment lorsque le majeur finançait intégralement sa mesure et que la baisse de PMmax le conduit à ne plus la financer intégralement.<br/>
+Mais il se peut aussi que des données manquantes (ressources ?) empêchent le calcul de la participation.<br/>
+Les explications sont à lire dans la colonne "Calculs détaillés".<br/></td>
+            </tr>
+			<tr>
+              <td style="padding:1px; vertical-align:top;"><b>Iban</b></td>
+              <td style="padding:1px;">= Iban du 1er compte favori du protégé et télétransmis</td>
+            </tr>
+         </table>
+<!--          <p><var>v_session</var></p>     -->
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+
+  <!-- ______  SQL de definition des listes de liens ________ -->
+  <liens>
+  </liens>
+
+  <!-- ______    SQL des actions     __________________ -->
+  <actions>
+  </actions>
+</formConfigSql>
+
+			<!-- ______________________________________________________________________
+
+				Mise en page du formulaire
+_________________________________________________________________________ -->
+<formConfigLayout>
+  <gauche>
+    <nouvellesActions>
+      <input libelle="Retour Tableau de Bord" lien="TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_CliTableauBord" />
+    </nouvellesActions>
+    <dossiers>
+      <input libelle="--------   FINANCEMENT   -----------" lien="TRANS:/../act_SitAssiette_CreateMulti" />
+      <input libelle="Suivi participations" lien="TRANS:/../act_AssCon_Contribution_List" />
+      <input libelle="Suivi ressources" lien="TRANS:/../act_SitAssiette_CreateMulti" />
+      <input libelle="Suivi factures" lien="TRANS:/../act_AssCon_Facture_List" />
+      <input libelle="Règlement factures" lien="TRANS:/../act_AssCon_ReglerMultiMP" />
+      <input libelle="Fin. public - Etat nominatif" lien="TRANS:/../act_AssCon_EtatNominatif" />
+      <input libelle="Rbst 2018-2019" lien="frm_AssCon_Rbst20182019_List" />
+    </dossiers>
+  </gauche>
+
+  <zone titre="Trop perçu de participation des majeurs sur 2018 et 2019" id="zone1">
+    <groupement>
+<!--      <input id="variables_session" type="note" />  -->
+      <html id="Explications" />
+    </groupement>
+    <groupement>
+      <input id="listeTableau" liste="liste" popup="false" droite="4,5" espaceColonne="0" iconeSelection="false" autoPagination="100" />
+    </groupement>
+  </zone>
+</formConfigLayout>
+
+    </user>
+  </localhost>
+</form>

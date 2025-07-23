@@ -1,0 +1,298 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+<!-- Le nom de la balise principale n'a pas d'impact -->
+<localhost>
+<!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+<user>
+
+<passageSession>
+  <nom>PersonneId,ObligationId,BienId,CompteBancaireId</nom>
+  <valeur>0,0,0,0</valeur>
+</passageSession>
+<!-- _____________________	Configuration Zend du formulaire
+__________________________________________________________________ -->
+<formConfig>
+  <name>frm_CliStatDDCS_N1_List</name>
+  <!-- L'id html du formulaire : <form id="...  -->
+  <method>post</method>
+  <elements>
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols>
+        <rows>1</rows>
+      </options>
+    </variables_session>
+    
+    <e_ModifFiltre>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>100</cols>
+        <rows>3</rows>
+      </options>
+    </e_ModifFiltre>
+
+    <!-- ______________________________   ZONE DE TABLEAU CLIQUABLE   ______________________________________ -->
+    <!-- ____	liste_tableau contiendra par la suite le tableau. Il faut toujours un type "textarea"	_____-->
+    <BilanN>
+      <type>textarea</type>
+    </BilanN>
+    
+    <StockN>
+      <type>textarea</type>
+    </StockN>
+
+    <Ressources>
+      <type>textarea</type>
+    </Ressources>
+
+    <detail>
+      <type>textarea</type>
+    </detail>
+    <!-- <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Annuler</label>
+      </options>
+    </submitAnnuler>	-->
+  </elements>
+</formConfig>
+<!-- ______________________________________________________________________
+
+    Configuration "métier" spécifique du formulaire
+____________________________________________________________________________ -->
+<formConfigSql>
+  <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+  <defaultValues>
+    <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+          , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+          , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+          , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+          , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+          <!--	, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')	-->
+          ) AS variables_session;
+        </sql>
+      </defautValue>
+
+      <defautValue for="BilanN" liste="liste">
+        <sql>
+SELECT CONCAT(Ent_LibelleCourt, '|', '*', '|', '*') AS liste_BilanN
+    , Ent_LibelleCourt AS `Entité`
+    , Annee AS 'Année'
+    , SUM(da.TopDebut) AS 'Mesures\nau 01/01/N'
+    , SUM(IF(da.TopDebut=1, 0, 1)) AS 'Mesures\nnouvelles'
+    , SUM(IF(da.TopFin=1, 0, 1)) AS 'Sorties de\n mesures'
+    , SUM(da.TopFin) AS 'Mesures\nau 31/12/N'
+FROM ddcs_stats da  
+  WHERE da.fkClient = %SESSION_ClientId%
+    AND da.Annee = ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 1)
+		<!-- Critere Entite (position 2) -->
+		AND (CASE
+					 WHEN ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 2) != ''
+					 THEN da.fkEntite = ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 2)
+					 ELSE 1 = 1
+				END)
+  GROUP BY Ent_LibelleCourt, Annee
+;
+        </sql>
+        <liste>liste_BilanN</liste>
+      </defautValue>
+
+      <defautValue for="StockN" liste="liste">
+        <sql>
+(
+SELECT CONCAT(da.Ent_LibelleCourt, '|', da.Fin_xNatureMesure, '|', da.Fin_NatureHebergement) AS liste_StockN
+    , da.Ent_LibelleCourt AS `Entité`
+    , da.Annee AS 'Année'
+    , da.Fin_NatureMesure AS 'Nature de la mesure'
+    , SUM(IF(da.TopFin=1 AND Fin_IndHeb_Valeur='DOM'  , 1, 0))               AS 'Domicile'
+    , SUM(IF(da.TopFin=1 AND Fin_IndHeb_Valeur='ET'   , 1, 0))               AS 'Etablisst'
+    , SUM(IF(da.TopFin=1 AND Fin_IndHeb_Valeur='ETDOM', 1, 0))               AS 'Etab avec\nconservation\ndu domicile'
+    , SUM(IF(da.TopFin=1 AND Fin_IndHeb_Valeur IS NULL, 1, 0))               AS 'Donnée\nmanquante'
+    , SUM(da.TopFin) AS 'Total\nmesures\nau 31/12/N'
+  FROM ddcs_stats da
+    WHERE da.fkClient = %SESSION_ClientId%
+      AND da.Annee = ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 1)
+      <!-- Critere Entite (position 2) -->
+      AND (CASE
+             WHEN ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 2) != ''
+             THEN da.fkEntite = ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 2)
+             ELSE 1 = 1
+          END)
+  GROUP BY da.Ent_LibelleCourt, da.Annee, da.Fin_OrdreNatureMesure, da.Fin_NatureMesure
+  ORDER BY da.Ent_LibelleCourt, da.Annee, da.Fin_OrdreNatureMesure ASC
+)
+UNION
+(
+SELECT CONCAT(Ent_LibelleCourt, '|', '*', '|', '*') AS liste_StockN
+    , Ent_LibelleCourt AS `Entité`
+    , Annee AS 'Année'
+    , '----  TOTAL  ----' AS 'Nature de la mesure'
+    , SUM(IF(da.TopFin=1 AND Fin_IndHeb_Valeur='DOM'  , 1, 0))               AS 'Domicile'
+    , SUM(IF(da.TopFin=1 AND Fin_IndHeb_Valeur='ET'   , 1, 0))               AS 'Etablisst'
+    , SUM(IF(da.TopFin=1 AND Fin_IndHeb_Valeur='ETDOM', 1, 0))               AS 'Etab avec\nconservation\ndu domicile'
+    , SUM(IF(da.TopFin=1 AND Fin_IndHeb_Valeur IS NULL, 1, 0))               AS 'Donnée\nmanquante'
+    , SUM(da.TopFin) AS 'Total\nmesures\nau 31/12/N'
+FROM ddcs_stats da  
+  WHERE da.fkClient = %SESSION_ClientId%
+    AND da.Annee = ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 1)
+		<!-- Critere Entite (position 2) -->
+		AND (CASE
+					 WHEN ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 2) != ''
+					 THEN da.fkEntite = ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 2)
+					 ELSE 1 = 1
+				END)
+  GROUP BY Ent_LibelleCourt, Annee
+)
+;
+        </sql>
+        <liste>liste_StockN</liste>
+      </defautValue>
+      
+      <defautValue for="Ressources" liste="liste">
+        <sql>
+SELECT CONCAT(da.Ent_LibelleCourt, '|', da.RessourcesTranche) AS liste_Ressources
+    , da.Ent_LibelleCourt AS `Entité`
+    , da.Annee AS 'Ressources\n pour\n participation\n année'
+    , da.RessourcesTranche AS 'Tranche de\n ressources'
+    , SUM(IF(Fin_xNatureMesure ='Tutelle', 1, 0))               AS 'Tutelle'
+    , SUM(IF(Fin_xNatureMesure ='CurSimple', 1, 0))             AS 'Curatelle\nsimple'
+    , SUM(IF(Fin_xNatureMesure ='CurRenf', 1, 0))               AS 'Curatelle\nrenforcée'
+    , SUM(IF(Fin_xNatureMesure ='Maj', 1, 0))                   AS 'MAJ'
+    , SUM(IF(Fin_xNatureMesure ='TutBienOuPers', 1, 0))         AS 'Tutelle  \naux biens\nou à la\npersonne'
+    , SUM(IF(Fin_xNatureMesure ='CurBienOuPers', 1, 0))         AS 'Curatelle\naux biens\nou à la\npersonne'
+    , SUM(IF(Fin_xNatureMesure IN('Subroge'), 1, 0))            AS 'Subrogé'
+    , SUM(IF(Fin_xNatureMesure ='SauvJust', 1, 0))              AS 'Sauvegarde\nde justice'
+    , SUM(IF(Fin_xNatureMesure IN('Adhoc','AdHocAbs'), 1, 0))   AS 'Mandat \nad hoc,\nabsence,...'
+    , SUM(IF(Fin_xNatureMesure NOT IN('Tutelle','CurSimple','CurRenf','Maj','TutBienOuPers','CurBienOuPers','Subroge','SauvJust','Adhoc','AdHocAbs'), 1, 0)) AS 'Autres'
+           
+FROM ddcs_stats da
+  WHERE da.fkClient = %SESSION_ClientId%
+    AND da.Annee = ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 1)
+		<!-- Critere Entite (position 2) -->
+		AND (CASE
+					 WHEN ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 2) != ''
+					 THEN da.fkEntite = ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 2)
+					 ELSE 1 = 1
+				END)
+    AND da.TopFin=1
+    
+  GROUP BY da.Ent_LibelleCourt, da.Annee, da.RessourcesTranche
+	ORDER BY da.Ent_LibelleCourt, da.Annee, da.RessourcesTranche;
+        </sql>
+        <liste>liste_Ressources</liste>
+      </defautValue>
+
+      </champsTexte>
+    <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+    <listesReference/>
+  </defaultValues>
+        
+	<defautValuesHtml>
+		<defautValue for="e_Introduction">
+      <sql>SELECT ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 1) AS v_Annee
+								, IF(	ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 2)=''
+										, 'Toutes'
+										, ( SELECT e.LibelleCourt
+													FROM do_entite e
+													WHERE e.fkClient=%SESSION_ClientId%
+														AND e.Id=ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 2)	)
+										) AS v_Entite;
+			</sql>
+			<html>
+				<div class="font_default_color">
+					<p>Les tableaux ci-dessous fournissent les informations nécessaires pour renseigner le fichier "enquête MI exécution N - besoins N+1.ods". Ces informations s'appuient sur les données renseignées dans :</p>
+					<br/>
+					<p>- les mesures de protection (type de mesure, motif de début et de fin, dates...)</p>
+					<p>- la participation du majeur (ressources de l'année N-2, historique de l'hébergement)</p>
+					<br/>
+					<font color="red">
+					<p>NB : Si le libellé "DONNEE MANQUANTE" ou un libellé vide apparaît alors référez-vous au tableau "Données détaillées" (en page DDETS - Statistiques) pour trouver les dossiers qui ne sont pas complets.</p>
+					<p>Une fois identifiée l'information manquante il vous suffit d'aller la compléter dans le dossier concerné.</p>
+					</font><br/>
+          <p></p>
+          <table style="width:40%;border-collapse:collapse; border: 0px solid; margin:auto;">
+            <tr>
+              <td style="width:20%;padding:5px;">Année affichée :</td>
+              <td style="width:20%;padding:5px;"><b><var>v_Annee</var></b></td>
+            </tr>
+            <tr>
+              <td style="width:20%;padding:5px;">Entité :</td>
+              <td style="width:20%;padding:5px;"><b><var>v_Entite</var></b></td>
+            </tr>
+          </table>
+				</div>
+			</html>
+		</defautValue>
+		<defautValue for="e_Activite2">
+			<sql>SELECT 'e' AS void;</sql>
+			<html>
+				<h4>2 - Motifs des sorties de mesure</h4>
+			</html>
+		</defautValue>
+	</defautValuesHtml>
+  <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+  <liens/>
+  <!-- _________________________________    SQL des actions     _____________________________________________ -->
+  <actions>
+    <submitSauver>
+      <validation/>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+<!-- 	_____________________________________________________________________
+        Mise en page du formulaire
+_____________________________________________________________________ -->
+<formConfigLayout>
+  <gauche>
+    <nouvellesActions>
+      <input libelle="Retour Tableau de Bord" lien="TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_CliTableauBord" />
+    </nouvellesActions>
+    <dossiers>
+      <input libelle="--------  STATISTIQUES  ----------" lien="TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_CliTableauBord" />
+      <input libelle="Synthèse des mesures" lien="TRANS://..//act_AssTr_TableauDDCS01_List?SESSION_FiltreName=||||" />
+      <input libelle="Toutes les mesures actives" lien="TRANS:/../act_CliObMesureProtection_List?SESSION_ctxActCliObMesureProtection=|||1#et#SESSION_ctxActCliObMesureProtection_sqlString=%SESSION_ctxActCliObMesureProtection_sqlStringInit%" />
+      <input libelle="Anomalies mesures" lien="frm_AssTr_DossMesAno_List" />
+      <input libelle="DDETS - Statistiques" lien="TRANS:/../act_CliStatDDCS_List" />
+      <input libelle="DDETS - Besoins N+1" lien="TRANS:/../act_CliStatDDCS_N1_List" />
+    </dossiers>
+  </gauche>
+  
+  <zone titre="Fichier 'Enquête MI exécution N - besoins N+1.ods'" id="zone0">
+    <groupement>
+      <html id="e_Introduction" />  
+    </groupement>
+    <groupement type="static">
+      <input id="e_ModifFiltre" bouton="bas">
+        <lienPopup libelle="Modifier l'année et/ou l'entité" url="#" idForm="frm_CliStatDDCS_filtre" />
+      </input>
+    </groupement>
+  </zone>
+  <zone titre='Bilan du financement N et estimation des besoins N+1' id="zone1">
+    <groupement>
+      <input id="BilanN" liste="liste" nom="liste_BilanN" droite="3,4,5,6" />
+    </groupement>
+  </zone>
+  
+  <zone titre='Nombre de mesures au 31/12/N selon la nature de la mesure et le lieu de vie' id="zone2">
+    <groupement>
+      <input id="StockN" liste="liste" nom="liste_StockN" droite="5,6,7,8,9" />
+    </groupement>
+  </zone>
+  
+  <zone titre='Répartition des personnes au 31/12/N selon leur niveau de ressources et la nature de la mesure' id="zone3">
+    <groupement>
+      <input id="Ressources" liste="liste" nom="liste_Ressources" droite="4,5,6,7,8,9,10,11,12,13" />
+    </groupement>
+  </zone>
+</formConfigLayout>
+
+</user>
+</localhost>
+</form>

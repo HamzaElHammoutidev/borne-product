@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+  <!-- Le nom de la balise principale n'a pas d'impact -->
+  <localhost>
+    <!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+    <user>
+	<passageSession>
+		<nom>PersonneId,ObligationId,BienId,CompteBancaireId</nom>
+		<valeur>0,0,0,0</valeur>
+	</passageSession>
+      <!-- ______________________________________________________
+						Configuration Zend du formulaire
+			______________________________________________________ -->
+      <formConfig>
+        <name>frm_EcJournauxTiers_List</name>
+        <!-- L'id html du formulaire : <form id="...  -->
+        <method>post</method>
+        <elements>
+          <!-- Eléments de la zone ZONE1  -->
+
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+
+					<!-- listeTableau va contenir par la suite le tableau.
+					 Il faut toujours mettre une balise type, contenant l'information "textarea" -->
+					<listeTableau>
+						<type>textarea</type>
+					</listeTableau>
+
+          <!-- Les boutons de niveau formulaire -->
+          <!-- <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Annuler</label>
+            </options>
+          </submitAnnuler> -->
+        </elements>
+      </formConfig>
+      <!-- ________________ Configuration "métier" spécifique du formulaire ________________________ -->
+      <formConfigSql>
+        <defaultValues>
+          <!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+          <champsTexte>
+						<defautValue>
+							<sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+								, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+								, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+								, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+								, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+								, ' ; CompteBancaireId=',IFNULL(%SESSION_CompteBancaireId%,'null')	
+							) AS variables_session;
+							</sql>
+						</defautValue>
+						<!-- Dans le cadre d'une liste, le tag "for" indiquant la zone où écrire est indispensable,
+						 et le tag liste contenant "liste" permet d'indiquer qu'il s'agit d'une liste à afficher  -->
+
+						<defautValue for="listeTableau" liste="liste">
+						
+						<sql>	SELECT ec.Id AS donneeListe
+						     , CONCAT(if(p.Denomination='inconnu','-',p.Denomination),'\n',IFNULL(ob.Intitule,'-')) AS 'Tiers\nContrat'
+						     , IFNULL(bi.Intitule,'-') AS Bien
+						     , DATE_FORMAT(ec.DateComptable,'%%d%/%%m%/%%Y') AS 'Date'
+						     <!--, ec.xCleComptable AS 'Cat.' -->
+						     , CONCAT(IFNULL(ec.Libelle,''),'\n',IFNULL(ec.xCleComptable,''),' - ', IFNULL(ec.Cle_LibelleCourt,'')) AS 'Libellé\nCatégorie'
+						     , IF(ec.MontantDebit=0,'-',ec.MontantDebit) AS 'Débit'
+						     , IF(ec.MontantCredit=0,'-',ec.MontantCredit) AS 'Crédit'
+						     , ec.xStatut AS 'Statut'
+						     <!--, CONCAT(IFNULL(ob.Intitule,'-'),'\n',if(p.Denomination='inconnu','-',p.Denomination),'\n',IFNULL(bi.Intitule,'-')) AS 'Contrat\nCorrespondant\nBien'-->
+						     , CONCAT('act_', ec.xType, '_Update') AS 'ACTION_FORM'
+							  FROM ecbancaire ec
+							  LEFT JOIN ob_obligation ob ON (ob.fkClient=ec.fkClient AND ob.fkDossier=ec.fkDossier AND ob.Id=ec.fkObligation)
+							  LEFT JOIN pegenerique_shortread p ON ((p.fkClient=ec.fkClient OR p.fkClient=0) AND p.Id=ec.fkTiers)
+							  LEFT JOIN bi_bien bi ON (bi.fkClient=ec.fkClient AND bi.fkDossier=ec.fkDossier AND bi.Id=ec.fkBien)
+							WHERE (ec.fkClient=%SESSION_ClientId% OR ec.fkClient=0)
+							AND ec.fkDossier=%SESSION_DossierId%
+							AND ec.xType='EcGenerique'
+							ORDER BY p.Denomination,ec.DateComptable DESC ;</sql>
+						<!-- Il faut mettre encore deux balises "liste" la donnée que l'on veut passer en paramètre pour plus tard
+						 ET QUI NE SERA PAS AFFICHEE dans le tableau ( par exemple l'ID d'une personne)
+						Cette donnée servira dans le fichier XML indiqué dans la mise en page du formulaire sous le tag 'lien' (cf plus bas),
+						 et sera récupérée sous la forme %POST_donneeListe% -->
+						<liste>donneeListe</liste>
+						</defautValue>
+	</champsTexte>
+          <!-- _________________ SQL d'alimentation des listes de références _________________________ -->
+          <listesReference>
+          </listesReference>
+        </defaultValues>
+        <!-- ______________________	SQL d'alimentation des liens __________________________________ -->
+        <!--	<liens>
+		</liens>		-->
+        <!-- ______________________	SQL d'execution des actions ___________________________________ -->
+		<actions>
+			<submitValider>
+				<validation>
+				</validation>
+			</submitValider>
+		</actions>
+      </formConfigSql>
+      <!-- _________________________________________________________________________
+							Mise en page du formulaire
+			______________________________________________________________________________ -->
+      <formConfigLayout>
+	 <gauche>
+		<nouvellesActions>
+			<input libelle="Saisir en continu" lien="act_EcGenerique_Create" />
+<!--			<input libelle="Saisir une charge" lien="act_EcCharge_Create" />
+			<input libelle="Saisir une ressource" lien="act_EcRecette_Create" />
+			<input libelle="Régler un montant" lien="act_EcDecaissement_Create" />
+			<input libelle="Encaisser un reglement" lien="act_EcEncaissement_Create" />		-->
+		</nouvellesActions>
+		<dossiers>
+			<input libelle="Journal par date" lien="TRANS:DossierMP//act_EcJournauxDate_List" />
+			<input libelle="Journal par code comptable" lien="TRANS:DossierMP//act_EcJournauxCodeCompta_List" />
+			<input libelle="Journal par contrat" lien="TRANS:DossierMP//act_EcJournauxOblig_List" />
+			<input libelle="Journal par tiers" lien="TRANS:DossierMP//act_EcJournauxTiers_List" />
+			<input libelle="Journal par bien" lien="TRANS:DossierMP//act_EcJournauxBien_List" />
+			<input libelle="Journal par statut" lien="TRANS:DossierMP//act_EcJournauxStatut_List" />
+		</dossiers>
+	 </gauche>
+        <zone titre="Journal des écritures classé par tiers" id="zone1">
+<!--		<groupement alignement="vertical">
+						<input id="variables_session" type="note" />
+		</groupement>		-->
+		<groupement>
+						<!-- Ici encore il faut indiquer que l'on traite une liste (par  liste="liste" )
+						 et il faut indiquer le fichier vers lequel on va se rediriger grace au tag "lien" -->
+						<input id="listeTableau" liste="liste" />
+          	</groupement>
+        </zone>
+      </formConfigLayout>
+    </user>
+  </localhost>
+</form>

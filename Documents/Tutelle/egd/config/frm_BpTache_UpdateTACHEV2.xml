@@ -1,0 +1,473 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+	<localhost>
+		<user>
+			<!--*****************************************************************************
+*********  Partie 1 (formConfig): Configuration Zend du formulaire  *********-->
+			<formConfig>
+				<name>frm_BpTache_UpdateTACHEV2</name>
+				<!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method>
+				<elements>
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols>
+							<rows>1</rows>
+						</options>
+					</variables_session>
+					<Nature>
+						<type>text</type>
+						<options>
+							<label>Nature</label>
+							<required>True</required>
+						</options>
+					</Nature>
+					<Statut>
+						<type>text</type>
+						<options>
+							<label>Statut</label>
+							<required>True</required>
+						</options>
+					</Statut>
+					<Affecte>
+						<type>text</type>
+						<options>
+							<label>Affectée à</label>
+							<required>True</required>
+						</options>
+					</Affecte>
+
+					<DescriptionDetail>
+						<type>textArea</type>
+						<options>
+							<label>Description détaillée</label>
+							<cols>70</cols>
+							<rows>5</rows>
+							<marging-top>10</marging-top>
+						</options>
+					</DescriptionDetail>
+
+					<DateEcheance>
+						<type>customElement</type>
+						<options>
+							<validators>
+								<isDate>
+									<validator>Date</validator>
+								</isDate>
+							</validators>
+							<label>Date échéance</label>
+						</options>
+					</DateEcheance>
+
+					<DateDebut>
+						<type>customElement</type>
+						<options>
+							<validators>
+								<isDate>
+									<validator>Date</validator>
+								</isDate>
+							</validators>
+							<label>Date Début</label>
+						</options>
+					</DateDebut>
+
+					<HeureEcheance>
+						<type>customElement</type>
+						<options>
+							<validators>
+								<isDate>
+									<validator>Date</validator>
+								</isDate>
+							</validators>
+							<label>Heure Echeance</label>
+						</options>
+					</HeureEcheance>
+
+					<HeureDebut>
+						<type>customElement</type>
+						<options>
+							<validators>
+								<isDate>
+									<validator>Date</validator>
+								</isDate>
+							</validators>
+							<label>Heure Debut</label>
+						</options>
+					</HeureDebut>
+
+
+					<Libelle>
+						<type>Text</type>
+						<options>
+							<label>Libelle</label>
+							<required>True</required>
+						</options>
+					</Libelle>
+				
+					<Importance>
+						<type>text</type>
+						<options>
+							<label>Importance</label>
+							<required>True</required>
+						</options>
+					</Importance>
+
+					<AffichageCRG>
+						<type>Text</type>
+						<options>
+							<label>Afficher dans CRG/CRD</label>
+						</options>
+					</AffichageCRG>
+
+					<AffichageIP>
+						<type>Text</type>
+						<options>
+							<label>Afficher dans Inventaire</label>
+						</options>
+					</AffichageIP>
+
+					<Charge>
+						<type>Text</type>
+						<options>
+							<label>Charge (€)</label>
+						</options>
+					</Charge>
+					<Temps>
+						<type>customElement</type>
+						<options>
+							<label>Temps passé (hh:mm)</label>
+						</options>
+					</Temps>
+					<Parcours>
+						<type>text</type>
+						<options>
+							<label>Parcours parcourus</label>
+						</options>
+					</Parcours>
+
+					<Document>
+						<type>text</type>
+						<options>
+							<label>Document associé</label>
+						</options>
+					</Document>
+
+					<Contrat>
+						<type>Text</type>
+						<options>
+							<label>Contrat associé</label>
+						</options>
+					</Contrat>
+
+					<Checkbox>
+						<type>checkbox</type>
+						<options>
+							<label>Envoyer une invitation (mail)</label>
+							<required>True</required>
+						</options>
+					</Checkbox>
+
+					<!-- Les boutons de niveau formulaire -->
+					<submitSauver>
+						<type>submit</type>
+						<options>
+							<label>Valider</label>
+						</options>
+					</submitSauver>
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>
+				</elements>
+			</formConfig>
+			<!--*******************************************************************************************
+*******  Partie 2 (formConfigSql): Configuration "métier" spécifique du formulaire  *******-->
+			<formConfigSql>
+				<!-- Exemple d'architecture pour les requêtes SQL -->
+				<!--******** Si aiguillage statique **********-->
+				<!--****** SQL d'alimentation des champs *****-->
+				<defaultValues>
+					<!-- Lecture de l'objet présenté par le formulaire  -->s
+					
+					<champsTexte>
+						<defautValue>
+						<sql>
+							SELECT 
+								'Appel téléphonique reçu' AS Nature, 
+								'Tâche non débutée' AS Statut, 
+								'Mandataire Jean (JMA)' AS Affecte,
+								'01/01/2023' AS DateDebut, 
+								'Tâche DEV (Tâche d\'apprentissage Niv 2)' AS Libelle, 
+								'L\'objectif de cette tâche est de reproduire cet écran en y insérant toutes les données relative à cette tâche' AS DescriptionDetail, 
+								'1 (faible)' AS Importance,
+								'Contrat A - Ref001' AS Contrat,
+								'Oui' AS AffichageCRG,
+								'Non' AS AffichageIP,
+								'100.00' AS Charge,
+								'02:00' AS Temps,
+								'50' AS Parcours;
+						</sql>
+						</defautValue>
+
+						<defautValue for="Nature" liste="liste" execution="noExecution">
+							<sql>
+									SELECT 'Tâche DEV' AS Name,
+									'Tâche DEV (Tâche avancée)' AS LibelleLong,
+									'Autres' AS triGroupe,
+									'Tâche DEV' AS JsBase_Compare;							</sql>
+							<valueCol>Name</valueCol>
+							<labelCol>LibelleLong</labelCol>
+							<groupList>
+								<group>triGroupe</group>
+							</groupList>
+						</defautValue>
+
+						<defautValue for="Statut" liste="liste" execution="noExecution">
+							<sql>
+								SELECT 'Tâche non débutée' AS Name, 'Tâche non débutée' AS LibelleLong;
+							</sql>
+							<valueCol>Name</valueCol>
+							<labelCol>LibelleLong</labelCol>
+						</defautValue>
+
+						<defautValue for="Protege" liste="liste" execution="noExecution">
+							<sql>
+								SELECT '0_CHARPENTIER Laurent' AS Id,
+									'CHARPENTIER Laurent' AS Intitule,
+									'Actif' AS Categorie,
+									CONCAT('Mjpm : JMA',
+											'\t / \t Admin : APOAPO',
+											'\t / \t Compta : APO',
+											'\t / \t Juridique : RBe',
+											'\t / \t Patrimoine : EPE') AS note_input;
+							</sql>
+							<group>Categorie</group>
+							<valueCol>Id</valueCol>
+							<labelCol>Intitule</labelCol>
+							<pHolderLabel>--- Aucun ---</pHolderLabel>
+							<pHolderValue>0</pHolderValue>
+						</defautValue>
+
+						<defautValue for="Affecte" liste="liste" execution="noExecution">
+							<sql>
+							SELECT '1' AS id,
+									'Mandataire Jean (JMA)' AS Name,
+									'Manager' AS cadregroup;
+							</sql>
+							<valueCol>id</valueCol>
+							<labelCol>Name</labelCol>
+							<group>cadregroup</group>
+						</defautValue>
+
+						<defautValue for="Document" liste="liste" execution="noExecution">
+							<sql>
+							SELECT '1' AS Id,
+								'13/12/2023 - Client Type - Subject - Destinataire' AS Libelle,
+								'Rapport' AS Categorie1,
+								'Type Visuel' AS Categorie2;
+						</sql>
+							<valueCol>Id</valueCol>
+							<labelCol>Libelle</labelCol>
+							<groupList>
+								<group>Categorie1</group>
+								<group>Categorie2</group>
+							</groupList>
+							<pHolderLabel>--- Aucun ---</pHolderLabel>
+							<pHolderValue>null</pHolderValue>
+						</defautValue>
+
+						<defautValue for="Contrat" liste="liste" execution="noExecution">
+							<sql>
+								SELECT '1' AS Id,
+									'Contract A - Ref001 - Relation A' AS Libelle,
+									'Contrats actifs' AS ActifClot,
+									'Type de Contrat' AS Categorie;
+							</sql>
+							<valueCol>Id</valueCol>
+							<labelCol>Libelle</labelCol>
+							<groupList>
+								<group>ActifClot</group>
+								<group>Categorie</group>
+							</groupList>
+							<pHolderLabel>--- Aucun ---</pHolderLabel>
+							<pHolderValue>null</pHolderValue>
+						</defautValue>
+
+						<defautValue for="AffichageCRG" liste="liste" execution="noExecution">
+						<sql>
+							SELECT 'CRG001' AS Name,
+								'Oui - Toujours' AS LibelleLong;
+						</sql>
+						<valueCol>Name</valueCol>
+						<labelCol>LibelleLong</labelCol>
+						</defautValue>
+
+						<defautValue for="AffichageIP" liste="liste" execution="noExecution">
+						<sql>
+							SELECT 'IP001' AS Name,
+								'Non' AS LibelleLong;
+						</sql>
+						<valueCol>Name</valueCol>
+						<labelCol>LibelleLong</labelCol>
+						</defautValue>
+
+						<defautValue for="Importance" liste="liste" execution="noExecution">
+						<sql>
+							SELECT '1' AS Name, 'Faible' AS LibelleCourt;
+						</sql>
+						<valueCol>Name</valueCol>
+						<labelCol>LibelleCourt</labelCol>
+						</defautValue>
+					</champsTexte>
+					<listesReference>
+					</listesReference>
+				</defaultValues>
+				<defautValuesHtml>
+					
+
+					<defautValue for="Suivi">
+						<html>
+							<div class="zoneInfo font_default_color">
+								<p class="title">
+									<span class="label bold">Suivi </span>
+								</p>
+								<hr/>
+							</div>
+						</html>
+					</defautValue>
+
+
+					<defautValue for="Echeance">
+						<html>
+							<div class="zoneInfo font_default_color">
+								<p class="title">
+									<span class="label bold">Echeance</span>
+								</p>
+								<hr/>
+							</div>
+						</html>
+					</defautValue>
+
+					<defautValue for="Description">
+						<html>
+							<div class="zoneInfo font_default_color">
+								<p class="title">
+									<span class="label bold">Description</span>
+								</p>
+								<hr/>
+							</div>
+						</html>
+					</defautValue>
+
+					<defautValue for="Classement">
+						<html>
+							<div class="zoneInfo font_default_color">
+								<p class="title">
+									<span class="label bold">Classement</span>
+								</p>
+								<hr/>
+							</div>
+						</html>
+					</defautValue>
+
+					<defautValue for="OptionsAffichage">
+						<html>
+							<div class="zoneInfo font_default_color">
+								<p class="title">
+									<span class="label bold">Options d'affichage</span>
+								</p>
+								<hr/>
+							</div>
+						</html>
+					</defautValue>
+
+					<defautValue for="Ressource">
+						<html>
+							<div class="zoneInfo font_default_color">
+								<p class="title">
+									<span class="label bold">Ressources Engagées</span>
+								</p>
+								<hr/>
+							</div>
+						</html>
+					</defautValue>
+				</defautValuesHtml>
+				<!--********** SQL des actions **********-->
+				<actions>
+					<submitSauver>
+						<prevalidation></prevalidation>
+						<validation>
+							<sql></sql>
+						</validation>
+					</submitSauver>
+				</actions>
+			</formConfigSql>
+			<!--*****************************************************************************
+*********  Partie 3 (formConfigLayout): Mise en page du formulaire  *********-->
+			<formConfigLayout>
+				<zone titre="Modification d'une tache">
+					<groupement>
+						<html id="Suivi"/>
+					</groupement>
+					<groupement>
+						<input id="Affecte" taille="large" class="ListeAutoComplete"/>
+						<input id="Checkbox" taille="large" />
+					</groupement>
+					<groupement>
+						<input id="Statut" taille="large" class="ListeAutoComplete"/>
+						<input id="Importance" taille="large" class="ListeAutoComplete"/>
+					</groupement>
+					<groupement>
+						<html id="Echeance"/>
+					</groupement>
+					<groupement>
+						<input id="DateDebut" date="both"/>
+						<input id="HeureDebut" date="both"/>
+					</groupement>
+					<groupement>
+						<input id="DateEcheance" date="both"/>
+						<input id="HeureEcheance" date="both"/>
+					</groupement>
+					<groupement>
+						<html id="Description"/>
+					</groupement>
+					<groupement>
+						<input id="Nature" taille="large" class="ListeAutoComplete"/>
+					</groupement>
+					<groupement alignement="vertical">
+						<input id="Libelle" taille="xl" />
+						<input id="DescriptionDetail" />
+					</groupement>
+					<groupement>
+						<html id="Classement"/>
+					</groupement>
+					<groupement alignement="vertical">
+						<input id="Contrat" taille="large"  class="ListeAutoComplete"/>
+						<input id="Document" taille="large"  class="ListeAutoComplete"/>
+					</groupement>
+					<groupement >
+						<html id="OptionsAffichage"/>
+					</groupement>
+					<groupement alignement="vertical">
+						<input id="AffichageCRG" taille="large"  class="ListeAutoComplete"/>
+						<input id="AffichageIP" taille="large"  class="ListeAutoComplete"/>
+					</groupement>
+					<groupement>
+						<html id="Ressource"/>
+					</groupement>
+					<groupement>
+						<input id="Temps" time="both"/>
+						<input id="Parcours"/>
+						<input id="Charge"/>
+					</groupement>
+				</zone>
+			</formConfigLayout>
+		</user>
+	</localhost>
+</form>
+ 

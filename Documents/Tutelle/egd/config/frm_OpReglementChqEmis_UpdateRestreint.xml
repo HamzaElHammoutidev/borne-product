@@ -1,0 +1,318 @@
+<?xml version="1.0" encoding="utf-8"?>
+<form>
+  <localhost>
+    <user>
+      <!-- *********** XML genere le 2009-04-19 02:12:26 avec la version 1 de tools_ConstruireXml ******** -->
+      <!-- ****** Preambule : variables de session, etc. ****** -->
+      <!-- Pas de preambule requis pour ce formulaire -->
+
+      <!-- ****** Configuration Zend du formulaire ******* -->
+      <formConfig>
+        <name>frm_OpReglementChqEmis_UpdateRestreint</name>
+        <method>post</method>
+        <elements>
+          <variables_session>
+            <type>textarea</type>
+            <options>
+              <readonly/>
+              <value>Var session = ?</value>
+              <cols>100</cols> <rows>1</rows>
+            </options>
+          </variables_session>
+          
+          <e_Libelle>
+            <type>text</type>
+            <options>
+              <label>Libellé</label>
+              <required>True</required>
+            </options>
+          </e_Libelle>
+
+          <e_xCleCompta>
+            <type>select</type>
+            <options>
+              <label>Catégorie</label>
+            </options>
+          </e_xCleCompta>
+          <e_fkObligation>
+            <type>text</type>
+            <options>
+              <label>Contrat associé</label>
+            </options>
+          </e_fkObligation>
+          <e_fkBien>
+            <type>select</type>
+            <options>
+              <label>Bien concerné</label>
+            </options>
+          </e_fkBien>
+
+          <e_Commentaires>
+            <type>text</type>
+            <options>
+              <label>Commentaires</label>
+            </options>
+          </e_Commentaires>
+
+          <e_xStatut>
+            <type>hidden</type>
+          </e_xStatut>
+          <e_xStatut_note>
+            <type>textarea</type>
+            <options>
+              <readonly/>
+              <cols>150</cols>
+              <rows>1</rows>
+            </options>
+          </e_xStatut_note>
+
+          <submitSauver>
+            <type>submit</type>
+            <options>
+              <label>Valider</label>
+            </options>
+          </submitSauver>
+          <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Annuler</label>
+            </options>
+          </submitAnnuler>
+        </elements>
+      </formConfig>
+      <!-- ****** Configuration metier du formulaire ******* -->
+      <formConfigSql>
+        <defaultValues>
+          <!-- SQL de lecture du (ou des) objet(s) existant -->
+          <champsTexte>
+            <defautValue>
+              <sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+              , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+              , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+              , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+              , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+              , ' ; POST_id2update=',IFNULL(%POST_id2update%,'null')
+              ) AS variables_session;
+              </sql>
+            </defautValue>
+            <defautValue>
+              <sql>	
+              SELECT CONCAT('Statut : ',chq.xStatutLibelleLong) AS e_xStatut_note
+                  , chq.Commentaires AS e_Commentaires
+                  , op.Libelle AS e_Libelle
+                  , op.fkObligation AS e_fkObligation
+                  , op.fkBien AS e_fkBien
+                  , op.xCleComptable AS e_xCleCompta
+                FROM cpta_ecriture op 
+                  LEFT JOIN picheque chq
+                      ON (chq.fkClient=op.fkClient and chq.fkDossier=op.fkDossier AND chq.fkEcriture=op.Id) 
+                WHERE op.fkClient=%SESSION_ClientId% AND op.Id=%POST_id2update%;
+              </sql>
+            </defautValue>
+            <defautValue for="e_fkObligation" liste="liste" execution="noExecution">
+              <sql>
+        SELECT ob.Id AS Id
+             , CONCAT( IFNULL(ob.Intitule,'')
+                     , ' - ',IFNULL(ob.Reference,'')
+                     , ' - ', IFNULL(ob.TiersRelation,'')       )                                    AS Libelle
+             , IF((ISNULL(ob.DateFin) OR ob.DateFin #sup# NOW()),'Contrats actifs','Contrats clos')  AS ActifClot
+             , IFNULL(ob.xNature_LibelleLong, ob.Type_LibelleLong)                                   AS Categorie
+          FROM obgenerique_completeread ob
+          WHERE ob.fkClient=%SESSION_ClientId%
+          AND ob.fkDossier=%SESSION_DossierId%
+          ORDER BY ActifClot,Categorie,Libelle;
+              </sql>
+              <valueCol>Id</valueCol>
+              <labelCol>Libelle</labelCol>
+              <groupList>
+                <group>ActifClot</group>
+                <group>Categorie</group>
+              </groupList>
+              <pHolderLabel>-- Choisir un contrat --</pHolderLabel>
+              <pHolderValue>null</pHolderValue>
+            </defautValue>
+          </champsTexte>
+          <!-- SQL d'alimentation des listes deroulantes  -->
+          <listesReference>
+            <e_xCleCompta>
+              <sql>
+  (	SELECT DISTINCT p.CleComptable AS Cle, CONCAT(p.CleComptable, ' - ', p.LibelleLong) AS Libelle
+          , CONCAT(p.N2_Code, ' - ', p.N2_LibelleLong) AS cadre
+          , p.CleComptable AS JsBase_Compare
+    FROM cpta_ecriturecomptable u
+        JOIN cpta_plancomptable_completeread p ON (p.fkClient=u.fkClient AND p.fkdossier=u.fkdossier AND u.xCleComptable=p.CleComptable AND p.Visible=1)
+    WHERE u.fkClient=%SESSION_ClientId% AND u.fkdossier=%SESSION_DossierId%
+    ORDER BY N1_Code, CleComptable
+  )
+UNION
+  (	SELECT CleComptable AS Cle, CONCAT(CleComptable, ' - ', LibelleLong) AS Libelle
+          , CONCAT('_TOUS_',N2_Code, ' - ', N2_LibelleLong) AS cadre
+          , CleComptable AS JsBase_Compare
+    FROM cpta_plancomptable_completeread
+    WHERE (fkClient = %SESSION_ClientId% AND fkDossier = %SESSION_DossierId% AND Visible=1)
+    ORDER BY N1_Code, CleComptable
+  )
+UNION
+  (	SELECT 99999 AS Cle,'-- Choisir une catégorie --' as Libelle
+        ,'--' AS cadre
+        , '99999' AS JsBase_Compare
+  )
+ORDER BY cadre,cle
+              </sql>
+              <group>cadre</group>
+              <valueCol>Cle</valueCol>
+              <labelCol>Libelle</labelCol>
+            </e_xCleCompta>
+            <e_fkBien>
+              <sql>(SELECT 0 AS Id, '-- Choisir un bien --' AS Libelle)
+              UNION
+              (SELECT b.Id AS Id, CONCAT(IFNULL(n.LibelleLong,''),' - ',IFNULL(b.Intitule,'')) AS Libelle FROM bi_bien b LEFT JOIN nmbiennature n ON (b.xNature=n.Name)
+      WHERE b.fkClient=%SESSION_ClientId% AND b.fkDossier=%SESSION_DossierId%);</sql>
+              <valueCol>Id</valueCol>
+              <labelCol>Libelle</labelCol>
+            </e_fkBien>
+          </listesReference>
+        </defaultValues>
+
+        <defautValuesHtml>
+          <defautValue for="e_SyntheseCheque">
+            <sql>
+    SELECT DATE_FORMAT(chq.DateEmission, '%%d%/%%m%/%%Y') AS v_DateEmission
+          , IFNULL(CONCAT(pc.CleComptable, ' : ', pc.LibelleLong), '') AS v_CpteEmetteur
+          , chq.Ref AS v_Ref
+          , chq.BeneficiaireDenomination AS v_Beneficiaire
+          , op.Libelle AS v_Libelle
+          , op.Montant AS v_Montant
+          , op.Commentaires AS v_Commentaires
+  <!--				, chq.xStatutLibelleLong AS v_Statut
+  -->				, CONCAT("op.Id=", IFNULL(op.Id,'Null'), " ; chq.Id=", IFNULL(chq.Id,'Null')
+                  ,	" ; chq.xStatut=", IFNULL(chq.xStatut,'Null')) AS v_LesIds
+      FROM cpta_ecriture op
+        LEFT JOIN picheque chq ON (chq.fkClient=op.fkClient AND chq.fkDossier=op.fkDossier AND chq.fkEcriture=op.Id)
+        LEFT JOIN cpta_plancomptable_c pc ON (pc.fkClient=chq.fkClient AND pc.fkDossier=chq.fkDossier AND pc.fkCompteBancaire=chq.fkCompteBancaire)
+      WHERE op.fkClient=%SESSION_ClientId% AND op.fkDossier=%SESSION_DossierId% AND op.Id=%POST_id2update%;
+            </sql>
+            <html>
+              <div class="font_default_color">
+                <fieldset id="ChqEmis">
+                  <legend>Chèque</legend>
+                  <img src="/img/cheque.jpg" alt="Chèque" style="float:left; margin:25px 10px 5px 5px;width:100px;" />
+                  <table style="width:500px;">
+                    <tr>
+                      <td>Compte émetteur</td><td colspan="3"><strong><var>v_CpteEmetteur</var></strong></td>
+                    </tr>
+                    <tr>
+                      <td>Numéro du chèque</td><td colspan="3"><strong><var>v_Ref</var></strong></td>
+                    </tr>
+                    <tr>
+                      <td>Bénéficiaire</td><td colspan="3"><strong><var>v_Beneficiaire</var></strong></td>
+                    </tr>
+                    <tr>
+                      <td>Date émission</td><td style="width:40%;"><strong><var>v_DateEmission</var></strong></td><td>Montant</td><td><strong><var>v_Montant</var></strong></td>
+                    </tr>
+                    <tr>
+                      <td>Libellé </td><td colspan="3"><strong><var>v_Libelle</var></strong></td>
+                    </tr>
+                    <tr>
+                      <td>Commentaires</td><td colspan="3"><strong><var>v_Commentaires</var></strong></td>
+                    </tr>
+  <!--									<tr>
+                      <td>Statut</td><td colspan="3"><strong><var>v_Statut</var></strong></td>
+                    </tr>
+  -->								</table>
+                  <p>Statut : <var>Statut</var></p>
+                  <p><em>Réf internes : <var>v_LesIds</var></em></p>
+                </fieldset>
+              </div>
+            </html>
+          </defautValue>
+        </defautValuesHtml>
+
+        <!-- SQL d'execution des actions -->
+        <actions>
+          <submitSauver>
+            <validation>
+              <sql>
+CALL PS_OpReglementChqEmis_UpdateRestreint_Val(@xml, %SESSION_UserId%, %SESSION_ClientId%
+                                            , %SESSION_DossierId%
+                                            , %POST_id2update%
+
+, XmlBuildNoeud("opgenerique_update"
+    , CONCAT(	XmlBuildNoeud("Commentaires", %FIELD_e_Commentaires%)
+            , XmlBuildNoeud("chgts_ecritures"
+                , CONCAT( XmlBuildNoeud( IF(ISNULL(%FIELD_e_1_Id%),"eccomptable_create", "eccomptable_update")
+                            , CONCAT(	IF(ISNULL(%FIELD_e_1_Id%), "", XmlBuildNoeud("Id", %FIELD_e_1_Id%))
+                                    , XmlBuildNoeud("xCleComptable", IFNULL(%FIELD_e_1_xCleComptable%,""))
+                                    , XmlBuildNoeud("fkObligation", IFNULL(%FIELD_e_1_fkObligation%,""))
+                                    , XmlBuildNoeud("fkBien", IFNULL(%FIELD_e_1_fkBien%,""))
+                                    )
+                                        ) -- Fin de construction de la 1ère instruction sur les "écritures"
+
+--										, XmlBuildNoeud( IF(ISNULL(%FIELD_e_2_Id%),"eccomptable_create", "eccomptable_update")
+--														, CONCAT(	IF(ISNULL(%FIELD_e_2_Id%), "", XmlBuildNoeud("Id", %FIELD_e_2_Id%))
+--																		,	XmlBuildNoeud("Libelle", IFNULL(%FIELD_e_2_LibelleDetail%,""))
+--																		, XmlBuildNoeud("xCleComptable", IFNULL(%FIELD_e_2_xCleComptable%,""))
+--																		, XmlBuildNoeud("MontantDebit", IFNULL(%FIELD_e_2_MontantDebit%,0))
+--																		, XmlBuildNoeud("MontantCredit", IFNULL(%FIELD_e_2_MontantCredit%,0))
+--																		, XmlBuildNoeud("xCodeDevise", "EUR")
+--																		, XmlBuildNoeud("fkObligation", IFNULL(%FIELD_e_2_fkObligation%,""))
+--																		, XmlBuildNoeud("fkTiers", IFNULL(%FIELD_e_2_fkTiers%,""))
+--																		, XmlBuildNoeud("fkBien", IFNULL(%FIELD_e_2_fkBien%,""))
+--																		)
+--																				) -- Fin de construction de la 2ème instruction sur les "écritures"
+                                        
+--												, XmlBuildNoeud( IF(ISNULL(%FIELD_e_3_Id%),"eccomptable_create", "eccomptable_update")
+--														, CONCAT(	IF(ISNULL(%FIELD_e_3_Id%), "", XmlBuildNoeud("Id", %FIELD_e_3_Id%))
+--																		,	XmlBuildNoeud("Libelle", IFNULL(%FIELD_e_3_LibelleDetail%,""))
+--																		, XmlBuildNoeud("xCleComptable", IFNULL(%FIELD_e_3_xCleComptable%,""))
+--																		, XmlBuildNoeud("MontantDebit", IFNULL(%FIELD_e_3_MontantDebit%,0))
+--																		, XmlBuildNoeud("MontantCredit", IFNULL(%FIELD_e_3_MontantCredit%,0))
+--																		, XmlBuildNoeud("xCodeDevise", "EUR")
+--																		, XmlBuildNoeud("fkObligation", IFNULL(%FIELD_e_3_fkObligation%,""))
+--																		, XmlBuildNoeud("fkTiers", IFNULL(%FIELD_e_3_fkTiers%,""))
+--																		, XmlBuildNoeud("fkBien", IFNULL(%FIELD_e_3_fkBien%,""))
+--																		)
+--																				) -- Fin de construction de la 3ème instruction sur les "écritures"
+                        ,'')
+                            ) -- Fin de la construction du noeud "chgts_ecritures"
+            )
+              )	 -- Fin de la construction du noeud "opgenerique_update"
+              
+                            );  -- Fin de l'appel à la PS
+                  SELECT @xml;
+              </sql>            
+            </validation>
+          </submitSauver>
+        </actions>
+      </formConfigSql>
+      <!-- *********** Mise en page du formulaire *********** -->
+      <formConfigLayout>
+        <gauche>
+          <nouvellesActions>
+            <!--<input libelle="Retour à la liste des virements" lien="act_Virement_List"/> -->
+          </nouvellesActions>
+          <dossiers>
+          </dossiers>
+        </gauche>
+        <!-- Début de formConfigLayout -->
+        <jsRemplissage>Remplissage</jsRemplissage>
+        <zone titre="Règlement par chèque" id="zone1">
+          <groupement>
+            <html id="e_SyntheseCheque" />
+          </groupement>
+          <groupement alignement="vertical">
+            <input id="e_Commentaires"  taille="xl" />
+          </groupement>
+        </zone>
+        <zone titre="Comptabilisation" id="zone6">
+          <groupement alignement="vertical" >
+            <input id="e_xCleCompta"  taille="large"/>
+            <input id="e_Libelle"  taille="xl" />
+            <input id="e_fkObligation" taille="xl" class="ListeAutoComplete"/>
+            <input id="e_fkBien"  taille="xl" />
+          </groupement>
+        </zone>
+      </formConfigLayout>
+    </user>
+  </localhost>
+</form>

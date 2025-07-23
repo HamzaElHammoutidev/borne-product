@@ -1,0 +1,286 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+	<!-- Le nom de la balise principale n'a pas d'impact -->
+	<localhost>
+		<!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+<user>
+  <passageSession>
+  </passageSession>
+  <!-- _____________________	Configuration Zend du formulaire
+  __________________________________________________________________ -->
+  <formConfig>
+    <name>frm_CliSuivActivAADet_List</name>
+    <!-- L'id html du formulaire : <form id="...  -->
+    <method>post</method>
+    <elements>
+      <variables_session>
+        <type>textarea</type>
+        <options>
+          <readonly/>
+          <value>Var session = ?</value>
+          <cols>100</cols>
+          <rows>1</rows>
+        </options>
+      </variables_session>
+
+      <!-- ______________________________   ZONE DE TABLEAU CLIQUABLE   ______________________________________ -->
+      <!-- ____	liste_tableau contiendra par la suite le tableau. Il faut toujours un type "textarea"	_____-->
+      <liste_tableau>
+        <type>textarea</type>
+      </liste_tableau>
+      
+      <e_fkEntite>
+				<type>Text</type>
+				<options>
+					<label>Entité</label>
+				</options>
+			</e_fkEntite>
+			
+			<e_fkUserTuteur>
+				<type>Text</type>
+				<options>
+					<label>Mandataire</label>
+				</options>
+			</e_fkUserTuteur>
+			
+			<e_fkUserAdmin>
+				<type>Text</type>
+				<options>
+					<label>Administratif</label>
+				</options>
+			</e_fkUserAdmin>
+			
+			<e_fkUserCompta>
+				<type>Text</type>
+				<options>
+					<label>Comptable</label>
+				</options>
+			</e_fkUserCompta>
+
+			<e_xStatut>
+				<type>Text</type>
+				<options>
+					<label>Etat</label>
+				</options>
+			</e_xStatut>
+			
+			<submitSauver>
+				<type>submit</type>
+				<options>
+					<label>Filtrer</label>
+				</options>
+			</submitSauver>
+			<submitAnnuler>
+				<type>submit</type>
+				<options>
+					<label>Retour</label>
+				</options>
+			</submitAnnuler>
+			
+    </elements>
+  </formConfig>
+  <!-- ___________  Configuration "métier" spécifique du formulaire  ______________________ -->
+  <formConfigSql>
+    <!-- ______________________   Alimentation des champs   _______________________________ -->
+    <defaultValues>
+      <!-- ______________________  SQL de lecture de l'objet affiche  _____________________ -->
+      <champsTexte>
+        <defautValue>
+          <sql>
+SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+              , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+              , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+              , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+              , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+                      <!--	, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')	-->
+              ) AS variables_session;
+          </sql>
+        </defautValue>
+        
+        <defautValue>
+          <sql>
+SELECT  ExtractString('%SESSION_FiltreName%', '|', 1) AS e_fkEntite
+      , ExtractString('%SESSION_FiltreName%', '|', 2) AS e_fkUserTuteur
+      , ExtractString('%SESSION_FiltreName%', '|', 3) AS e_fkUserAdmin
+      , ExtractString('%SESSION_FiltreName%', '|', 4) AS e_fkUserCompta
+      , ExtractString('%SESSION_FiltreName%', '|', 5) AS e_xStatut;
+          </sql>
+        </defautValue>
+
+        <defautValue for="e_fkEntite" liste="liste" execution="noExecution">
+          <sql>
+SELECT en.Id AS id, en.LibelleCourt AS Libelle
+  FROM do_entite en
+  WHERE en.fkClient = %SESSION_ClientId%;
+          </sql>
+          <valueCol>id</valueCol>
+          <labelCol>Libelle</labelCol>
+          <pHolderLabel>TOUS</pHolderLabel>
+          <pHolderValue>null</pHolderValue>
+        </defautValue>
+
+        <defautValue for="e_fkUserTuteur" liste="liste" execution="noExecution">
+          <sql>
+SELECT  j.jos_users_id AS id
+      , j.denomination_NP AS Name
+      , j.fon_libelle AS cadregroup
+  FROM peusers j
+  WHERE j.fkClient=%SESSION_ClientId%
+    AND j.fon_id=1
+  ORDER BY j.fon_id,j.name;
+          </sql>
+          <valueCol>id</valueCol>
+          <labelCol>Name</labelCol>
+          <group>cadregroup</group>
+          <pHolderLabel>TOUS</pHolderLabel>
+          <pHolderValue>null</pHolderValue>
+        </defautValue>
+        
+        <defautValue for="e_fkUserAdmin" liste="liste" execution="noExecution">
+          <sql>
+SELECT  j.jos_users_id AS id
+      , j.denomination_NP AS Name
+      , j.fon_libelle AS cadregroup
+<!-- MAN_202006001_Optimisation_XML_Cli peusers_shortread_profil au lieu de peusers -->
+  FROM peusers_shortread_profil j
+  WHERE j.fkClient=%SESSION_ClientId%
+  ORDER BY j.fon_id,j.name;
+          </sql>
+          <valueCol>id</valueCol>
+          <labelCol>Name</labelCol>
+          <group>cadregroup</group>
+          <pHolderLabel>TOUS</pHolderLabel>
+          <pHolderValue>null</pHolderValue>
+        </defautValue>
+        
+        <defautValue for="e_fkUserCompta" liste="liste" execution="noExecution">
+          <sql>
+SELECT  j.jos_users_id AS id
+      , j.denomination_NP AS Name
+      , j.fon_libelle AS cadregroup
+  FROM peusers_shortread_profil j
+  WHERE j.fkClient=%SESSION_ClientId%
+  ORDER BY j.fon_id,j.name;
+          </sql>
+          <valueCol>id</valueCol>
+          <labelCol>Name</labelCol>
+          <group>cadregroup</group>
+          <pHolderLabel>TOUS</pHolderLabel>
+          <pHolderValue>null</pHolderValue>
+        </defautValue>
+        
+        
+        <defautValue for="e_xStatut" liste="liste" execution="noExecution">
+          <sql>
+SELECT 0 AS Name, 'Actif' AS LibelleLong
+UNION
+SELECT 1 AS Name, 'Archivé' AS LibelleLong;
+          </sql>
+          <valueCol>Name</valueCol>
+          <labelCol>LibelleLong</labelCol>
+          <pHolderLabel>TOUS</pHolderLabel>
+          <pHolderValue>null</pHolderValue>
+        </defautValue>
+
+        <!-- Pour une liste, le tag "for" indiquant la zone où écrire est indispensable,
+         et le tag "liste" contenant 'liste' permet d'indiquer qu'il s'agit d'une liste à afficher  -->
+        <defautValue for="liste_tableau" liste="liste">
+          <sql>
+SELECT  d.Id AS donneeListe
+      , j.trigramme AS MJPM
+      , p.Denomination_NP AS `Pers. protégée`
+      , MIN(mes.DateAudience) AS `Début`
+      , IF(MIN(mes.DateAudience) #inf# DATE_SUB(NOW(),INTERVAL 3 MONTH), '', '-3 mois') AS `Ancien.`
+      , IFNULL(heb.xValeur, 'Non rens.') AS `Héberg.`
+  FROM do_dossier d
+    LEFT JOIN peusers_shortread j
+      ON (d.fkclient = j.fkclient AND d.fkUserTuteur=j.jos_users_id AND d.TopArchive = 0)
+    LEFT JOIN peprotegee_shortread p
+      ON (d.fkclient=p.fkclient AND d.Id=p.fkdossier)
+    LEFT JOIN sithebergement heb
+      ON (    heb.fkClient=d.fkClient AND heb.fkDossier=d.Id
+          AND IFNULL(heb.DDebIncluse,'1000-01-01') #inf# now() AND IFNULL(heb.DFinExcluse,'9999-12-31') #sup# now() )
+	<!-- MAN_202006001_Optimisation_XML_Cli obmesureprotection_shortread au lieu de obmesureprotection -->
+    LEFT JOIN obmesureprotection_shortread mes
+      ON (mes.fkClient=d.fkClient AND mes.fkDossier=d.Id AND mes.xEnCharge="actuel")
+
+  WHERE d.fkClient=%SESSION_ClientId%
+    AND d.topArchive=0
+    <!-- Critere fkUserTuteur (position 2) -->
+    AND CASE
+          WHEN ExtractString('%SESSION_FiltreName%', '|', 2) != ''
+            THEN d.fkUserTuteur = ExtractString('%SESSION_FiltreName%', '|', 2)
+          ELSE
+            1 = 1
+        END
+
+  GROUP BY d.Id
+  HAVING  `Début` #inf# NOW()
+      AND MAX(IFNULL(mes.DateLevee,'2100-01-01')) #sup# NOW()
+  ORDER BY p.Denomination_NP;
+      
+        </sql>
+        <liste>donneeListe</liste>
+
+      </defautValue>
+    </champsTexte>
+    <!-- ________________________  SQL d'alimentation des listes deroulantes ___________________________ -->
+    <listesReference/>
+  </defaultValues>
+  <!-- ________________________  SQL de definition des listes de liens ______________________________ -->
+  <liens/>
+  <!-- _________________________    SQL des actions     _____________________________________________ -->
+  <actions>
+    <submitSauver>
+      <validation>
+        <sql>
+CALL PS_Charge_4_VariableSession_Val(@xml
+        , 'FiltreName'
+        , CONCAT_WS('|'
+                ,''
+                ,IFNULL(%FIELD_e_fkUserTuteur%,'')
+                ,''
+                ,''
+                ,''
+                )
+        , NULL, NULL
+        , NULL, NULL
+        , NULL, NULL);
+SELECT @xml;
+        </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+  <!-- _______________________  Mise en page du formulaire  ________________________ -->
+  <formConfigLayout>
+    <gauche>
+      <nouvellesActions>
+      </nouvellesActions>
+      <dossiers>
+        <input libelle="--------------------------------------" lien="TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_CliTableauBord" />
+        <input libelle="Répartition par MJPM" lien="TRANS:/../act_AssTr_DossParMjpmSynt_List" />
+        <input libelle="Statistiques DDETS" lien="TRANS:/../act_CliStatDDCS_List" />
+        <input libelle="Activité AA" lien="TRANS:/../act_CliSuivActivAASynt_List" />
+        <input libelle="Activité MJPM" lien="frm_CliSuivActivMJPMSynt_List" />
+      </dossiers>
+      <archives>
+      </archives>
+    </gauche>
+    <zone titre="Liste des mesures par MJPM" id="zone1">
+      <groupement>
+        <!--	<input id="variables_session" type="note" />
+     -->     <!-- Il faut indiquer que l'on traite une liste (par  liste="liste" )
+           et le nom du fichier vers lequel on va se rediriger grace au tag "lien" -->
+        <input id="liste_tableau" liste="liste" />
+      </groupement>
+    </zone>
+    <zone titre="Filtrer" id="zone2">
+      <groupement>
+        <input id="e_fkUserTuteur" taille="large" class="ListeAutoComplete"/>
+      </groupement>
+    </zone>
+  </formConfigLayout>
+</user>
+</localhost>
+</form>

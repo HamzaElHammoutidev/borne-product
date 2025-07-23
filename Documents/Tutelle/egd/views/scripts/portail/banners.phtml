@@ -1,0 +1,22 @@
+<?php
+	$db = Zend_Db_Table_Abstract::getDefaultAdapter();
+
+	$connectionStatus = empty($_SESSION["EGD"]["ClientId"]) ? 'deconnecte' : 'connecte';
+	$query = "SELECT *".
+			" FROM egd.banniere_info b".
+			($connectionStatus === 'connecte' ? " LEFT JOIN ecommerce.compte_client c ON c.ccl_id=".$_SESSION["EGD"]["ClientId"] : "").
+			" WHERE ZoneAffichage IN ('portail', 'tous')".
+			" AND DateDebut < NOW()".
+			" AND (DateFin IS NULL OR DateFin > NOW() )".
+			" AND StatutConnexion IN ('".$connectionStatus."', 'tous')".
+			($connectionStatus === 'connecte' ? " AND (b.OptionsConcernees = '*' OR FIND_IN_SET(b.OptionsConcernees, c.Options) > 0)" : "");
+
+    $banners = $db->fetchAll($query);
+?>
+
+
+<?php foreach($banners as $banner): ?>
+	<div class="banner alert alert-<?=$banner['Niveau']?>">
+		<p><?=$banner['Texte']?></p>
+	</div>
+<?php endforeach; ?>

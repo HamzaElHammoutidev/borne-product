@@ -1,0 +1,256 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+			<passageSession>
+				<nom></nom>
+				<valeur></valeur>
+			</passageSession>
+
+			<!-- _______________	Configuration Zend du formulaire 
+			__________________________________________________________________ -->
+
+			<formConfig>
+		 				<name>frm_LoRemiseVirt_List</name>		<!-- L'id html du 
+			formulaire : <form id="...  --> <method>post</method> <elements> <!--
+			____________________________   ZONE DE TABLEAU CLIQUABLE 
+			___________________________________ -->
+
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+
+					<!-- listeTableau va contenir par la suite le tableau.
+					 Il faut toujours mettre une balise type, contenant l'information "textarea" -->
+					<listeTableau1>
+						<type>textarea</type>
+					</listeTableau1>
+
+			<!--<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>	-->
+				</elements>
+			</formConfig>
+			
+			<!-- ______________________________________________________________________
+
+					Configuration "métier" spécifique du formulaire
+			____________________________________________________________________________ -->
+
+			<formConfigSql>
+				<!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+				<defaultValues>
+					<!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+					<champsTexte>
+						<defautValue>
+							<sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+								, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+								, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+								, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+								, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+						<!--		, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')	-->
+							) AS variables_session;
+							</sql>
+						</defautValue>
+						<!-- Dans le cadre d'une liste, le tag "for" indiquant la zone où écrire est indispensable,
+						 et le tag liste contenant "liste" permet d'indiquer qu'il s'agit d'une liste à afficher  -->
+
+						<defautValue for="listeTableau1" liste="liste">
+						
+						<sql>	SELECT DISTINCT l.Id AS donneeListe
+										, en.LibelleCourt AS 'Entité'
+										, CONCAT(DATE_FORMAT(l.DateEmission,'%%d/%%m/%%Y'),'\n',DATE_FORMAT(l.DateEmission,'%%H:%%i')) AS 'Date remise'
+										, l.Ref AS 'Réf\nremise'
+										, CONCAT(IFNULL(bq.denomination,'')
+											,'\n'
+											, IF(l.fkAgent=null, CONCAT(l.CodeBanque,'-',l.CodeGuichet,'-',l.NumCompte), l.NumCompte)
+											) AS 'Réf Tuteur'
+										, COUNT(vir.Id) AS 'Nb de\nvirements'
+										, SUM(IFNULL(vir.montant,0)) AS 'Montant\ntotal'
+										, IF(l.xStatut='Envoye','Envoyé','Non envoyé') AS 'Statut\nRemise'
+										, CASE fax.xStatut WHEN 'Envoye' THEN 'Envoyé' WHEN 'Annule' THEN 'Annulé' WHEN 'Initialise' OR 'Genere' THEN 'Non Envoyé' END AS 'Statut Fax\nde confirmation'
+										, 'act_LoRemiseVirt_CompleteRead' AS 'META_NAVIGATION'
+							FROM loremisevirt l
+							LEFT JOIN do_entite en ON (en.fkClient = l.fkClient AND en.Id = l.fkEntite)
+							LEFT JOIN pebanque_shortread bq ON (bq.fkClient=0 AND bq.fkDossier=0 AND bq.CodeBanque=l.CodeBanque)
+							<!-- 202003002_optimisation_XML_Dcrapport : utilisation de la vue dcrapport_shortread au lieu de dcrapport -->
+							<!-- LEFT JOIN dcrapport fax ON (fax.fkClient=l.fkClient AND fax.fkDossier=0 AND fax.Id = l.fkFaxConfirmation) -->
+							LEFT JOIN dcrapport_shortread fax ON (fax.fkClient=l.fkClient AND fax.fkDossier=0 AND fax.Id = l.fkFaxConfirmation)
+							LEFT JOIN cpta_virement vir ON (vir.fkClient = l.fkClient AND vir.fkLotId = l.Id)
+							WHERE l.fkclient=%SESSION_ClientId%
+							AND l.xStatut='Envoye'
+							GROUP BY l.Id
+							ORDER BY l.DateEmission DESC,l.Ref DESC;
+						</sql>
+						<liste>donneeListe</liste>
+						<tri>
+							<champ  libelle="Date remise">
+								<champsql  ordre="croissant">l.DateEmission ASC</champsql>
+								<champsql  ordre="decroissant">l.DateEmission DESC</champsql>
+							</champ>
+						</tri>
+						</defautValue>
+						
+					</champsTexte>
+
+					<!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+					<listesReference>
+					</listesReference>
+				</defaultValues>
+				
+				<!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+				<liens>
+				</liens>
+
+				<!-- _________________________________    SQL des actions     _____________________________________________ -->
+				<actions>
+					<submitSauver>
+						<validation>
+						</validation>
+					</submitSauver>
+				</actions>
+			</formConfigSql>
+			
+			<!-- ______________________________________________________________________
+
+							Mise en page du formulaire
+			_________________________________________________________________________ -->
+			<formConfigLayout>
+				<gauche>
+					<sql>
+						SELECT 'Retour' AS groupement
+							, "Retour à l'écran télétransmission" AS libelle
+							, 'TRANS://..//act_CliGestionTeletrans' AS lien
+							, '' AS infoBulle
+							, 0 AS popup
+						UNION  
+						SELECT 'Saisie de virements' 							AS groupement
+							, 'Virmt. - Saisir des virements'				AS libelle
+							, 'TRANS://..//act_VirementChoixCpte_List' 		AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						UNION
+						SELECT 'Saisie de virements' 							AS groupement
+							, 'Virmt. - Virement multiple'					AS libelle
+							, 'TRANS://..//act_AssCpta_MultiVirt' 			AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						UNION
+						SELECT 'Validation de virements'						AS groupement
+							, 'Virmt. - A Valider MJPM'						AS libelle
+							, 'TRANS://..//act_VirementAValiderMjpm_List' 	AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						FROM (SELECT 1) a 
+						WHERE IF(FIND_IN_SET('100605','%SESSION_Options%') > 0, 1, 0)
+						UNION
+						SELECT 'Validation de virements' 							AS groupement
+							, 'Virmt. - A Valider hiérarchie'				AS libelle
+							, 'TRANS://..//act_VirementAValiderSup_List' 	AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup	
+						UNION
+						SELECT 'Validation de virements' 							AS groupement
+							, 'Virmt. - A Valider pour envoi'				AS libelle
+							, 'TRANS://..//act_VirementAValider_List' 		AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup	
+						UNION
+						SELECT 'Validation de virements' 							AS groupement
+							, 'Virmt. - Fax à envoyer'						AS libelle
+							, 'TRANS://..//act_VirementFaxAEnvoyer_List' 		AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						UNION
+						SELECT 'Affichage de virements' 									AS groupement
+							, 'Virmt. - Saisis'								AS libelle
+							, 'TRANS://..//act_VirementSaisi_List' 			AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						UNION
+						SELECT 'Affichage de virements' 									AS groupement
+							, 'Virmt. - Validés'							AS libelle
+							, 'TRANS://..//act_VirementValide_List' 		AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						UNION
+						SELECT 'Affichage de virements' 									AS groupement
+							, 'Virmt. - Envoyés (par remise)'				AS libelle
+							, 'TRANS://..//act_LoRemiseVirt_List' 			AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						UNION
+						SELECT 'Affichage de virements' 									AS groupement
+							, 'Virmt. - Envoyés (tous)'						AS libelle
+							, 'TRANS://..//act_VirementEnvoye_List' 		AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						UNION
+						SELECT 'Affichage de virements' 									AS groupement
+							, 'Virmt. - Non reçus en banque'				AS libelle
+							, 'TRANS://..//act_VirementNonRecu_List' 		AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						UNION
+						SELECT 'Affichage de virements' 									AS groupement
+							, 'Virmt. - Délégations'						AS libelle
+							, 'TRANS://act_CliGestionTeletrans//act_BpOrgUsrUsr_List' 			AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						UNION
+						SELECT 'Relevés de télétransmission' 									AS groupement
+							, 'Rlv. - Opérations en attente'				AS libelle
+							, 'TRANS://..//act_ImpEcEtape2_ListKO' 			AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						UNION
+						SELECT 'Relevés de télétransmission' 									AS groupement
+							, 'Rlv. - Libellés non enrichis'				AS libelle
+							, 'TRANS://..//act_CliGesBq_NonEnrichi_List' 			AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup 
+						UNION
+						SELECT 'Virements périodiques' 									AS groupement
+							, "Vir.Pér. - Suivi d'avancement"				AS libelle
+							, 'frm_AssTr_CpPat_SyntList' 					AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						UNION
+						SELECT 'Virements périodiques' 									AS groupement
+							, 'Vir.Pér. - Liste sur mes dossiers'			AS libelle
+							, 'frm_AssTr_CpPat_UserList' 					AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup	
+						UNION
+						SELECT 'Comptabilité/Participation' 									AS groupement
+							, 'Comptabilité Publique'						AS libelle
+							, 'TRANS://act_CliGestionTeletrans//act_CliGestionCptaPub' 			AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						UNION
+						SELECT 'Comptabilité/Participation' 									AS groupement
+							, 'Participation - Virt à valider'				AS libelle
+							, 'TRANS:/../act_VirementAValider_List_AssCon' 	AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup  			
+						;
+					</sql>
+					
+	 			</gauche>
+				<zone titre="Liste des remises envoyées" id="zone1">
+					<groupement>
+						<input id="listeTableau1" liste="liste" espace="0" espaceColonne="1" droite="6"/>
+					</groupement>
+				</zone>
+			</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

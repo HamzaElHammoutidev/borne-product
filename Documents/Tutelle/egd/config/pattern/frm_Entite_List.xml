@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+  <localhost>
+    <user>
+
+<!-- ****************************************************
+*********  Configuration Zend du formulaire  ************
+********************************************************* -->
+<formConfig>
+	<name>frm_EntiteXXX_List</name>
+	<method>post</method>
+	<elements>
+		<variables_session>
+			<type>textarea</type>
+			<options>
+				<readonly/>
+				<value>Var session = ?</value>
+				<cols>100</cols> <rows>1</rows>
+			</options>
+		</variables_session>
+
+		<!-- Elements -->
+		<liste_tableau>
+			<type>textarea</type>
+		</liste_tableau>
+
+		<!-- Boutons action -->
+		<submitSauver>
+			<type>submit</type>
+			<options>
+				<label>Sauver</label>
+			</options>
+		</submitSauver>
+		<submitAnnuler>
+			<type>submit</type>
+			<options>
+				<label>Annuler</label>
+			</options>
+		</submitAnnuler>
+
+	</elements>
+</formConfig>
+
+
+<!-- **************************************************
+*******  Comportement "metier" du formulaire    *******
+******************************************************* -->
+<formConfigSql>
+
+	<defaultValues>
+		<!-- ______  SQL de lecture de l'objet affiche  ___________ -->
+		<champsTexte>
+			<defautValue>
+				<sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+					, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+					, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+					, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+					, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+			<!--		, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')	-->
+					) AS variables_session;
+				</sql>
+			</defautValue>
+
+			<!-- "for" indique la zone a ecrire (indispensable) et le tag "liste" (='liste') indique qu'il s'agit d'une liste a afficher  -->
+            		<defautValue for="liste_tableau" liste="liste">
+              		<sql>SELECT ID AS donneeListe
+					, CONCAT(Tiers,'\n',Type) AS 'Tiers\nType'
+					, Reference AS 'Référence'
+					, resume as 'Résumé'
+					, CONCAT(IFNULL(DateDebut,''),'\n',IFNULL(DateFin,'')) AS 'Début\nFin'
+					, CONCAT('act_',xType,'_CompleteRead') AS ACTION_FORM
+					FROM obgenerique_shortread 
+					WHERE fkDossier=%SESSION_DossierId%;</sql>
+		              <liste>donneeListe</liste>
+			</defautValue>
+      		</champsTexte>
+
+          	<!-- _______ SQL d'alimentation des listes deroulantes __________ -->
+       	<listesReference>
+		</listesReference>
+	</defaultValues>
+
+	<!-- ________  SQL de definition des listes de liens _____ -->
+	<liens>
+	</liens>
+
+	<!-- ________   SQL des actions   ___________ -->
+	<actions>
+		<submitSauver>
+			<validation></validation>
+		</submitSauver>
+	</actions>
+
+</formConfigSql>
+
+
+<!-- ****************************************************
+*************  Mise en page du formulaire  **************
+********************************************************* -->
+<formConfigLayout>
+	<zone titre="Tous les dossiers" id="zone1">
+		<groupement>
+			<input id="variables_session" type="note" />
+			<input id="liste_tableau" liste="liste" />
+		</groupement>
+	</zone>
+</formConfigLayout>
+
+
+
+
+    </user>
+  </localhost>
+</form>

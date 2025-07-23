@@ -1,0 +1,262 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><!-- Le nom de la balise principale n'a pas d'impact -->
+	<localhost><!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+		<user><!-- On pourra réduire d'un niveau ici -->
+		
+			<!-- ____     Configuration Zend du formulaire    _______ -->
+			
+			<formConfig>
+				<name>frm_DoDossier_Gestion_PAR</name><!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method>
+				<elements>
+					<!-- _______     FICHE PERSONNE      _________ -->
+					<civilite><!-- L'id html du champ -->
+						<type>select</type>
+						<options>
+							<label>Civilité</label>
+							<description>Description</description>
+						</options>
+					</civilite>
+					<nom>
+						<type>text</type>
+						<options>
+							<label>NOM</label>
+							<required>True</required>
+						</options>
+					</nom>
+					<prenom>
+						<type>text</type>
+						<options>
+							<label>Prénom</label>
+							<required>True</required>
+						</options>
+					</prenom>
+					<naissance>
+					<type>customElement</type>
+					<options>
+						<validators>
+							<isDate>
+								<validator>Date</validator>
+							</isDate>
+						</validators>
+					  <label>Né(e) le (jj/mm/aaaa)</label>
+					  <required>True</required>
+					</options>
+					</naissance>
+					<lieuNaissance>
+						<type>text</type>
+						<options>
+							<label>à</label>
+							<required>True</required>
+						</options>
+					</lieuNaissance>
+					
+					<relation>
+						<type>select</type>
+						<options>
+							<label>Relation avec le protégé</label>
+							<MultiOptions>
+								<_1>Fils ou fille du protégé</_1>
+								<_2>Autre chose à définir</_2>
+							</MultiOptions>
+							<!-- PAV : Alimenté par une requête SQL dans la base -->
+						</options>
+					</relation>
+					
+					<nationalite>
+						<type>select</type>
+						<options>
+							<label>Nationalité</label>
+							<required>True</required>
+							<!-- <MultiOptions>
+								<fr>Française</fr>
+								<en>English</en>
+							</MultiOptions> -->
+							<!-- PAV : Alimenté par une requête SQL dans la base -->
+						</options>
+					</nationalite>
+					
+					<dossier>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<cols>50</cols><!-- KLEE: A ne pas changer -->
+							<rows>1</rows>
+						</options>
+					</dossier>
+					
+					<note_02>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>   Fichiers autorisés : jpg, jpeg, gif, png.
+   Résolution idéale : Hauteur 55px - Largeur 43px.
+   Les fichiers de résolution supérieure seront automatiquement redimensionnés mais risquent de perdre en qualité.
+   Seule la photo en haut de liste sera affichée.</value>
+							<cols>100</cols>
+							<rows>4</rows>
+						</options>
+					</note_02>
+					<listePhotos>
+						<type>textarea</type>
+					</listePhotos>
+					
+					<ajoutPhotoProtege>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<cols>100</cols>
+							<rows>3</rows>
+						</options>
+					</ajoutPhotoProtege>
+					
+					<submitValider>
+						<type>submit</type>
+						<options>
+							<label>Valider</label>
+						</options>
+					</submitValider>
+				</elements>
+			</formConfig>
+			
+			<!-- ______________________________________________________
+
+					Configuration "métier" spécifique du formulaire
+			
+			______________________________________________________ -->
+
+			<formConfigSql><!-- Exemple d'architecture pour les requêtes SQL -->
+			
+				<defaultValues>
+					<champsTexte>
+						<defautValue>
+							<sql>SELECT 'FR' AS nationalite;</sql>
+						</defautValue>
+						<defautValue>
+							<sql> SELECT firstname AS prenom
+							, name AS nom
+							, civilite AS civilite
+							, date_naissance AS DATECONVERT_naissance
+							, lieu_naissance AS lieuNaissance
+							, uti_nationalite AS nationalite
+							FROM peusers_shortread WHERE fkClient = %SESSION_ClientId%;
+							</sql>
+						</defautValue>
+						<defautValue>
+							<sql> SELECT CONCAT('Dossier créé le : ',DATE_FORMAT(Créé le, '%%d%/%%m%/%%Y')) AS dossier
+							FROM do_dossier
+							WHERE Id=%SESSION_DossierId% and fkClient=%SESSION_ClientId%;
+							</sql>
+						</defautValue>
+						
+						<defautValue for="listePhotos" liste="liste">
+							<sql>	SELECT Id AS photoId
+									, Intitule AS 'Intitulé'
+									, DATE_FORMAT(DCreation, '%%d%/%%m%/%%Y') AS 'Date de chargement'
+									, TailleFichier AS 'Taille(ko)'
+									, IF(xFormatFichier IN('jpg', 'jpeg', 'gif', 'png'), xFormatFichier, 'Invalide') AS 'Extension'
+									, CONCAT('DOWN:act_DcGenerique_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', d.Id) AS 'META_NAVIGATION_DELETE'
+									FROM tr_document d
+									WHERE fkDossier=%SESSION_DossierId%
+									AND xType = 'DcMedia'
+									AND xNature = 'Photo'
+									AND TopSuppr != 1
+									ORDER BY DCreation DESC;
+							</sql>
+							<liste>photoId</liste>
+						</defautValue>
+					</champsTexte>
+					<listesReference>
+						<civilite>
+							<!--<sql>SELECT Name, libelleLong FROM `tr_nomenclatures` WHERE xType='NmCivilite';</sql>-->
+							<sql>SELECT Name, libelleLong FROM `tr_nomenclatures` WHERE xType='NmCivilite';</sql>
+							<valueCol>Name</valueCol><!-- indique la colonne représentant les valeurs qui seront postées -->
+							<labelCol>libelleLong</labelCol><!-- indique la colonne représentant les libellés -->
+						</civilite>	
+						<nationalite>
+							  <sql>SELECT Name, LibelleLong FROM nmnationaliteiso ORDER BY LibelleLong ASC;</sql>
+							  <valueCol>Name</valueCol>
+							  <labelCol>LibelleLong</labelCol>
+						</nationalite>
+					</listesReference>
+				</defaultValues>
+				
+				<liens>
+				</liens>
+				<!-- ________	SQL des actions	    ________ -->
+				<actions>
+					<submitValider>
+						<validation>
+							<sql>call PS_Dossier_Orga_Update_Val_PAR(@xml
+												 , %SESSION_UserId%
+												 , %SESSION_ClientId%
+												 , %SESSION_DossierId%
+												 , %FIELD_civilite%
+                                                 , %FIELD_nom%
+                                                 , %FIELD_prenom%
+                                                 , %FIELD_naissance%
+                                                 , %FIELD_lieuNaissance%
+                                                 , Null
+                                                 , Null
+												 , Null
+												 , %FIELD_relation%
+												 , %FIELD_nationalite%);
+												 SELECT @xml;</sql>
+						</validation>
+					</submitValider>
+				</actions>
+			</formConfigSql>
+			
+			<!-- _______________     Mise en page du formulaire    ______________ -->
+			<formConfigLayout>
+				<zone titre="Informations sur le dossier" id="zone1">
+	 				<groupement type="static">
+						<input id="dossier" bouton="zone">
+							<lienPopup libelle=">Supprimer le dossier" url="NOPOPUP" idForm="act_DoDossier_Delete">
+								<params>
+									<param>
+										<paramName>id2delete</paramName>
+										<paramValue>%SESSION_DossierId%</paramValue>
+									</param>
+								</params>
+							</lienPopup>
+						</input>
+					</groupement>
+				</zone>
+				<zone titre="Photos du dossier">
+					<groupement alignement="vertical">
+						<input id="note_02" type="note"/>
+					</groupement>
+					<groupement>
+						<input id="listePhotos" liste="liste" />
+					</groupement>
+					<groupement>
+						<input id="ajoutPhotoProtege" bouton="bas">
+							<lienPopup libelle="Charger une photo" url="#" idForm="DOWN:act_DcDocRecus_Chargement?SESSION_UploadDcDocType=DcMedia#et#SESSION_UploadDcDocNature=Photo#et#POST_Popup=true" />							
+						</input>
+					</groupement>
+				</zone>
+				<zone titre="Le mandataire judiciaire - Vous -" id="zone2">
+					<groupement alignement="vertical">
+						<input id="civilite" />
+						<input id="nom" taille="large"/>
+						<input id="prenom" taille="large"/>
+					</groupement>
+					<groupement alignement="vertical">
+						<input id="naissance" date="both"/>
+						<input id="lieuNaissance" taille="large" />
+					</groupement>
+				<!--	<groupement alignement="vertical">
+						<input id="adresse" taille="large" />
+						<input id="codePostal" taille="petit" />
+						<input id="ville" taille="moyen" />
+					</groupement>
+				-->	<groupement>
+						<input id="nationalite" />
+					</groupement>
+				</zone>
+			</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

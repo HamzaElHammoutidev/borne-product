@@ -1,0 +1,333 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+<!-- ****** Preambule : variables de session, etc. ****** -->
+
+<!-- ______________________________________________________
+      Configuration Zend du formulaire
+___________________________________________________________ -->
+<formConfig>
+  <name>frm_DcDocRecus_CompleteReadGED</name><!-- L'id html du formulaire : <form id="...  -->
+  <method>post</method>
+  <elements>
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+
+    <e_DetailTchat>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>100</cols>
+        <rows>3</rows>
+      </options>
+    </e_DetailTchat>
+
+    <listeDocuments>
+      <type>textarea</type>
+    </listeDocuments>
+
+    <!-- <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Sauver</label>
+      </options>
+    </submitSauver> -->
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Retour</label>
+      </options>
+    </submitAnnuler>
+  </elements>
+</formConfig>
+
+<!-- **************************************************************************
+____________   Configuration "métier" spécifique du formulaire    ___________
+_______________________________________________________________________________ -->
+
+<formConfigSql>
+  <defaultValues>
+    <!-- Lecture de l'objet présenté par le formulaire  -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+        <!-- ATTENTION Tous les champs rapportes par le SELECT doivent avoir un element de meme nom -->
+        SELECT
+        CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+          , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+          , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+          , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+          , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+          , ' ; ObligationId=', IFNULL(%SESSION_ObligationId%,'null')
+          , ' ; POST_donneeListe=', IFNULL(%POST_donneeListeDoc%,'null')
+        ) AS variables_session;
+        </sql>
+      </defautValue>
+
+      <defautValue for="listeTableau" liste="liste">
+        <sql>
+SELECT  a.Name AS donneeListeDoc
+      , a.Libelle AS 'Action'
+      , CASE
+
+        WHEN a.Name='A1' THEN
+            CONCAT( 'DOWN:act_OpVirtEbics_Create?SESSION_DossierId=', IFNULL(do.Id,0)
+                  , '#et#SESSION_PersonneProtegeeId=', IFNULL(do.fkPersProtegee,0)
+                  , '#et#SESSION_CompteBancaireCle=', '0'
+                  , '#et#SESSION_CompteBancaireId=', '0'
+                  , '#et#SESSION_ObligationId=', IFNULL(doc.fkOblig,'0')
+                  , '#et#SESSION_PersonneId=', IFNULL(doc.fkPersonne,'0'))
+
+        WHEN a.Name='A2' THEN
+            CONCAT( 'DOWN:act_OpChqEmis_Create?SESSION_DossierId=', IFNULL(do.Id,0)
+                  , '#et#SESSION_PersonneProtegeeId=', IFNULL(do.fkPersProtegee,0)
+                  , '#et#SESSION_CompteBancaireCle=', '0'
+                  , '#et#SESSION_CompteBancaireId=', '0'
+                  , '#et#SESSION_ObligationId=', IFNULL(doc.fkOblig,'0')
+                  , '#et#SESSION_PersonneId=', IFNULL(doc.fkPersonne,'0'))
+
+        WHEN a.Name='A3' THEN
+            CONCAT( 'DOWN:act_EcGenerique_Create?SESSION_DossierId=', IFNULL(do.Id,0)
+                  , '#et#SESSION_PersonneProtegeeId=', IFNULL(do.fkPersProtegee,0)
+                  , '#et#SESSION_CompteBancaireCle=', '0'
+                  , '#et#SESSION_CompteBancaireId=', '0'
+                  , '#et#SESSION_ObligationId=', IFNULL(doc.fkOblig,'0')
+                  , '#et#SESSION_PersonneId=', IFNULL(doc.fkPersonne,'0'))
+
+        WHEN a.Name='A4' THEN
+            CONCAT( 'TRANS:DossierMP?SESSION_DossierId=', IFNULL(do.Id,0)
+                  , '#et#SESSION_PersonneProtegeeId=', IFNULL(do.fkPersProtegee,0)
+                  , '/act_AssCourrierPreparation_Create?SESSION_ProcessName=prc_CourrierPreparation'
+                  , '#et#SESSION_dcType=DcCourrierEmis'
+                  , '#et#SESSION_PersonneId=', IFNULL(doc.fkPersonne,'0')
+                  , '#et#SESSION_AdresseId=', IFNULL(pe.fkAdrParDefaut,'0')
+                  , '#et#SESSION_ObligationId=', IFNULL(doc.fkOblig,'0'))
+
+        WHEN a.Name='A5' THEN
+            CONCAT( 'DOWN:act_BpTache_Create?SESSION_DossierId=', IFNULL(do.Id,0)
+                  , '#et#SESSION_PersonneProtegeeId=', IFNULL(do.fkPersProtegee,0)  )
+
+        WHEN a.Name='A6' THEN
+            CONCAT( 'DOWN:act_ObGenerique_Create?SESSION_DossierId=', IFNULL(do.Id,0)
+                  , '#et#SESSION_PersonneProtegeeId=', IFNULL(do.fkPersProtegee,0)  )
+        WHEN a.Name='A7' THEN
+            IF(ISNULL(ob.Id),'',CONCAT('DOWN:act_',ob.xType,'_Update?POST_id2update=', IFNULL(ob.Id,'0'),'#et#SESSION_DossierId=',ob.fkDossier))
+        END AS META_NAVIGATION
+  FROM tr_document doc
+    LEFT JOIN do_dossier do ON (do.fkclient = doc.fkclient AND do.Id = doc.fkdossier)
+    LEFT JOIN pe_personne pe ON (pe.Id=doc.fkPersonne)
+    LEFT JOIN ob_obligation ob ON (doc.fkClient = ob.fkClient AND doc.fkOblig=ob.Id)
+    JOIN  (   SELECT 'A1' AS Name, 'Emettre un paiement par virement' AS Libelle
+            UNION
+              SELECT 'A2' AS Name, 'Emettre un paiement par chèque' AS Libelle
+            UNION
+              SELECT 'A3' AS Name, 'Saisir une écriture comptable' AS Libelle
+            UNION
+              SELECT 'A4' AS Name, 'Répondre par courrier' AS Libelle
+            UNION
+              SELECT 'A5' AS Name, 'Créer une tâche' AS Libelle
+            UNION
+              SELECT 'A6' AS Name, 'Créer un contrat' AS Libelle
+            UNION
+              SELECT 'A7' AS Name, 'Mettre à jour le contrat' AS Libelle
+          ) a
+  WHERE doc.fkClient = %SESSION_ClientId%
+    AND doc.Id = %SESSION_DocumentId%
+  ORDER BY donneeListeDoc;
+        </sql>
+        <liste>donneeListeDoc</liste>
+      </defautValue>
+
+    </champsTexte>
+
+    <!-- _______  Liste de références  _____________ -->
+    <listesReference><!-- Liste des champs devant faire l'objet d'une requête SQL pour alimentation -->
+    </listesReference>
+
+  </defaultValues>
+
+  <defautValuesHtml>
+    <defautValue for="DocRecus">
+      <sql>
+SELECT  BpMsgTchatDoc_SetTousLus(doc.fkClient, %SESSION_UserId%, doc.Id)                  AS d_void
+      , CONCAT(IFNULL(doc.Intitule,''), IFNULL(CONCAT(' (',doc.ChronoClientType,')'),'')) AS d_Intitule
+      , IFNULL(doc.xNature_LibelleLong,' - ') AS d_Nature
+      , IFNULL(DATE_FORMAT(doc.DateReelle, '%%d%/%%m%/%%Y'),' - ') AS d_DateReelle
+      , REPLACE(doc.Commentaires,'\n','&lt;br/&gt;') AS d_Commentaires
+      , IF(doc.Favori=0,'','&lt;img class="FavoriDocIcon" src="/img/favoridel.png" alt="Document favori" title="Document favori" /&gt;') As d_Favori
+      , IFNULL(ob.Intitule,' - ') AS ob_Intitule
+      , IFNULL(ob.Reference,' - ') AS ob_Ref
+      , IF(pe.Denomination='inconnu',' - ',pe.Denomination) AS pe_Denomination
+      , IFNULL(bi.Intitule,' - ') AS bi_Denomination
+      , IF(doc.fkDossier=0,'',mp.Denomination_Courante_NP) AS mp_Nom
+      , IFNULL(pr.LibelleCourt,'-') AS d_Processus
+      , IF(ta.xStatut='NonTraite', CONCAT('&lt;font color="red"&gt;',IFNULL(nm.LibelleCourt,''),'&lt;font color="red"&gt;'), IFNULL(nm.LibelleCourt,'-')) AS d_Statut
+      , IFNULL(IF(ta.fkuserencharge=0,'-',j.trigramme),'-') AS d_EnCharge
+      , IFNULL(doc.mail_From,' - ') AS d_mail_From
+      , IFNULL(doc.mail_To,' - ') AS d_mail_To
+      , IFNULL(doc.mail_Cc,' - ') AS d_mail_Cc
+      , IFNULL(DATE_FORMAT(doc.mail_Date, '%%d%/%%m%/%%Y'),' - ')AS d_mail_Date
+      , IFNULL(doc.mail_Objet,' - ') AS d_mail_Objet
+      , IFNULL(doc.mail_Corps,' - ') AS d_mail_Corps
+      , IF(doc.mail_From IS NULL,'','&lt;strong&gt;Mail associé (cliquez sur l''enveloppe pour accéder au détail):&lt;/strong&gt;&lt;a onclick="displayMask(''docMailContent'')" class="docMailContent"&gt;&lt;img src="/img/courrier_16.png" alt="Visualiser le mail associé" title="Visualiser le mail associé"/&gt;&lt;/a&gt;') AS d_HtmlMailContent
+      , ( SELECT LEFT(GROUP_CONCAT('&lt;strong&gt;', DATE_FORMAT(msg.DTCreat,'%%d%/%%m%/%%y %%H:%%i')
+                                  , ' - ', IFNULL(usr.trigramme,''), ' : '
+                                  , '&lt;/strong&gt;'
+                                  , ' : ', IFNULL(msg.Message,'')
+                                  ORDER BY msg.Id DESC
+                                  SEPARATOR '&lt;br/&gt;')
+                      , 1000)
+            FROM bp_message msg
+                LEFT JOIN peusers usr 
+                  ON  usr.fkClient = msg.fkClient
+                  AND usr.jos_users_id = msg.fkUserAuteur
+            WHERE msg.fkclient = doc.fkClient
+              AND msg.xType = 'BpMsgTchatDoc'
+              AND msg.fkDoc = doc.Id
+            GROUP BY msg.fkDoc
+        )                                                                         AS v_tchat
+
+  FROM dcdocrecus doc
+    LEFT JOIN ob_obligation ob ON (doc.fkOblig=ob.Id)
+    LEFT JOIN pegenerique pe ON (doc.fkPersonne=pe.Id)
+    LEFT JOIN bi_bien bi ON (doc.fkBien=bi.Id)
+    LEFT JOIN peprotegee_completeread mp ON (mp.fkClient=doc.fkClient AND mp.fkDossier=doc.fkDossier)
+    LEFT JOIN nmdcprocesstype pr ON (pr.fkClient=%SESSION_ClientId% AND pr.Name=doc.xProcessType)
+    LEFT JOIN bp_tache ta ON (ta.fkClient=doc.fkClient AND ta.xType='BpTacheDoc' AND ta.fkDocument=doc.Id)
+    LEFT JOIN nmbptachedocstatut nm ON (nm.Name=ta.xStatut)
+    LEFT JOIN peusers j ON (j.jos_users_id=ta.fkuserencharge)
+  WHERE doc.fkclient=%SESSION_ClientId% AND doc.Id=%SESSION_DocumentId%;
+      </sql>
+      <html>
+        <div class="font_default_color">
+          <fieldset style="width:60% ; height:100% ; float:left ;">
+            <legend><strong><var>d_Intitule</var> - <var>mp_Nom</var></strong></legend>
+            <var>d_Favori</var>
+            <strong>Date Réelle :</strong> <var>d_DateReelle</var><br/>
+            <strong>Nature :</strong> <var>d_Nature</var>
+            <br />
+            <table style="width:100%;">
+              <tr>
+              <td style="padding-right:10px"><strong>Contrat :</strong> <var>ob_Intitule</var> - <var>ob_Ref</var></td>
+              <td style="width:50px"></td>
+              <td style="padding-right:10px"><strong>Correspondant :</strong> <var>pe_Denomination</var></td>
+              <td style="width:50px"></td>
+              <td style="padding-right:10px"><strong>Bien :</strong> <var>bi_Denomination</var></td>
+              <td style="width:50px"></td>
+              </tr>
+            </table>
+            <br/>
+            <strong>Commentaires :</strong> <var>d_Commentaires</var><br/><br/>
+            <div class="DocMailContent"><var>d_HtmlMailContent</var></div>
+            <div style="display:none;" id="docMailContent">
+              <table>
+                <tbody>
+                  <tr><th class="font_default_color" style="font-weight:normal;text-align:right;">De :</th><td><var>d_mail_From</var></td></tr>
+                  <tr><th class="font_default_color" style="font-weight:normal;text-align:right;">À :   </th><td><var>d_mail_To</var></td></tr>
+                  <tr><th class="font_default_color" style="font-weight:normal;text-align:right;">Cc :  </th><td><var>d_mail_Cc</var></td></tr>
+                  <tr><th class="font_default_color" style="font-weight:normal;text-align:right;">Date :</th><td><var>d_mail_Date</var></td></tr>
+                  <tr><th class="font_default_color" style="font-weight:normal;text-align:right;">Objet :</th><td><var>d_mail_Objet</var></td></tr>
+                  <tr><th class="font_default_color" style="width:60px;font-weight:normal;text-align:right;vertical-align:top;">Corps :</th><td><var>d_mail_Corps</var></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </fieldset>
+          <fieldset style="width:34%; height:100%; float:right;">
+            <legend><strong>Tchat</strong></legend>
+            <div class="tchatZone">
+              <var>v_tchat</var>
+            </div>
+          </fieldset>
+        </div>
+      </html>
+    </defautValue>
+    <defautValue for="e_apercu">
+      <sql>
+SELECT  d.Id                                                          AS DocumentId
+      , DATE_FORMAT(IFNULL(d.GED_DCreation,d.DCreation),'%%d/%%m/%%Y à %%kh%%i') AS DCreation
+      , IFNULL(d.ChronoClientType,'')                                 AS NumChrono
+      , IF(d.NbPages=0,'',CONCAT(d.NbPages,' page(s) - '))            AS NbPages
+      , SUBSTRING_INDEX(d.emetteur, '@', 1)                           AS emetteur
+      , IF(IFNULL(d.GED_DocNom,'')='','', CONCAT(' - ',d.GED_DocNom)) AS NomOrigine
+      , CONCAT('&lt;br/&gt;Archivage : ', d.GED_BoiteArchive)         AS BoiteArchive
+  FROM tr_document d
+  WHERE d.fkClient = %SESSION_ClientId%
+    AND d.Id = %SESSION_DocumentId%;
+      </sql>
+      <html>
+        <div class="font_default_color center">
+          <b><var>NbPages</var></b>n°<var>NumChrono</var><var>NomOrigine</var>
+           - chargé le <var>DCreation</var> par <var>emetteur</var>
+          <var>BoiteArchive</var><br/><br/>
+          <div id="thumbnail" data-document-id="#var#DocumentId#/var#"></div>
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+  
+  <liens>
+    <lien id="Download">
+      <sql>
+SELECT  SafeFileName(doc.Intitule,doc.xFormatFichier) AS nom
+      , doc.URL_acces_doc                             AS adresse
+      , doc.xStockage, doc.TailleFichier, doc.Id
+  FROM tr_document doc
+  WHERE doc.fkclient = %SESSION_ClientId%
+    AND doc.Id = %SESSION_DocumentId%;
+      </sql>
+    </lien>
+  </liens>
+  
+  <!-- ________	SQL des actions  ______________ -->
+  <actions>
+    <submitSauver>
+      <validation>
+        <sql></sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+<!-- ______________________________________________________
+    Mise en page du formulaire
+______________________________________________________ -->
+<formConfigLayout delete="DOWN:act_DcDocRecus_Delete?SESSION_HierarchiqueRetourN=1#et#POST_id2delete=%SESSION_DocumentId%"
+                  update="DOWN:act_DcDocRecus_Update?POST_id2update=%SESSION_DocumentId%"
+                  info="DOWN:act_DcDocRattachement?SESSION_DocumentId=%SESSION_DocumentId%">
+
+  <zone titre="Caractéristiques du document" id="zone1">
+    <groupement type="static">
+<!--      <input id="variables_session" type="note" />      -->
+      <html id="DocRecus" />
+    </groupement>
+    <groupement type="static">
+      <input id="e_DetailTchat" bouton="bas">
+        <lienPopup libelle="Tchat" url="#" idForm="frm_BpMsgTchatDoc_List" />
+      </input>
+    </groupement>
+  </zone>
+  <zone titre="Apercu et Téléchargement" id="zone2">
+    <groupement>
+      <liens libelle="Télécharger >>> " id="Download" />
+    </groupement>
+    <groupement>
+      <html id="e_apercu" />
+    </groupement>
+    <groupement>
+      <liens libelle="Télécharger >>> " id="Download" />
+    </groupement>
+  </zone>
+  <zone titre="Actions associées" id="zone3">
+    <groupement>
+      <input id="listeTableau" liste="liste" disableExport="true"/>
+    </groupement>
+  </zone>
+</formConfigLayout>
+
+</user></localhost></form>

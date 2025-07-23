@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+		
+			<!-- ______________________________________________________
+
+						Configuration Zend du formulaire
+			______________________________________________________ -->
+			
+			<formConfig>
+				<name>frm_OpChqEmis_Delete</name><!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method>
+				<elements>
+
+					<e_variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</e_variables_session>
+
+				<!-- Les boutons de niveau formulaire -->
+					<submitValider>
+						<type>submit</type>
+						<options>
+							<label>Supprimer</label>
+						</options>
+					</submitValider>
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>
+				</elements>
+			</formConfig>
+			
+			<!-- ________________ Configuration "métier" spécifique du formulaire ______________________ -->
+			<formConfigSql>
+				<defaultValues>
+					<!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+					<champsTexte>
+						<defautValue>
+							<sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+								, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+								, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+								, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+								, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+								, ' ; POST_id2delete=',IFNULL(%POST_id2delete%,'null')
+							) AS e_variables_session;
+							</sql>
+						</defautValue>
+					</champsTexte>
+					<!-- _________________ SQL d'alimentation des listes de références _________________________ -->
+					<listesReference>
+					</listesReference>
+				</defaultValues>
+
+				<defautValuesHtml>
+				  <defautValue for="e_SyntheseCheque">
+				    <sql>
+		SELECT DATE_FORMAT(chq.DateEmission, '%%d%/%%m%/%%Y') AS v_DateEmission
+					, IFNULL(CONCAT(pc.CleComptable, ' : ', pc.LibelleLong), '') AS v_CpteEmetteur
+					, chq.Ref AS v_Ref
+					, chq.BeneficiaireDenomination AS v_Beneficiaire
+					, op.Libelle AS v_Libelle
+					, SUM(ec1.MontantCredit) AS v_Montant
+					, op.Commentaires AS v_Commentaires
+	<!--				, chq.xStatutLibelleLong AS v_Statut
+	-->				, CONCAT("op.Id=", IFNULL(op.Id,'Null'), " ; chq.Id=", IFNULL(chq.Id,'Null')
+									,	" ; chq.xStatut=", IFNULL(chq.xStatut,'Null')) AS v_LesIds
+			FROM cpta_ecriture op
+				LEFT JOIN cpta_ecriturecomptable ec1 
+					ON (ec1.fkClient=op.fkClient AND ec1.fkDossier=op.fkDossier AND ec1.fkEcriturePrincipale=op.Id AND ec1.MontantDebit=0)
+				LEFT JOIN cpta_plancomptable_c pc1 
+					ON (pc1.fkClient=ec1.fkClient AND pc1.fkDossier=ec1.fkDossier AND pc1.CleComptable=CONCAT(LEFT(ec1.xCleComptable,4),'0') )
+				LEFT JOIN cpta_ecriturecomptable ec2 
+					ON (ec2.fkClient=op.fkClient AND ec2.fkDossier=op.fkDossier AND ec2.fkEcriturePrincipale=op.Id AND ec2.MontantCredit=0)
+				LEFT JOIN cpta_plancomptable_c pc2 
+					ON (pc2.fkClient=ec2.fkClient AND pc2.fkDossier=ec2.fkDossier AND pc2.CleComptable=CONCAT(LEFT(ec2.xCleComptable,4),'0') )
+
+				LEFT JOIN picheque chq 
+					ON (chq.fkClient=op.fkClient AND chq.fkDossier=op.fkDossier AND chq.fkEcriture=op.Id)
+				LEFT JOIN cpta_plancomptable_c pc 
+					ON (pc.fkClient=chq.fkClient AND pc.fkDossier=chq.fkDossier AND pc.fkCompteBancaire=chq.fkCompteBancaire)
+			WHERE op.fkClient=%SESSION_ClientId% AND op.fkDossier=%SESSION_DossierId% AND op.Id=%POST_id2delete%
+			GROUP BY op.Id;
+						</sql>
+				    <html>
+				      <div class="font_default_color">
+								<fieldset id="ChqEmis">
+									<legend>Chèque</legend>
+									<img src="/img/cheque.jpg" alt="Chèque" style="float:left; margin:25px 10px 5px 5px;width:100px;" />
+									<table style="width:500px;">
+										<tr>
+											<td>Compte émetteur</td><td colspan="3"><strong><var>v_CpteEmetteur</var></strong></td>
+										</tr>
+										<tr>
+											<td>Numéro du chèque</td><td colspan="3"><strong><var>v_Ref</var></strong></td>
+										</tr>
+										<tr>
+											<td>Bénéficiaire</td><td colspan="3"><strong><var>v_Beneficiaire</var></strong></td>
+										</tr>
+										<tr>
+											<td>Date émission</td><td style="width:40%;"><strong><var>v_DateEmission</var></strong></td>
+											<td>Montant</td><td><strong><var>v_Montant</var></strong></td>
+										</tr>
+										<tr>
+											<td>Libellé </td><td colspan="3"><strong><var>v_Libelle</var></strong></td>
+										</tr>
+										<tr>
+											<td>Commentaires</td><td colspan="3"><strong><var>v_Commentaires</var></strong></td>
+										</tr>
+	<!--									<tr>
+											<td>Statut</td><td colspan="3"><strong><var>v_Statut</var></strong></td>
+										</tr>
+	-->								</table>
+								</fieldset>
+								<p><br /><strong>Voulez-vous vraiment supprimer le chèque ci-dessus ?</strong></p>
+				      </div>
+				    </html>
+				  </defautValue>
+				</defautValuesHtml>
+
+				<!-- ______________________	SQL d'alimentation des liens __________________________________ -->
+			<!--	<liens>
+				</liens>		-->
+
+				<!-- ______________________	SQL d'execution des actions ___________________________________ -->
+				<actions>
+					<submitValider>
+						<validation>
+							<sql>
+							CALL PS_OpChqEmis_Delete_Val(@xml, %SESSION_UserId%, %SESSION_ClientId%
+																					, %SESSION_DossierId%
+																					, %POST_id2delete% );
+							SELECT @xml;
+							</sql>
+						</validation>
+					</submitValider>
+				</actions>
+			</formConfigSql>
+			
+			<!-- _________________________________________________________________________
+							Mise en page du formulaire
+			______________________________________________________________________________ -->
+			<formConfigLayout>
+				<zone titre="Suppression" id="zone1">
+	<!--				<groupement>
+						<input id="e_variables_session" type="note" />
+					</groupement>
+				-->
+					<groupement>
+						<html id="e_SyntheseCheque" />  
+					</groupement>
+				</zone>
+			</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

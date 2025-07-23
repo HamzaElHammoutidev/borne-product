@@ -1,0 +1,168 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+			<passageSession>
+				<nom></nom>
+				<valeur></valeur>
+			</passageSession>
+			
+		<!--*****************************************************************************
+			*********  Partie 1 (formConfig): Configuration Zend du formulaire  *********-->
+			<formConfig>
+				<name>frm_PrPrefProfilDiffCourWkf_Update</name>
+				<method>post</method>
+				<elements>
+
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+
+					<e_Profil>
+            <type>Text</type>
+            <options>
+            <label>Nouvelle valeur</label>
+            <required>true</required>
+            </options>
+          </e_Profil>
+					
+				<!-- Les boutons de niveau formulaire -->
+					<submitSauver>
+						<type>submit</type>
+						<options>
+							<label>Valider</label>
+						</options>
+					</submitSauver>
+					
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>
+
+				</elements>
+			</formConfig>
+			
+		<!--*******************************************************************************************
+			*******  Partie 2 (formConfigSql): Configuration "métier" spécifique du formulaire  *******-->
+			<formConfigSql><!-- Exemple d'architecture pour les requêtes SQL -->
+			<!--******** Si aiguillage statique **********-->
+			<!--****** SQL d'alimentation des champs *****-->
+				<defaultValues>
+					<!-- Lecture de l'objet présenté par le formulaire  -->
+					<champsTexte>
+                        <defautValue>
+                            <sql>
+                                SELECT ExtractString('%SESSION_id2update%', '|', 4) AS e_Profil ;
+                            </sql>
+                        </defautValue>
+                        <defautValue for="e_Profil" liste="liste" execution="noexecution">
+                            <sql>
+                                SELECT DISTINCT xName1 AS id ,
+                                                CONCAT(xName1
+                                                    , ' ('
+                                                    ,GROUP_CONCAT(xName2)
+                                                    , ')' ) AS Libelle 
+                                FROM bp_wkf_def_parametre 
+                                WHERE fkClient IN (0, %SESSION_ClientId%) AND xNature = 'DiffProfil'
+                                GROUP BY xName1 ;
+                            </sql>
+                            <valueCol>id</valueCol>
+                            <labelCol>Libelle</labelCol>
+                        </defautValue>
+					</champsTexte>
+
+					<!-- 	Contenu des listes de références -->
+					<listesReference>
+						<!-- Liste des champs devant faire l'objet d'une requête SQL pour alimentation -->
+					</listesReference>
+				</defaultValues>
+				
+				<defautValuesHtml>
+					<defautValue for="e_preference">
+						<sql>
+            SELECT IF ( ExtractString('%SESSION_id2update%', '|', 1) = '*'
+                      , 'Toutes'
+                      , (SELECT LibelleCourt
+                          FROM nmcorctmodelenature
+                          WHERE Name = ExtractString('%SESSION_id2update%', '|', 1))
+                      ) AS 'v_Categorie'
+                 , IF ( ExtractString('%SESSION_id2update%', '|', 2) = '*'
+                      , 'Tous'
+                      , (SELECT cm.Intitule
+                             FROM cor_ct_modele cm
+                             WHERE cm.Name = ExtractString('%SESSION_id2update%', '|', 2) )
+                      ) AS 'v_Modele'
+                 , IF ( ExtractString('%SESSION_id2update%', '|', 2) = '*'
+                      , 'Toutes'
+                      , (SELECT d.Intitule 
+                            FROM cor_ct_variante d
+                            WHERE d.Id = ExtractString('%SESSION_id2update%', '|', 3))
+                      ) AS 'v_Variante'
+                 , ExtractString('%SESSION_id2update%', '|', 4) AS 'v_Profil'
+               /*  , IFNULL((SELECT cm.Intitule
+                             FROM cor_ct_modele cm
+                             WHERE cm.Name = ExtractString('%SESSION_id2update%', '|', 2) ), 'Tous') AS 'v_Modele'
+                 , IFNULL((SELECT d.Intitule 
+                            FROM cor_ct_variante d
+                            WHERE d.Id = ExtractString('%SESSION_id2update%', '|', 3)), 'Toutes') AS 'v_Variante' */
+                 ;
+						</sql>
+						<html>
+							<div class="font_default_color">
+								<fieldset>
+									<legend><strong>Information</strong></legend>
+                                    <strong>Catégorie : </strong><var>v_Categorie</var><br/>
+									<strong>Modèle : </strong><var>v_Modele</var><br/>
+									<strong>Variante : </strong><var>v_Variante</var><br/>
+                                    <strong>Profil de diffusion actuel : </strong><var>v_Profil</var><br/>
+								</fieldset>
+							</div>
+						</html>
+					</defautValue>				
+				</defautValuesHtml>
+
+			<!--********** SQL des actions **********-->
+				<actions>
+					<submitSauver>
+						<prevalidation>
+						</prevalidation>
+						<validation>
+							<sql>
+								CALL PS_Wfk_PrPrefCourrierWkf_Update_Val(@xml
+                                                                        , %SESSION_UserId%
+                                                                        , %SESSION_ClientId%
+                                                                        , %SESSION_DossierId%
+                                                                        , ExtractString('%SESSION_id2update%', '|', 1)
+                                                                        , ExtractString('%SESSION_id2update%', '|', 2)
+                                                                        , ExtractString('%SESSION_id2update%', '|', 3)
+                                                                        , %FIELD_e_Profil%
+								);
+							 	SELECT @xml;
+							</sql>
+						</validation>
+					</submitSauver>
+				</actions>
+			</formConfigSql>
+
+		<!--*****************************************************************************
+			*********  Partie 3 (formConfigLayout): Mise en page du formulaire PrPrefProfilDiffCourWkf *********-->
+			<formConfigLayout>
+				<zone titre="Modification de la règle de diffusion">
+					<groupement>
+						<html id="e_preference" />
+					</groupement>			
+					<groupement>
+						<input id="e_Profil" taille="large" class="ListeAutoComplete" />
+					</groupement>
+				</zone>
+			</formConfigLayout>
+			
+		</user>
+	</localhost>
+</form>

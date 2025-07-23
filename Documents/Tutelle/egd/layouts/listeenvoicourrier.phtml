@@ -1,0 +1,323 @@
+<?php 
+echo $this->docType();
+include_once 'entete.phtml';
+include_once 'menu.phtml';
+?>
+<script type="text/javascript">
+
+/*function checkCase(idCourrier)
+{
+	document.getElementById('caseCochee').value = idCourrier;
+	document.getElementById('actionToDo').value = "";
+	document.forms[0].submit();
+	return true;
+}*/
+
+window.onload = Load;
+
+function Load() 
+{
+
+    var dateClick = document.getElementById("dateClick");
+  	var destinataireClick = document.getElementById("destinataireClick");
+  	var objetClick = document.getElementById("objetClick");
+  	var typeClick = document.getElementById("typeClick");
+  	var couleurClick = document.getElementById("couleurClick");
+  	var archLegClick = document.getElementById("archLegClick");
+  	var archStdClick = document.getElementById("archStdClick");
+  	
+    if (dateClick && destinataireClick && objetClick) 
+    {
+    	dateClick.onclick = changeOrdreDate;
+		destinataireClick.onclick = changeOrdreDestinataire;
+    	objetClick.onclick = changeOrdreObjet;
+    	typeClick.onclick = changeOrdreType;
+    	couleurClick.onclick = changeOrdreCouleur;
+    	archLegClick.onclick = changeOrdreArchLeg;
+    	archStdClick.onclick = changeOrdreArchStd;
+	}
+}
+
+function changeOrdreDate()
+{
+	document.getElementById('changeOrdre').value = 'date';
+	document.forms[0].submit();
+	return true;
+}
+function changeOrdreDestinataire()
+{
+	document.getElementById('changeOrdre').value = 'destinataire';
+	document.forms[0].submit();
+	return true;
+}
+function changeOrdreObjet()
+{
+	document.getElementById('changeOrdre').value = 'objet';
+	document.forms[0].submit();
+	return true;
+}
+
+function changeOrdreType()
+{
+	document.getElementById('changeOrdre').value = 'typeEnvoi';
+	document.forms[0].submit();
+	return true;
+}
+function changeOrdreCouleur()
+{
+	document.getElementById('changeOrdre').value = 'couleur';
+	document.forms[0].submit();
+	return true;
+}
+function changeOrdreArchLeg()
+{
+	document.getElementById('changeOrdre').value = 'archivage_legal';
+	document.forms[0].submit();
+	return true;
+}
+function changeOrdreArchStd()
+{
+	document.getElementById('changeOrdre').value = 'archivage_standard';
+	document.forms[0].submit();
+	return true;
+}
+
+function submitEtRedirect(adresse)
+{
+	document.getElementById('adresseChangement').value = adresse;
+	document.getElementById('form').submit();
+}
+
+function setIdCourrier(idCourrier)
+{
+	document.getElementById('idCourrier').value = idCourrier;
+	document.getElementById('actionToDo').value = 'detailCourrier';
+	document.forms[0].submit();
+	return true;
+}
+
+function setActionToDo(actionToDo)
+{
+	document.getElementById('actionToDo').value = actionToDo;
+	document.forms[0].submit();
+	return true;
+}
+
+function changeOption(idCourrier, type)
+{
+	document.getElementById('idCourrier').value = idCourrier;
+	document.getElementById('changeOrdre').value = '';
+	var reference = type + "[" + idCourrier + "]";
+	numeroOption = document.getElementById(reference).value;
+	document.getElementById('numeroOption').value = numeroOption;
+	document.getElementById('typeOption').value = type;
+	document.forms[0].submit();
+	return true;
+}
+function changeOrdre(element)
+{
+	document.getElementById('changeOrdre').value = element;
+	document.forms[0].submit();
+	return true;
+}
+</script>	
+<?php 
+$icone = $this->icone;
+$decroissant = $this->decroissant;
+$croissant = $this->croissant;
+$actif = $this->actif;
+?>
+	<div id="corps">
+		<div id="colcentregrand">
+			<h3 class="vert">liste des courriers en attente d'envoi</h3>
+			<div class="zone">
+				<div class="intzone">
+					<div align='right'><i>(service d'envoi postal en ligne - coût à la page suivant la grille tarifaire disponible sur demande)</i></div><br>
+					<form id='form' enctype="application/x-www-form-urlencoded" method="post" action="" class='nopadding'>
+					<input type='hidden' name='caseCochee' id='caseCochee' value="">
+					<input type='hidden' name='actionToDo' id='actionToDo' value="">
+					<input type='hidden' name='idCourrier' id='idCourrier' value="">
+					<input type='hidden' name='typeOption' id='typeOption' value="">
+					<input type="hidden" name='decroissant' value="<?php echo $decroissant?>">
+					<input type="hidden" name='croissant' value="<?php echo $croissant?>">
+					<input type="hidden" name="actif" value="<?php echo $actif?>">
+					<input type="hidden" name="changeOrdre" id="changeOrdre" value="<?php echo $actif?>">
+					<input type='hidden' name='numeroOption' id='numeroOption' value="">
+					<input type="hidden" name="adresseChangement" id="adresseChangement" value="">
+					<?php 
+					$listeCourrier = $this->listeCourrier;
+					$compte = 0;
+					foreach($listeCourrier as $infos)
+					{
+						$compte ++;
+					}
+						
+					if($compte != 0)
+					{
+						if(!empty($this->message))
+						{
+							echo "<div align='center'><b><font color='red'>".$this->message."</font></b></div><br>";
+						}
+					
+					?>
+					<table class='tableau' style="border:1px solid black;text-align:left;">
+						<tr style="font-weight:bold;height:25px;padding-left:1px;font-family:arial;font-size:11px;">
+							<th style="width:15px;">&nbsp;</th>
+							<th style="width:25px;"><a href='#' id="dateClick">Date</a> <?php echo ($actif=='date'?$icone:'');?></th>
+							<th style="width:120px;"><a href='#' id="destinataireClick">Destinataire</a> <?php echo ($actif=='destinataire'?$icone:'');?></th>
+							<th style="width:155px;"><a href='#'id="objetClick">Intitulé</a> <?php echo ($actif=='objet'?$icone:'');?></th>
+							<th style="width:60px;"><a href='#' id="typeClick">Type d'envoi</a> <?php echo ($actif=='typeEnvoi'?$icone:'');?></th>
+							<th style="width:68px;"><a href='#' id="couleurClick">Couleur</a> <?php echo ($actif=='couleur'?$icone:'');?></th>
+							<th style="width:72px;"><a href='#' id="archLegClick">Arch. Leg</a> <?php echo ($actif=='archivage_legal'?$icone:'');?></th>
+							<th style="width:72px;"><a href='#' id="archStdClick">Arch. Std</a> <?php echo ($actif=='archivage_standard'?$icone:'');?></th>
+						</tr>
+			
+			<?php 
+			$listeCourrier = $this->listeCourrier;
+			$numeroLigne=0;
+			foreach($listeCourrier as $infos)
+			{
+				$style = '';
+				$styleTr = '';
+				if ( strpos($_SERVER['HTTP_USER_AGENT'], 'MSIE' ) !== FALSE ) 
+				{ 
+					$style = ' style="padding-left:4px;"';
+					$styleTr = ' style="height:9px;"';
+				}
+				
+				$classFirstTd = 'specialTd';
+				$checked='';
+				/*if(!empty($session->courrierCoche))
+				{
+					foreach ($session->courrierCoche as $numero)
+					{
+						if($numero == $infos['id'])
+						{
+							$checked='checked';
+						}
+					}
+				}*/
+				if(!empty($infos['check']))
+				{
+					$checked='checked';
+				}
+				//echo "<tr><td style=\"width:15px;\"><input type='checkbox' class='nowidth' name='check[$numeroLigne]' $checked onclick='checkCase(".$infos['id'].")'></td>";			
+				echo "<tr><td style=\"width:15px;\"><input type='checkbox' class='nowidth' name='check[".$infos['id']."]' $checked ></td>";			
+				echo "<td style=\"font-family:arial;font-size:11px;\">".$infos['date']."</td>";
+				echo "<td style=\"font-family:arial;font-size:11px;\"><a href='#' onclick='javascript:setIdCourrier(".$infos['id'].");' >".$infos['destinataire']."</a></td>";
+				echo "<td style=\"font-family:arial;font-size:11px;\">".$infos['objet']."</td>";
+				
+				
+				// ------------------- Liste des types d'envoi ------------------------------------
+				$listeTypeEnvoi = $this->listeTypeEnvoi;
+				$listeFormatRAR = $this->listeFormatRAR;
+				
+				//zend_debug::dump($infos['typeEnvoi']);
+				echo "<td style=\"font-family:arial;font-size:11px;\"><select style=\"font-family:arial;font-size:11px;\" onChange='javascript:changeOption(".$infos['id'].", \"type\")' name='type[".$infos['id']."]' id='type[".$infos['id']."]'>";
+				//echo "<td style=\"font-family:arial;font-size:11px;\"><select style=\"font-family:arial;font-size:11px;\" name='type[".$infos['id']."]' id='type[".$infos['id']."]'>";
+				foreach ($listeTypeEnvoi as $donnees)
+				{
+					$selected = "";
+					if($infos['typeEnvoi']== $donnees['id'] || substr($infos['typeEnvoi'], 0,4)==$donnees['id'])
+					{
+						$selected=" selected=\"selected\"";
+					}
+					if($donnees['id']=='LRAR' && substr($infos['typeEnvoi'], 0,4)=='LRAR')
+						echo "<option value='".$infos["typeEnvoi"]."' title='".$donnees['libelle']."'$selected>".$donnees['libelle']."</option>";
+					elseif($donnees['id']=='LRAR' && substr($infos['typeEnvoi'], 0,4)!='LRAR')
+					{
+						foreach($listeFormatRAR AS $cles=>$valeurs)
+						{
+							$id = $valeurs['id'];
+							if (strtolower($id) == "ar") 
+							{
+								echo "<option value='".$donnees['id']."+".$id."' title='".$donnees['libelle']."'$selected>".$donnees['libelle']."</option>";
+							}
+						}
+					}
+					else
+						echo "<option value='".$donnees['id']."' title='".$donnees['libelle']."'$selected>".$donnees['libelle']."</option>";
+				}
+				echo"</select></td>";
+				
+				// ----------------------- Liste des couleurs ---------------------------------
+		 		$listeCouleur = $this->listeCouleur;
+		 		//zend_debug::dump($listeCouleur);
+				echo "<td style=\"font-family:arial;font-size:11px;\"><select style=\"font-family:arial;font-size:11px;\" onChange='javascript:changeOption(".$infos['id'].", \"couleur\")' name='couleur[".$infos['id']."]' id='couleur[".$infos['id']."]'>";
+				//echo "<td style=\"font-family:arial;font-size:11px;\"><select style=\"font-family:arial;font-size:11px;\" name='couleur[".$infos['id']."]' id='couleur[".$infos['id']."]'>";
+				foreach ($listeCouleur as $donnees)
+				{
+					$selected = "";
+					if($infos['couleur']== $donnees['id'])
+					{
+						$selected=" selected";
+					}
+					
+					echo "<option value=".$donnees['id']." title='".$donnees['libelle']."'$selected>".$donnees['libelle']."</option>";
+				}
+				echo"</select></td>";
+				
+				
+				// --------------------- Liste des archivages ---------------------------------
+				$tabArchivageLegal = $this->listeArchivageLegal;
+				echo "<td style=\"font-family:arial;font-size:11px;\"><select style=\"font-family:arial;font-size:11px;\" onChange='javascript:changeOption(".$infos['id'].", \"archivage_legal\")' name='archivage_legal[".$infos['id']."]' id='archivage_legal[".$infos['id']."]'>";
+				//echo "<td style=\"font-family:arial;font-size:11px;\"><select style=\"font-family:arial;font-size:11px;\" name='archivage_legal[".$infos['id']."]' id='archivage_legal[".$infos['id']."]'>";
+				for($i=0; $i<count($tabArchivageLegal);$i++)
+				{
+					$selected="";
+					if($tabArchivageLegal[$i]['Name']==$infos['archivage_legal'])
+					{
+						$selected = " selected";
+					}
+					echo "<option value='".$tabArchivageLegal[$i]['Name']."'$selected>".$tabArchivageLegal[$i]['LibelleCourt']."</option>";
+		
+				}
+				echo"</select></td>";
+				
+				$tabArchivageStandard = $this->listeArchivageStandard;
+				echo "<td style=\"font-family:arial;font-size:11px;\"><select style=\"font-family:arial;font-size:11px;\" onChange='javascript:changeOption(".$infos['id'].", \"archivage_standard\")' name='archivage_standard[".$infos['id']."]' id='archivage_standard[".$infos['id']."]'>";
+				//echo "<td style=\"font-family:arial;font-size:11px;\"><select style=\"font-family:arial;font-size:11px;\" name='archivage_standard[".$infos['id']."]' id='archivage_standard[".$infos['id']."]'>";
+				for($i=0; $i<count($tabArchivageStandard);$i++)
+				{
+					$selected = "";
+					if($tabArchivageStandard[$i]['Name']==$infos['archivage_standard'])
+					{
+						$selected = " selected";
+					}
+					echo "<option value='".$tabArchivageStandard[$i]['Name']."'$selected>".$tabArchivageStandard[$i]['LibelleCourt']."</option>";
+		
+				}
+				
+				echo"</select></td></tr>";
+		
+				
+				$numeroLigne++;
+			}
+			echo "</table><div class='clear'></div><div style=\"text-align:center;zoom:1;\">".$this->listeCourrier."</div>";?>
+		
+				<div class="boutons">
+					<div class="bouton">
+						<input type="submit" name="envoyer" id="envoyer" value="Envoyer les courriers sélectionnés" onClick='javascript:setActionToDo("envoyer");'/>
+					</div>		
+				</div><!-- fin de <div class="boutons"> -->
+						
+				<div class="clear"></div>
+				<?php 
+					}
+					else
+					{
+						echo "<div style=\"text-align:center;\">Aucun courrier prêt à envoyer</div>";
+					}
+				
+				?>		
+				</div>
+			</div>	
+			</form>
+		</div>
+
+		<div class="clear"></div>
+	</div>
+	<?php include_once('PiedPage.phtml');?>
+</div>
+</body>
+</html>

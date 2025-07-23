@@ -1,0 +1,284 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+<passageSession>
+  <nom></nom>
+  <valeur></valeur>
+</passageSession>
+
+<!-- _______________	Configuration Zend du formulaire 
+__________________________________________________________________ -->
+
+<formConfig>
+  <name>frm_BpAgdEntree_ListJour</name>   <!-- L'id html du formulaire : <form id="...  --> 
+  <method>post</method>
+  <elements>
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+    
+    <e_ModifFiltre>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>100</cols>
+        <rows>3</rows>
+      </options>
+    </e_ModifFiltre>
+
+    <listeTableau>
+      <type>textarea</type>
+    </listeTableau>
+
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Jour suivant</label>
+      </options>
+    </submitSauver>
+
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Fermer</label>
+      </options>
+    </submitAnnuler>
+
+    
+  </elements>
+</formConfig>
+
+<!--  **********  Configuration "métier" spécifique du formulaire  **********  -->
+
+<formConfigSql>
+  <!--  ******   Alimentation des champs   ******  -->
+  <defaultValues>
+    <!--  ******    SQL de lecture de l'objet affiche  ******  -->
+    <champsTexte>
+      <defautValue>
+        <sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+          , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+          , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+          , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+          , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+          , ' ; SESSION_Options=',IFNULL('%SESSION_Options%','null')
+          , ' ; SESSION_ctxAgdmsg=',IFNULL('%SESSION_ctxAgdmsg%','null')
+          , ' ; SESSION_ctxActBpAgdEntreeFiltre=',IFNULL('%SESSION_ctxActBpAgdEntreeFiltre%','null')
+        ) AS variables_session;
+        </sql>
+      </defautValue>
+
+      <defautValue for="listeTableau" liste="liste">
+        <sql>
+SELECT tmpj.Id AS ListeId
+    , nm.LibelleCourt AS Horaire
+--    , nm.LibelleLong
+--    , CAST(CONCAT(tmpj.jour,' ',nm.ParamAlpha,':0') AS DATETIME) AS DebutPeriode
+    , IF( nm.ParamAlpha = 0 AND nm.ParamNum = 24
+        -- Pour la case journée
+        , IF( tmpj.topJour = 1
+            , CONCAT('Toute la journée : ', IFNULL(tmpj.Objet,' '))
+            , '')
+        -- Pour les autres cases
+        , IF( tmpj.topJour = 1
+            , ''
+            , CONCAT( DATE_FORMAT(tmpj.DTDebut, '%%H%:%%i')
+                , ' - ', DATE_FORMAT(tmpj.DTFin, '%%H%:%%i')
+                , ' : ', IFNULL(tmpj.Objet,' '))
+            )
+        ) AS Agenda
+    , IF( nm.ParamAlpha = 0 AND nm.ParamNum = 24
+        -- Pour la case journée
+        , IF( tmpj.topJour = 1, tmpj.Description, '')
+        -- Pour les autres cases
+        , IF( tmpj.topJour = 1, '', tmpj.Description)
+        ) AS Description
+    , IF( nm.ParamAlpha = 0 AND nm.ParamNum = 24
+        -- Pour la case journée
+        , IF( tmpj.topJour = 1, CONCAT(DATE_FORMAT(tmpj.DTCrea, '%%d%/%%m%/%%Y'),'|',IFNULL(usr.trigramme,'')), '')
+        -- Pour les autres cases
+        , IF( tmpj.topJour = 1, '', CONCAT(DATE_FORMAT(tmpj.DTCrea, '%%d%/%%m%/%%Y'),'|',IFNULL(usr.trigramme,'')))
+        ) AS 'Création|par'
+    , IF( nm.ParamAlpha = 0 AND nm.ParamNum = 24
+        -- Pour la case journée
+        , IF( tmpj.topJour = 1, CONCAT(DATE_FORMAT(tmpj.DTMaj, '%%d%/%%m%/%%Y'),'\n',DATE_FORMAT(tmpj.DTMaj, '%%H%:%%i')), '')
+        -- Pour les autres cases
+        , IF( tmpj.topJour = 1, '', CONCAT(DATE_FORMAT(tmpj.DTMaj, '%%d%/%%m%/%%Y'),'\n',DATE_FORMAT(tmpj.DTMaj, '%%H%:%%i')))
+        ) AS 'Dernière\nmodif'
+    , IF( tmpj.Id IS NULL
+        , ''
+        , CONCAT( '{'
+                , IFNULL(CONCAT('"globalAction":"'
+                                , IF( tmpj.fkUserOwner = %SESSION_UserId%
+                                    , CONCAT('DOWN:act_BpAgdEntree_Update?SESSION_AgdEntreeId=',tmpj.Id)
+                                    , CONCAT('DOWN:act_BpAgdEntree_CompleteRead?SESSION_AgdEntreeId=',tmpj.Id))
+                                , '",'), '')
+                , '"icon":['
+                , IFNULL(CONCAT('{ "type" : "READ"'
+                              , ', "action" : "DOWN:act_BpAgdEntree_CompleteRead?SESSION_AgdEntreeId=', tmpj.Id, '"'
+                              , ', "legend" : "Afficher le détail"'
+                              , ', "mode" : "popup"}')
+                        , '{}')
+                , ','
+                , Nav_ICON_ACTION( IF( tmpj.fkUserOwner = %SESSION_UserId%
+                                    , CONCAT('DOWN:act_BpAgdEntree_Update?SESSION_AgdEntreeId=',tmpj.Id)
+                                    , '')                             -- in_action VARCHAR(50)
+                                 , 'iconUpdate'                       -- in_class VARCHAR(20)
+                                 , 'Permanent'                        -- in_comportement ENUM('Permanent','Fixe','Amovible')
+                                 , 'Détailler ou modifier'            -- in_legend TEXT
+                                 , 'popup'                            -- in_mode VARCHAR(20)
+                                 )
+                , ','
+                , Nav_ICON_ACTION( CONCAT('DOWN:act_BpAgdEntree_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', tmpj.Id)    -- in_action VARCHAR(50)
+                                 , 'iconDelete'                   -- in_class VARCHAR(20)
+                                 , 'Permanent'                    -- in_comportement ENUM('Permanent','Fixe','Amovible')
+                                 , 'Supprimer'                    -- in_legend TEXT
+                                 , 'popup'                        -- in_mode VARCHAR(20)
+                                 )
+                , ']}'
+                )
+        ) AS 'ICON_ACTION'
+
+FROM tr_nomenclatures nm
+  LEFT JOIN
+    (
+SELECT  ent.fkClient
+      , ent.Id
+      , ent.fkUserOwner
+      , j.jour
+      , GREATEST(j.jour,ent.DTDebut) AS DTDebut
+      , LEAST(ADDDATE(j.jour,1), ent.DTFin) AS DTFin
+      , IF( (   (   ent.DTDebut #inf# j.jour OR ent.DTDebut = j.jour)
+            AND (   ent.DTFin #sup# ADDDATE(j.jour,1) OR ent.DTFin = ADDDATE(j.jour,1))
+            )
+          , 1, 0) AS topJour
+      , ent.Objet
+      , ent.Description
+      , ent.DTCrea
+      , ent.DTMaj
+  FROM (SELECT CAST(ExtractString('%SESSION_ctxActBpAgdEntreeFiltre%', '|', 2) AS DATE) AS jour) j
+    JOIN bp_agdentree ent
+      ON  ent.fkClient = %SESSION_ClientId%
+      AND ent.fkAgenda = ExtractString('%SESSION_ctxActBpAgdEntreeFiltre%', '|', 1)
+      AND ent.DTDebut #inf# ADDDATE(j.jour, 1)
+      AND ent.DTFin #sup# j.jour
+      AND ent.topSuppr=0
+  ) tmpj
+      ON tmpj.DTDebut #inf# CAST(IF(nm.ParamNum=24
+                                , CONCAT(ADDDATE(tmpj.jour,1),' 0:0')
+                                , CONCAT(tmpj.jour,' ',nm.ParamNum,':0')
+                                ) AS DATETIME)
+      AND tmpj.DTFin #sup# CAST(CONCAT(tmpj.jour,' ',nm.ParamAlpha,':0') AS DATETIME)
+      AND tmpj.topJour = IF(nm.ParamAlpha=0 AND nm.ParamNum=24, 1, 0)
+  LEFT JOIN lst_peusers usr
+    ON usr.fkClient = tmpj.fkClient
+    AND usr.jos_users_id = tmpj.fkUserOwner
+  WHERE nm.xType='NmAgdPlageHoraire'
+    AND nm.Name != 'LigneDate'
+  ORDER BY nm.Ordre, jour, DTDebut
+        </sql>
+        <liste>ListeId</liste>
+      </defautValue>
+    </champsTexte>
+
+    <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+  
+  <defautValuesHtml>
+    <defautValue for="html_Filtre">
+      <sql>SELECT agd.Intitule AS v_Agenda
+              , DATE_FORMAT(ExtractString('%SESSION_ctxActBpAgdEntreeFiltre%', '|', 2), '%%d%/%%m%/%%Y') AS v_Date
+            FROM bp_agenda agd
+            WHERE agd.fkClient=%SESSION_ClientId%
+              AND agd.Id=ExtractString('%SESSION_ctxActBpAgdEntreeFiltre%', '|', 1);
+      </sql>
+      <html>
+        <div class="font_default_color" align="center">
+          <p>Agenda <b><var>v_Agenda</var></b></p>
+          <br/>
+		  <p>Journée du <b><var>v_Date</var></b></p>
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+  
+  <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+  <liens>
+  </liens>
+
+  <!-- _________________________________    SQL des actions     _____________________________________________ -->
+  <actions>
+    <submitSauver>
+      <validation>
+        <sql>
+CALL PS_Charge_4_VariableSession_Val( @xml
+                                    , 'ctxActBpAgdEntreeFiltre'
+                                    , CONCAT_WS('|'
+                                              , ExtractString('%SESSION_ctxActBpAgdEntreeFiltre%', '|', 1)
+                                              , IFNULL(DATE_ADD(ExtractString('%SESSION_ctxActBpAgdEntreeFiltre%', '|', 2), INTERVAL 1 DAY), '')
+                                              )
+                                    , NULL, NULL
+                                    , NULL, NULL
+                                    , NULL, NULL);
+SELECT @xml;
+        </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+<!-- ______________________________________________________________________
+
+        Mise en page du formulaire
+_________________________________________________________________________ -->
+<formConfigLayout>
+  <gauche>
+    <actions>
+    </actions>
+    <nouvellesActions>
+      <input libelle="Nouvelle entrée d'agenda" lien="DOWN:act_BpAgdEntree_Create" />
+    </nouvellesActions>
+    <dossiers>
+<!--      <input libelle="Mon agenda" lien="TRANS://act_BpAgdEntree_List?SESSION_ctxActBpAgdEntreeFiltre=" />  -->
+      <input libelle="Vue jour" lien="TRANS:/act_BpAgdEntree_ListJour" />
+      <input libelle="Vue hebdo" lien="TRANS:/act_BpAgdEntree_ListHebdo" />
+      <input libelle="---------------" lien="frm_BpAgenda_List" />
+<!--      <input libelle="Messagerie" lien="frm_BpMessage_List" />
+      <input libelle="Brouillons" lien="frm_BpMsgBrouillon_List" />
+      <input libelle="Envoyés" lien="frm_BpMsgEnvoye_List" />
+      <input libelle="Reçus" lien="frm_BpMsgRecu_List" />   -->
+    </dossiers>
+    <archives>
+    </archives>
+  </gauche>
+  <zone titre="Contenu de l'agenda" id="zone1">
+    <groupement>
+<!--      <input id="variables_session" type="note" /> -->
+      <html id="html_Filtre" />  
+    </groupement>
+      <groupement type="static">
+        <input id="e_ModifFiltre" bouton="bas">
+          <lienPopup libelle="Changer de date ou d'agenda" url="#" idForm="frm_BpAgdEntree_Filtre" />
+        </input>
+      </groupement>
+    <groupement>
+      <input id="listeTableau" liste="liste" />
+    </groupement>
+	<groupement type="static">
+		<input id="e_ModifFiltre" bouton="bas">
+			<lienPopup libelle="Nouvelle entrée d'agenda" url="#" idForm="DOWN:act_BpAgdEntree_Create" />
+		</input>
+	</groupement>
+  </zone>
+</formConfigLayout>
+
+</user>
+</localhost>
+</form>

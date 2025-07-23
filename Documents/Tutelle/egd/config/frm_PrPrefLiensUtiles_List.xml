@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+<!-- Le nom de la balise principale n'a pas d'impact -->
+<localhost>
+<!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+<user>
+  <passageSession>
+    <nom>PersonneId,ObligationId,BienId,CompteBancaireId</nom>
+    <valeur>0,0,0,0</valeur>
+  </passageSession>
+      <!-- _____________________	Configuration Zend du formulaire
+  __________________________________________________________________ -->
+<formConfig>
+  <name>frm_PrPrefLiensUtiles_List</name>
+  <!-- L'id html du formulaire : <form id="...  -->
+  <method>post</method>
+  <elements>
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+    <e_creerPref>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>100</cols>
+        <rows>3</rows>
+      </options>
+    </e_creerPref>
+    <e_listeTableau>
+      <type>textarea</type>
+    </e_listeTableau>
+  <!--    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Valider</label>
+      </options>
+    </submitSauver>   -->
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Retour</label>
+      </options>
+    </submitAnnuler>
+  </elements>
+</formConfig>
+      <!-- ______________________________________________________________________
+          Configuration "métier" spécifique du formulaire
+      ____________________________________________________________________________ -->
+<formConfigSql>
+  <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+  <defaultValues>
+    <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+  , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+  , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+  , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+  , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+<!--	, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')	-->
+  ) AS variables_session;
+        </sql>
+      </defautValue>
+      <!-- Pour une liste, le tag "for" indiquant la zone où écrire est indispensable,
+       et le tag "liste" contenant 'liste' permet d'indiquer qu'il s'agit d'une liste à afficher  -->
+      <defautValue for="e_listeTableau" liste="liste" >
+        <sql>
+          SELECT DISTINCT Id AS donneeListe 
+            , Libelle AS 'Intitulé'
+            , url AS 'URL'
+            , IF ( fkClient = 0   
+            , '{}'
+            , CONCAT( '{'
+                    , IFNULL(CONCAT( '"globalAction":"DOWN:act_PrPrefLiensUtiles_Update?POST_Id2Update=', Id ,'",')
+                    , '')
+                    , '"icon":['
+                    , IFNULL(CONCAT('{"type" : "UPDATE" , "action" : "DOWN:act_PrPrefLiensUtiles_Update?POST_Id2Update=', Id ,'", "class":"iconUpdate", "legend" : "Modifier" , "mode" : "popup"}'),'{}')
+             
+                   , IFNULL(CONCAT(',{"type" : "DELETE" , "action" : "DOWN:act_PrPrefLiensUtiles_Delete?POST_Id2Update=', Id ,'", "class":"iconDelete", "legend" : "&#160;Supprimer&#160;la&#160;préférence" , "mode" : "popup"}'),'{}')
+                    , ']}')) AS 'ICON_ACTION'
+          FROM guide_lien 
+          WHERE fkClient = %SESSION_ClientId%
+          AND xType = 'LiUtile'
+          ORDER BY IF ( fkClient = 0, 'Public', 'Privé'), Libelle;
+        </sql>
+        <liste>donneeListe</liste> <!-- modifié -->
+        <tri>
+        </tri>
+      </defautValue>
+    </champsTexte>
+    <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+    <listesReference>
+      <!-- Liste des champs devant faire l'objet d'une requête SQL pour alimentation -->
+    </listesReference>
+  </defaultValues>
+  
+  <defautValuesHtml>
+  </defautValuesHtml>
+  <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+  <liens></liens>
+  <!-- _________________________________    SQL des actions     _____________________________________________ -->
+  <actions>
+  </actions>
+</formConfigSql>
+<!-- ___________   Mise en page du formulaire  ______________________ -->
+<formConfigLayout>
+
+  <zone titre="Liste des Liens utiles" id="zone2">
+    <groupement>
+     <input id="e_listeTableau" liste="liste" espace="0" popup="false" espaceColonne="0" iconeSelection="true" autoPagination="toutes"/>
+    </groupement>
+    <groupement type="static">
+      <input id="e_creerPref" bouton="bas">
+        <lienPopup libelle="Créer un nouveau lien" url="POPUP" idForm="DOWN:/act_PrPrefLiensUtiles_Create" />
+      </input>
+    </groupement>
+  </zone>
+</formConfigLayout>
+</user>
+</localhost>
+</form>

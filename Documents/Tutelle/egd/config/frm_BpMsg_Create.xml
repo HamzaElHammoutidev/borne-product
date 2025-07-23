@@ -1,0 +1,195 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+<!--	<passageSession>
+		<nom>_BpMsgId</nom>
+		<valeur>0</valeur>
+	</passageSession>   -->
+  
+		<!--*****************************************************************************
+			*********  Partie 1 (formConfig): Configuration Zend du formulaire  *********-->
+			<formConfig>
+				<name>frm_BpMsg_Create</name><!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method>
+				<elements>
+				<!-- Les éléments de la zone "TACHE" -->
+
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+
+					<e_UserDestTrig>
+						<type>text</type>
+						<options>
+							<label>Destinataire unique</label>
+						</options>
+					</e_UserDestTrig>
+					<e_ListeDestTrig>
+						<type>Text</type>
+						<options>
+							<label>Destinataire(s)</label>
+							<infoBulle>Pour un envoi à plusieurs destinataires, saisissez leurs trigrammes séparés par des virgules (exemple : ABA,VTR)</infoBulle>
+						</options>
+					</e_ListeDestTrig>
+					<e_Objet>
+						<type>Text</type>
+						<options>
+							<label>Objet</label>
+							<required>True</required>
+						</options>
+					</e_Objet>
+					<e_Message>
+						<type>textarea</type>
+						<options>
+							<label>Corps du message</label>
+							<cols>75</cols> <rows>8</rows>
+						</options>
+					</e_Message>
+
+				<!-- Les boutons de niveau formulaire -->
+					<submitSauver>
+						<type>submit</type>
+						<options>
+							<label>Enregistrer</label>
+						</options>
+					</submitSauver>
+					
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>
+
+				</elements>
+			</formConfig>
+			
+<!--*******************************************************************************************
+*******  Partie 2 (formConfigSql): Configuration "métier" spécifique du formulaire  *******-->
+<formConfigSql><!-- Exemple d'architecture pour les requêtes SQL -->
+<!--******** Si aiguillage statique **********-->
+<!--****** SQL d'alimentation des champs *****-->
+  <defaultValues>
+    <!-- Lecture de l'objet présenté par le formulaire  -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+          , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+          , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+          , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+          ) AS variables_session ;
+        </sql>
+      </defautValue>
+      <defautValue>
+        <sql>
+SELECT CONCAT(LEFT('%SESSION_actBpMsgCreateMode%',2),' : ', IFNULL(Objet,'')) AS e_Objet
+    , CONCAT( '\n', ' '
+            , '\n'
+            , '**** Message reçu de ', PeUsrListId2Trig(fkClient, fkUserAuteur), ' ****'
+            , '\n', IFNULL(Message,'')) AS e_Message
+    , CASE
+        WHEN '%SESSION_actBpMsgCreateMode%'='RE'
+          THEN PeUsrListId2Trig(fkClient, fkUserAuteur)
+        WHEN '%SESSION_actBpMsgCreateMode%'='RETS'
+          THEN PeUsrListId2Trig(fkClient, CONCAT_WS(',',strlstRemove(ListDest,%SESSION_UserId%),fkUserAuteur))
+        ELSE
+          Null
+        END     AS e_ListeDestTrig
+  FROM bp_message
+  WHERE fkClient = %SESSION_ClientId%
+    AND Id = IFNULL(%SESSION_ctxBpMsgId%,0)
+    AND '%SESSION_actBpMsgCreateMode%' IN ('TR','RE','RETS');
+        </sql>
+      </defautValue>
+
+      <defautValue for="e_UserDestTrig" liste="liste" execution="noExecution">
+        <sql>
+SELECT tmp.trig
+    , tmp.Libelle
+    , tmp.cadregroup
+  FROM (
+(
+SELECT usr.trigramme AS trig
+    , CONCAT(IFNULL(usr.denomination_NP,''), ' (', IFNULL(usr.trigramme,''), ')') AS Libelle
+    , usr.fon_libelle AS cadregroup
+    , usr.fon_id AS OrdreGroup
+  FROM peusers_shortread_profil usr
+  WHERE usr.fkClient = %SESSION_ClientId%
+)
+UNION
+(
+SELECT gr.Name AS trig
+    , CONCAT(IFNULL(gr.Valeur,''), ' (', IFNULL(gr.Name,''), ')') AS Libelle
+    , 'Groupes' AS cadregroup
+    , 9999 AS OrdreGroup
+  FROM tr_preference gr
+  WHERE gr.fkClient = %SESSION_ClientId%
+    AND fkEntite = 0
+    AND fkDossier = 0
+    AND fkUser = 0
+    AND xtype = 'PrPrefMsgGrp'
+)
+      ) tmp
+  ORDER BY tmp.OrdreGroup, tmp.Libelle;
+        </sql>
+        <valueCol>trig</valueCol>
+        <labelCol>Libelle</labelCol>
+        <pHolderLabel></pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+        <group>cadregroup</group>
+      </defautValue>
+    </champsTexte>
+    
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+				
+			<!--********** SQL des actions **********-->
+				<actions>
+					<submitSauver>
+						<prevalidation>
+						</prevalidation>
+						<validation>
+							<sql>
+CALL PS_BpMsg_Create_Val( @xml, %SESSION_UserId%, %SESSION_ClientId%
+                        , 'BpMsg'
+                        , %SESSION_UserId%
+                        , %FIELD_e_Objet%
+                        , %FIELD_e_Message%
+                        , CONCAT(IFNULL(%FIELD_e_ListeDestTrig%,''),',',IFNULL(%FIELD_e_UserDestTrig%,''))
+                        , 'Brouillon'
+                        );
+SELECT @xml;
+							</sql>
+						</validation>
+					</submitSauver>
+				</actions>
+			</formConfigSql>
+
+		<!--*****************************************************************************
+			*********  Partie 3 (formConfigLayout): Mise en page du formulaire  *********-->
+			<formConfigLayout>
+				<zone titre="Nouveau message">
+					<groupement>
+<!--						<input id="variables_session" type="note" />
+-->					</groupement>
+					<groupement alignement="vertical">
+						<input id="e_UserDestTrig" taille="xl" class="ListeAutoComplete"/>
+						<input id="e_ListeDestTrig" taille="xl"/>
+					</groupement>
+					<groupement alignement="vertical">
+						<input id="e_Objet"  taille="xl" />
+						<input id="e_Message"  taille="large" />
+					</groupement>
+				</zone>
+			</formConfigLayout>
+			
+		</user>
+	</localhost>
+</form>

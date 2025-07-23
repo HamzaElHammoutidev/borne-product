@@ -1,0 +1,199 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><localhost><user>
+
+<!-- ___________________________________________________________
+    Configuration Zend du formulaire 
+__________________________________________________________________ -->
+
+<formConfig>
+  <name>frm_PrPrefConfigUser_Update</name>
+  <method>post</method>
+  <elements>
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols>
+        <rows>1</rows>
+      </options>
+    </variables_session>
+
+  <!-- Critères organisationnels -->
+    <e_fkRole>
+      <type>Text</type>
+      <options>
+        <label>Test</label>
+      </options>
+    </e_fkRole>
+
+    <e_listeTableau>
+      <type>textarea</type>
+    </e_listeTableau>
+    <e_selection>
+      <type>hidden</type>
+    </e_selection>
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Valider</label>
+      </options>
+    </submitSauver>
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Retour</label>
+      </options>
+    </submitAnnuler>
+
+  </elements>
+</formConfig>
+
+<!-- ______________________________________________________________________
+    Configuration "métier" spécifique du formulaire
+____________________________________________________________________________ -->
+
+<formConfigSql>
+  <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+  <defaultValues>
+    <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+         , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+         , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+         , ' ; Id2Update=',IFNULL(%SESSION_Id2Update%,'null')
+            ) AS variables_session;
+        </sql>
+      </defautValue>
+
+      <defautValue for="e_listeTableau" liste="liste" >
+        <sql>
+<!-- SELECT IF(n.Name = 'DocAAffecter',IF(ValeurConstante_v2(%SESSION_ClientId%, 'DocAClasser')>0,'NmBpCompteur|DocAClasser',CONCAT(n.xType,'|',n.Name)),CONCAT(n.xType,'|',n.Name)) AS donneeListe -->
+     <!-- , IF(n.Name = 'DocAAffecter',IF(ValeurConstante_v2(%SESSION_ClientId%, 'DocAClasser')>0,'Documents à classer',n.LibelleLong),n.LibelleLong) AS 'Préférences' -->
+SELECT CONCAT(n.xType,'|',n.Name) AS donneeListe
+     , n.LibelleLong AS 'Préférences'
+  FROM tr_nomenclatures n
+  LEFT JOIN tr_preference p
+    ON p.Validite_xNature = n.Name
+    AND p.fkClient = %SESSION_ClientId%
+    AND p.fkUser = %SESSION_Id2Update%
+    AND p.fkEntite = 0
+    AND p.fkDossier = 0
+    AND p.fkProfil = 0
+  WHERE n.fkClient = 0
+  AND n.xType IN ('NmBpCompteur','NmPrefUser')
+  -- AND n.Name != 'DocAClasser'
+  AND n.ParamNum = 1;
+        </sql>
+        <liste>donneeListe</liste>
+        <checktable id="unIdObligatoire" post="e_selection" libelle="Sél." position="gauche" />
+      </defautValue>
+
+      <defautValue>
+        <sql>
+SELECT  GROUP_CONCAT(CONCAT(n.xType,'|',n.Name),',') AS e_selection
+  FROM tr_preference p 
+  LEFT JOIN tr_nomenclatures n
+    ON n.fkClient = 0
+    AND n.Name = p.Validite_xNature
+    AND n.xType IN ('NmBpCompteur','NmPrefUser')
+    AND n.ParamNum = 1
+  WHERE p.fkClient = %SESSION_ClientId%
+  AND p.fkEntite = 0
+  AND p.fkDossier = 0
+  AND p.fkProfil = 0
+  AND p.fkUser = %SESSION_Id2Update%
+  AND p.Valeur =1;
+        </sql>
+      </defautValue>
+    </champsTexte>
+
+    <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+
+  <defautValuesHtml>
+    <defautValue for="role_hab">
+      <sql>
+SELECT IFNULL(p.denomination_NP,'') AS v_Utilisateur
+     , IFNULL(p.trigramme,'') AS v_Initiales
+     , IFNULL(p.username,'') AS v_Identifiant
+      , CONCAT(IFNULL(p.si_actif_LibelleLong,''),' ',IFNULL(IF(p.block=1,'(Cpte bloqué)',''),'')) AS v_Statut
+      , IFNULL(p.fon_libelle,'') AS v_Fonction
+      , IFNULL(p.grp_LibelleLong,'-') as v_Groupe
+  FROM peusers p
+  WHERE p.fkclient = %SESSION_ClientId%
+  AND p.jos_users_id = %SESSION_Id2Update%
+  AND p.xType = 'PeUserClientPro';
+      </sql>
+      <html>
+        <div id="zoneRappelInfo"  class="font_default_color">
+          <p class="title">
+            <span class="label">Rappel des informations de l'utilisateur sélectionné : </span>
+            <span class="data"><var>v_Utilisateur</var> (<var>v_Initiales</var>)</span>
+          </p>
+          <div class="encadre">
+            <fieldset>
+              <ul>
+                <li><span class="label">Statut du compte :</span><span class="data"><var>v_Statut</var></span></li>
+                <li><span class="label">Fonction:</span><span class="data"><var>v_Fonction</var></span></li>
+                <li><span class="label">Groupe :</span><span class="data"><var>v_Groupe</var></span></li>
+              </ul>
+            </fieldset>
+          </div>
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+  <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+  <liens>
+  </liens>
+
+  <!-- _________________________________    SQL des actions     _____________________________________________ -->
+  <actions>
+    <submitSauver>
+      <validation>
+        <sql>
+CALL PS_PrPrefConfigUser_Update_Val( @xml
+                                   , %SESSION_UserId%
+                                   , %SESSION_ClientId%
+                                   , %SESSION_Id2Update%
+                                   , %FIELD_e_selection%
+                                   );
+                                   
+SELECT @xml;
+        </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+<!-- ______________________________________________________________________
+
+        Mise en page du formulaire
+_________________________________________________________________________ -->
+<formConfigLayout>
+  <gauche>
+    <nouvellesActions>
+      <input libelle="Retour Administration utilisateurs" lien="TRANS:/act_CliPreferences/act_PeUser_List" />
+    </nouvellesActions>
+    <dossiers>
+    </dossiers>
+    <archives>
+    </archives>	
+  </gauche>
+  <zone titre="Configuration des préférences" id="zone1">
+    <groupement>
+      <html id="role_hab" />
+    </groupement> 
+    <groupement>
+     <input id="e_selection" />
+     <input id="e_listeTableau" liste="liste" espace="0" popup="false" droite="5" espaceColonne="0" iconeSelection="true" disableExport="true"/>
+    </groupement>
+  </zone>
+</formConfigLayout>
+
+</user></localhost></form>

@@ -1,0 +1,213 @@
+<?xml version="1.0" encoding="utf-8"?>
+<form>
+  <localhost>
+    <user>
+      <!-- ****** Preambule : variables de session, etc. ****** -->
+      <!-- Pas de preambule requis pour ce formulaire -->
+      <!-- ****** Configuration Zend du formulaire ******* -->
+      <formConfig>
+        <name>frm_SitFinanceur_Update</name>
+        <method>post</method>
+        <elements>
+
+          <e_DateDebut>
+            <type>customElement</type>
+            <options>
+              <validators>
+                <isDate>
+                  <validator>Date</validator>
+                </isDate>
+              </validators>
+              <label>Date de début (inclus)</label>
+            </options>
+          </e_DateDebut>
+          <e_DateFin>
+            <type>customElement</type>
+            <options>
+              <validators>
+                <isDate>
+                  <validator>Date</validator>
+                </isDate>
+              </validators>
+              <label>Date de fin (inclus)</label>
+            </options>
+          </e_DateFin>
+					
+					<e_xAllocPrincipale>
+						<type>select</type>
+						<options>
+							<label>Situation</label>
+							<infoBulle>Indiquez la situation selon les barèmes de financement définis par la DGCS.</infoBulle>
+              <required>True</required>
+						</options>
+					</e_xAllocPrincipale>
+					
+					<e_Identifiant>
+						<type>text</type>
+						<options>
+							<label>Identifiant</label>
+							<infoBulle>La MSA souhaite que l’identifiant soit le N° de Sécu.&lt;br/&gt;La CAF souhaite que l’identifiant soit le N° Allocataire.</infoBulle>
+						</options>
+					</e_Identifiant>
+					<e_Ref>
+						<type>text</type>
+						<options>
+							<label>Ref</label>
+							<infoBulle>La MSA souhaite que la référence soit le régime salarial à savoir S pour le régime salarié (ouvriers agricoles en exercice ou à la retraite) et NS pour le régime non salarié (exploitants agricoles en exercice ou à la retraite).&lt;br/&gt;La CAF souhaite que la référence soit le numéro du département dont la caisse verse les allocations au protégé.</infoBulle>
+						</options>
+					</e_Ref>
+					<e_Commentaires>
+						<type>textarea</type>
+						<options>
+							<label>Commentaires</label>
+							<cols>47</cols> <rows>2</rows>
+							<maxlength>1000</maxlength>
+							<warningLimit>100</warningLimit>
+						</options>
+					</e_Commentaires>
+
+          <submitSauver>
+            <type>submit</type>
+            <options>
+              <label>Valider</label>
+            </options>
+          </submitSauver>
+          <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Annuler</label>
+            </options>
+          </submitAnnuler>
+        </elements>
+      </formConfig>
+
+      <!-- ****** Configuration métier du formulaire ******* -->
+      <formConfigSql>
+        <defaultValues>
+          <!-- SQL de lecture du (ou des) objet(s) existant -->
+          <champsTexte>
+						<defautValue>
+							<sql>
+SELECT xAllocPrincipale AS e_xAllocPrincipale
+			, DDebIncluse AS DATECONVERT_e_DateDebut
+			, DATE_SUB(DFinExcluse, INTERVAL 1 DAY) AS DATECONVERT_e_DateFin
+			, Complement1 AS e_Identifiant
+			, Complement2 AS e_Ref
+			, Commentaires AS e_Commentaires 
+	FROM asscon_situation 
+	WHERE fkClient=%SESSION_ClientId% AND Id=%POST_id2update%;
+							</sql>
+						</defautValue>
+<!--
+						<defautValue for="e_xAllocPrincipale" liste="liste">
+							<sql>
+SELECT Name as Name, LibelleLong as LibelleLong 
+	FROM nmsitfinanceur
+	ORDER BY Ordre;
+							</sql>
+							<valueCol>Name</valueCol>
+							<labelCol>LibelleLong</labelCol>
+							<pHolderLabel>Indiquer la principale prestation perçue</pHolderLabel>
+							<pHolderValue>null</pHolderValue>
+						</defautValue>
+-->
+          </champsTexte>
+          <!-- SQL d'alimentation des listes deroulantes  -->
+          <listesReference>
+            <e_xAllocPrincipale>
+              <sql>
+			(	SELECT Null AS Name, "-- Indiquer la principale prestation sociale perçue --" AS Libelle, 0 AS Ordre
+			)
+		UNION
+			(	SELECT Name AS Name, LibelleLong AS Libelle, Ordre AS Ordre
+				FROM nmprincprestsoc 
+			)
+		ORDER BY Ordre, Name;
+              </sql>
+              <valueCol>Name</valueCol>
+              <labelCol>Libelle</labelCol>
+            </e_xAllocPrincipale>
+          </listesReference>
+        </defaultValues>
+
+				<defautValuesHtml>
+				  <defautValue for="e_Explications">
+				    <sql>
+SELECT 	CASE
+				WHEN (DDebIncluse IS NULL AND DFinExcluse IS NULL) THEN
+						CONCAT( "Cette période unique couvre l'ensemble de la durée de votre mandat. "
+									, "Vous pouvez uniquement modifier la nature de la principale prestation perçue (si vous saisissez une date elle sera ignorée). "
+									, "Si vous souhaitez fixer un terme à cette période il vous suffit de créer une nouvelle période : sa date de début deviendra la date de fin de la période actuelle."
+									)
+				WHEN (DDebIncluse IS NULL AND DFinExcluse IS NOT NULL) THEN
+						CONCAT( "Cette période couvre la première déclaration de principale prestation perçue connue. "
+									, "Vous pouvez modifier la nature de cette principale prestation ou la date de fin de la période. "
+									, "En revanche il est inutile de saisir une date de début (si vous saisissez une date elle sera ignorée). "
+									, "Pour fixer un début à cette période vous devez créer une nouvelle période : sa date de fin deviendra la date de début de la présente période."
+									)
+				WHEN (DDebIncluse IS NOT NULL AND DFinExcluse IS NULL) THEN
+						CONCAT( "Cette période couvre la dernière déclaration de principale prestation perçue connue. "
+									, "Vous pouvez modifier la nature de cette principale prestation ou la date de début de la période. "
+									, "En revanche il est inutile de saisir une date de fin (si vous saisissez une date elle sera ignorée). "
+									, "Si vous souhaitez fixer un terme à cette période il vous suffit de créer une nouvelle période : sa date de début deviendra la date de fin de la période actuelle."
+									)
+				WHEN (DDebIncluse IS NOT NULL AND DFinExcluse IS NOT NULL) THEN
+						"Vous pouvez modifier les dates de début ou de fin de la période : la date de fin ou de début de la période précédente ou suivante sera modifiée en conséquence."
+				ELSE
+						""
+				END			AS v_Texte
+	FROM asscon_situation 
+	WHERE fkClient=%SESSION_ClientId% AND Id=%POST_id2update%;
+						</sql>
+				    <html>
+				      <div class="font_default_color">
+								<p><var>v_Texte</var></p>
+				      </div>
+				    </html>
+				  </defautValue>
+				</defautValuesHtml>
+
+        <!-- SQL d'execution des actions -->
+        <actions>
+          <submitSauver>
+            <validation>
+              <sql>
+CALL PS_SitFinanceur_Update_Val(@xml, %SESSION_UserId%, %SESSION_ClientId%, %SESSION_DossierId%
+															, %POST_id2update%, 'SitFinanceur', %FIELD_e_xAllocPrincipale%
+															, %FIELD_e_DateDebut%, DATE_ADD(%FIELD_e_DateFin%, INTERVAL 1 DAY)
+															, %FIELD_e_Identifiant%
+															, %FIELD_e_Ref%
+															, %FIELD_e_Commentaires%);
+SELECT @xml;
+							</sql>
+            </validation>
+          </submitSauver>
+        </actions>
+      </formConfigSql>
+      <!-- *********** Mise en page du formulaire *********** -->
+      <formConfigLayout>
+        <!-- Début de formConfigLayout -->
+        <zone titre="Modifier une période de principale prestation perçue" id="zone1">
+					<groupement libelle="Période" alignement="horizontal" position="top">
+						<input id="e_DateDebut" taille="large" date="both" />
+						<input id="e_DateFin" taille="large" date="both" />
+					</groupement>
+          <groupement>
+		        <html id="e_Explications" />  
+          </groupement>
+           <groupement alignement="vertical">
+						<input id="e_xAllocPrincipale" taille="xl"/>
+          </groupement>
+					<groupement libelle="Références financeur" alignement="horizontal" position="top">
+						<input id="e_Identifiant" taille="large" />
+						<input id="e_Ref" taille="petit" />
+					</groupement>
+          <groupement alignement="vertical">
+            <input id="e_Commentaires"  taille="xl" />
+          </groupement>
+        </zone>
+        <!-- Fin de formConfigLayout -->
+      </formConfigLayout>
+    </user>
+  </localhost>
+</form>

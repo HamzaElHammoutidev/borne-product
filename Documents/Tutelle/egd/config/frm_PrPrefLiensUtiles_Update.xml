@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><!-- Le nom de la balise principale n'a pas d'impact -->
+<localhost><!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+<user><!-- On pourra réduire d'un niveau ici -->
+
+<!-- ______________________________________________________
+
+      Configuration Zend du formulaire
+______________________________________________________ -->
+
+<formConfig>
+  <name>frm_PrPrefLiensUtiles_Update</name><!-- L'id html du formulaire : <form id="...  -->
+  <method>post</method>
+  <elements>
+
+  <!-- Eléments de la zone IDENTITE -->
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+
+    <e_Intitule>
+      <type>text</type>
+      <options>
+        <label>Libellé (max 50 caractères)</label>
+        <validators>
+          <Lenght>
+            <validator>StringLength</validator>
+            <options>
+              <max>50</max>
+            </options>
+          </Lenght>
+        </validators>
+        <required>true</required>
+      </options>
+    </e_Intitule>
+    <e_Description>
+      <type>text</type>
+      <options>
+        <label>Description (max 255 caractères)</label>
+        <validators>
+          <Lenght>
+            <validator>StringLength</validator>
+            <options>
+              <max>255</max>
+            </options>
+          </Lenght>
+        </validators>
+      </options>
+    </e_Description>
+    <e_URL>
+      <type>text</type>
+      <options>
+        <label>URL</label>
+        <required>true</required>
+      </options>
+    </e_URL>
+
+  <!-- Les boutons de niveau formulaire -->
+    <submitValider>
+      <type>submit</type>
+      <options>
+        <label>Valider</label>
+      </options>
+    </submitValider>
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Annuler</label>
+      </options>
+    </submitAnnuler>
+  </elements>
+</formConfig>
+
+<!-- ________________ Configuration "métier" spécifique du formulaire ______________________ -->
+<formConfigSql>
+  <defaultValues>
+    <!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+   SELECT libelle AS e_Intitule
+        , InfoBulle AS e_Description
+        , url AS e_URL
+    FROM guide_lien
+    <!-- WHERE fkClient=%SESSION_ClientId% -->
+    WHERE Id=%POST_Id2Update%;
+        </sql>
+      </defautValue>
+      <defautValue>
+        <sql>
+        SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+          , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+          , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+          , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+          , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+        ) AS variables_session ;
+        </sql>
+      </defautValue>
+    </champsTexte>
+    <!-- _________________ SQL d'alimentation des listes de références _________________________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+
+  <!-- ______________________	SQL d'alimentation des liens __________________________________ -->
+<!--	<liens>
+  </liens>		-->
+
+  <!-- ______________________	SQL d'execution des actions ___________________________________ -->
+  <actions>
+    <submitValider>
+      <validation>
+        <sql>
+          CALL PS_PrPrefLienUtiles_Update_val(@xml
+                                            , %SESSION_ClientId%
+                                            , %SESSION_UserId%
+                                            , %POST_Id2Update%
+                                            , 'LiUtile'
+                                            , %FIELD_e_Intitule%
+                                            , %FIELD_e_Description%
+                                            , %FIELD_e_URL%
+                                            , NULL
+                                            , '*'
+                                            , '*'
+                                            , 0);
+
+          SELECT @xml; 
+        </sql>
+      </validation>
+    </submitValider>
+  </actions>
+</formConfigSql>
+
+<!-- _________________________________________________________________________
+        Mise en page du formulaire
+______________________________________________________________________________ -->
+<formConfigLayout>
+  <zone titre="Modification d'un lien" id="zone1">
+    <groupement alignement="vertical">
+      <input id="e_Intitule" taille ="xxxl"/>
+    </groupement>
+    <groupement alignement="vertical">
+      <input id="e_URL" taille ="xxxl"/>
+    </groupement>
+    <groupement alignement="vertical">
+      <input id="e_Description" taille ="xxxl"/>
+    </groupement>
+  </zone>
+</formConfigLayout>
+
+</user>
+</localhost>
+</form>

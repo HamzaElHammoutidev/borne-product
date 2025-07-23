@@ -1,0 +1,265 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+<passageSession>
+  <nom></nom>
+  <valeur></valeur>
+</passageSession>
+
+<!-- _______________	Configuration Zend du formulaire 
+__________________________________________________________________ -->
+
+<formConfig>
+  <name>frm_BpGeneriqueChrono_List</name>
+  <method>post</method>
+  <elements> <!--
+____________________________   ZONE DE TABLEAU CLIQUABLE 
+___________________________________ -->
+
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+
+    <!-- listeTableau va contenir par la suite le tableau.
+     Il faut toujours mettre une balise type, contenant l'information "textarea" -->
+    <listeTableau1>
+      <type>textarea</type>
+    </listeTableau1>
+    
+    <listeTableau2>
+      <type>textarea</type>
+    </listeTableau2>
+    
+    <listeTableau3>
+      <type>textarea</type>
+    </listeTableau3>
+
+<!--<submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Annuler</label>
+      </options>
+    </submitAnnuler>	-->
+  </elements>
+</formConfig>
+
+<!-- ______________________________________________________________________
+
+    Configuration "métier" spécifique du formulaire
+____________________________________________________________________________ -->
+
+<formConfigSql>
+  <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+  <defaultValues>
+    <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+          , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+          , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+          , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+          , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+      <!--		, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')	-->
+        ) AS variables_session;
+        </sql>
+      </defautValue>
+      <!-- Dans le cadre d'une liste, le tag "for" indiquant la zone où écrire est indispensable,
+       et le tag liste contenant "liste" permet d'indiquer qu'il s'agit d'une liste à afficher  -->
+      
+      <defautValue for="listeTableau2" liste="liste" execution="noExecution">
+      
+      <sql>
+SELECT t.ID AS id2update2
+    , IF(t.xType='BpNote', '-', DATE_FORMAT(t.DEcheance,'%%d/%%m/%%Y')) AS 'Echéance ou&lt;br/&gt;date évnt.'
+    -- , CONCAT(UPPER(t.Libelle),IFNULL(CONCAT('\n',LEFT(t.Annotation,40),IF(CHAR_LENGTH(t.Annotation)>40,'...','')),'')) AS 'Détail'
+    , CONCAT(UPPER(t.Libelle),IFNULL(CONCAT('\n', t.Annotation),'')) AS 'Détail'
+    , CONCAT(IFNULL(t.xType_LibelleCourt,'-'),'|',IFNULL(t.xNature_LibelleCourt,'-')) AS 'Type|Nature'
+    <!-- , t.xType_LibelleCourt AS 'Type' -->
+    <!-- , t.xNature_LibelleCourt AS 'Nature' -->
+    , IF(t.xType='BpTache', CONCAT(t.xStatut_LibelleCourt,'|',t.xImportance),'') AS 'Statut|Importance'
+    , IFNULL(j.trigramme,'') AS 'En Charge'
+    , CONCAT( IFNULL(TIME_FORMAT(SEC_TO_TIME(t.Duree), '%%H:%%i'),'-')
+        , '|' , IFNULL(t.Km,'-')
+        , '|' , IFNULL(t.Frais,'-')
+        ) AS 'Durée|Km|Frais'
+    , CONCAT(DATE_FORMAT(t.DCreation,'%%d/%%m/%%Y'), '\npar ', IFNULL(j2.trigramme,'?'))  AS 'Création'
+    , CONCAT(DATE_FORMAT(t.DMAJ,'%%d/%%m/%%Y\n%%H:%%i')) AS 'Dernière\nmodif'
+  , CONCAT(t.AfficheCRG_LibelleCourt,'|',t.AfficheIP_LibelleCourt) AS 'CRG|IP'
+    , CONCAT('{'
+            , IF( t.xType='BpTache'
+                , IFNULL(CONCAT('"globalAction":"DOWN:act_BpTache_UpdateSuivi?SESSION_BpId=' , t.Id,'",'),'')
+                , IFNULL(CONCAT('"globalAction":"DOWN:act_',t.xType,'_Update?POST_id2update=', t.Id,'",'),'')
+                )
+            , '"icon":['
+            , Nav_ICON_ACTION( IF(t.xType='BpTache'
+                                , CONCAT('DOWN:act_',t.xType,'_Update?SESSION_BpId=', t.Id)
+                                , CONCAT('DOWN:act_',t.xType,'_Update?POST_id2update=', t.Id)
+                                )                             -- in_action VARCHAR(50)
+                             , 'iconUpdate'                   -- in_class VARCHAR(20)
+                             , 'Permanent'                    -- in_comportement ENUM('Permanent','Fixe','Amovible')
+                             , 'Détailler ou modifier'        -- in_legend TEXT
+                             , 'nopopup'                      -- in_mode VARCHAR(20)
+                             )
+            , ','
+            , Nav_ICON_ACTION( CONCAT('DOWN:act_BpGenerique_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', t.Id)    -- in_action VARCHAR(50)
+                             , 'iconDelete'                   -- in_class VARCHAR(20)
+                             , 'Permanent'                    -- in_comportement ENUM('Permanent','Fixe','Amovible')
+                             , 'Supprimer'                    -- in_legend TEXT
+                             , 'popup'                        -- in_mode VARCHAR(20)
+                             )
+            , ','
+            , Nav_ICON_ACTION( CONCAT('DOWN:act_DownloadFile?SESSION_id2download=', t.fkDocument)    -- in_action VARCHAR(50)
+                             , 'iconDownload'                     -- in_class VARCHAR(20)
+                             , 'Fixe'                             -- in_comportement ENUM('Permanent','Fixe','Amovible')
+                             , 'Visualiser le document rattaché'  -- in_legend TEXT
+                             , 'nopopup'                          -- in_mode VARCHAR(20)
+                             )
+           -- , IFNULL(CONCAT('{"type" : "UPDATE" , "action" : "DOWN:act_',t.xType,'_Update?POST_id2update=', t.Id, '", "legend" : "Détailler ou modifier la tâche" , "mode" : "popup"}'),'{"class" : "iconEmpty"}')
+           -- , IFNULL(CONCAT(',{"type" : "DELETE" , "action" : "DOWN:act_BpGenerique_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', t.Id, '", "legend" : "Supprimer la tâche" , "mode" : "popup"}'),',{"class" : "iconEmpty"}')
+           -- , IFNULL(CONCAT(',{"type" : "DOWNLOAD" , "action" : "DOWN:act_DownloadFile?SESSION_id2download=', t.fkDocument, '", "legend" : "Visualiser le document rattaché" , "mode" : "nopopup"}'),',{"class" : "iconEmpty"}')
+            , ']}'
+            ) AS 'ICON_ACTION'
+    , CONCAT('{"Détail" : "',REPLACE(t.Annotation,'"',"''"),'"}') AS 'INFO_BULLE'
+  FROM bptache_completeread t
+  LEFT JOIN peusers_shortread j
+    ON j.fkClient = t.fkClient
+    AND j.jos_users_id=t.fkuserencharge
+  LEFT JOIN peusers_shortread j2
+  ON j2.fkClient = t.fkClient
+  AND j2.jos_users_id=t.fkuser
+  WHERE t.fkClient=%SESSION_ClientId%
+  AND t.fkDossier=%SESSION_DossierId%
+  AND t.xType IN ('BpTache','BpEvenement','BpNote','BpEvenementSante','BpNoteSante','BpEvenementProjet','BpNoteProjet') 
+  ORDER BY IF(t.xType='BpNote', t.DMAJ, t.DEcheance) DESC;
+      </sql>
+      <sqlcount>
+        SELECT COUNT(*) as `nb_ligne` FROM bptache_completeread t WHERE t.fkClient=%SESSION_ClientId% AND t.fkDossier=%SESSION_DossierId% AND t.xType IN ('BpTache','BpEvenement','BpNote','BpEvenementSante','BpNoteSante','BpEvenementProjet','BpNoteProjet') ;
+      </sqlcount>
+      <tabEntry>
+        <champ libelle="Echéance ou&lt;br/&gt;réalisation" />
+        <champ libelle="Détail" />
+        <champ libelle="Type|Nature" />
+        <!-- <champ libelle="Nature" /> -->
+        <champ libelle="Statut |Importance" />
+        <champ libelle="En Charge" />
+        <champ libelle="Durée|Km|Frais" />
+        <champ libelle="Création" />
+        <champ libelle="Dernière&lt;br/&gt;modif" />
+        <champ libelle="CRG|IP" />
+      </tabEntry>
+      <tri>
+        <champ libelle="Echéance ou&lt;br/&gt;réalisation">
+          <champsql  ordre="croissant">t.DEcheance ASC</champsql>
+          <champsql  ordre="decroissant">t.DEcheance DESC</champsql>
+        </champ>
+        <champ libelle="Détail">
+          <champsql  ordre="croissant">CONCAT(UPPER(t.Libelle),IFNULL(CONCAT('\n', t.Annotation),'')) ASC</champsql>
+          <champsql  ordre="decroissant">CONCAT(UPPER(t.Libelle),IFNULL(CONCAT('\n', t.Annotation),'')) DESC</champsql>
+        </champ>
+        <champ libelle="Type">
+          <champsql  ordre="croissant">IFNULL(t.xType_LibelleCourt,'-') ASC</champsql>
+          <champsql  ordre="decroissant">IFNULL(t.xType_LibelleCourt,'-') DESC</champsql>
+        </champ>
+        <champ libelle="Nature">
+          <champsql  ordre="croissant">IFNULL(t.xNature_LibelleCourt,'-') ASC</champsql>
+          <champsql  ordre="decroissant">IFNULL(t.xNature_LibelleCourt,'-') DESC</champsql>
+        </champ>
+        <champ libelle="Statut ">
+          <champsql  ordre="croissant">IF(t.xType='BpTache', t.xStatut_LibelleCourt,'-') ASC</champsql>
+          <champsql  ordre="decroissant">IF(t.xType='BpTache', t.xStatut_LibelleCourt,'-') DESC</champsql>
+        </champ>
+        <champ libelle="Importance">
+          <champsql  ordre="croissant">IF(t.xType='BpTache', t.xImportance,'-') ASC</champsql>
+          <champsql  ordre="decroissant">IF(t.xType='BpTache', t.xImportance,'-') DESC</champsql>
+        </champ>
+        <champ libelle="En Charge ">
+          <champsql  ordre="croissant">t.xImportance ASC</champsql>
+          <champsql  ordre="decroissant">t.xImportance DESC</champsql>
+        </champ>
+        <champ libelle="Durée">
+          <champsql  ordre="croissant">IFNULL(TIME_FORMAT(SEC_TO_TIME(t.Duree), '%%H:%%i'),'-') ASC</champsql>
+          <champsql  ordre="decroissant">IFNULL(TIME_FORMAT(SEC_TO_TIME(t.Duree), '%%H:%%i'),'-') DESC</champsql>
+        </champ>
+        <champ libelle="Km">
+          <champsql  ordre="croissant">IFNULL(t.Km,'-') ASC</champsql>
+          <champsql  ordre="decroissant">IFNULL(t.Km,'-') DESC</champsql>
+        </champ>
+        <champ libelle="Frais">
+          <champsql  ordre="croissant">IFNULL(t.Frais,'-') ASC</champsql>
+          <champsql  ordre="decroissant">IFNULL(t.Frais,'-') DESC</champsql>
+        </champ>
+        <champ libelle="Création">
+          <champsql  ordre="croissant">t.DCreation ASC</champsql>
+          <champsql  ordre="decroissant">t.DCreation DESC</champsql>
+        </champ>
+        <champ libelle="Dernière&lt;br/&gt;modif">
+          <champsql  ordre="croissant">t.DMAJ ASC</champsql>
+          <champsql  ordre="decroissant">t.DMAJ DESC</champsql>
+        </champ>
+        <champ libelle="CRG">
+          <champsql  ordre="croissant">t.AfficheCRG_LibelleCourt ASC</champsql>
+          <champsql  ordre="decroissant">t.AfficheCRG_LibelleCourt DESC</champsql>
+        </champ>
+        <champ libelle="IP">
+          <champsql  ordre="croissant">t.AfficheIP_LibelleCourt ASC</champsql>
+          <champsql  ordre="decroissant">t.AfficheIP_LibelleCourt DESC</champsql>
+        </champ>
+      </tri>
+      <liste>id2update2</liste>
+      </defautValue>
+      
+    </champsTexte>
+
+    <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+  
+  <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+  <liens>
+  </liens>
+
+  <!-- _________________________________    SQL des actions     _____________________________________________ -->
+  <actions>
+    <submitSauver>
+      <validation>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+<!-- ______________________________________________________________________
+
+        Mise en page du formulaire
+_________________________________________________________________________ -->
+<formConfigLayout>
+  <gauche>
+    <nouvellesActions>
+      <input libelle="Créer une note" lien="act_BpNote_Create" />
+      <input libelle="Créer un événement" lien="act_BpEvenement_Create" />
+      <input libelle="Créer une tâche" lien="DOWN://act_BpTache_Create?SESSION_DocumentId=0#et#SESSION_ObligationId=0" />
+    </nouvellesActions>
+    <dossiers>
+      <input libelle="Tout voir" lien="TRANS://act_BpGenerique_List" />
+      <input libelle="Voir les notes" lien="TRANS://act_BpNote_List" />
+      <input libelle="Voir les événements" lien="TRANS://act_BpEvenement_List" />
+      <input libelle="Voir les tâches en cours" lien="TRANS://act_BpTacheEncours_List" />
+      <input libelle="Voir toutes les tâches" lien="TRANS://act_BpTache_List" />
+      <input libelle="Suivi chronologique" lien="TRANS://act_BpGeneriqueChrono_List" />
+    </dossiers>
+  </gauche>
+  <zone titre="Suivi chronologique" id="zone1">
+    <groupement>
+      <input id="listeTableau2" liste="liste"/>
+    </groupement>
+  </zone>
+</formConfigLayout>
+
+</user>
+</localhost>
+</form>

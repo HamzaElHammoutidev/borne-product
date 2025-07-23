@@ -1,0 +1,357 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+	<localhost>
+		<user>
+		
+<!-- ****************************************************
+*********  Configuration Zend du formulaire  ************
+********************************************************* -->
+			
+			<formConfig>
+				<name>frm_ObUnionCivile_Update</name>
+				<method>post</method>
+				<elements>
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+
+					<!-- __________  ELEMENTS DE LA ZONE "Choix des Tiers"  _______________ -->
+					<tiers_relation>
+						<type>select</type>
+						<options>
+							<label>Conjoint</label>
+							<required>true</required>
+						</options>
+					</tiers_relation>
+
+					<!-- ___________  ELEMENTS DE LA ZONE "Contrat-Droit-Obligation"  _________ -->
+					<nature>
+						<type>select</type>
+						<options>
+							<label>Type</label>
+							<required>true</required>
+						</options>
+					</nature>
+					<intitule>
+						<type>text</type>
+						<options>
+							<label>Type d'union</label>
+							<required>true</required>
+						</options>
+					</intitule>
+					<date_debut>
+						<type>customElement</type>
+						<options>
+              <validators>
+                <isDate>
+                  <validator>Date</validator>
+                </isDate>
+              </validators>
+							<label>Date de l'union</label>
+						</options>
+					</date_debut>
+					<date_fin>
+						<type>customElement</type>
+						<options>
+              <validators>
+                <isDate>
+                  <validator>Date</validator>
+                </isDate>
+              </validators>
+							<label>Date de fin</label>
+						</options>
+					</date_fin>
+					<MotifFin>
+            <type>select</type>
+            <options>
+              <label>Motif de fin</label>
+            </options>
+          </MotifFin>
+					<date_echeance>
+						<type>customElement</type>
+						<options>
+              <validators>
+                <isDate>
+                  <validator>Date</validator>
+                </isDate>
+              </validators>
+							<label>Date d'échéance</label>
+						</options>
+					</date_echeance>
+					<duree_preavis>
+            <type>text</type>
+            <options>
+              <label>Durée du préavis (en mois)</label>
+              <validators>
+                <isBetween>
+                  <validator>Between</validator>
+                  <options>
+											<min>0</min>
+											<max>12</max>
+									</options>		
+                </isBetween>
+                <isFloat>
+				        	<validator>Float</validator>
+<options>
+	<locale>en_US</locale>
+</options>
+      					</isFloat>
+              </validators>
+            </options>
+          </duree_preavis>
+					<reference>
+						<type>text</type>
+						<options>
+							<label>Référence</label>
+						</options>
+					</reference>
+					<lieu_union>
+						<type>text</type>
+						<options>
+							<label>Lieu de l'union</label>
+						</options>
+					</lieu_union>
+          <ct_mariage>
+						<type>Select</type>
+						<options>
+							<label>Contrat de mariage ?</label>
+						</options>
+					</ct_mariage>
+          <ct_mariage_date>
+						<type>customElement</type>
+						<options>
+              <validators>
+                <isDate>
+                  <validator>Date</validator>
+                </isDate>
+              </validators>
+							<label>Rédigé le</label>
+						</options>
+					</ct_mariage_date>
+					<ct_mariage_notaire>
+						<type>Select</type>
+						<options>
+							<label>Notaire</label>
+						</options>
+					</ct_mariage_notaire>
+					<regime_mat>
+						<type>Select</type>
+						<options>
+							<label>Régime matrimonial</label>
+						</options>
+					</regime_mat>
+					<commentaires>
+						<type>textarea</type>
+						<options>
+							<label>Commentaires</label>
+							<cols>47</cols> <rows>5</rows>
+						</options>
+					</commentaires>
+							
+					<!-- _______  BOUTONS ACTIONS DU FORMULAIRE  ________ -->
+					<submitSauver>
+						<type>submit</type>
+						<options>
+							<label>Sauver</label>
+						</options>
+					</submitSauver>
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>
+				</elements>
+			</formConfig>
+
+
+<!-- **************************************************
+*******  Comportement "metier" du formulaire    *******
+******************************************************* -->
+			<formConfigSql>
+				<defaultValues>
+					<!-- ______  SQL de lecture de l'objet affiche  ___________ -->
+					<champsTexte>
+						<defautValue>
+							<sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+							, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+							, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+							, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+							, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+					<!--		, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')	-->
+							) AS variables_session;
+							</sql>
+						</defautValue>
+						<defautValue>
+							<sql>	SELECT xNature AS nature
+								, Intitule AS intitule, Reference AS reference
+								, DateDebut AS DATECONVERT_date_debut, DateFin AS DATECONVERT_date_fin, DateEcheance AS DATECONVERT_date_echeance, DureePreavis AS duree_preavis
+								, MotifFin AS MotifFin
+								, LieuUnion AS lieu_union
+								, ContratMariage AS ct_mariage
+								, CMDate AS DATECONVERT_ct_mariage_date
+								, CMNotaireId AS ct_mariage_notaire
+								, RegimeMat AS regime_mat
+								, Commentaires AS commentaires
+								, fkTiersRelation AS tiers_relation
+								FROM obunioncivile_completeread 
+								WHERE (fkClient=%SESSION_ClientId% OR fkClient=0) AND ID=%POST_id2update%;
+							</sql>
+						</defautValue>
+						
+
+						<!-- Partie generalement vide pour un formulaire de creation -->
+
+					</champsTexte>
+
+       				<!-- _______ SQL d'alimentation des listes deroulantes __________ -->
+		<listesReference>
+			<tiers_relation>     
+				<sql>(SELECT null AS Id, '-- Choisir le conjoint dans la liste des proches --' AS Denomination)
+							UNION
+							(SELECT p.Id AS Id, CONCAT(IFNULL(p.Denomination_NP,''),' (',rs.xNature,')') AS Denomination
+							FROM pe_relationsociale rs
+							LEFT JOIN peproche_completeread p ON (p.ID = rs.fkPE1)
+							WHERE (rs.fkClient =%SESSION_ClientId% AND rs.fkDossier=%SESSION_DossierId% AND rs.xType = 'RsLienProche'))
+  						ORDER BY Denomination
+  						;
+</sql>
+				<valueCol>Id</valueCol><!-- indique la colonne représentant les valeurs qui seront postées -->
+				<labelCol>Denomination</labelCol><!-- indique la colonne représentant les libellés -->
+			</tiers_relation>
+			<nature>
+				<sql>	SELECT Name, LibelleLong, Name AS JsBase_Compare, LibelleLong AS intitule_input
+					FROM nmobunioncivilenat;
+				</sql>
+				<valueCol>Name</valueCol>
+				<labelCol>LibelleLong</labelCol>
+				<jsBase>nature</jsBase>
+			</nature>
+			<ct_mariage>
+				<sql>	SELECT Name, LibelleLong
+					FROM nmouinonbooleen;
+				</sql>
+				<valueCol>Name</valueCol>
+				<labelCol>LibelleLong</labelCol>
+			</ct_mariage>
+			<ct_mariage_notaire>
+				<sql>	(SELECT p.Id AS Id, CONCAT(p.Denomination, ' - ', IFNULL(p.CP,''), ' ',IFNULL(p.Localite,'')) AS Denomination
+					FROM pegenerique_completeread p
+					<!-- 202003005_pegenerique_Groupe - Les tables pe_personne, mm_entite et tr_adresse font déjà partie de la vue pegenerique_completeread --> 
+					<!-- utilisation de p.libellecourt à la place de m.libellecourt, p.CP à la place de ad.CP, p.localite à la palace de ad.localite -->
+					<!-- LEFT JOIN tr_adresse ad ON (p.fkClient = ad.fkClient AND p.fkAdrParDefaut = ad.Id) -->
+					WHERE p.fkClient =%SESSION_ClientId% AND p.xType='PeFournisseur' AND p.xCategorie=47
+							)
+				UNION
+					(SELECT 0 AS Id, '-- Choisir un notaire --' AS Libelle
+					)
+				ORDER BY Denomination;
+				</sql>
+				<valueCol>Id</valueCol>
+				<labelCol>Denomination</labelCol>
+			</ct_mariage_notaire>
+			<regime_mat>
+				<sql>	(SELECT Name, LibelleLong
+					FROM nmmariageregime)
+					UNION
+					(SELECT NULL AS Name, '-- Choisir un régime --' AS LibelleLong
+					)
+					ORDER BY LibelleLong;
+				</sql>
+				<valueCol>Name</valueCol>
+				<labelCol>LibelleLong</labelCol>
+			</regime_mat>
+			<MotifFin>
+				<sql>	(SELECT Name, LibelleLong
+					FROM nmobunionmotiffin)
+					UNION
+					(SELECT NULL AS Name, '-- Choisir un motif --' AS LibelleLong
+					)
+					ORDER BY LibelleLong;
+				</sql>
+				<valueCol>Name</valueCol>
+				<labelCol>LibelleLong</labelCol>
+			</MotifFin>
+
+		</listesReference>
+	</defaultValues>
+								
+				
+				<!-- ________   SQL des actions   ___________ -->
+				<actions>
+					<submitSauver>
+						<validation>
+							<sql>
+								CALL PS_ObGenerique_Update_Val_v03(@xml 
+													, %SESSION_UserId%, %SESSION_ClientId%, %SESSION_DossierId% 
+													, %POST_id2update%, 'ObUnionCivile', %FIELD_nature%
+														, %FIELD_intitule%, %FIELD_reference%
+													, %FIELD_date_debut%, %FIELD_date_fin%, %FIELD_date_echeance%, %FIELD_duree_preavis%
+								, %FIELD_commentaires%, %FIELD_lieu_union%, %FIELD_regime_mat%, NULL, NULL, NULL, %FIELD_ct_mariage%, %FIELD_ct_mariage_notaire%, NULL, NULL, NULL, NULL, NULL, %FIELD_ct_mariage_date%, NULL, NULL, %FIELD_MotifFin%, NULL, NULL, %FIELD_tiers_relation%, %FIELD_tiers_relation%, NULL, NULL);
+								SELECT @xml;
+							</sql>
+						</validation>
+					</submitSauver>
+				</actions>
+			</formConfigSql>
+
+
+
+<!-- ****************************************************
+*************  Mise en page du formulaire  **************
+********************************************************* -->
+			<formConfigLayout>
+				<jsRemplissage>Remplissage</jsRemplissage>
+				<zone titre="DETAILS DE L'UNION" id="zone1">
+					<groupement type="vertical">
+						<input id="nature" jsBase='jsBase' />
+					</groupement>
+					<groupement alignement="vertical">
+						<!-- On retire la pop up de création d'un proche car on est déjà dans une pop up, cela ferait donc planter la navigation
+						<input id="tiers_relation" taille="xl" addPopup="true" nom="act_PeProche_Create" ascenseur="oui" /> -->
+						<input id="tiers_relation" taille="xl" />
+						<input id="intitule" taille="xl"/>
+					</groupement>
+					<groupement>
+						<input id="reference" taille="xl"/>
+					</groupement>
+					<groupement>
+						<input id="date_debut" date="both"/>
+						<input id="lieu_union" taille="large"/>
+					</groupement>
+				</zone>
+				<zone titre="SI MARIAGE ET/OU CONTRAT DE MARIAGE" id="zone2">
+					<groupement>
+						<input id="regime_mat" />
+					</groupement>
+					<groupement>
+						<input id="ct_mariage" />
+						<input id="ct_mariage_date" date="both"/>
+					</groupement>
+					<groupement>
+						<input id="ct_mariage_notaire" />
+					</groupement>
+				</zone>
+				<zone titre="SI FIN DE L'UNION" id="zone3">
+					<groupement>
+						<input id="date_fin" date="both"/>
+					</groupement>
+					<groupement>
+						<input id="MotifFin" />
+					</groupement>
+				</zone>
+				<zone titre="COMMENTAIRES" id="zone4">
+					<groupement>
+						<input id="commentaires" taille="xl"/>
+					</groupement>
+				</zone>
+			</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

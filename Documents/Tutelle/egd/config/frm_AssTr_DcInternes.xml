@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+<passageSession>
+  <nom>PersonneId,ObligationId,BienId,CompteBancaireId</nom>
+  <valeur>null,null,null,null</valeur>
+</passageSession>
+
+<!-- ______________________________________________________
+      Configuration Zend du formulaire
+______________________________________________________ -->
+<formConfig>
+  <name>frm_AssTr_DcInternes</name>
+  <!-- L'id html du formulaire : <form id="...  -->
+  <method>post</method>
+  <elements>
+    <!-- Eléments de la zone ZONE1  -->
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+
+<note_01>
+  <type>textarea</type>
+<options>
+  <readonly/>
+  <value>Utilisez le menu de gauche pour naviguer dans les différents écrans
+  </value>
+  <cols>100</cols>
+  <rows>3</rows>
+</options>
+</note_01>
+<note_02>
+  <type>textarea</type>
+<options>
+  <readonly/>
+  <value></value>
+  <cols>100</cols>
+  <rows>10</rows>
+</options>
+</note_02>
+
+  </elements>
+</formConfig>
+<!-- ________________ Configuration "métier" spécifique du formulaire ________________________ -->
+<formConfigSql>
+  <defaultValues>
+    <!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+    <champsTexte>
+      <defautValue>
+  <sql>
+  <!-- ATTENTION Tous les champs rapportes par le SELECT doivent avoir un element de meme nom -->
+    SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+        , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+        , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+        , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+        , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+        , ' ; ObligationId=', IFNULL(%SESSION_ObligationId%,'null')
+        ) AS variables_session;
+  </sql>
+</defautValue>
+    </champsTexte>
+    <!-- _________________ SQL d'alimentation des listes de références _________________________ -->
+
+  </defaultValues>
+  <!-- ______________________	SQL d'alimentation des liens __________________________________ -->
+  <!--	<liens>
+  </liens>		-->
+  <!-- ______________________	SQL d'execution des actions ___________________________________ -->
+  <actions>
+    <submitValider>
+      <validation>
+      </validation>
+    </submitValider>
+  </actions>
+</formConfigSql>
+<!-- _________________________________________________________________________
+        Mise en page du formulaire
+______________________________________________________________________________ -->
+<formConfigLayout>
+
+  <gauche>
+    <sql>
+    (  SELECT
+      'Documents internes' AS groupement
+      , (CASE
+          WHEN dc.xType = 'DcDocRecus'
+           THEN 'Doc. chargés'
+          WHEN dc.xType = 'DcMediaClient'
+           THEN 'Banque d''images'
+         ELSE
+          IFNULL(e.LibelleCourt, dc.xType)
+        END) AS libelle
+      , CONCAT( 'TRANS:MonBureau/act_AssTr_DcInternes/act_AssTr_DcGenerique_List?SESSION_ctxActAssTrDcGeneriqueFiltre=|||||||||', dc.xType
+        , '#et#SESSION_ctxActAssTrDcGeneriqueFiltre_sqlString=', fn_DcDocRecus_ExtractStringToSQL("frm_AssTr_DcGenerique_List", CONCAT("|||||||||", dc.xType))
+        , '#et#SESSION_TriName=') AS lien
+      , CONCAT('Permet de consulter tous les documents de type ', e.LibelleCourt)  AS infoBulle
+      , 0 AS popup
+      , 1 AS ordre
+    FROM tr_document dc
+    LEFT JOIN mm_entite e ON (e.Name=dc.xType)
+    WHERE dc.fkClient = %SESSION_ClientId%
+    AND dc.TopSuppr = 0
+    AND  (dc.fkDossier=0 AND 
+        <!-- on exclut les docs GED non encore affectés -->
+          !(dc.xType='DcDocRecus' AND !ISNULL(dc.xProcessType) AND dc.fkDossier=0 AND ISNULL(dc.Courrier_textelibre1)) 
+          )
+    AND dc.xType IN ( SELECT fille_name
+            FROM mm_entite_estfillede
+            WHERE Mere_Name = 'DcGenerique' 
+            AND EstFilleDe = 1
+            )
+    AND dc.xType NOT LIKE 'DcRp%%'
+    AND dc.xType NOT IN ('RpFaxConfirmVirement', 'DcImpCaf', 'DcImport', 'DcRapport', 'RpFaxConfVirmtDetail', 'DcExportVirtEbics')
+    <!-- AND IFNULL(dc.DateReelle,dc.DCreation) BETWEEN IF(ExtractString('%SESSION_ctxActAssTrDcGeneriqueFiltre%', '|', 7)='',DATE_ADD(NOW(), interval -2 YEAR),ExtractString('%SESSION_ctxActAssTrDcGeneriqueFiltre%', '|', 7)) AND IF(ExtractString('%SESSION_ctxActAssTrDcGeneriqueFiltre%', '|', 8)='',DATE_ADD(NOW(), INTERVAL 1 DAY),ExtractString('%SESSION_ctxActAssTrDcGeneriqueFiltre%', '|', 8)) -->
+    GROUP BY dc.xType
+    )
+  UNION
+  (SELECT
+      'Documents internes' AS groupement
+      , 'Rapports' AS libelle
+      , CONCAT( 'TRANS:MonBureau/act_AssTr_DcInternes/act_AssTr_DcGenerique_List?SESSION_ctxActAssTrDcGeneriqueFiltre=|||||||||DcRp'
+              , '#et#SESSION_ctxActAssTrDcGeneriqueFiltre_sqlString=', fn_DcDocRecus_ExtractStringToSQL("frm_AssTr_DcGenerique_List", "|||||||||DcRp")
+              , '#et#SESSION_TriName=') AS lien
+      , CONCAT('Permet de consulter tous les documents de type rapports') AS infoBulle
+      , 0 AS popup
+      , 2 AS ordre
+    )
+  UNION
+  (SELECT
+    "Actions" AS groupement
+    ,'Charger un document' AS libelle
+    , 'DOWN:act_DcDocRecus_Chargement?SESSION_UploadDcDocType=DcDocRecus#et#SESSION_UploadDcDocNature=null#et#POST_Popup=true' AS lien
+    , '' AS infoBulle
+    , 1 AS popup
+    , 3 AS ordre
+    )
+  UNION
+  (SELECT
+    "Actions" AS groupement
+    , 'Générer un rapport' AS libelle
+    , "DOWN:act_DcRapport_ChoixModele?POST_donneeListe='*'" AS lien
+    , '' AS infoBulle
+    , 0 AS popup
+    , 4 AS ordre
+    )
+  UNION
+  (SELECT
+    "Documents GED" AS groupement
+    , 'Doc. à affecter' AS libelle
+    , 'DOWN:act_AssTr_DcDocRecus_AffecterGED?SESSION_ProcessName=prc_DcDocRecus_Affectation#et#SESSION_TriName=#et#SESSION_ctxActAssTrDcDocRecusAffecterFiltre=%SESSION_ctxActAssTrDcDocRecusAffecterFiltreInit%' AS lien
+    , 'Lien vers écran des doc. à affecter' AS infoBulle
+    , 0 AS popup
+    , 5 AS ordre
+    )
+  UNION
+  (SELECT
+    "Documents GED" AS groupement
+    , 'Doc. à classer' AS libelle
+    , 'DOWN:act_AssTr_DcDocRecus_ClasserGED?SESSION_ProcessName=prc_DcDocRecus_Classement#et#SESSION_TriName=#et#SESSION_ctxActAssTrDcDocRecusClasserFiltre=%SESSION_ctxActAssTrDcDocRecusClasserFiltreInit%' AS lien
+    , 'Lien vers écran des doc. à classer' AS infoBulle
+    , 0 AS popup
+    , 6 AS ordre
+    )
+    ORDER BY Ordre, Libelle;
+    </sql>
+  </gauche>
+  <zone titre="Documents internes" id="zone1">
+    <groupement alignement="vertical">
+   <!-- 	<input id="variables_session" type="note" /> -->
+      <input id="note_01" type="note"/>
+    <!--   <input id="note_02" type="note"/>  -->
+    </groupement>
+  </zone>
+
+</formConfigLayout>
+</user>
+</localhost>
+</form>

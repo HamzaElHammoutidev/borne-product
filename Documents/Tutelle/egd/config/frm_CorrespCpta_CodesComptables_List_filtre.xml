@@ -1,0 +1,265 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><localhost>	<user>
+
+<!-- ___________________________________________________________
+    Configuration Zend du formulaire
+__________________________________________________________________ -->
+
+<formConfig>
+  <name>frm_CorrespCpta_CodesComptables_List_filtre</name>
+  <method>post</method>
+  <elements>
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols>
+        <rows>1</rows>
+      </options>
+    </variables_session>
+    <e_Protege>
+      <type>Text</type>
+      <options>
+        <label>Dossier</label>
+      </options>
+    </e_Protege>
+    <e_Source>
+      <type>Text</type>
+      <options>
+        <label>Clé comptable source</label>
+      </options>
+    </e_Source>
+    <e_Actuelle>
+      <type>Text</type>
+      <options>
+        <label>Clé comtpable actuelle</label>
+      </options>
+    </e_Actuelle>
+    <e_Nature>
+      <type>Text</type>
+      <options>
+        <label>Sens</label>
+      </options>
+    </e_Nature>
+    <e_Recherche>
+      <type>text</type>
+      <options>
+        <label>Texte recherché</label>
+      </options>
+    </e_Recherche>
+    <e_DateDebut>
+      <type>customElement</type>
+      <options>
+        <validators>
+          <isDate>
+            <validator>Date</validator>
+          </isDate>
+        </validators>
+        <label>Du</label>
+        <infoBulle>Date sur Date comptable</infoBulle>
+      </options>
+    </e_DateDebut>
+    <e_DateFin>
+      <type>customElement</type>
+      <options>
+        <validators>
+          <isDate>
+            <validator>Date</validator>
+          </isDate>
+        </validators>
+        <label>Au</label>
+        <infoBulle></infoBulle>
+      </options>
+    </e_DateFin>
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Filtrer</label>
+      </options>
+    </submitSauver>
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Annuler</label>
+      </options>
+    </submitAnnuler>
+  </elements>
+</formConfig>
+
+<!-- ______________________________________________________________________
+    Configuration "métier" spécifique du formulaire
+____________________________________________________________________________ -->
+
+<formConfigSql>
+  <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+  <defaultValues>
+    <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+            , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+            , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+            , ' ; ctxCorrespCpta_CodesComptables_ListFiltre=',IFNULL('%SESSION_ctxCorrespCpta_CodesComptables_ListFiltre%','null')
+            ) AS variables_session;
+        </sql>
+      </defautValue>
+      <!-- Dans le cadre d'une liste, le tag "for" indiquant la zone où écrire est indispensable,
+       et le tag liste contenant "liste" permet d'indiquer qu'il s'agit d'une liste à afficher  -->
+
+      <defautValue>
+        <sql>
+        SELECT  ExtractString('%SESSION_ctxCorrespCpta_CodesComptables_ListFiltre%', '|', 1) AS e_Protege
+              , ExtractString('%SESSION_ctxCorrespCpta_CodesComptables_ListFiltre%', '|', 2) AS e_Source
+              , ExtractString('%SESSION_ctxCorrespCpta_CodesComptables_ListFiltre%', '|', 3) AS e_Actuelle
+              , ExtractString('%SESSION_ctxCorrespCpta_CodesComptables_ListFiltre%', '|', 4) AS e_Nature
+              , DATE_FORMAT(ExtractString('%SESSION_ctxCorrespCpta_CodesComptables_ListFiltre%', '|', 5), '%%d%%m%%Y') AS e_DateDebut
+              , DATE_FORMAT(ExtractString('%SESSION_ctxCorrespCpta_CodesComptables_ListFiltre%', '|', 6), '%%d%%m%%Y') AS e_DateFin
+              , ExtractString('%SESSION_ctxCorrespCpta_CodesComptables_ListFiltre%', '|', 7) AS e_Recherche
+              ;
+        </sql>
+      </defautValue>
+
+      <defautValue for="e_Protege" liste="liste" execution="noExecution">
+        <sql>
+        SELECT DISTINCT pe.fkDossier,pe.Denomination_NP
+          FROM peprotegee_shortread pe
+          INNER JOIN do_dossier do ON (do.fkClient=pe.fkClient AND do.id=pe.fkDossier AND do.topArchive=0)
+          WHERE pe.fkClient=%SESSION_ClientId%
+          ORDER BY pe.Denomination_NP;
+        </sql>
+        <valueCol>fkDossier</valueCol>
+        <labelCol>Denomination_NP</labelCol>
+        <pHolderLabel>TOUS</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+
+      <defautValue for="e_Source" liste="liste" execution="noExecution">
+        <sql>
+  SELECT CONCAT(ifnull(t.Cible3,''),'£', t.Source) as Id, CONCAT(ifnull(e.LibelleCourt,''),if(t.Cible3=0,'',' - '), t.Source, ' - ',t.commentaires) as Libelle
+  FROM egd.tr_transco t
+  LEFT JOIN egd.do_entite e on e.fkclient=t.fkClient AND e.id=t.Cible3
+  WHERE t.fkClient= %SESSION_ClientId%
+  AND t.TypeTransco='EcCodeCompta'
+  AND t.Source IS NOT NULL
+  ORDER BY CONCAT(ifnull(e.LibelleCourt,''),if(t.Cible3=0,'',' - '), t.Source, ' - ',t.commentaires);
+        <!-- SELECT ec.tmp AS id, ec.tmp AS Libelle  -->
+            <!-- FROM egd.cpta_ecriture ec -->
+            <!-- LEFT JOIN egd.obcomptebancaire cb ON (cb.fkclient=ec.fkclient AND cb.fkDossier=ec.fkdossier AND cb.CleComptable=ec.xCleComptableSource) -->
+            <!-- WHERE ec.fkClient = %SESSION_ClientId% -->
+            <!-- AND cb.xNature = 'CpteCourant' -->
+            <!-- AND ec.sens IN ('D', 'C') -->
+            <!-- GROUP BY ec.xCleComptableSource; -->
+        </sql>
+        <valueCol>Id</valueCol>
+        <labelCol>Libelle</labelCol>
+        <pHolderLabel>TOUTES</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+      <defautValue for="e_Actuelle" liste="liste" execution="noExecution">
+        <sql>
+SELECT CONCAT(N1_Code, ' - ', N1_LibelleLong) AS cadre1
+      , CONCAT(N2_Code, ' - ', N2_LibelleLong) AS cadre2
+      , CleComptable AS id
+      , CONCAT(CleComptable, ' - ', LibelleLong) AS Libelle
+      , CleComptable AS JsBase_Compare
+      , LibelleLong AS e_Libelle_input  
+  FROM cpta_plancomptable_completeread
+  WHERE (fkClient = 0 AND Visible=1)
+        </sql>
+        <valueCol>id</valueCol>
+        <labelCol>Libelle</labelCol>
+        <groupList>
+          <group>cadre1</group>
+          <group>cadre2</group>
+        </groupList>
+        <pHolderLabel>TOUTES</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+
+      <defautValue for="e_Nature" liste="liste" execution="noExecution">
+        <sql>
+        SELECT 'D' AS Name, 'Débit' AS LibelleCourt
+        UNION 
+        SELECT 'C' AS Name, 'Crédit' AS LibelleCourt;
+        </sql>
+        <valueCol>Name</valueCol>
+        <labelCol>LibelleCourt</labelCol>
+        <pHolderLabel>TOUS</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+    </champsTexte>
+
+    <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+
+  <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+  <liens>
+  </liens>
+
+  <!-- _________________________________    SQL des actions     _____________________________________________ -->
+  <actions>
+    <submitSauver>
+      <validation>
+        <sql>	CALL PS_Charge_5_VariableSession_Val(@xml
+              						, 'ctxCorrespCpta_CodesComptables_ListFiltre', CONCAT_WS('|'
+                                              , IFNULL(%FIELD_e_Protege%,'')
+                                              , IFNULL(%FIELD_e_Source%,'')
+                                              , IFNULL(%FIELD_e_Actuelle%,'')
+                                              , IFNULL(%FIELD_e_Nature%,'')
+                                              , IFNULL(%FIELD_e_DateDebut%, '')
+                                              , IFNULL(%FIELD_e_DateFin%,'')
+                                              , IFNULL(%FIELD_e_Recherche%,'')
+										)
+									  , NULL, NULL
+									  , NULL, NULL
+									  , NULL, NULL
+									  , 'ctxCorrespCpta_CodesComptables_ListFiltre_sqlString', fn_Cpta_ExtractStringToSQL('frm_CorrespCpta_CodesComptables_List', CONCAT_WS('|'
+                                        , IFNULL(%FIELD_e_Protege%,'')
+                                        , IFNULL(%FIELD_e_Source%,'')
+                                        , IFNULL(%FIELD_e_Actuelle%,'')
+                                        , IFNULL(%FIELD_e_Nature%,'')
+                                        , IFNULL(%FIELD_e_DateDebut%, '')
+                                        , IFNULL(%FIELD_e_DateFin%,'')
+                                        , IFNULL(%FIELD_e_Recherche%,'')
+										))
+									  );
+									  SELECT @xml;
+        </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+<!-- ______________________________________________________________________
+
+        Mise en page du formulaire
+_________________________________________________________________________ -->
+<formConfigLayout>
+  <zone titre="Critères de filtre" id="zone1">
+    <groupement>
+      <input id="e_Protege" taille="large" class="ListeAutoComplete"/>
+    </groupement>
+    <groupement>
+      <input id="e_Source"  taille="large" class="ListeAutoComplete"/>
+    </groupement>
+    <groupement>
+      <input id="e_Actuelle"    taille="large" class="ListeAutoComplete"/>
+    </groupement>
+    <groupement>
+      <input id="e_Nature"  taille="large" class="ListeAutoComplete"/>
+    </groupement>
+    <groupement>
+      <input id="e_DateDebut" date="both"/>
+      <input id="e_DateFin"   date="both"/>
+    </groupement> 
+    <groupement >
+      <input id="e_Recherche" taille="xl"/>
+    </groupement>
+  </zone>
+</formConfigLayout>
+
+</user></localhost></form>

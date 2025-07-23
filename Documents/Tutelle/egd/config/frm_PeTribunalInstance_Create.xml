@@ -1,0 +1,210 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><!-- Le nom de la balise principale n'a pas d'impact -->
+	<localhost><!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+		<user><!-- On pourra réduire d'un niveau ici -->
+		
+			<!-- ______________________________________________________
+
+						Configuration Zend du formulaire
+			______________________________________________________ -->
+			
+			<formConfig>
+				<name>frm_PeProche_Create</name><!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method>
+				<elements>
+
+				<!-- Eléments de la zone IDENTITE -->
+					<raison_sociale>
+						<type>text</type>
+						<options>
+							<label>Raison sociale</label>
+							<required>true</required>
+						</options>
+					</raison_sociale>
+					
+				<!-- Eléments de la zone ADRESSE -->
+
+          <AdresseL2>
+            <type>text</type>
+            <options>
+              <label>Complt adresse 1</label>
+            </options>
+          </AdresseL2>
+          <AdresseL3>
+            <type>text</type>
+            <options>
+              <label>Complt adresse 2</label>
+            </options>
+          </AdresseL3>
+          <AdresseL4>
+            <type>text</type>
+            <options>
+              <label>N° et libellé voie</label>
+              <required>true</required>
+            </options>
+          </AdresseL4>
+          <AdresseL5>
+            <type>text</type>
+            <options>
+              <label>BP ou Lieu dit</label>
+            </options>
+          </AdresseL5>
+          <code_postal>
+            <type>text</type>
+            <options>
+              <label>Code Postal</label>
+              <required>true</required>
+              <!-- PAV : Mettre un contrôle donnée numérique uniquement -->
+            </options>
+          </code_postal>
+          <localite>
+            <type>text</type>
+            <options>
+              <label>Localité</label>
+              <required>true</required>
+            </options>
+          </localite>
+          <noteL2>
+            <type>textarea</type>
+            <options>
+              <label>
+                <![CDATA[&nbsp;]]>
+              </label>
+              <readonly>true</readonly>
+              <value>(exemples : Apt, Chambre, Escalier)</value>
+              <cols>100</cols>
+              <!-- KLEE: A ne pas changer -->
+              <rows>1</rows>
+            </options>
+          </noteL2>
+          <noteL3>
+            <type>textarea</type>
+            <options>
+              <label>
+                <![CDATA[&nbsp;]]>
+              </label>
+              <readonly>true</readonly>
+              <value>(exemples : Bâtiment, Résidence, Hôpital)</value>
+              <cols>100</cols>
+              <!-- KLEE: A ne pas changer -->
+              <rows>1</rows>
+              <!-- KLEE: A modifier manuellement. Pour 4 lignes, mettre 4 et pas moins 
+							( sinon bug sous IE ), point à évaluer avec Ludovic.-->
+            </options>
+          </noteL3>
+          <tel_fixe>
+            <type>text</type>
+            <options>
+              <label>Tél fixe local</label>
+            </options>
+          </tel_fixe>
+          <adr_commentaires>
+            <type>text</type>
+            <options>
+              <label>Commentaires</label>
+            </options>
+          </adr_commentaires>
+          <intitule>
+            <type>text</type>
+            <options>
+              <label>Intitulé</label>
+              <required>true</required>
+            </options>
+          </intitule>
+          <note_intitule>
+            <type>textarea</type>
+            <options>
+              <label>
+                <![CDATA[&nbsp;]]>
+              </label>
+              <readonly>true</readonly>
+              <value>(Intitulé que vous donnez à cette adresse pour la retrouver dans les listes)</value>
+              <cols>100</cols>
+              <!-- KLEE: A ne pas changer -->
+              <rows>1</rows>
+              <!-- KLEE: A modifier manuellement. Pour 4 lignes, mettre 4 et pas moins -->
+            </options>
+          </note_intitule>
+
+				<!-- Les boutons de niveau formulaire -->
+					<submitValider>
+						<type>submit</type>
+						<options>
+							<label>Valider</label>
+						</options>
+					</submitValider>
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>
+				</elements>
+			</formConfig>
+			
+			<!-- ________________ Configuration "métier" spécifique du formulaire ______________________ -->
+			<formConfigSql>
+				<defaultValues>
+					<!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+					<champsTexte>
+					</champsTexte>
+					<!-- _________________ SQL d'alimentation des listes de références _________________________ -->
+					<listesReference>
+ 
+					</listesReference>
+				</defaultValues>
+
+				<!-- ______________________	SQL d'alimentation des liens __________________________________ -->
+			<!--	<liens>
+				</liens>		-->
+
+				<!-- ______________________	SQL d'execution des actions ___________________________________ -->
+				<actions>
+					<submitValider>
+						<validation>
+              					<sql>CALL PS_PeTribunalInstance_Create_Val(
+									%SESSION_UserId%, %SESSION_ClientId%, %SESSION_DossierId%, @xml
+									, 'PeTribunalInstance'
+									, %FIELD_raison_sociale%, 
+									%FIELD_intitule%, %FIELD_AdresseL2%, %FIELD_AdresseL3%,
+									%FIELD_AdresseL4%, %FIELD_AdresseL5%, %FIELD_code_postal%, 
+									%FIELD_localite%, %FIELD_tel_fixe%, 
+									%FIELD_adr_commentaires% 
+                						SELECT @xml;
+							</sql>
+						</validation>
+					</submitValider>
+				</actions>
+			</formConfigSql>
+			
+			<!-- _________________________________________________________________________
+							Mise en page du formulaire
+			______________________________________________________________________________ -->
+			<formConfigLayout>
+				<zone titre="Tribunal" id="zone1">
+					<groupement>
+						<input id="raison_sociale" />
+					</groupement>
+				</zone>
+				<zone titre="Adresse" id="zone3">
+					<groupement alignement="vertical">
+						<input id="note_adresse" type="note" />
+						<input id="intitule" taille="large" />
+						<input id="note_intitule" type="note" />
+						<input id="AdresseL2" taille="large" />
+						<input id="noteL2" type="note" />
+						<input id="AdresseL3" taille="large" />
+						<input id="noteL3" type="note" />
+						<input id="AdresseL4" taille="large" />
+						<input id="AdresseL5" taille="large" />
+						<input id="code_postal" taille="petit" />
+						<input id="localite" taille="large" />
+						<input id="tel_fixe"  taille="moyen"/>
+						<input id="adr_commentaires" taille="large"/>
+					</groupement>
+				</zone>
+			</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

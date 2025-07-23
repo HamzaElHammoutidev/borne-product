@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+  <passageSession>
+    <nom>PersonneId,ObligationId,BienId,CompteBancaireId</nom>
+    <valeur>null,null,null,null</valeur>
+  </passageSession>
+
+  <!-- ______________________________________________________
+        Configuration Zend du formulaire
+  ______________________________________________________ -->
+  <formConfig>
+    <name>frm_CliRecherche</name>
+    <!-- L'id html du formulaire : <form id="...  -->
+    <method>post</method>
+    <elements>
+      <!-- Eléments de la zone ZONE1  -->
+      <variables_session>
+        <type>textarea</type>
+        <options>
+          <readonly/>
+          <value>Var session = ?</value>
+          <cols>100</cols> <rows>1</rows>
+        </options>
+      </variables_session>
+  
+  <note_01>
+    <type>textarea</type>
+  <options>
+    <readonly/>
+    <value>Utilisez le menu de gauche pour effectuer la recherche souhaitée. </value>
+    <cols>150</cols>
+    <rows>5</rows>
+  </options>
+  </note_01>
+  <note_02>
+    <type>textarea</type>
+  <options>
+    <readonly/>
+    <value></value>
+    <cols>100</cols>
+    <rows>10</rows>
+  </options>
+  </note_02>
+  
+    </elements>
+  </formConfig>
+  <!-- ________________ Configuration "métier" spécifique du formulaire ________________________ -->
+  <formConfigSql>
+    <defaultValues>
+      <!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+      <champsTexte>
+        <defautValue>
+    <sql>
+    <!-- ATTENTION Tous les champs rapportes par le SELECT doivent avoir un element de meme nom -->
+      SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+          , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+          , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+          , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+          , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+          , ' ; ObligationId=', IFNULL(%SESSION_ObligationId%,'null')
+          ) AS variables_session;
+    </sql>
+  </defautValue>
+      </champsTexte>
+      <!-- _________________ SQL d'alimentation des listes de références _________________________ -->
+
+    </defaultValues>
+    <!-- ______________________	SQL d'alimentation des liens __________________________________ -->
+    <!--	<liens>
+    </liens>		-->
+    <!-- ______________________	SQL d'execution des actions ___________________________________ -->
+    <actions>
+      <submitValider>
+        <validation>
+        </validation>
+      </submitValider>
+    </actions>
+  </formConfigSql>
+  <!-- _________________________________________________________________________
+          Mise en page du formulaire
+  ______________________________________________________________________________ -->
+  <formConfigLayout>
+
+    <gauche>
+      <sql>
+    SELECT
+      "Recherche document" AS groupement
+      , CONCAT('Document chargé') AS libelle
+      , 'DOWN://act_DcDocRecus_Recherche' AS lien
+      , '' AS infoBulle
+      , 0 AS popup
+UNION
+SELECT
+      "Recherche document" AS groupement
+      , CONCAT('Document archivé') AS libelle
+      , CONCAT('DOWN://act_AssTr_DcDocRepriseGED_List',%SESSION_ClientId%,'?SESSION_FiltreName=') AS lien
+  <!-- Pour le DEV -->
+  <!-- , 'DOWN://act_AssTr_DcDocRepriseGED_List101300?SESSION_FiltreName=' AS lien -->
+      , '' AS infoBulle
+      , 0 AS popup
+  FROM (SELECT 1) a
+  WHERE IF(FIND_IN_SET('GED_ARCH','%SESSION_Options%') > 0, 1, 0)
+  AND %SESSION_ClientId% = 101300 <!-- On n'affiche la recherche que pour ATP 101300 -->
+    UNION
+SELECT
+      "Recherche document" AS groupement
+      , CONCAT('Courrier émis') AS libelle
+      , 'DOWN://act_DcCourrierEmis_Recherche' AS lien
+      , '' AS infoBulle
+      , 0 AS popup
+    UNION
+SELECT
+      "Recherche document" AS groupement
+      , CONCAT('Bon de commande') AS libelle
+      , 'DOWN://act_AssTr_CmdGenerique_Recherche' AS lien
+      , '' AS infoBulle
+      , 0 AS popup
+    UNION
+SELECT
+      "Recherche comptable" AS groupement
+      , CONCAT('Écriture') AS libelle
+      , 'DOWN://act_AssTr_EcGenerique_Recherche' AS lien
+      , '' AS infoBulle
+      , 0 AS popup
+    UNION
+SELECT
+      "Recherche comptable" AS groupement
+      , CONCAT('RIB') AS libelle
+      , 'DOWN://act_Asstr_RiRib_Recherche' AS lien
+      , '' AS infoBulle
+      , 0 AS popup
+UNION
+SELECT
+      "Recherche personne" AS groupement
+      , CONCAT('Proche') AS libelle
+      , 'DOWN://act_PeProche_Recherche' AS lien
+      , '' AS infoBulle
+      , 0 AS popup
+UNION
+SELECT
+      "Recherche personne" AS groupement
+      , CONCAT('Personne suivie') AS libelle
+      , 'DOWN://act_PeSuivie_Recherche' AS lien
+      , '' AS infoBulle
+      , 0 AS popup
+      </sql>
+    </gauche>
+    <zone titre="Rechercher" id="zone1">
+      <groupement alignement="vertical">
+     <!-- 	<input id="variables_session" type="note" /> -->
+        <input id="note_01" type="note"/>
+      <!--   <input id="note_02" type="note"/>  -->
+      </groupement>
+    </zone>
+
+  </formConfigLayout>
+</user>
+</localhost>
+</form>

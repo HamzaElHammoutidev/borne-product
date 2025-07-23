@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+		
+			<!-- ______________________________________________________
+
+						Configuration Zend du formulaire
+			______________________________________________________ -->
+			
+			<formConfig>
+				<name>frm_RcRecoMonoEcriture_Execute</name><!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method>
+				<elements>
+
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+
+					<e_Denomination>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<cols>145</cols><!-- KLEE: A ne pas changer -->
+							<rows>8</rows>
+						</options>
+					</e_Denomination>
+
+				<!-- Les boutons de niveau formulaire -->
+					<submitValider>
+						<type>submit</type>
+						<options>
+							<label>Oui</label>
+						</options>
+					</submitValider>
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Non</label>
+						</options>
+					</submitAnnuler>
+				</elements>
+			</formConfig>
+			
+			<!-- ________________ Configuration "métier" spécifique du formulaire ______________________ -->
+			<formConfigSql>
+				<defaultValues>
+					<!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+					<champsTexte>
+						<defautValue>
+							<sql> SELECT 'Vous êtes sur le point de lancer un balayage des opérations en 99999 sur ce dossier afin d''appliquer les règles de reconnaissance.\n\nCETTE OPÉRATION EST IRRÉVERSIBLE ET PEUT PRENDRE DU TEMPS.\n\n\n\nETES-VOUS CERTAIN(E) DE VOULOIR PROCÉDER À CE RATTRAPAGE ?'
+							AS e_Denomination;
+							</sql>
+						</defautValue>
+					</champsTexte>
+					<!-- _________________ SQL d'alimentation des listes de références _________________________ -->
+					<listesReference>
+					</listesReference>
+				</defaultValues>
+
+				<!-- ______________________	SQL d'alimentation des liens __________________________________ -->
+			<!--	<liens>
+				</liens>		-->
+			
+				<!-- ______________________	SQL d'execution des actions ___________________________________ -->
+				<actions>
+				  <submitValider>
+						<validation>
+							<sql>CALL PS_asscpt_RcReco_Rattrapage(@xml, %SESSION_UserId%, %SESSION_ClientId%
+								,%SESSION_DossierId%); 
+                				SELECT @xml;
+							</sql>
+						</validation>
+					</submitValider>
+				</actions>
+				</formConfigSql>
+			
+			<!-- _________________________________________________________________________
+							Mise en page du formulaire
+			______________________________________________________________________________ -->
+			<formConfigLayout>
+				<zone titre="Rattrapage" id="zone1">
+					<groupement type="static">
+					        <input id="e_Denomination"/>
+					</groupement>
+				</zone>
+			</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

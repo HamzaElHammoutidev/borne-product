@@ -1,0 +1,508 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+  <!-- Le nom de la balise principale n'a pas d'impact -->
+  <localhost>
+    <!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+    <user>
+  <passageSession>
+  </passageSession>
+      <!-- _____________________	Configuration Zend du formulaire
+  __________________________________________________________________ -->
+      <formConfig>
+        <name>frm_PeProtegee_List</name>
+        <!-- L'id html du formulaire : <form id="...  -->
+        <method>post</method>
+        <elements>
+      <variables_session>
+        <type>textarea</type>
+        <options>
+          <readonly/>
+          <value>Var session = ?</value>
+          <cols>100</cols> <rows>1</rows>
+        </options>
+      </variables_session>
+
+      <e_Nom>
+        <type>Text</type>
+        <options>
+          <label>Nom contient</label>
+          <infoBulle>Pour rechercher rapidement un protégé, tapez une série de caractères contenue dans son nom ou son prénom ou sa référence interne puis utilisez la touche "Entrée" du clavier pour lancer la recherche</infoBulle>
+        </options>
+      </e_Nom>
+
+      <e_fkEntite>
+        <type>Text</type>
+        <options>
+          <label>Entité</label>
+        </options>
+      </e_fkEntite>
+
+      <e_fkEquipe>
+        <type>Text</type>
+        <options>
+        <label>Equipe</label>
+        </options>
+      </e_fkEquipe>
+
+      <e_fkUserTuteur>
+        <type>Text</type>
+        <options>
+          <label>Mandataire</label>
+        </options>
+      </e_fkUserTuteur>
+	  
+      <patrimoine>
+        <type>Text</type>
+        <options>
+          <label>Patrimoine</label>
+        </options>
+      </patrimoine>
+	        <juridique>
+        <type>Text</type>
+        <options>
+          <label>Juridique</label>
+        </options>
+      </juridique>
+	  
+      <e_fkUserAdmin>
+        <type>Text</type>
+        <options>
+          <label>Administratif</label>
+        </options>
+      </e_fkUserAdmin>
+
+      <e_fkUserCompta>
+        <type>Text</type>
+        <options>
+          <label>Comptable</label>
+        </options>
+      </e_fkUserCompta>
+
+      <e_xStatut>
+        <type>Text</type>
+        <options>
+          <label>Etat</label>
+        </options>
+      </e_xStatut>
+
+      <e_DateMin>
+        <type>customElement</type>
+        <options>
+          <validators>
+          <isDate>
+            <validator>Date</validator>
+          </isDate>
+          </validators>
+          <label>Début</label>
+        </options>
+      </e_DateMin>
+
+      <e_DateMax>
+        <type>customElement</type>
+        <options>
+          <validators>
+          <isDate>
+            <validator>Date</validator>
+          </isDate>
+          </validators>
+          <label>Fin</label>
+        </options>
+        </e_DateMax>
+
+          <!-- ______________________________   ZONE DE TABLEAU CLIQUABLE   ______________________________________ -->
+          <!-- ____	liste_tableau contiendra par la suite le tableau. Il faut toujours un type "textarea"	_____-->
+          <liste_tableau>
+            <type>textarea</type>
+          </liste_tableau>
+
+      <submitSauver>
+        <type>submit</type>
+        <options>
+          <label>Filtrer</label>
+        </options>
+      </submitSauver>
+      <submitAnnuler>
+        <type>submit</type>
+        <options>
+          <label>Effacer le filtre</label>
+        </options>
+      </submitAnnuler>
+        </elements>
+      </formConfig>
+      <!-- ______________________________________________________________________
+
+          Configuration "métier" spécifique du formulaire
+      ____________________________________________________________________________ -->
+      <formConfigSql>
+        <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+        <defaultValues>
+          <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+          <champsTexte>
+    <defautValue>
+      <sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+        , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+        , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+        , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+        , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+      <!--	, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')	-->
+        ) AS variables_session;
+      </sql>
+    </defautValue>
+
+    <defautValue>
+      <sql>
+        SELECT ExtractString('%SESSION_FiltreName%', '|', 1) AS e_Nom
+          , ExtractString('%SESSION_FiltreName%', '|', 2) AS e_fkEntite
+          , ExtractString('%SESSION_FiltreName%', '|', 3) AS e_fkUserTuteur
+          , ExtractString('%SESSION_FiltreName%', '|', 4) AS e_fkUserAdmin
+          , ExtractString('%SESSION_FiltreName%', '|', 5) AS e_fkUserCompta
+          , ExtractString('%SESSION_FiltreName%', '|', 6) AS e_xStatut
+          , ExtractString('%SESSION_FiltreName%', '|', 7) AS e_fkEquipe
+          , ExtractString('%SESSION_FiltreName%', '|', 8) AS patrimoine
+          , ExtractString('%SESSION_FiltreName%', '|', 9) AS juridique;
+      </sql>
+    </defautValue>
+
+    <defautValue for="e_fkEntite" liste="liste" execution="noExecution">
+      <sql>
+        SELECT en.Id AS id, en.LibelleCourt AS Libelle
+        FROM do_entite en
+        WHERE en.fkClient= %SESSION_ClientId%;
+      </sql>
+      <valueCol>id</valueCol>
+      <labelCol>Libelle</labelCol>
+      <pHolderLabel>TOUS</pHolderLabel>
+      <pHolderValue>null</pHolderValue>
+    </defautValue>
+
+    <defautValue for="e_fkEquipe" liste="liste">
+      <sql>
+        SELECT Id
+        , LibelleCourt AS Libelle
+        FROM bp_groupe
+        WHERE fkClient=%SESSION_ClientId%;
+      </sql>
+      <valueCol>Id</valueCol>
+      <labelCol>Libelle</labelCol>
+      <pHolderLabel>TOUTES</pHolderLabel>
+      <pHolderValue>null</pHolderValue>
+    </defautValue>
+
+    <defautValue for="e_fkUserTuteur" liste="liste" execution="noExecution">
+      <sql>
+      (SELECT j.jos_users_id AS id
+      , j.denomination_NP_initiale AS Name
+      , j.fon_libelle AS cadregroup
+        FROM peusers_shortread_profil j
+        WHERE j.fkClient=%SESSION_ClientId% order by j.fon_id,j.name);</sql>
+      <valueCol>id</valueCol>
+      <labelCol>Name</labelCol>
+      <group>cadregroup</group>
+      <pHolderLabel>TOUS</pHolderLabel>
+      <pHolderValue>null</pHolderValue>
+    </defautValue>
+	     <defautValue for="juridique" liste="liste" execution="noExecution">
+        <sql>
+        SELECT  j.jos_users_id AS id
+          , IF(uti_si_actif=0
+            , CONCAT('&lt;FONT color="grey"&gt;', j.Denomination_NP_initiale , '&lt;/FONT&gt;')
+            , j.Denomination_NP_initiale) AS Name
+          , IF(uti_si_actif=0, 'Utilisateur archivé', j.fon_libelle) AS cadregroup
+        FROM peusers_shortread_profil j
+        WHERE j.fkClient=%SESSION_ClientId%
+        order by uti_si_actif DESC,j.fon_id,j.name;
+        </sql>
+        <valueCol>id</valueCol>
+        <labelCol>Name</labelCol>
+        <pHolderLabel>TOUS</pHolderLabel>
+        <pHolderValue>NULL</pHolderValue>
+        <group>cadregroup</group>
+      </defautValue>
+	
+	      <defautValue for="patrimoine" liste="liste" execution="noExecution">
+        <sql>
+        SELECT  j.jos_users_id AS id
+          , IF(uti_si_actif=0
+            , CONCAT('&lt;FONT color="grey"&gt;', j.Denomination_NP_initiale , '&lt;/FONT&gt;')
+            , j.Denomination_NP_initiale) AS Name
+          , IF(uti_si_actif=0, 'Utilisateur archivé', j.fon_libelle) AS cadregroup
+        FROM peusers_shortread_profil j
+        WHERE j.fkClient=%SESSION_ClientId%
+        order by uti_si_actif DESC,j.fon_id,j.name;
+        </sql>
+        <valueCol>id</valueCol>
+        <labelCol>Name</labelCol>
+        <pHolderLabel>TOUS</pHolderLabel>
+        <pHolderValue>NULL</pHolderValue>
+        <group>cadregroup</group>
+      </defautValue>
+	
+	    <defautValue for="e_fkUser" liste="liste" execution="noExecution">
+      <sql>
+      (SELECT j.jos_users_id AS id
+      , j.denomination_NP_initiale AS Name
+      , j.fon_libelle AS cadregroup
+        FROM peusers_shortread_profil j
+        WHERE j.fkClient=%SESSION_ClientId% order by j.fon_id,j.name);</sql>
+      <valueCol>id</valueCol>
+      <labelCol>Name</labelCol>
+      <group>cadregroup</group>
+      <pHolderLabel>TOUS</pHolderLabel>
+      <pHolderValue>null</pHolderValue>
+    </defautValue>
+
+    <defautValue for="e_fkUserAdmin" liste="liste" execution="noExecution">
+      <sql>
+      (SELECT j.jos_users_id AS id
+      , j.denomination_NP_initiale AS Name
+      , j.fon_libelle AS cadregroup
+        FROM peusers_shortread_profil j
+        WHERE j.fkClient=%SESSION_ClientId% order by j.fon_id,j.name);</sql>
+      <valueCol>id</valueCol>
+      <labelCol>Name</labelCol>
+      <group>cadregroup</group>
+      <pHolderLabel>TOUS</pHolderLabel>
+      <pHolderValue>null</pHolderValue>
+    </defautValue>
+
+    <defautValue for="e_fkUserCompta" liste="liste" execution="noExecution">
+      <sql>
+      (SELECT j.jos_users_id AS id
+      , j.denomination_NP_initiale AS Name
+      , j.fon_libelle AS cadregroup
+        FROM peusers_shortread_profil j
+        WHERE j.fkClient=%SESSION_ClientId% order by j.fon_id,j.name);</sql>
+      <valueCol>id</valueCol>
+      <labelCol>Name</labelCol>
+      <group>cadregroup</group>
+      <pHolderLabel>TOUS</pHolderLabel>
+      <pHolderValue>null</pHolderValue>
+    </defautValue>
+
+    <defautValue for="e_xStatut" liste="liste" execution="noExecution">
+      <sql>
+        SELECT 0 AS Name, 'Actif' AS LibelleLong
+        UNION
+        SELECT 1 AS Name, 'Archivé' AS LibelleLong;
+      </sql>
+      <valueCol>Name</valueCol>
+      <labelCol>LibelleLong</labelCol>
+      <pHolderLabel>TOUS</pHolderLabel>
+      <pHolderValue>null</pHolderValue>
+    </defautValue>
+
+
+    <defautValue for="liste_tableau" liste="liste">
+      <sql>
+
+  SELECT  d.ID AS donneeListe
+            , p.Denomination_NP AS 'Nom'
+            , CONCAT( IF(d.fkUserTuteur=0 OR IFNULL(d.fkUserTuteur,'')='', CONCAT('&lt;FONT color="grey"&gt;', c.nom_MJPM, '&lt;/FONT&gt;'), c.nom_MJPM), '|'
+                    , IF(d.fkUserAdmin=0 OR IFNULL(d.fkUserAdmin,'')='', CONCAT('&lt;FONT color="grey"&gt;', c.nom_Admin, '&lt;/FONT&gt;'), c.nom_Admin), '|'
+                    , IF(d.fkUserCompta=0 OR IFNULL(d.fkUserCompta,'')='', CONCAT('&lt;FONT color="grey"&gt;', c.nom_Compta, '&lt;/FONT&gt;'), c.nom_Compta)
+                    ) AS 'Mandataire|Administratif|Comptable'
+            , CONCAT( IF(d.fkUserPatrim=0 OR IFNULL(d.fkUserPatrim,'')='', CONCAT('&lt;FONT color="grey"&gt;', c.nom_Patrim, '&lt;/FONT&gt;'), c.nom_Patrim), '|'
+                    , IF(d.fkUserJuridi=0 OR IFNULL(d.fkUserJuridi,'')='', CONCAT('&lt;FONT color="grey"&gt;', c.nom_Juridi, '&lt;/FONT&gt;'), c.nom_Juridi)
+                    ) AS 'Patrimoine|Juridique'
+            , CONCAT( '{"Mandataire|Administratif|Comptable" : "'
+                                  , CONCAT('&lt;b&gt;Mandataire&lt;/b&gt; ', IF(IFNULL(c.infoBulle_MJPM,'') = '', 'Non rensigné',c.infoBulle_MJPM), '\n')
+                                  , CONCAT('&lt;b&gt;Administratif&lt;/b&gt; ', IF(IFNULL(c.infoBulle_Admin,'') = '', 'Non rensigné',c.infoBulle_Admin), '\n')
+                                  , CONCAT('&lt;b&gt;Comptable&lt;/b&gt; ', IF(IFNULL(c.infobulle_Compta,'') = '', 'Non rensigné',c.infobulle_Compta),'')
+                     , '", "Patrimoine|Juridique" : "'
+                                  , CONCAT('&lt;b&gt;Patrimoine&lt;/b&gt; ', IF(IFNULL(c.infoBulle_Patrim,'') = '', 'Non rensigné',c.infoBulle_Patrim), '\n')
+                                  , CONCAT('&lt;b&gt;Juridique&lt;/b&gt; ', IF(IFNULL(c.infobulle_Juridi,'') = '', 'Non rensigné',c.infobulle_Juridi),'')
+                    , '", "Nom" : "', IFNULL( CONCAT( 'Nom d''usage : ' , IFNULL(p.NomUsage,'-'), '\n'
+                                                    , 'Nom de naissance : ' , IFNULL(p.Nom,'-'), '\n'
+                                                    , 'Date de naissance : ' , IFNULL(DATE_FORMAT(p.DateNaissance,"%%d/%%m/%%Y"),'-'), '\n'
+                                                    , 'Lieu de naissance : ' , IFNULL(p.LieuNaissance,'-'), '\n'
+                                                    )
+                                            , ''
+                                            )
+                    ,'"}'
+                    )
+               AS 'INFO_BULLE'
+                  , CONCAT(IFNULL(en.LibelleCourt,''), '|', IFNULL(gp.LibelleCourt,'')) AS 'Entité|Equipe'
+                  , DATE_FORMAT(d.Crea_Date ,'%%d/%%m/%%y') AS 'Créé le'
+                  , d.Ref AS 'Réf.'
+                  , IF(d.topArchive=1,'Archivé','Actif') AS 'Etat'
+                  , CONCAT('TRANS:DossierMP?SESSION_DossierId=', d.Id,'#et#SESSION_PersonneProtegeeId=', d.fkPersProtegee, '/act_PeProtegee_Synthese?SESSION_FiltreName=') AS META_NAVIGATION
+            FROM do_dossier d
+            JOIN hab_user_acces_c hab ON hab.fkClient=d.fkClient AND hab.fkUser=%SESSION_UserId% AND hab.xType='habUsrDosAcces' AND topListeTrans='1' AND hab.fkDossier=d.Id
+            LEFT JOIN peprotegee_shortread p ON (d.fkclient = p.fkclient AND d.Id = p.fkdossier)
+            <!-- MAN_202103004_Denormalisation_uti_charge_dossier -->
+            LEFT JOIN do_dossier_c c ON c.ID = d.Id
+            LEFT JOIN do_entite en ON (en.fkClient = d.fkClient AND en.Id = d.fkEntite)
+            LEFT JOIN bp_groupe gp ON (gp.fkClient = d.fkClient AND gp.Id = d.fkGrpEquipe)
+            INNER JOIN (select ValeurConstante_v2(%SESSION_UserId%,'SeparateurTel') as SeparateurTel, %SESSION_ClientId% as fkClient) t_SepTel ON (d.fkclient=t_SepTel.fkclient)
+            WHERE d.fkClient=%SESSION_ClientId%
+
+            %SESSION_ctxActPeProtegeeFiltre_sqlString%
+
+            <!-- Critere Date (position 7 à 8)
+            AND (CASE
+                WHEN (ExtractString('%SESSION_FiltreName%', '|', 7)!='' AND ExtractString('%SESSION_FiltreName%', '|', 8)!='')
+                THEN
+                  d.DCreation BETWEEN ExtractString('%SESSION_FiltreName%', '|', 7) AND ExtractString('%SESSION_FiltreName%', '|', 8)
+                ELSE
+                  1 = 1
+              END)-->
+            ORDER BY p.Denomination_NP, d.topArchive;
+      </sql>
+      <tri>
+        <champ  libelle="Mandataire">
+          <champsql  ordre="croissant">c.nom_MJPM ASC</champsql>
+          <champsql  ordre="decroissant">c.nom_MJPM DESC</champsql>
+        </champ>
+        <champ  libelle="Administratif">
+          <champsql  ordre="croissant">c.nom_Admin ASC</champsql>
+          <champsql  ordre="decroissant">c.nom_Admin DESC</champsql>
+        </champ>
+        <champ  libelle="Comptable">
+          <champsql  ordre="croissant">c.nom_Compta ASC</champsql>
+          <champsql  ordre="decroissant">c.nom_Compta DESC</champsql>
+        </champ>
+        <champ  libelle="Patrimoine">
+          <champsql  ordre="croissant">c.nom_Patrim ASC</champsql>
+          <champsql  ordre="decroissant">c.nom_Patrim DESC</champsql>
+        </champ>
+        <champ  libelle="Juridique">
+          <champsql  ordre="croissant">c.nom_Juridi ASC</champsql>
+          <champsql  ordre="decroissant">c.nom_Juridi DESC</champsql>
+        </champ>
+        <champ  libelle="Créé le">
+          <champsql  ordre="croissant">d.Crea_Date ASC</champsql>
+          <champsql  ordre="decroissant">d.Crea_Date DESC</champsql>
+        </champ>
+        <champ  libelle="Entité">
+          <champsql  ordre="croissant">en.LibelleCourt ASC</champsql>
+          <champsql  ordre="decroissant">en.LibelleCourt DESC</champsql>
+        </champ>
+        <champ  libelle="Equipe">
+          <champsql  ordre="croissant">gp.LibelleCourt ASC</champsql>
+          <champsql  ordre="decroissant">gp.LibelleCourt DESC</champsql>
+        </champ>
+      </tri>
+              <liste>donneeListe</liste>
+              <!-- Indiquer la donnée que l'on veut passer en paramètre au formulaire
+             ET QUI NE SERA PAS AFFICHEE dans le tableau ( par exemple l'ID d'une personne) -->
+            </defautValue>
+          </champsTexte>
+          <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+          <listesReference></listesReference>
+        </defaultValues>
+
+    <defautValuesHtml>
+      <defautValue for="Filtre">
+        <sql>SELECT IF('%SESSION_FiltreName%'!='','Filtre activé','') AS Filtre
+        </sql>
+        <html>
+          <div class="font_warning_color" style="text-align:center; font-weight:bold">
+          <span id="Filtre">
+            <var>Filtre</var>
+          </span>
+          </div>
+        </html>
+      </defautValue>
+    </defautValuesHtml>
+
+        <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+        <liens></liens>
+        <!-- _________________________________    SQL des actions     _____________________________________________ -->
+        <actions>
+          <submitSauver>
+            <validation>
+              <sql>
+              CALL PS_Charge_5_VariableSession_Val(@xml
+                              , 'FiltreName'
+                              , CONCAT_WS('|'
+                                      ,IFNULL(%FIELD_e_Nom%,'')
+                                      ,IFNULL(%FIELD_e_fkEntite%,'')
+                                      ,IFNULL(%FIELD_e_fkUserTuteur%,'')
+                                      ,IFNULL(%FIELD_e_fkUserAdmin%,'')
+                                      ,IFNULL(%FIELD_e_fkUserCompta%,'')
+                                      ,IFNULL(%FIELD_e_xStatut%,'')
+                                      ,IFNULL(%FIELD_e_fkEquipe%,'')
+                                      ,IFNULL(%FIELD_patrimoine%,'')
+                                      ,IFNULL(%FIELD_juridique%,'')
+
+                                      <!--,IFNULL(%FIELD_e_DateMin%,'')
+                                      ,IFNULL(%FIELD_e_DateMax%,'')-->
+                                      )
+                              , NULL, NULL
+                              , NULL, NULL
+                              , NULL, NULL
+                              , 'ctxActPeProtegeeFiltre_sqlString', fn_Pe_ExtractStringToSQL('frm_PeProtegee_List'
+                                  , CONCAT_WS('|'
+                                          , IFNULL(%FIELD_e_Nom%,'')
+                                          , IFNULL(%FIELD_e_fkEntite%,'')
+                                          , IFNULL(%FIELD_e_fkUserTuteur%,'')
+                                          , IFNULL(%FIELD_e_fkUserAdmin%,'')
+                                          , IFNULL(%FIELD_e_fkUserCompta%,'')
+                                          , IFNULL(%FIELD_e_xStatut%,'')
+                                          , IFNULL(%FIELD_e_fkEquipe%,'')
+                                          , IFNULL(%FIELD_patrimoine%,'')
+                                          , IFNULL(%FIELD_juridique%,'')
+										              ) )
+                              );
+              SELECT @xml;
+              </sql>
+            </validation>
+          </submitSauver>
+        </actions>
+      </formConfigSql>
+      <!-- 	_____________________________________________________________________
+              Mise en page du formulaire
+      _____________________________________________________________________ -->
+      <formConfigLayout>
+   <gauche>
+    <nouvellesActions>
+
+
+    </nouvellesActions>
+    <dossiers>
+      <!--<input libelle="Rechercher un protégé" lien="TRANS://act_Recherche?SESSION_Recherche=act_RecherchePeProtegee" />-->
+    </dossiers>
+    <archives>
+    </archives>
+   </gauche>
+    <zone titre="Filtrer" id="zone2">
+      <displayButtons>true</displayButtons>
+      <groupement>
+        <input id="e_Nom" taille="xl" />
+      </groupement>
+      <groupement>
+        <input id="e_fkEntite" taille="moyen" class="ListeAutoComplete"/>
+        <input id="e_fkEquipe" taille="moyen" class="ListeAutoComplete"/>
+        <input id="e_xStatut" taille="moyen" class="ListeAutoComplete"/>
+      </groupement>
+      <groupement>
+        <input id="e_fkUserTuteur" taille="moyen" class="ListeAutoComplete"/>
+        <input id="e_fkUserAdmin" taille="moyen" class="ListeAutoComplete"/>
+        <input id="e_fkUserCompta" taille="moyen" class="ListeAutoComplete"/>
+      </groupement>
+	        <groupement>
+
+	       <input id="patrimoine" taille="moyen" class="ListeAutoComplete"/>
+		   	       <input id="juridique" taille="moyen" class="ListeAutoComplete"/>
+
+	        </groupement>
+
+      <!--<groupement libelle="Date de création" alignement="horizontal" position="top">
+        <input id="e_DateMin" date="both"/>
+        <input id="e_DateMax" date="both"/>
+      </groupement>-->
+    </zone>
+        <zone titre="Tous les protégés" id="zone1">
+          <groupement>
+  <!--	<input id="variables_session" type="note" />
+       -->     <!-- Il faut indiquer que l'on traite une liste (par  liste="liste" )
+             et le nom du fichier vers lequel on va se rediriger grace au tag "lien" -->
+            <html id="Filtre" />
+      <input id="liste_tableau" liste="liste" autoPagination="100"/>
+          </groupement>
+        </zone>
+
+      </formConfigLayout>
+    </user>
+  </localhost>
+</form>

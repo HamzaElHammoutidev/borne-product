@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+	<localhost>
+		<user>
+
+			<!-- ___________________________________________________________
+
+					Configuration Zend du formulaire 
+			__________________________________________________________________ -->
+
+			<formConfig>
+				<name>frm_RpMo_List</name> 
+				<method>post</method>
+				<elements> 
+
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols>
+							<rows>1</rows>
+						</options>
+					</variables_session>
+
+					<!--_________________   ZONE DE TABLEAU CLIQUABLE _____________________ -->
+					<!-- listeTableau va contenir par la suite le tableau.
+					 Il faut toujours mettre une balise <type>, contenant l'information "textarea" -->
+					<listeTableau>
+						<type>textarea</type>
+					</listeTableau>
+					<listeTableauPublic>
+						<type>textarea</type>
+					</listeTableauPublic>
+					<ajoutModele>
+						<type>textarea</type>
+					</ajoutModele>
+
+					<!--	<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>	-->
+				</elements>
+			</formConfig>
+
+			<!-- ______________________________________________________________________
+
+					Configuration "métier" spécifique du formulaire
+			____________________________________________________________________________ -->
+
+			<formConfigSql>
+				<!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+				<defaultValues>
+					<!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+					<champsTexte>
+						<defautValue>
+							<sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+								, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+								, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+								, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+								, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+								<!--		, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')	-->
+							) AS variables_session;
+							</sql>
+						</defautValue>
+						<!-- Dans le cadre d'une liste, le tag "for" indiquant la zone où écrire est indispensable,
+						 et le tag liste contenant "liste" permet d'indiquer qu'il s'agit d'une liste à afficher  -->
+
+						<defautValue for="listeTableau" liste="liste">
+							<sql>
+SELECT DISTINCT m.Id AS donneeListe
+      , m.NomVisuel AS 'Intitulé du modèle'
+      , CONCAT('DOWN:act_RpMoChapitre_CompleteRead?SESSION_ModeleId=', m.Id) AS 'META_NAVIGATION'
+      , CONCAT('DOWN:act_RpMo_Update?POST_id2update=', m.Id) AS 'META_NAVIGATION_UPDATE'
+      , CONCAT('DOWN:act_RpMo_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', m.Id) AS 'META_NAVIGATION_DELETE'
+  FROM report_modele m
+  WHERE m.fkclient = %SESSION_ClientId%
+    AND m.DcRp_xType LIKE 'DcRpChapitre%'
+<!--    AND IF(%SESSION_donneeListe%='*', 1, FIND_IN_SET(DcRp_xNature,(%SESSION_donneeListe%))) -->
+    AND IF(ProfilsConcernes = '*',1,FIND_IN_SET('%SESSION_Profil%',ProfilsConcernes) > 0)
+    AND IF(Position = '*',1,FIND_IN_SET('MP',Position) > 0)
+  ORDER BY m.NomVisuel;
+							</sql>
+							<liste>donneeListe</liste>
+						</defautValue>
+						<defautValue for="listeTableauPublic" liste="liste">
+							<sql>
+SELECT DISTINCT m.Id AS donneeListe2
+      , m.NomVisuel AS 'Intitulé du modèle'
+      , CONCAT('DOWN:act_RpMoChapitre_CompleteRead?SESSION_ModeleId=', m.Id) AS 'META_NAVIGATION'
+  FROM report_modele m
+  WHERE m.fkclient = 0
+    AND m.DcRp_xType LIKE 'DcRpChapitre%'
+<!--    AND IF(%SESSION_donneeListe%='*', 1, FIND_IN_SET(DcRp_xNature,(%SESSION_donneeListe%)))   -->
+    AND IF(ProfilsConcernes = '*',1,FIND_IN_SET('%SESSION_Profil%',ProfilsConcernes) > 0)
+    AND IF(Position = '*',1,FIND_IN_SET('MP',Position) > 0)
+  ORDER BY m.NomVisuel;
+							</sql>
+							<liste>donneeListe2</liste>
+						</defautValue>
+					</champsTexte>
+
+					<!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+					<listesReference>
+					</listesReference>
+				</defaultValues>
+
+				<!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+				<liens>
+				</liens>
+
+				<!-- _________________________________    SQL des actions     _____________________________________________ -->
+				<actions>
+					<submitSauver>
+						<validation>
+						</validation>
+					</submitSauver>
+				</actions>
+			</formConfigSql>
+
+			<!-- ______________________________________________________________________
+
+							Mise en page du formulaire
+			_________________________________________________________________________ -->
+			<formConfigLayout>
+				<gauche>
+					<nouvellesActions>
+						<input libelle="Nouveau modèle (copie)" lien="DOWN:/act_RpMo_CreateCopy" infoBulle="La création d'un nouveau modèle s'opérère par copie d'un modèle existant"/>
+					</nouvellesActions>
+					<dossiers>
+					</dossiers>
+				</gauche>
+				<zone titre="Modèles privés" id="zone1">
+					<groupement>
+						<input id="listeTableau" liste="liste" nom="donneeListe" autoPagination="toutes"/>
+						<input id="ajoutModele" bouton="bas">
+							<lienPopup libelle="Nouveau modèle (copie d'un existant)" url="NOPOPUP" idForm="act_RpMo_CreateCopy">
+							</lienPopup>
+						</input>
+					</groupement>
+				</zone>
+				<zone titre="Modèles publics" id="zone2">
+					<groupement>
+						<input id="listeTableauPublic" liste="liste" nom="donneeListe2" autoPagination="toutes"/>
+					</groupement>
+				</zone>
+			</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

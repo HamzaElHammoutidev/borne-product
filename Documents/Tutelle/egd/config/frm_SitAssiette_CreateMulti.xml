@@ -1,0 +1,526 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><!-- Le nom de la balise principale n'a pas d'impact -->
+  <localhost><!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+    <user><!-- On pourra réduire d'un niveau ici -->
+    <!--*****************************************************************************
+      *********  Partie 1 (formConfig): Configuration Zend du formulaire  *********-->
+      <formConfig>
+        <name>frm_SitAssiette_CreateMulti</name><!-- L'id html du formulaire : <form id="...  -->
+        <method>post</method>
+        <elements>
+          <variables_session>
+            <type>textarea</type>
+            <options>
+              <readonly/>
+              <value>Var session = ?</value>
+              <cols>100</cols> <rows>1</rows>
+            </options>
+          </variables_session>
+
+          <note_01>
+            <type>textarea</type>
+            <options>
+              <readonly />
+              <value>Pour rappel, le module de génération automatique des ressources reste une assistance et ne peut en aucun cas se subsituer au travail humain</value>
+              <cols>130</cols>
+              <rows>1</rows>
+            </options>
+          </note_01>
+
+          <e_ModifFiltre>
+            <type>textarea</type>
+            <options>
+              <readonly/>
+              <cols>100</cols>
+              <rows>3</rows>
+            </options>
+          </e_ModifFiltre>
+
+          <e_Annee>
+            <type>text</type>
+            <options>
+              <label>Année</label>
+              <required>True</required>
+            </options>
+          </e_Annee>
+          <e_ChoixMethode>
+            <type>text</type>
+            <options>
+              <label>Méthode</label>
+              <required>True</required>
+            </options>
+          </e_ChoixMethode>
+          
+          <e_xModeCreation>
+            <type>hidden</type>
+          </e_xModeCreation>
+          <e_Source_xType>
+            <type>hidden</type>
+          </e_Source_xType>
+          <e_Source_Id>
+            <type>hidden</type>
+          </e_Source_Id>
+          
+          <e_NoteModeleDescription>
+            <type>textarea</type>
+            <options>
+              <readonly/>
+              <cols>100</cols> <rows>1</rows>
+            </options>
+          </e_NoteModeleDescription>
+
+          <e_Commentaires>
+            <type>Text</type>
+            <options>
+              <label>Commentaires</label>
+            </options>
+          </e_Commentaires>
+          
+          <selection>
+            <type>hidden</type>
+          </selection>
+          
+          <listeTableau>
+            <type>textarea</type>
+          </listeTableau>
+
+          
+        <!-- Les boutons de niveau formulaire -->
+          <submitSauver>
+            <type>submit</type>
+            <options>
+              <label>Valider</label>
+            </options>
+          </submitSauver>
+          
+          <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Annuler</label>
+            </options>
+          </submitAnnuler>
+
+        </elements>
+      </formConfig>
+      
+<!--*******************************************************************************************
+  *******  Partie 2 (formConfigSql): Configuration "métier" spécifique du formulaire  *******-->
+<formConfigSql><!-- Exemple d'architecture pour les requêtes SQL -->
+<!--******** Si aiguillage statique **********-->
+<!--****** SQL d'alimentation des champs *****-->
+  <defaultValues>
+    <!-- Lecture de l'objet présenté par le formulaire  -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+          , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+          , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+          , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+          , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+          , ' ; ctxActSitAssietteCreateMultiFiltre=',IFNULL('%SESSION_ctxActSitAssietteCreateMultiFiltre%','null')
+        ) AS variables_session ;
+        </sql>
+      </defautValue>
+
+      <defautValue for="e_Annee" liste="liste">
+        <sql>
+          SELECT Annee AS e_Annee
+              , Annee AS LIBELLE
+              FROM tr_cal_an
+              WHERE   (Annee #sup# (YEAR(now())-5))
+                  AND (Annee #inf# (YEAR(now())+2))
+            ORDER BY Annee;
+        </sql>
+        <valueCol>e_Annee</valueCol>
+        <labelCol>LIBELLE</labelCol>
+        <pHolderLabel>Choisir l'année des ressources à créer</pHolderLabel>
+        <pHolderValue>Null</pHolderValue>
+      </defautValue>
+
+    <defautValue for="e_ChoixMethode" liste="liste" >
+        <sql>
+          (	SELECT CONCAT('1', 'SitAssiette', Annee) AS ID
+                , CONCAT('Ressources ', Annee)  AS LIBELLE
+                , CONCAT('1', 'SitAssiette', Annee) AS JsBase_Compare
+                , '1AnneeAnterieureTrans' AS e_xModeCreation_input
+                , 'SitAssiette' AS e_Source_xType_input
+                , Annee AS e_Source_Id_input
+                , '' AS e_NoteModeleDescription_input
+                , "1-Recopier les ressources d'une année antérieure" AS Groupe
+                , Annee AS Ordre
+              FROM tr_cal_an
+              WHERE (Annee #sup# (YEAR(now())-4))
+                    AND (Annee #inf# (YEAR(now())))
+              ORDER BY Annee
+          )
+        UNION
+          (	SELECT CONCAT('2', xType, Id) AS ID
+                , Intitule  AS LIBELLE
+                , CONCAT('2', xType, Id) AS JsBase_Compare
+                , '2Modele' AS e_xModeCreation_input
+                , xType AS e_Source_xType_input
+                , Id AS e_Source_Id_input
+                , '' AS e_NoteModeleDescription_input
+                , "2-Utiliser un modèle de ressources type" AS Groupe
+                , Intitule AS Ordre
+              FROM tr_modele
+              WHERE (fkClient=0 OR fkClient=%SESSION_ClientId%)
+                AND xType='ModAssiette'
+          )
+        UNION
+          (	SELECT Name AS ID
+                , LibelleLong  AS LIBELLE
+                , Name AS JsBase_Compare
+                , Name AS e_xModeCreation_input
+                , Null AS e_Source_xType_input
+                , Null AS e_Source_Id_input
+                , '' AS e_NoteModeleDescription_input
+                , Groupe AS Groupe
+                , Ordre
+              FROM tr_nomenclatures
+              WHERE fkClient=0 AND fkDossier=0
+                AND xType='NmSitAssModeCreation'
+                AND Filtre='3Compta'
+          )
+        ORDER BY Groupe, Ordre, LIBELLE;
+      </sql>
+      <valueCol>ID</valueCol>
+      <labelCol>LIBELLE</labelCol>
+      <group>Groupe</group>
+      <pHolderLabel>Choisir une méthode de création des ressources</pHolderLabel>
+      <pHolderValue>Null</pHolderValue>
+    </defautValue>
+
+      <defautValue for="listeTableau" liste="liste" > 
+        <sql>
+            SELECT d_Id AS donneeListe
+                , CONCAT( IFNULL(en_LibelleCourt,' ')
+                        , '|', IFNULL(mjpm_trigramme,''),' ') AS 'Entité|MJPM'
+                , pp_Denomination_NP AS 'Majeur Protégé'
+
+                , GROUP_CONCAT( s_Annee
+                              , ' : ', IFNULL(FORMAT(Assiette,2),'')
+                              , ' - ', IFNULL(s_xValidationStatut,'')
+                              ORDER BY s_Annee DESC
+                              SEPARATOR '\n')   AS 'Ressources'
+                , CONCAT(MAX(s_Annee)
+                        , '|', RIGHT( MAX(CONCAT(s_Annee,s_xValidationStatut))
+                                    , CHAR_LENGTH(MAX(CONCAT(s_Annee,s_xValidationStatut)))-CHAR_LENGTH(s_Annee))
+                        ) AS '+ récentes :&lt;br&gt; Année|Statut'
+                
+                , CAST(CONCAT('TRANS:DossierMP?SESSION_DossierId=', d_Id
+                                  , '#et#SESSION_PersonneProtegeeId=', PersProtegee
+                                  , '//act_AssCon_Contribution'
+                                  )
+                          AS CHAR) AS META_NAVIGATION
+            FROM
+            (
+              SELECT d.fkClient AS d_fkClient
+                    , d.Id AS d_Id
+                    , en.Id AS en_Id
+                    , d.fkPersProtegee as PersProtegee
+                    , en.LibelleCourt AS en_LibelleCourt
+                    , mjpm.trigramme AS mjpm_trigramme
+                    , pp.Id AS pp_Id
+                    , pp.Denomination_NP AS pp_Denomination_NP
+                    , s.Id AS s_Id
+                    , s.xType AS s_xType
+                    , s.xNature AS s_xNature
+                    , s.Annee AS s_Annee
+                    , s.Commentaires AS s_Commentaires
+                    , s.xValidationStatut AS s_xValidationStatut
+                    , SUM((r.Montant * ra_taux.Taux) / 100) AS Assiette
+                FROM do_dossier d
+                    LEFT JOIN do_entite en
+                      ON en.fkClient=d.fkClient AND en.Id=d.fkEntite
+                    LEFT JOIN peusers_shortread mjpm
+                      ON mjpm.fkClient=d.fkClient AND mjpm.jos_users_id = d.fkUserTuteur
+                    LEFT JOIN peprotegee_shortread pp
+                      ON pp.fkClient=d.fkClient AND pp.fkDossier=d.Id
+                    LEFT JOIN asscon_situation s
+                      ON s.fkClient = d.fkClient
+                      AND s.fkDossier = d.Id
+                      AND s.xType = 'SitAssiette'
+                    LEFT JOIN asscon_ressource r
+                      ON r.fkClient = s.fkClient AND r.fkDossier = s.fkDossier AND r.Annee = s.Annee
+                    LEFT JOIN asscon_regle ra_taux
+                      ON (ra_taux.xVersion = 'Ass2011-6' AND ra_taux.xType = 'RegTauxRessource'
+                      AND ra_taux.xCritere1 = r.xType AND ra_taux.xCritere2 = r.xNature)
+                WHERE d.fkClient=%SESSION_ClientId%
+                  AND d.topArchive=0
+                  <!-- Critere Entite (position 1) -->
+                  AND (CASE
+                        WHEN ExtractString('%SESSION_ctxActSitAssietteCreateMultiFiltre%', '|', 1) != ''
+                        THEN d.fkEntite = ExtractString('%SESSION_ctxActSitAssietteCreateMultiFiltre%', '|', 1)
+                        ELSE 1 = 1
+                      END)
+                  <!-- Critere User (position 2) -->
+                  AND (CASE
+                        WHEN ExtractString('%SESSION_ctxActSitAssietteCreateMultiFiltre%', '|', 2) != ''
+                        THEN d.fkUserTuteur = ExtractString('%SESSION_ctxActSitAssietteCreateMultiFiltre%', '|', 2)
+                        ELSE 1 = 1
+                      END)
+                  <!-- Critere xStatut (position 3) -->
+                  AND (CASE
+                        WHEN ExtractString('%SESSION_ctxActSitAssietteCreateMultiFiltre%', '|', 3) != ''
+                        THEN 1 = 1
+                        ELSE 1 = 1
+                      END)
+                  <!-- Critere Année (position 4) -->
+                  AND (CASE
+                        WHEN ExtractString('%SESSION_ctxActSitAssietteCreateMultiFiltre%', '|', 4) = '3ans'
+                          THEN (s.Annee #sup# (YEAR(now()) - 3) OR ISNULL(s.Annee))
+                        WHEN ExtractString('%SESSION_ctxActSitAssietteCreateMultiFiltre%', '|', 4) NOT IN ('', '-1', '3ans')
+                          THEN (s.Annee = ExtractString('%SESSION_ctxActSitAssietteCreateMultiFiltre%', '|', 4) OR ISNULL(s.Annee))
+                        ELSE 1 = 1
+                      END)
+                 <!-- AND (CASE -->
+                        <!-- WHEN ExtractString('%SESSION_ctxActSitAssietteCreateMultiFiltre%', '|', 4) != '' -->
+                        <!-- THEN (s.Annee #sup# (YEAR(now()) - 4) OR s.Annee IS NULL) -->
+                        <!-- ELSE 1 = 1 -->
+                      <!-- END) -->
+                GROUP BY d.fkClient, d.Id, s.Id
+            ) tmp
+            GROUP BY d_fkClient, d_Id
+            ORDER BY  pp_Denomination_NP;
+            <!-- Ancienne requête remplacée le 27/11/2014 par LCH
+            SELECT d.Id AS donneeListe
+                , CONCAT( IFNULL(en.LibelleCourt,' ')
+                        , '|', IFNULL(mjpm.trigramme,''),' ') AS 'Entité|MJPM'
+                , pp.Denomination_NP AS 'Majeur Protégé'
+
+                , GROUP_CONCAT( sit.Annee
+                              , ' : ', IFNULL(FORMAT(sit.Assiette,2),'')
+                              , ' - ', IFNULL(sit.xValidationStatut,'')
+                              ORDER BY sit.Annee ASC
+                              SEPARATOR '\n')   AS 'Ressources'
+                , CONCAT(MAX(sit.Annee)
+                        , '|', RIGHT( MAX(CONCAT(sit.Annee,sit.xValidationStatut))
+                                    , CHAR_LENGTH(MAX(CONCAT(sit.Annee,sit.xValidationStatut)))-CHAR_LENGTH(sit.Annee))
+                        ) AS '+ récentes :&lt;br&gt; Année|Statut'
+
+                , CAST(
+            /*           CONCAT('TRANS:DossierMP?SESSION_DossierId=', d.Id
+                                , '#et#SESSION_PersonneProtegeeId=', pp.Id
+                                , '//act_AssCon_Contribution'
+                                )   */
+                        CONCAT('DOWN:act_SitAssiette_CompleteRead?SESSION_DossierId=', d.Id
+                              , '#et#SESSION_PersonneProtegeeId=', pp.Id
+                              , '#et#SESSION_SitAssietteId=', RIGHT( MAX(CONCAT(sit.Annee,LPAD(sit.Id,10,'0'))),10)
+                              )
+                      AS CHAR) AS META_NAVIGATION
+
+              FROM do_dossier d
+                  LEFT JOIN do_entite en
+                      ON en.fkClient=d.fkClient AND en.Id=d.fkEntite
+                  LEFT JOIN peusers mjpm
+                      ON mjpm.fkClient=d.fkClient AND mjpm.jos_users_id = d.fkUserTuteur
+                  LEFT JOIN peprotegee_completeread pp
+                      ON pp.fkClient=d.fkClient AND pp.fkDossier=d.Id
+                  LEFT JOIN sitassiette2011_6 sit
+                      ON (    sit.fkClient = d.fkClient
+                          AND sit.fkDossier = d.Id
+                          AND sit.xType = 'SitAssiette'
+                          AND (CASE
+                                WHEN ExtractString('%SESSION_ctxActSitAssietteCreateMultiFiltre%', '|', 4) != ''
+                                THEN sit.Annee #sup# (YEAR(now()) - 4)
+                                ELSE 1 = 1
+                              END)
+                          )
+              WHERE d.fkClient=%SESSION_ClientId%
+                AND d.topArchive=0
+                AND (CASE
+                      WHEN ExtractString('%SESSION_ctxActSitAssietteCreateMultiFiltre%', '|', 1) != ''
+                      THEN d.fkEntite = ExtractString('%SESSION_ctxActSitAssietteCreateMultiFiltre%', '|', 1)
+                      ELSE 1 = 1
+                    END)
+                AND (CASE
+                      WHEN ExtractString('%SESSION_ctxActSitAssietteCreateMultiFiltre%', '|', 2) != ''
+                      THEN d.fkUserTuteur = ExtractString('%SESSION_ctxActSitAssietteCreateMultiFiltre%', '|', 2)
+                      ELSE 1 = 1
+                    END)
+                AND (CASE
+                      WHEN ExtractString('%SESSION_ctxActSitAssietteCreateMultiFiltre%', '|', 3) != ''
+                      THEN 1 = 1
+                      ELSE 1 = 1
+                    END)
+
+              GROUP BY d.fkClient, d.Id
+              ORDER BY pp.Denomination_NP
+            ;   -->
+          </sql>
+
+        <tabEntry>
+          <champ libelle="Entité|MJPM" />
+          <champ libelle="Majeur Protégé" />
+          <champ libelle="Ressources" />
+          <champ libelle="+ récentes :&lt;br&gt; Année|Statut" />
+        </tabEntry>
+
+        <liste>donneeListe</liste>
+        <tri>
+          <champ  libelle="Entité">
+            <champsql  ordre="croissant">en_LibelleCourt ASC</champsql>
+            <champsql  ordre="decroissant">en_LibelleCourt DESC</champsql>
+          </champ>
+          <champ  libelle="MJPM">
+            <champsql  ordre="croissant">mjpm_trigramme ASC</champsql>
+            <champsql  ordre="decroissant">mjpm_trigramme DESC</champsql>
+          </champ>
+          <champ  libelle="+ récentes :&lt;br&gt; Année">
+            <champsql  ordre="croissant">MAX(s_Annee) ASC</champsql>
+            <champsql  ordre="decroissant">MAX(s_Annee) DESC</champsql>
+          </champ>
+          <champ  libelle="Statut">
+            <champsql  ordre="croissant">
+  RIGHT( MAX(CONCAT(s_Annee,s_xValidationStatut))
+       , CHAR_LENGTH(MAX(CONCAT(s_Annee,s_xValidationStatut)))-CHAR_LENGTH(s_Annee) ) ASC
+            </champsql>
+            <champsql  ordre="decroissant">
+    RIGHT( MAX(CONCAT(s_Annee,s_xValidationStatut))
+         , CHAR_LENGTH(MAX(CONCAT(s_Annee,s_xValidationStatut)))-CHAR_LENGTH(s_Annee)  ) DESC
+            </champsql>
+          </champ>
+        </tri>
+        <checktable id="unIdObligatoire" post="selection" libelle="Sél." />
+      </defautValue>
+
+    </champsTexte>
+
+    <!-- 	Contenu des listes de références -->
+    <listesReference>
+      <!-- Liste des champs devant faire l'objet d'une requête SQL pour alimentation -->
+    </listesReference>
+  </defaultValues>
+  
+  <defautValuesHtml>
+    <defautValue for="Filtre">
+      <sql>
+        SELECT IF( ExtractString('%SESSION_ctxActSitAssietteCreateMultiFiltre%', '|', 1) = ''
+                , 'Toutes'
+                , (SELECT en.LibelleCourt
+                      FROM do_entite en
+                      WHERE en.fkClient = %SESSION_ClientId%
+                        AND en.Id = ExtractString('%SESSION_ctxActSitAssietteCreateMultiFiltre%', '|', 1))
+                ) AS v_Libelle
+            , IF( ExtractString('%SESSION_ctxActSitAssietteCreateMultiFiltre%', '|', 2) = ''
+                , 'Tous'
+                , (SELECT CONCAT(IFNULL(usr.trigramme,''), ' (', IFNULL(usr.denomination_NP,'-'),')')
+                      FROM peusers usr
+                      WHERE usr.fkClient = %SESSION_ClientId%
+                        AND usr.jos_users_id = ExtractString('%SESSION_ctxActSitAssietteCreateMultiFiltre%', '|', 2))
+                ) AS v_Name
+            , IF(ExtractString('%SESSION_ctxActSitAssietteCreateMultiFiltre%', '|', 4) = ''
+                , 'Toutes'
+                , IF(ExtractString('%SESSION_ctxActSitAssietteCreateMultiFiltre%', '|', 4) = '3ans'
+                      ,'3 dernières'
+                      ,ExtractString('%SESSION_ctxActSitAssietteCreateMultiFiltre%', '|', 4)
+                    ) 
+              )AS v_Annees
+              , CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+                  , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+                  , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+                  , ' ; ctxActSitAssietteCreateMultiFiltre=', IFNULL('%SESSION_ctxActSitAssietteCreateMultiFiltre%','null')
+                  ) AS v_session
+        ;
+      </sql>
+      <html>
+        <div class="font_default_color">
+          <p>Critères de filtre :</p>
+          <table style="width:80%;border-collapse:collapse; border: 0px solid; margin:auto;">
+            <tr>
+              <td style="width:30%;padding:10px;">Entité : <b><var>v_Libelle</var></b></td>
+              <td style="width:30%;padding:10px;">MJPM : <b><var>v_Name</var></b></td>
+              <td style="width:30%;padding:10px;">Années : <b><var>v_Annees</var></b></td>
+            </tr>
+          </table>
+<!--          <p><var>v_session</var></p>     -->
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+
+  <!--********** SQL des actions **********-->
+  <actions>
+    <submitSauver>
+      <prevalidation>
+        <!-- KLEE : NE PAS METTRE LES TAGS SQL QUAND IL N'Y A PAS DE REQUETE !!!!   -->
+        <!--<sql>-->
+                  <!-- PAV : Inclure ici l'appel à la PS -->
+        <!--</sql>-->
+      </prevalidation>
+      <validation>
+        <sql>
+          CALL PS_SitAssiette_CreateMulti_Val(@Xml, %SESSION_UserId%, %SESSION_ClientId%, %FIELD_selection%
+                                        , 'SitAssiette', Null
+                                        , %FIELD_e_xModeCreation%
+                                        , %FIELD_e_Source_xType%
+                                        , %FIELD_e_Source_Id%
+                                        , %FIELD_e_Annee%
+                                        , %FIELD_e_Commentaires%
+                                        , 'Provisoire'
+                                        , Null);
+          SELECT @xml;
+        </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+<!--*****************************************************************************
+*********  Partie 3 (formConfigLayout): Mise en page du formulaire  *********-->
+<formConfigLayout>
+  <gauche>
+    <nouvellesActions>
+      <input libelle="Retour Tableau de Bord" lien="TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_CliTableauBord" />
+    </nouvellesActions>
+    <dossiers>
+      <input libelle="--------   FINANCEMENT   -----------" lien="TRANS:/../act_SitAssiette_CreateMulti" />
+      <input libelle="Suivi participations" lien="TRANS:/../act_AssCon_Contribution_List" />
+      <input libelle="Suivi ressources" lien="TRANS:/../act_SitAssiette_CreateMulti" />
+      <input libelle="Suivi factures" lien="TRANS:/../act_AssCon_Facture_List" />
+      <input libelle="Règlement factures" lien="TRANS:/../act_AssCon_ReglerMultiMP" />
+      <input libelle="Fin. public - Etat nominatif" lien="TRANS:/../act_AssCon_EtatNominatif" />
+      <input libelle="Rbst 2018-2019 (provisoire)" lien="frm_AssCon_Rbst20182019_List" />
+    </dossiers>
+  </gauche>
+
+  <zone titre="Ressources des protégés" id="zone1">
+    <groupement>
+<!--      <input id="variables_session" type="note" /> -->
+      <html id="Filtre" />
+    </groupement>
+    <groupement type="static">
+      <input id="e_ModifFiltre" bouton="bas">
+        <lienPopup libelle="Modifier" url="#" idForm="frm_SitAssiette_CreateMulti_filtre" />
+      </input>
+    </groupement>
+    <groupement>
+      <input id="selection" />
+      <input id="listeTableau" liste="liste" autoPagination="20" nom="donneeListe" />
+    </groupement>
+  </zone>
+  <zone titre="Créer une nouvelle année de ressources pour les personnes sélectionnées" id="zone2">
+    <groupement>
+      <input id="note_01" type="note" />
+    </groupement>
+    <groupement alignement="vertical">
+      <input id="e_Annee" taille="large" class="ListeAutoComplete"/>
+    </groupement>
+    <groupement alignement="vertical">
+      <input id="e_ChoixMethode" taille="large" class="ListeAutoComplete"/>
+      <input id="e_NoteModeleDescription" type="note" />
+    </groupement>
+    <groupement>
+      <input id="e_Commentaires" taille="xl" />
+      <input id="e_xModeCreation" />
+      <input id="e_Source_xType" />
+      <input id="e_Source_Id" />
+    </groupement>
+  </zone>
+</formConfigLayout>
+
+    </user>
+  </localhost>
+</form>

@@ -1,0 +1,379 @@
+<?php 
+
+$session=Zend_Registry::get('session');
+function is_utf8($str)
+{
+    $c=0; $b=0;
+    $bits=0;
+    $len=strlen($str);
+    for($i=0; $i<$len; $i++){
+        $c=ord($str[$i]);
+        if($c > 128){
+            if(($c >= 254)) return false;
+            elseif($c >= 252) $bits=6;
+            elseif($c >= 248) $bits=5;
+            elseif($c >= 240) $bits=4;
+            elseif($c >= 224) $bits=3;
+            elseif($c >= 192) $bits=2;
+            else return false;
+            if(($i+$bits) > $len) return false;
+            while($bits > 1){
+                $i++;
+                $b=ord($str[$i]);
+                if($b < 128 || $b > 191) return false;
+                $bits--;
+            }
+        }
+    }
+    return true;
+}
+
+function format_francais($date)
+{
+	$pos = strpos($date, " ");
+	$heure = "";
+	$dateAConvertir = $date;
+	if ($pos !== false) 
+	{
+		$array = explode(" ",$date);
+		$heure = $array[1];
+		$dateAConvertir = $array[0];
+	}
+	
+	$arrayDate = explode("-",$dateAConvertir);
+	$dateFinale = $arrayDate[2]."/".$arrayDate[1]."/".$arrayDate[0];
+	if(!empty($heure))
+	{
+		$dateFinale .= " ".$heure;
+	}
+	return $dateFinale;
+}
+echo $this->docType();
+// Base de l'url pour les images
+$baseUrl = $this->baseUrl();
+
+$infoPersonneProtegee = $session->infoPersonneProtegee;
+$listeTache = $session->tache;
+unset($session->tache);
+$parametre64 = base64_encode("idMenu");
+
+include_once 'entete.phtml';
+include_once 'menu.phtml';
+$photoPersonne = $this->baseUrl()."/img/exemple_photo.gif";
+if(!empty($infoPersonneProtegee['FichierPhoto']) && is_file(root_doc_client.$session->ClientId.DIRECTORY_SEPARATOR.$infoPersonneProtegee['FichierPhoto']))
+{
+	list($width, $height, $type, $attr) = getimagesize(root_lien_image_client.$session->ClientId.DIRECTORY_SEPARATOR.$infoPersonneProtegee['FichierPhoto']);
+	if($height!=0 && $width!=0)
+		$photoPersonne = root_lien_image_client.$session->ClientId.DIRECTORY_SEPARATOR.$infoPersonneProtegee['FichierPhoto'];
+}
+?>
+
+	<div id="corps">
+	<!-- ** ICI CHANGEMENT ** -->
+	
+		<div id="colgauche">
+			<div class="bloc proteg">
+				<div class="debut"></div>
+				<h3 class="vert"><?php //$identite64 = $infoPersonneProtegee['Identite'];
+				if(!is_utf8($infoPersonneProtegee['Identite']))
+				{
+					$infoPersonneProtegee['Identite'] = $infoPersonneProtegee['Identite'];
+				}
+				$identite = $infoPersonneProtegee['Identite'];
+				
+				echo $identite;?></h3>
+				<div class="photo">
+					<img src="<?php echo $photoPersonne; ?>" width="43px" height="55px" alt="" />
+					<h4><?php echo $identite64?></h4>
+					<p><?php $mesure = str_replace("\n","<br>",$infoPersonneProtegee['Mesure']);
+					echo $mesure;?></p>
+				</div>
+				<div class="clear"></div>
+				<div class="adresse">
+					<img src="<?php echo $this->baseUrl(); ?>/img/picto_adresse.gif" alt="" />
+					<p><?php if($infoPersonneProtegee["Adresse"]=="")
+					{
+						echo "Adresse inconnue";
+					}
+					else
+					{
+
+						$str = str_replace("\n", "<br>", $infoPersonneProtegee["Adresse"], $count);
+						for($i=0;$i<$count;$i++)
+						{
+							$pos = strpos($str, "<br>");
+							$posDoublon = strpos($str, "<br><br>");
+							if($posDoublon !== FALSE)
+							{
+									$str= str_replace("<br><br>","<br>",$str);
+							}
+							elseif($pos !== FALSE && $pos==0)
+							{
+								$str= substr_replace($str, '', 0,4) ;
+							}
+						}
+						echo $str ;
+					}
+					?>
+					</p>
+				</div>
+				<div class="clear"></div>
+			</div>
+			<div class="bloc" title="voilage&link=http://www.tutelleauquotidien.fr/Espace-de-gestion/chek-list-du-mjpm.html">
+				<h3 class="gris">CHECK-LIST</h3>
+				<div class="tache"><img src="<?php echo $this->baseUrl()?>/img/picto_careful.gif" alt="" />Assurance MRH</div>
+				<div class="tache"><img src="<?php echo $this->baseUrl()?>/img/picto_ok.gif" alt="" />Banque</div>
+				<div class="tache"><img src="<?php echo $this->baseUrl()?>/img/picto_waiting.gif" alt="" />Budget</div>
+				<div class="tache"><img src="<?php echo $this->baseUrl()?>/img/picto_waiting.gif" alt="" />CAF</div>
+				<div class="tache"><img src="<?php echo $this->baseUrl()?>/img/picto_ok.gif" alt="" />Caisse Retraite</div>
+				<div class="tache"><img src="<?php echo $this->baseUrl()?>/img/picto_careful.gif" alt="" />Etat civil</div>
+				<div class="tache"><img src="<?php echo $this->baseUrl()?>/img/picto_careful.gif" alt="" />Fisc – IR</div>
+				<div class="tache"><img src="<?php echo $this->baseUrl()?>/img/picto_ok.gif" alt="" />Fisc – TH</div>
+				<div class="tache"><img src="<?php echo $this->baseUrl()?>/img/picto_ok.gif" alt="" />Logement</div>
+				<div class="tache"><img src="<?php echo $this->baseUrl()?>/img/picto_waiting.gif" alt="" />Mesure de protection</div>
+				<div class="tache"><img src="<?php echo $this->baseUrl()?>/img/picto_ok.gif" alt="" />Sécurité sociale</div>
+				<div class="clear"></div>
+			</div>
+		</div>
+		<div id="colcentre" class="autres">
+			<form name="" method="" action="">
+				<div class="left">
+					<div class="blocbi">
+						<h3>Situation personnelle</h3>
+						<p>
+						<?php
+						$situationPersonnelle = $infoPersonneProtegee["SituationPersonnelle"];
+						$situationPersonnelle = str_replace("\n", "<br>", $situationPersonnelle);
+						echo $situationPersonnelle;
+						//- 1 enfant(s)- typlog=0 typpro=0 						
+						/********* EXEMPLE ************
+						Veuf  -  1 enfant  -  A domicile<br/>
+						Retraité -  Ancien cadre SNCF<br/>
+						Accident Vasculaire Cérébral
+						********************************/
+						
+						?>
+						
+						</p>
+<!--	gba le 20090925 masque la partie projet de vie					<h3>Projet de vie</h3>
+						<p>
+						<?php
+						$projet = $infoPersonneProtegee["ProjetDeVie"];
+						$projet = str_replace("\n", "<br>", $projet);
+						echo $projet;
+						
+						/********* EXEMPLE ************
+						Sorties culturelles, Musique classique
+						********************************/
+						
+						?>
+						</p> -->
+					</div>
+					<div class="blocbi" title="voilage&link=http://www.tutelleauquotidien.fr/Espace-de-gestion/actions-en-cours.html">
+						<h3>Actions en cours</h3>
+						<p>Notifier la mesure<br/>
+						Saisir assurance MRH<br/>
+						Saisir Banque<br/>
+						Saisir Budget<br/>
+						Saisir CAF<br/>
+						Saisir Caisse Retraite<br/>
+						Saisir Bail logement</p>
+						<h3>Prochaines échéances</h3>
+						<p><span class="date">15/02/08</span> Envoyer invent. patrimoine<br/>
+						<span class="date">31/01/09</span> Envoyer rapport annuel<br/>
+						<span class="date">01/10/10</span> Renouv. Carte Identité</p>
+					</div>
+				</div>
+				<div class="right">
+					<div class="blocbi">
+						<h3>Situation financière</h3>
+						<p>
+							<!-- <span class="droite">Budget :</span> +2,0  -1,8 k€/mois<br/>
+							<span class="droite">Patrimoine :</span> NC -->
+							<?php 
+							$resultatSituation = $this->resultatSituation;
+							if(!empty($resultatSituation))
+							{
+								$budgetMontant = $resultatSituation[0]['Budget_montant'];
+								if($budgetMontant != 'NC')
+								{
+									$budgetMontant .= " €";
+								}
+								$budgetInfobulle = $resultatSituation[0]['Budget_infobulle'];
+								$budgetLien = array_merge($arrayLien,array('xml'=>base64_encode($resultatSituation[0]['Budget_action'])));
+								
+								$patrimoineMontant = $resultatSituation[0]['Patrimoine_montant'];
+								if($patrimoineMontant != 'NC')
+								{
+									$patrimoineMontant .= " €";
+								}
+								$patrimoineInfobulle = $resultatSituation[0]['Patrimoine_infobulle'];
+								$patrimoineLien = array_merge($arrayLien,array('xml'=>base64_encode($resultatSituation[0]['Patrimoine_action'])));
+								
+								$ressourcesMontant = $resultatSituation[0]['Ressources_montant'];
+								if($ressourcesMontant != 'NC')
+								{
+									$ressourcesMontant .= " €";
+								}
+								$ressourcesInfobulle = $resultatSituation[0]['Ressources_infobulle'];
+								$ressourcesLien = array_merge($arrayLien,array('xml'=>base64_encode($resultatSituation[0]['Ressources_action'])));
+								
+								$contributionMontant = $resultatSituation[0]['Contribution_montant'];
+								if($contributionMontant != 'NC')
+								{
+									$contributionMontant .= " €";
+								}
+								$contributionInfobulle = $resultatSituation[0]['Contribution_infobulle'];
+								$contributionLien = array_merge($arrayLien,array('xml'=>base64_encode( $resultatSituation[0]['Contribution_action'])));
+								
+							}
+							?>
+							<span class="droite">Budget :</span> <?php echo '<a title="'.$budgetInfobulle.'" href="'.$this->url($budgetLien).'">'.$budgetMontant.'</a>'?><br/>
+							<span class="droite">Patrimoine :</span> <?php echo '<a title="'.$patrimoineInfobulle.'" href="'.$this->url($patrimoineLien).'">'.$patrimoineMontant.'</a>'?><br/>
+							<span class="droite">Ressources :</span> <?php echo '<a title="'.$ressourcesInfobulle.'" href="'.$this->url($ressourcesLien).'">'.$ressourcesMontant.'</a>'?><br/>
+							<span class="droite">Contribution :</span> <?php echo '<a title="'.$contributionInfobulle.'" href="'.$this->url($contributionLien).'">'.$contributionMontant.'</a>'?><br/>
+						</p>
+						<h3>Soldes comptes bancaires</h3>
+						<p>
+							<!-- <span class="droite">Cpte principal :</span> +378,35 €<br/>
+							<span class="droite">Cpte retrait espèce :</span> +100,00 €<br/>
+							<span class="droite">Livret :</span> +3 562,27 € -->
+							<?php 
+							if(!empty($this->compte))
+							{
+								$listeCompte = $this->compte;
+								foreach($listeCompte AS $compte)
+								{
+									$nom = $compte['nom'];
+									$solde = $compte['solde'];
+									if(!empty($solde) && $solde != "NC")
+									{
+										$solde .= " €";
+									}
+									elseif(empty($solde))
+									{
+										$solde = "NC";
+									}
+									echo '<span class="droite">'.$nom.' :</span> '.$solde.'<br/>';
+								}
+							}
+							else
+							{
+								echo '<span class="droite">Non renseigné</span>';
+							}
+							?>
+						</p>
+					</div>
+					<div class="blocbi" title="voilage&link=http://www.tutelleauquotidien.fr/Espace-de-gestion/tresorerie-previsionnelle.html">
+						<h3>Soldes prévisionnels</h3>
+						<div class="h10"></div>
+						<img src="<?php echo $this->baseUrl()?>/img/graphique.gif" alt="" />
+						<div class="h10"></div>
+						<h3 class="alerte">Alerte(s) banque</h3>
+						<p class="alerte">
+							Mvt anormal le 11/01<br/>
+							Ecritures en attente de validation
+						</p>
+					</div>
+				</div>
+			</form>
+			
+			<div id="coldroite">
+		<?php
+						function executeRequete3($table)
+						{
+							$session = Zend_Registry::get('session');
+							$db = Zend_Db_Table_Abstract::getDefaultAdapter();
+							$logger = Zend_Registry::get('logger');
+							$requete = "SELECT Libelle, InfoBulle, Url FROM $table WHERE xAction='".$session->ActionName."' AND xProfil='".$session->Profil."' ORDER BY Poids ASC";
+							if($table == 'liassistance')
+							{
+								$requete.=" LIMIT 3";
+							}
+							$logger->debug('Liens utiles et assistance : Execution de la requête : '.$requete);
+							// Récupération de la liste des éléments (liens utiles ou assistance) :
+							$resultat = $db->fetchAll($requete);
+							foreach($resultat AS $infos)
+							{
+								$libelle = $infos['Libelle'];
+								
+								$infobulle = $infos['InfoBulle'];
+								// Traitement des quotes :
+								$infobulle = str_replace("'","’",$infobulle);
+								
+								$url = $infos['Url'];
+								// Traitement du remplacement des mots clés dans l'url
+								$url = str_replace('$aide$',aide_lienUtile,$url);
+								$url = str_replace('$espace_gestion$',espace_gestion_lienUtile,$url);
+								$url = str_replace('$espace_editorial$',espace_editorial_lienUtile,$url);
+								$url = str_replace('$espace_solution$',espace_solution_lienUtile,$url);
+								// Fin traitement
+								
+								echo "<li><a href='$url' title='$infobulle' target='_blank'>$libelle</a></li>";
+							}
+								
+						}?>
+			
+		</div>
+		<div class="liensutiles">
+					<div>
+					<h3>Liens utiles</h3>
+					<ul>
+					<?php 
+					executeRequete3('liutile');	
+					?>
+	<!--					<li><a href="#">Lorem ipsum</a></li>
+						<li><a href="#">Dolor sit amet</a></li>
+						<li><a href="#">Lorem ipsum</a></li>
+						<li><a href="#">Dolor sit amet</a></li>
+						<li><a href="#">Lorem ipsum</a></li> -->
+					</ul>
+					</div>
+	    </div>
+		</div>
+<!-- 		<div id="coldroite">
+		<div class="assistance">
+				<h3>Assistance</h3>
+				<ul>
+					<li><a href="#">Email</a></li>
+					<li><a href="#">FAQ</a></li>
+					<li><a href="#">Aide contextuelle</a></li>
+				</ul>
+				<form name="assistance" method="post" action="">
+					<label for="recherche">Rechercher</label>
+					<input type="text" value="" id="recherche" name="" />
+					<button type="submit" value="" name="" ><span>Rechercher</span></button>
+				</form>
+			</div>
+			<div class="liensutiles">
+				<h3>Liens utiles</h3>
+				<ul>
+					<li><a href="<?php echo $this->baseUrl(); ?>/ecrire">Ecrire à un proche</a></li>
+					<li><a href="<?php echo $this->baseUrl(); ?>/listing">Liste des courriers g&eacute;n&eacute;r&eacute;s</a></li>
+					<li><a href="<?php echo $this->baseUrl(); ?>/fichier">Gestion des fichiers</a></li> 
+				</ul>
+			</div>
+		</div>
+		<div class="clear"></div>
+	</div>
+	<div id="piedpage"><a href="#">Actualit&eacute;s</a>|<a href="#">Infos l&eacute;gales</a>|<a href="#">Qui sommes-nous ?</a>|<a href="#">Partenaires</a>|<a href="#">Aide</a>|<a href="#">FAQ</a>|<a href="#">Plan du site</a>|<a href="#">Contact</a>
+</div> -->	
+<?php include_once('lienEtPiedPage.phtml');?>
+</div>
+</body>
+</html>
+<?php
+// Placement des boutons  :
+// - récupération des input à affecter d'un bouton :
+
+/*function idMenuBase($valeur)
+{
+	// Requete SQL pour trouver la valeur:
+	$requete = "SELECT Id FROM nav_mitem WHERE FormAAfficher = '$valeur';";
+	$db = Zend_Registry::getInstance()->get('db');
+	$resultat = $db->fetchAll($requete);
+	$valeur_a_retourner = base64_encode($resultat[0]['Id']);
+	return $valeur_a_retourner;
+}*/
+
+?>

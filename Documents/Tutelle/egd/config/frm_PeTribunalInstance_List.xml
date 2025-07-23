@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+	<passageSession>
+		<nom>PersonneId,ObligationId,BienId,CompteBancaireId</nom>
+		<valeur>0,0,0,0</valeur>
+	</passageSession>
+
+			<!-- ________________________________________________________________
+						Configuration Zend du formulaire
+			__________________________________________________________________ -->
+			
+			<formConfig>
+				<name>frm_PeTribunalInstance_List</name>		<!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method>
+				<elements>
+				<!-- ____________________   ZONE DE TABLEAU CLIQUABLE   __________________________ -->
+					<!-- listeTableau contiendra le tableau. Obligatoirement de type "textarea" -->
+					<listeTableau>
+						<type>textarea</type>
+					</listeTableau>
+
+					<ajoutPeTribunalInstance>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<cols>100</cols><!-- KLEE: A ne pas changer -->
+							<rows>3</rows>
+						</options>
+					</ajoutPeTribunalInstance>
+
+					<submitSauver>
+						<type>submit</type>
+						<options>
+							<label>Sauver</label>
+						</options>
+					</submitSauver>
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>
+				</elements>
+			</formConfig>
+			
+			<!-- ______________________________________________________________________
+
+					Configuration "métier" spécifique du formulaire
+			____________________________________________________________________________ -->
+
+			<formConfigSql>
+				<!-- _______________________   Alimentation des champs   _________________________________ -->
+				<defaultValues>
+					<!-- __________________  SQL de lecture de l'objet affiche  _____________________________ -->
+					<champsTexte>					
+						<!-- Dans le cadre d'une liste, le tag "for" indiquant la zone où écrire est indispensable,
+						 et le tag liste contenant "liste" permet d'indiquer qu'il s'agit d'une liste à afficher  -->
+						<defautValue for="listeTableau" liste="liste">
+							<sql>	SELECT Id AS donneeListe
+									, denomination AS 'Tribunal'
+									, 'act_PeTribunalInstance_CompleteRead' AS 'ACTION_FORM' 
+								FROM petribunalinstance_shortread ;
+							</sql>
+							<liste>donneeListe</liste> <!-- donnée qui sera transmise sous %POST_donneeListe% -->
+						</defautValue>
+					</champsTexte>
+
+					<!-- _______________  SQL d'alimentation des listes deroulantes __________________________ -->
+					<listesReference>
+					</listesReference>
+				</defaultValues>
+				
+				<!-- ______________________  SQL de definition des listes de liens _____________________________ -->
+				<liens>
+				</liens>
+
+				<!-- _________________________________    SQL des actions     _____________________________________ -->
+				<actions>
+					<submitSauver>
+						<validation>
+						</validation>
+					</submitSauver>
+				</actions>
+			</formConfigSql>
+			
+			<!-- ______________________________________________________________________
+							Mise en page du formulaire
+			_________________________________________________________________________ -->
+			<formConfigLayout>
+				<zone titre="Tribunaux d'instances" id="zone5">
+					<groupement>
+						<!-- Ici encore il faut indiquer que l'on traite une liste (par  liste="liste" )
+						 et il faut indiquer le fichier vers lequel on va se rediriger grace au tag "lien" -->
+						<input id="listeTableau" liste="liste" lien="frm_PeTribunalInstance_CompleteRead">
+						</input>
+						<input id="ajoutPeTribunalInstance" bouton="bas">
+							<!-- KLEE : Bouton qui permet l'ouverture du fichier destinataire dans une même page, sans popup : indiquer url="NOPOPUP" 
+									Fonctionne avec et sans passage de paramètres. -->
+							<lienPopup libelle="+ Créer un nouveau tribunal" url="NOPOPUP" idForm="frm_PeTribunalInstance_Create">
+							</lienPopup>
+						</input>
+					</groupement>
+				</zone>
+			</formConfigLayout>
+		</user>
+	</localhost>
+</form>

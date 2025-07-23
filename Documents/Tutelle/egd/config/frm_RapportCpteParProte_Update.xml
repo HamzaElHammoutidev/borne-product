@@ -1,0 +1,198 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+			<passageSession>
+				<nom></nom>
+				<valeur></valeur>
+			</passageSession>
+			
+		<!--*****************************************************************************
+			*********  Partie 1 (formConfig): Configuration Zend du formulaire  *********-->
+			<formConfig>
+				<name>frm_RapportCpteParProte_Update</name><!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method>
+				<elements>
+
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+
+					<note_generer>
+		  			<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Aucune donnée à saisir. Merci de valider.</value>
+							<cols>100</cols>
+							<rows>1</rows>
+						</options>
+		  		</note_generer>
+
+					<e_xType>
+            <type>hidden</type>
+            <options>
+							<readonly/>
+						</options>
+          </e_xType>
+          
+          <e_doc_id>
+            <type>hidden</type>
+            <options>
+							<readonly/>
+						</options>
+          </e_doc_id>
+          
+          <e_doc_url>
+            <type>hidden</type>
+            <options>
+							<readonly/>
+						</options>
+          </e_doc_url>
+          
+          <e_Name>
+            <type>hidden</type>
+            <options>
+							<readonly/>
+						</options>
+          </e_Name>
+          
+          <e_NomRapport>
+            <type>hidden</type>
+            <options>
+							<readonly/>
+						</options>
+          </e_NomRapport>
+          
+          <e_fkDossier>
+						<type>Select</type>
+						<options>
+							<label>Protégé</label>
+						</options>
+					</e_fkDossier>
+					
+					<e_DateSolde>
+            <type>customElement</type>
+            <options>
+              <validators>
+                <isDate>
+                  <validator>Date</validator>
+                </isDate>
+              </validators>
+              <label>Date arrêtée (jj/mm/aaaa)</label>
+            </options>
+          </e_DateSolde>
+          
+
+				<!-- Les boutons de niveau formulaire -->
+					<submitSauver>
+						<type>submit</type>
+						<options>
+							<label>Valider</label>
+						</options>
+					</submitSauver>
+					
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>
+
+				</elements>
+			</formConfig>
+			
+		<!--*******************************************************************************************
+			*******  Partie 2 (formConfigSql): Configuration "métier" spécifique du formulaire  *******-->
+			<formConfigSql><!-- Exemple d'architecture pour les requêtes SQL -->
+			<!--******** Si aiguillage statique **********-->
+			<!--****** SQL d'alimentation des champs *****-->
+				<defaultValues>
+					<!-- Lecture de l'objet présenté par le formulaire  -->
+					<champsTexte>
+<!--						<defautValue>
+							<sql>
+							SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+								, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+								, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+								, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+								, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+							) AS variables_session ;
+							</sql>
+						</defautValue> -->
+						<defautValue>
+							<sql> SELECT d.Id as e_doc_id
+										, d.xType as e_xType
+										, d.xNature as e_Name
+										, m.NomVisuel as e_NomRapport
+										, d.URL_acces_doc as e_doc_url
+										, d.Rapport_param02 as e_fkDossier
+										, DATE_FORMAT(d.Rapport_param03,'%%d/%%m/%%Y') as e_DateSolde
+										FROM tr_document d
+										LEFT JOIN report_modele m ON (d.xNature=m.Name)
+										WHERE d.id=%POST_id2update%;
+							</sql>
+						</defautValue>
+						
+					</champsTexte>
+						<!-- Rien puisqu'il s'agit d'un formulaire pour une création -->
+					<!-- 	Contenu des listes de références -->
+					<listesReference>
+						<!-- Liste des champs devant faire l'objet d'une requête SQL pour alimentation -->
+						<e_fkDossier>
+							<sql>	(SELECT -1 AS Id, '****** TOUS ******' AS Intitule)
+								UNION
+								(SELECT fkDossier AS Id, Denomination_NP AS Intitule FROM peprotegee_shortread WHERE fkClient=%SESSION_ClientId%)
+								ORDER BY Intitule;
+							</sql>
+							<valueCol>Id</valueCol>
+							<labelCol>Intitule</labelCol>
+						</e_fkDossier>
+			</listesReference>
+		</defaultValues>
+				
+			<!--********** SQL des actions **********-->
+				<actions>
+					<submitSauver>
+						<prevalidation>
+						</prevalidation>
+						<validation>
+							<sql> CALL PS_RapportURL_Update_Val(@xml, %SESSION_UserId%, %SESSION_ClientId%, %FIELD_e_fkDossier%, %FIELD_e_doc_id%
+							, %FIELD_e_xType%, %FIELD_e_Name%,%FIELD_e_NomRapport%,%FIELD_e_doc_url%,%SESSION_ClientId%,%FIELD_e_fkDossier%,IFNULL(DATE_FORMAT(%FIELD_e_DateSolde%,'%%Y%%m%%d'),'20091231'),null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null);
+							 SELECT @xml;
+							</sql>
+						</validation>
+					</submitSauver>
+				</actions>
+			</formConfigSql>
+
+		<!--*****************************************************************************
+			*********  Partie 3 (formConfigLayout): Mise en page du formulaire  *********-->
+			<formConfigLayout>
+				<zone titre="Détail du rapport">
+<!--					<groupement>
+						<input id="variables_session" type="note" />
+					</groupement> -->
+					<groupement>
+						<input id="note_generer" type="note"/>
+					</groupement>
+					<groupement alignement="vertical">
+						<input id="e_fkDossier" />
+						<input id="e_DateSolde" date="both"/>
+					</groupement>
+					<groupement>
+						<input id="e_doc_id" />
+						<input id="e_xType" />
+						<input id="e_Name" />
+						<input id="e_NomRapport" />
+						<input id="e_doc_url" />
+					</groupement>
+				</zone>
+			</formConfigLayout>
+			
+		</user>
+	</localhost>
+</form>

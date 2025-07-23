@@ -1,0 +1,934 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+  <localhost>
+    <user>
+
+  <passageSession>
+    <nom></nom>
+    <valeur></valeur>
+  </passageSession>
+
+<!-- ****************************************************
+*********  Configuration Zend du formulaire  ************
+********************************************************* -->
+<formConfig>
+  <name>frm_AssCon_Contribution_AssHos</name>
+  <method>post</method>
+  <elements>
+    <!-- Elements -->
+    <e_personne>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>99</cols><rows>1</rows>
+      </options>
+    </e_personne>
+
+    <e_listeAssiette>
+      <type>textarea</type>
+    </e_listeAssiette>
+    <e_ajoutAssiette>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>100</cols><!-- KLEE: A ne pas changer -->
+        <rows>3</rows>
+      </options>
+    </e_ajoutAssiette>
+
+    <e_ListeExoneration>
+      <type>textarea</type>
+    </e_ListeExoneration>
+    <e_ajoutExoneration>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>100</cols><!-- KLEE: A ne pas changer -->
+        <rows>3</rows>
+      </options>
+    </e_ajoutExoneration>
+
+    <e_ListeMission>
+      <type>textarea</type>
+    </e_ListeMission>
+
+    <e_ListePeriode_Tot>
+      <type>textarea</type>
+    </e_ListePeriode_Tot>
+  
+    <e_ListeHebergement>
+      <type>textarea</type>
+    </e_ListeHebergement>
+    <e_ajoutHebergement>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>100</cols><!-- KLEE: A ne pas changer -->
+        <rows>3</rows>
+      </options>
+    </e_ajoutHebergement>
+
+    <e_ListeFinanceur>
+      <type>textarea</type>
+    </e_ListeFinanceur>
+    <e_ajoutFinanceur>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>100</cols><!-- KLEE: A ne pas changer -->
+        <rows>3</rows>
+      </options>
+    </e_ajoutFinanceur>
+
+    <e_ListePeriode_c>
+      <type>textarea</type>
+    </e_ListePeriode_c>
+
+    <e_ListePeriode>
+      <type>textarea</type>
+    </e_ListePeriode>
+
+    <e_ListeFacture>
+      <type>textarea</type>
+    </e_ListeFacture>
+    <e_ajoutFacture>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>100</cols><!-- KLEE: A ne pas changer -->
+        <rows>3</rows>
+      </options>
+    </e_ajoutFacture>
+    <e_ajoutFactureManuelle>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>100</cols><!-- KLEE: A ne pas changer -->
+        <rows>3</rows>
+      </options>
+    </e_ajoutFactureManuelle>
+    
+    <listeFiche>
+      <type>textarea</type>
+    </listeFiche>
+    <ajoutFiche>
+      <type>textarea</type>
+      <options>
+        <readonly/><cols>143</cols><rows>3</rows>
+      </options>
+    </ajoutFiche>
+    
+    <!-- Boutons action -->
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>OK</label>
+      </options>
+    </submitSauver>
+    <!-- <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Annuler</label>
+      </options>
+    </submitAnnuler> -->
+
+  </elements>
+</formConfig>
+
+
+<!-- **************************************************
+*******  Comportement "métier" du formulaire    *******
+******************************************************* -->
+<formConfigSql>
+
+  <defaultValues>
+    <!-- ______  SQL de lecture de l'objet affiche  ___________ -->
+    <champsTexte>
+      <!-- "for" indique la zone a ecrire (indispensable) et le tag "liste" (='liste') indique qu'il s'agit d'une liste a afficher  -->
+      <defautValue for="e_listeAssiette" liste="liste">
+        <sql>
+SELECT s.Id AS donneeListe
+          , year(`s`.`DDebIncluse`) AS 'Année'
+          , IFNULL(FORMAT(SUM(r.Montant*ra_taux.Taux/100),2),'0,00') AS 'Ressources'
+          , s.xValidationStatut AS 'Statut'
+          , CONCAT('DOWN:act_SitAssiette_CompleteRead?SESSION_SitAssietteId=',s.Id) AS 'META_NAVIGATION'
+          , CONCAT('DOWN:act_SitAssiette_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=',s.Id) AS 'META_NAVIGATION_DELETE'
+          
+  FROM asscon_situation s
+        LEFT JOIN asscon_ressource r
+            ON ((    (`r`.`fkClient` = `s`.`fkClient`)
+                 AND (`r`.`fkDossier` = `s`.`fkDossier`)
+                 AND (`r`.`Annee` = year(`s`.`DDebIncluse`))))
+        LEFT JOIN asscon_regle ra_taux
+            ON (    ra_taux.xVersion = 'Ass2011-6'
+                AND ra_taux.xType = 'RegTauxRessource'
+                AND ra_taux.xCritere1 = r.xType
+                AND ra_taux.xCritere2 = r.xNature
+                )
+  WHERE s.fkClient=%SESSION_ClientId% AND s.fkDossier=%SESSION_DossierId% AND s.xType = 'SitAssiette'
+  GROUP BY s.Id
+  ORDER BY `Année` DESC;
+        </sql>
+        <liste>donneeListe</liste>
+      </defautValue>
+
+      <defautValue for="e_listeExoneration" liste="liste">
+        <sql>
+SELECT exo.Id AS sitExonerationId
+      , DATE_FORMAT(exo.DDebIncluse,'%%d%/%%m%/%%Y') AS `Début`
+      , DATE_FORMAT(exo.DFinExcluse,'%%d%/%%m%/%%Y') AS 'Fin (exclue)'
+      , CONCAT('DOWN:act_SitExoneration_CompleteRead?SESSION_SitExonerationId=', exo.Id) AS 'META_NAVIGATION'
+      , CONCAT('DOWN:act_SitExoneration_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', exo.Id) AS 'META_NAVIGATION_DELETE'
+  FROM asscon_situation exo
+  WHERE exo.fkClient=%SESSION_ClientId% AND exo.fkDossier=%SESSION_DossierId% AND exo.xType = 'SitExoneration'
+  ORDER BY `Début` DESC;
+        </sql>
+        <liste>sitExonerationId</liste>
+      </defautValue>
+
+      <defautValue for="e_ListeMission" liste="liste">
+        <sql>
+SELECT s.fkMotif AS donneeListe3
+      , DATE_FORMAT(s.DDebIncluse,'%%d%/%%m%/%%Y') AS Debut
+      , IFNULL(DATE_FORMAT(DATE_SUB(IF(s.DFinExcluse>'2099-01-01',Null,s.DFinExcluse), INTERVAL 1 DAY),'%%d%/%%m%/%%Y'), '-') AS Fin
+      , IFNULL(o.xTypeLibLong,'') AS 'Mesure de protection'
+      , IFNULL(libCou.LibelleLong,'') AS 'Périmètre'
+FROM  asscon_situation_c s
+  LEFT JOIN nmremregle libMes   ON  libMes.Name=s.xMotif
+  LEFT JOIN nmremregle libCou   ON  libCou.Name=s.xMotif2
+  <!-- MAN_202005006_Optimisation_Fcpe_flemolument obmesureprotection_shortread_entite au lieu de obmesureprotection -->
+  LEFT JOIN obmesureprotection_shortread_entite o ON o.fkClient=s.fkClient AND o.fkDossier=s.fkDossier AND o.Id=s.fkMotif
+  WHERE s.fkClient=%SESSION_ClientId% AND s.fkDossier=%SESSION_DossierId% AND s.xType='IndMission'
+  ORDER BY s.DDebIncluse DESC;
+        </sql>
+        <liste>donneeListe3</liste>
+      </defautValue>
+
+      <defautValue for="e_listeHebergement" liste="liste">
+        <sql>
+SELECT s.Id AS donneeListe4
+      , s.Periode_LibelleLong AS Période
+      , s.Nature_LibelleLong AS Situation
+      , s.TypEtab_LibelleCourt  AS 'Type établisst'
+, CONCAT( '{'
+        , '"icon":['
+                  , IFNULL(CONCAT('{"type" : "UPDATE"'
+                                , ', "action" : "DOWN:act_SitHebergement_Update?POST_id2update=', IFNULL(s.Id,0), '"'
+                                , ', "legend" : "Modifier", "mode" : "nopopup"}')
+                          , '{}')
+                  , ','
+                  , IFNULL(CONCAT('{"type" : "DELETE"'
+                                , ', "action" : "DOWN:act_SitHebergement_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', IFNULL(s.Id,0), '"'
+                                , ', "legend" : "Supprimer", "mode" : "popup"}')
+                          , '{}')
+              , ']'
+        , '}'
+        ) AS 'ICON_ACTION'
+  FROM  sithebergement s
+  WHERE s.fkClient=%SESSION_ClientId% AND s.fkDossier=%SESSION_DossierId%
+  ORDER BY IFNULL(s.DDebIncluse,'1900-01-01') DESC;
+        </sql>
+        <liste>donneeListe4</liste>
+      </defautValue>
+      
+      <defautValue for="e_listeFinanceur" liste="liste">
+        <sql>
+SELECT s.Id AS SitFinanceurId
+      , s.Periode_LibelleLong AS Période
+      , s.Alloc_LibelleLong AS 'Principale prestation'
+      , s.Complement1 AS Identifiant
+      , s.Complement2 AS Ref
+, CONCAT( '{'
+        , '"icon":['
+                  , IFNULL(CONCAT('{"type" : "UPDATE"'
+                                , ', "action" : "DOWN:act_SitFinanceur_Update?POST_id2update=', IFNULL(s.Id,0), '"'
+                                , ', "legend" : "Modifier", "mode" : "nopopup"}')
+                          , '{}')
+                  , ','
+                  , IFNULL(CONCAT('{"type" : "DELETE"'
+                                , ', "action" : "DOWN:act_SitFinanceur_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', IFNULL(s.Id,0), '"'
+                                , ', "legend" : "Supprimer", "mode" : "popup"}')
+                          , '{}')
+              , ']'
+        , '}'
+        ) AS 'ICON_ACTION'
+  FROM  sitfinanceur s
+  WHERE s.fkClient=%SESSION_ClientId% AND s.fkDossier=%SESSION_DossierId%
+  ORDER BY IFNULL(s.DDebIncluse,'1900-01-01') DESC;
+        </sql>
+        <liste>SitFinanceurId</liste>
+      </defautValue>
+
+      <defautValue for="e_ListePeriode_c" liste="liste">
+        <sql>
+SELECT p.Annee AS donneeListe6
+    , CONCAT(	YEAR(p.per_DDebIncluse)
+            , '\n', DATE_FORMAT(p.per_DDebIncluse,'%%d%/%%m%')
+            , ' au ', DATE_FORMAT(DATE_SUB(p.per_DFinExcluse, INTERVAL 1 DAY),'%%d%/%%m%/%%y')) AS 'Période'
+    , CONCAT(     'Assiette ress : ' , IFNULL(RegAssLibCourt,'')
+            ,'\n','Tarif mesure : '   , IFNULL(RegRemLibCourt,'')
+            ,'\n','Contrib Majeur : ', IFNULL(RegConLibCourt,'')) AS 'Réglementation&lt;br&gt;applicable'
+
+-- ****************************
+
+    , CASE
+      WHEN p.xBaremeRem ='Rem2018-9' THEN
+        CONCAT(       'Base tarifaire = ', IFNULL(p.RemMJPMPP_Base,'')
+              , '\n', IFNULL(p.txtTar2011Mes,'')
+              , '\n', IFNULL(p.txtTar2011Couv,'')
+              , '\n', IFNULL(p.txtTar2011Heb,'')
+              , '\n', 'Ress ', IFNULL(p.txtTar2011ResRe,'')
+              , '\n', '==> Tarif mensuel = ', IFNULL(p.RemMensReel,'')
+              )
+      WHEN p.xBaremeRem IN ('Rem2011-8','Rem2012-1') AND p.xBaremeContrib = 'Contrib2011-8' THEN
+        CONCAT(	  'Ress réel ', IFNULL(concat(ifnull(`p`.`IndResReel_Annee`,''),' : ',ifnull(round(`p`.`IndResReel_Valeur`,0),'-')),'')
+          , '\n', 'Ress prév ', IFNULL(concat(ifnull(`p`.`IndResProv_Annee`,''),' : ',ifnull(round(`p`.`IndResProv_Valeur`,0),'-')),'')
+          , '\n', 'Prest princ : ', IFNULL(p.SitFin_Valeur, ' - ')
+              )
+      WHEN p.xBaremeRem IN ('Rem2011-8','Rem2012-1') AND p.xBaremeContrib = 'Contrib2009' THEN
+        CONCAT(	  'Ress ', IFNULL(concat(ifnull(`p`.`IndResProv_Annee`,''),' : ',ifnull(round(`p`.`IndResProv_Valeur`,0),'-')),'')
+          , '\n', 'Ress ', IFNULL(concat(ifnull(`p`.`IndResReel_Annee`,''),' : ',ifnull(round(`p`.`IndResReel_Valeur`,0),'-')),'')
+          , '\n', 'Prest princ : ', IFNULL(p.SitFin_Valeur, ' - ')
+              )
+      WHEN p.xBaremeRem = 'Rem2009' THEN
+        CONCAT(       'Ress ', IFNULL(p.txtTar2009ResPr,'')
+              , '\n', 'Ress ', IFNULL(p.txtTar2009ResRe,'')
+              , '\n', 'Prest princ : ', IFNULL(p.SitFin_Valeur, ' - ')
+              )
+      WHEN xBaremeRem = 'Rem68' THEN
+        'Emoluments calculés\nsur la base de compte-rendu \nde diligences soumis \nau juge des tutelles'
+      END
+              AS 'Eléments tarifaires'
+
+-- *****************************
+
+    , CASE
+      WHEN p.xBaremeContrib IN ('Contrib2018-9','Contrib2019','Contrib2020','Contrib2021')  THEN
+        IFNULL(ROUND(p.ContribReel_a/12,2),'-')
+        
+      WHEN p.xBaremeRem IN ('Rem2011-8','Rem2012-1') AND p.xBaremeContrib = 'Contrib2011-8'  THEN
+        CONCAT(   "Sur base ", IFNULL(p.IndResReel_Annee,''), " : ", IFNULL(ROUND(p.ContribReel_a/12,2),'-')
+              , "\nSur base ", IFNULL(p.IndResProv_Annee,''), " : ", IFNULL(ROUND(p.ContribProv_a/12,2),'-')
+              , IF(p.Contrib2011_8_FcAnneeRess=p.Annee,CONCAT('\n&lt;b&gt;&lt;font color="red"&gt;Ecart sup. à +/- 5 smic hor.\nAnnée retenue : ',p.Annee,'&lt;/font&gt;&lt;/b&gt;'),'') 
+              )
+      WHEN p.xBaremeRem IN ('Rem2009','Rem2011-8','Rem2012-1') AND p.xBaremeContrib = 'Contrib2009'  THEN ''
+      ELSE
+        'NA'
+      END
+              AS 'Contribution\n mensuelle\n maxi du majeur'
+
+-- *****************************
+
+    , CASE
+      WHEN p.xBaremeRem IN ('Rem2011-8','Rem2012-1') AND p.xBaremeContrib = 'Contrib2009' THEN
+        CONCAT( "Provision : ", IFNULL(p.FcMajeurProv, '-')
+              , "\nDéfinitive : ", IFNULL(p.FcMajeurReel, '-')
+              )
+      WHEN p.xBaremeRem = 'Rem2009' THEN
+        CONCAT( "Provision : ", IFNULL(p.FcMajeurProv, '-')
+              , "\nDéfinitive : ", IFNULL(p.FcMajeurReel, '-')
+              )
+      WHEN p.xBaremeRem = 'Rem68' THEN
+        'NA'
+      ELSE
+      -- Comportement par défaut = on affiche le montant à facturer au majeur
+        IFNULL(p.FcMajeurReel, '-')
+      END
+              AS 'Contribution\n mensuelle\n effective'
+
+-- *****************************
+
+
+  FROM asscon_periode_c_completeread p
+    LEFT JOIN tr_bareme bbase     ON bbase.fkClient=0 AND bbase.xBareme=p.xBaremeRem 
+                                  AND bbase.xNature='RemMJPMPP_Base' 
+                                  AND YEAR(bbase.DebutPeriodeInclus)=p.Annee
+
+  WHERE p.fkClient=%SESSION_ClientId%
+    AND p.fkDossier=%SESSION_DossierId%
+    AND p.Annee #sup# (ValeurConstante_v2(%SESSION_ClientId%, 'AssConAnDebCalcInc')-1)
+  ORDER BY per_DDebIncluse DESC;
+        </sql>
+        <liste>donneeListe6</liste>
+      </defautValue>
+
+      <defautValue for="e_ListePeriode" liste="liste">
+        <sql>
+SELECT CONCAT(`pe`.`Annee`,LPAD(`pe`.`Mois`,2,'0')) AS donneeListe2
+    , CONCAT(LPAD(`pe`.`Mois`,2,'0'),'/',`pe`.`Annee`) AS Mois
+    , REPLACE(group_concat(DISTINCT concat(pe.IndMes_LibLong
+                              ,' du '
+                              ,date_format(pe.per_DDebIncluse,'%%d/%%m')
+                              ,' au '
+                              ,date_format((pe.per_DFinExcluse - interval 1 day),'%%d/%%m/%%y')
+                              )
+                    order by `pe`.`per_DDebIncluse` ASC 
+                    separator ' ; '
+                    )
+          ,' ; ','\n') AS Prestation
+<!--  /* Distinction obsolète depuis abandon des provisions en 2012  */
+    , IFNULL(FORMAT(SUM(pe.per_FcMajeurProv),2),'-') AS 'Provisions&lt;br&gt;calculées'
+    , IFNULL(FORMAT(SUM(pe.per_FcMajeurReel),2),'-') AS 'Définitif&lt;br&gt;calculé'
+-->
+    , IFNULL(FORMAT(SUM(pe.per_FcMajeurReel),2),'-') AS 'Participation&lt;br&gt;calculée'
+    , IFNULL(FORMAT(  (SELECT SUM(fl.Montant) AS Montant
+                        <!-- FROM flemolument_completeread fl -->
+                        FROM flemolument_shortread fl 
+                        WHERE fl.xType = 'FlEmolument'
+                          AND fl.xNature IN ('EmolDef', 'EmolProv')
+                          AND fl.f_xType = 'FcPeProtegee'
+                          AND fl.fkClient = pe.fkClient
+                          AND fl.fkDossConcerne = pe.fkDossier
+                          AND fl.AnneePrestation = pe.Annee
+                          AND fl.PerPrestMoisDebInc = pe.Mois
+                          AND fl.f_xValidationStatut != 'Valide')
+                    , 2)
+            ,'-') AS 'Factures en&lt;br&gt;préparation'
+    , IFNULL(FORMAT(  (SELECT SUM(fl.Montant) AS Montant
+                        <!-- FROM flemolument_completeread fl -->
+                        FROM flemolument_shortread fl 
+                        WHERE fl.xType = 'FlEmolument'
+                          AND fl.xNature IN ('EmolDef', 'EmolProv')
+                          AND fl.f_xType = 'FcPeProtegee'
+                          AND fl.fkClient = pe.fkClient
+                          AND fl.fkDossConcerne = pe.fkDossier
+                          AND fl.AnneePrestation = pe.Annee
+                          AND fl.PerPrestMoisDebInc = pe.Mois
+                          AND fl.f_xValidationStatut = 'Valide')
+                    , 2)
+            ,'-') AS 'Factures&lt;br&gt;validées'
+    <!-- On utilise une sous-requête plutôt qu'une jointure qui pose des pb de SUM   , SUM(DISTINCT IFNULL(ec.MontantDebit-ec.MontantCredit,0)) AS 'Ec. en bq en&lt;br&gt;64300 à 64330' -->
+    , IFNULL(FORMAT(  (SELECT SUM(IFNULL(ec.MontantDebit-ec.MontantCredit,0))
+                        FROM eccomptable ec
+                        WHERE ec.fkClient=pe.fkClient AND ec.fkDossier = pe.fkDossier
+                              AND ec.DateComptable BETWEEN STR_TO_DATE(CONCAT(pe.Annee,'-',pe.Mois,'-',1),'%%Y-%%c-%%e')
+                                                        AND LAST_DAY(STR_TO_DATE(CONCAT(pe.Annee,'-',pe.Mois,'-',1),'%%Y-%%c-%%e'))
+                              AND ec.xCleComptable IN ('64300','64310','64320','64330'))
+                    , 2)
+            ,'-') AS 'Paiements&lt;br&gt;comptabilisés&lt;br&gt;64300 à 64330'
+
+-- *****************************
+
+, CONCAT( '{'
+          , '"Définitif&lt;br&gt;calculé":"', 'Prov = ', GROUP_CONCAT(IFNULL(FORMAT(pe.per_FcMajeurProv,2),'-') SEPARATOR '+')
+                                            , '\nDéf = ', GROUP_CONCAT(IFNULL(FORMAT(pe.per_FcMajeurReel,2),'-') SEPARATOR '+'), '"'
+          , ',"Déjà&lt;br&gt;facturés":"."'
+          , ',"Facture en&lt;br&gt;préparation":"."'
+          , '}') AS INFO_BULLE 
+
+, Null AS ACTION_FORM
+  <!-- MAN_202005006_Optimisation_Fcpe_flemolument asscon_periode_c_m_shortread_libmes au lieu de  asscon_periode_c_m_completeread -->
+  FROM asscon_periode_c_m_shortread_libmes pe 
+
+  WHERE (pe.fkClient=%SESSION_ClientId%)
+    AND (pe.fkDossier=%SESSION_DossierId%)
+    AND (pe.Annee #inf# (YEAR(now())+2))
+    AND (pe.Annee #sup# (YEAR(now())-3))
+    AND (pe.Annee #sup# 2008)
+    AND (pe.Annee #sup# (ValeurConstante_v2(%SESSION_ClientId%, 'AssConAnDebCalcInc')-1))
+  GROUP BY pe.Annee DESC, pe.Mois DESC;
+        </sql>
+        <liste>donneeListe2</liste>
+      </defautValue>
+
+
+ 
+      <defautValue for="e_ListePeriode_Tot" liste="liste">
+        <sql>
+SELECT pe.Annee AS donneeListe100
+     , pe.Annee AS Annee
+     <!-- , REPLACE(group_concat(DISTINCT concat(pe.IndMes_LibLong -->
+                          <!-- ,' du ' -->
+                          <!-- ,date_format(pe.per_DDebIncluse,'%%d/%%m') -->
+                          <!-- ,' au ' -->
+                          <!-- ,date_format((pe.per_DFinExcluse - interval 1 day),'%%d/%%m/%%y') -->
+                          <!-- ) -->
+                <!-- order by `pe`.`per_DDebIncluse` ASC  -->
+                <!-- separator ' ; ' -->
+                <!-- ) -->
+              <!-- ,' ; ','\n') AS Prestation -->
+<!--  /* Distinction obsolète depuis abandon des provisions en 2012  */
+    , IFNULL(FORMAT(SUM(pe.per_FcMajeurProv),2),'-') AS 'Provisions&lt;br&gt;calculées'
+    , IFNULL(FORMAT(SUM(pe.per_FcMajeurReel),2),'-') AS 'Définitif&lt;br&gt;calculé'
+-->
+    , IFNULL(FORMAT(SUM(pe.per_FcMajeurReel),2),'-') AS 'Participation&lt;br&gt;calculée'
+    , IFNULL(FORMAT(  (SELECT SUM(fl.Montant) AS Montant
+                        <!-- FROM flemolument_completeread fl -->
+                        FROM flemolument_shortread fl 
+                        WHERE fl.xType = 'FlEmolument'
+                          AND fl.xNature IN ('EmolDef', 'EmolProv')
+                          AND fl.f_xType = 'FcPeProtegee'
+                          AND fl.fkClient = pe.fkClient
+                          AND fl.fkDossConcerne = pe.fkDossier
+                          AND fl.AnneePrestation = pe.Annee
+                          -- AND fl.PerPrestMoisDebInc = pe.Mois
+                          AND fl.f_xValidationStatut != 'Valide')
+                    , 2)
+            ,'-') AS 'Factures en&lt;br&gt;préparation'
+    , IFNULL(FORMAT(  (SELECT SUM(fl.Montant) AS Montant
+                        <!-- FROM flemolument_completeread fl -->
+                        FROM flemolument_shortread fl 
+                        WHERE fl.xType = 'FlEmolument'
+                          AND fl.xNature IN ('EmolDef', 'EmolProv')
+                          AND fl.f_xType = 'FcPeProtegee'
+                          AND fl.fkClient = pe.fkClient
+                          AND fl.fkDossConcerne = pe.fkDossier
+                          AND fl.AnneePrestation = pe.Annee
+                          -- AND fl.PerPrestMoisDebInc = pe.Mois
+                          AND fl.f_xValidationStatut = 'Valide')
+                    , 2)
+            ,'-') AS 'Factures&lt;br&gt;validées'
+    <!-- On utilise une sous-requête plutôt qu'une jointure qui pose des pb de SUM   , SUM(DISTINCT IFNULL(ec.MontantDebit-ec.MontantCredit,0)) AS 'Ec. en bq en&lt;br&gt;64300 à 64330' -->
+    , IFNULL(FORMAT(  (SELECT SUM(IFNULL(ec.MontantDebit-ec.MontantCredit,0))
+                        FROM eccomptable ec
+                        WHERE ec.fkClient=pe.fkClient AND ec.fkDossier = pe.fkDossier
+                              AND ec.DateComptable BETWEEN STR_TO_DATE(CONCAT(pe.Annee,'-',1,'-',1),'%%Y-%%c-%%e')
+                                                        AND LAST_DAY(STR_TO_DATE(CONCAT(pe.Annee,'-',12,'-',1),'%%Y-%%c-%%e'))
+                              AND ec.xCleComptable IN ('64300','64310','64320','64330'))
+                    , 2)
+            ,'-') AS 'Paiements&lt;br&gt;comptabilisés&lt;br&gt;64300 à 64330'
+
+-- *****************************
+
+, CONCAT( '{'
+          , '"Définitif&lt;br&gt;calculé":"', 'Prov = ', GROUP_CONCAT(IFNULL(FORMAT(pe.per_FcMajeurProv,2),'-') SEPARATOR '+')
+                                            , '\nDéf = ', GROUP_CONCAT(IFNULL(FORMAT(pe.per_FcMajeurReel,2),'-') SEPARATOR '+'), '"'
+          , ',"Déjà&lt;br&gt;facturés":"."'
+          , ',"Facture en&lt;br&gt;préparation":"."'
+          , '}') AS INFO_BULLE 
+
+, Null AS ACTION_FORM
+  <!-- MAN_202005006_Optimisation_Fcpe_flemolument asscon_periode_c_m_shortread_libmes au lieu de  asscon_periode_c_m_completeread -->
+  FROM asscon_periode_c_m_shortread_libmes pe 
+
+  WHERE (pe.fkClient=%SESSION_ClientId%)
+    AND (pe.fkDossier=%SESSION_DossierId%)
+    AND (pe.Annee #inf# (YEAR(now())+2))
+    AND (pe.Annee #sup# (YEAR(now())-3))
+    AND (pe.Annee #sup# 2008)
+    AND (pe.Annee #sup# (ValeurConstante_v2(%SESSION_ClientId%, 'AssConAnDebCalcInc')-1))
+  GROUP BY pe.Annee DESC -- ,pe.IndMes_Valeur
+  ORDER BY pe.Annee DESC -- ,pe.IndMes_LibLong;
+        </sql>
+        <liste>donneeListe100</liste>
+      </defautValue>
+    
+
+      <defautValue for="e_ListeFacture" liste="liste">
+        <sql>
+SELECT  f.Id AS FactureId
+      , f.No AS No
+      , IFNULL(DATE_FORMAT(f.DEmission,'%%d%/%%m%/%%Y'),'non émise') AS 'Emise le'
+      , f.Intitule AS 'Intitulé'
+      , SUM(fl.Montant) AS Montant
+      , f.Statut_LibelleCourt AS 'Statut'
+      , CONCAT('DOWN:act_', f.xType, '_CompleteRead?SESSION_FactureId=',f.Id, '#et#SESSION_DejaReglee=', IFNULL(SUM(fl.topReglee),0)) AS 'META_NAVIGATION'
+      , CONCAT('DOWN:act_FcPeProtegee_Update?POST_id2update=',f.Id) AS 'META_NAVIGATION_UPDATE'
+      , CONCAT( '{'
+          , '"icon":['
+          , IFNULL(CONCAT('{"type" : "LINK"'
+                        , ', "action" : "', CONCAT(egd.ValeurConstante('JasperReportPath')
+                                      , `DcRpGenerique_JasperURL`(`d`.`fkClient`,
+                                                    `d`.`Id`,
+                                                    `d`.`CleAleatoire`,
+                                                    `d`.`Courrier_xModele`,
+                                                    'RpMoFcPeProtegee'))
+                                  , '"'
+                        , ', "class" : "iconDownload"' 
+                        , ', "legend" : "Télécharger la facture"'
+                        , ', "mode" : "nopopup"}')
+                  , '{}')
+          , ','
+          <!-- , IFNULL(CONCAT('{"type" : "DELETE"' -->
+                        <!-- , ', "action" : "DOWN:act_', f.xType, '_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', IFNULL(f.Id,0), '"' -->
+                        <!-- , ', "legend" : "Supprimer", "mode" : "popup"}') -->
+                  <!-- , '{}') -->
+                  
+          <!-- DKH 05/06/2023: remplacer le code ci-dessus pour empécher la suppression d'une facture qui à fait l'objet d'un réglement -->
+          , IFNULL(IF(SUM(fl.topReglee)=0,
+                          CONCAT('{"type" : "DELETE"'
+                              , ', "action" : "DOWN:act_', f.xType, '_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', IFNULL(f.Id,0), '"'
+                              , ', "legend" : "Supprimer", "mode" : "popup"}')
+                              , '{}'
+                    )
+            , '{}')
+          <!-- FIN DKH -->
+      , ']'
+      , '}'
+      ) AS 'ICON_ACTION'
+    
+      -- , CONCAT('DOWN:act_', f.xType, '_CompleteRead?SESSION_FactureId=',f.Id) AS 'META_NAVIGATION'
+      -- , CONCAT('DOWN:act_', f.xType, '_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=',f.Id) AS 'META_NAVIGATION_DELETE'
+    -- , CONCAT('DOWN:act_DownloadFile?SESSION_id2download=',f.Id) AS 'META_NAVIGATION_DOWNLOAD'
+  <!-- MAN_202005006_Optimisation_Fcpe_flemolument fcpeprotegee_shortread_statut au lieu de fcpeprotegee -->
+  FROM fcpeprotegee_shortread_statut f
+    LEFT JOIN mjpm_factligne fl
+      ON  fl.fkClient = f.fkClient
+      AND fl.fkFacture = f.Id
+  LEFT JOIN tr_document d
+    ON d.fkClient=f.fkClient
+      AND d.fkDossier=0
+    AND d.xType='DcRpChoixMPFacture'
+    AND d.Rapport_param02=f.Id
+  WHERE f.fkClient=%SESSION_ClientId%
+    AND f.p_fkDossier=%SESSION_DossierId%
+  GROUP BY f.Id
+  ORDER BY f.No DESC;
+        </sql>
+        <liste>FactureId</liste>
+      </defautValue>
+
+      <defautValue for="listeFiche" liste="liste">
+        <sql>
+      SELECT Id AS donneeListeRp
+      , DATE_FORMAT(DateReelle, '%%d%/%%m%/%%Y') AS 'Date'
+      , Intitule AS 'Intitulé'
+      , Rapport_param03 AS 'Année'
+      <!--, CONCAT('DOWN:act_DownloadFile?SESSION_id2download=',Id) AS 'META_NAVIGATION'-->
+      , CONCAT('DOWN:act_DcGenerique_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=',Id) AS 'META_NAVIGATION_DELETE'
+      , CONCAT('DOWN:act_DownloadFile?SESSION_id2download=',Id) AS 'META_NAVIGATION_DOWNLOAD'
+      <!-- 202003002_optimisation_XML_Dcrapport : utilisation de la vue dcrapport_shortread au lieu de dcrapport -->
+      <!-- FROM dcrapport -->
+      FROM dcrapport_shortread
+      WHERE fkClient=%SESSION_ClientId% AND fkDossier=%SESSION_DossierId% AND xNature = 'DcRpAssConFicheIndiv' AND TopSuppr = 0
+      ORDER BY DateReelle DESC;
+        </sql>
+        <liste>donneeListeRp</liste>
+      </defautValue>
+        </champsTexte>
+
+            <!-- _______  SQL d'alimentation des listes deroulantes  ________ -->
+        <listesReference>
+    </listesReference>
+  </defaultValues>
+
+  <defautValuesHtml>
+    <defautValue for="e_DateBareme">
+      <sql>
+SELECT (SELECT DATE_FORMAT(IFNULL(sitc.DDebIncluse, sit0.DDebIncluse),'%%d%/%%m%/%%Y')
+          FROM asscon_situation sit0
+            LEFT JOIN asscon_situation sitc ON sitc.xType=sit0.xType AND sitc.xValeur=sit0.xValeur
+              AND sitc.fkClient=%SESSION_ClientId% AND sitc.fkDossier=0
+          WHERE sit0.fkClient=0 AND sit0.fkDossier=0 
+            AND sit0.xType='SitBaremeRem' AND sit0.xValeur='Rem2011-8') AS v_DateArrete2011
+
+    , (SELECT DATE_FORMAT(IFNULL(sitc.DDebIncluse, sit0.DDebIncluse),'%%d%/%%m%/%%Y')
+          FROM asscon_situation sit0
+            LEFT JOIN asscon_situation sitc ON sitc.xType=sit0.xType AND sitc.xValeur=sit0.xValeur
+              AND sitc.fkClient=%SESSION_ClientId% AND sitc.fkDossier=0
+          WHERE sit0.fkClient=0 AND sit0.fkDossier=0 
+            AND sit0.xType='SitBaremeRem' AND sit0.xValeur='Rem2012-1') AS v_DateArrete2012
+;
+      </sql>
+      <html>
+        <div class="font_default_color">
+          <p>Dates retenues pour le début d'application des barèmes :</p>
+          <p>  - Arrêté du 4 août 2011 => à partir du <strong><var>v_DateArrete2011</var> inclus.</strong></p>
+          <p>  - Arrêté du 6 janv 2012 => à partir du <strong><var>v_DateArrete2012</var> inclus.</strong></p>
+          <p><br/><strong>NB :</strong></p>
+          <p>Dans la théorie, la loi stipule qu'un arrêté est applicable au lendemain de sa publication au Journal Officiel. Ainsi, l'arrêté du 6 janvier 2012, publié au JO le 21 janvier 2012 est applicable à compter du 22 janvier 2012.</p>
+          <p>Dans la pratique, suivant les régions ou départements, on vous demandera d'appliquer le calcul à une autre date. Si tel est le cas, vous êtes en mesure de modifier la date d'application dans Proxima. Pour cela utilisez le crayon de modification en haut à droite de ce formulaire.</p>
+          <p>Rq : Cette date s'applique à tous les dossiers. Vous n'aurez besoin de la modifier qu'une seule fois.</p>
+        </div>
+      </html>
+    </defautValue>
+    
+    <defautValue for="e_NoteRessources">
+      <sql>
+<!-- MAN_202005006_Optimisation_Fcpe_flemolument peprotegee_shortread au lieu de peprotegee_completeread -->
+SELECT IFNULL(p.Denomination,'') AS v_MP_Denomination
+  FROM peprotegee_shortread p
+  WHERE p.fkClient=%SESSION_ClientId% AND p.fkDossier=%SESSION_DossierId%;
+      </sql>
+      <html>
+        <div class="font_default_color">
+          <p>Cliquer sur une ligne ci-dessous pour saisir/modifier les ressources annuelles permettant de calculer le tarif des prestations.</p>
+          <p><br/><strong>NB : Indiquer l'année de perception réelle des ressources. Proxima se chargera d'utiliser l'année qui convient en fonction des règles d'assiette. Attention ! Depuis le 01/01/19, pour le calcul de la <u>REMUNERATION 2021</u>, il faut créer l'<u>ANNEE 2020</u> (N-1 au lieu de N-2) puis indiquer les ressources évaluées en 2020.</strong></p>
+        </div>
+      </html>
+    </defautValue>
+
+    <defautValue for="e_NoteExoneration">
+      <html>
+        <div class="font_default_color">
+          <p>Indiquer ci-dessous les éventuelles périodes d'exonération de participation accordées par le préfet à la personne protégée.</p>
+        </div>
+      </html>
+    </defautValue>
+
+    <defautValue for="e_NoteMission">
+      <sql>
+SELECT CONCAT_WS( '&lt;br/&gt;'
+                , IF( COUNT(DISTINCT ob.Id)=0
+                    , "Aucune mesure saisie"
+                    , Null)
+                , IF( COUNT(DISTINCT IF( ob.xType!='ObTpsa' AND (ISNULL(IFNULL(ob.DateLevee,ob.DateFin)) OR IFNULL(ob.DateLevee,ob.DateFin)> NOW())
+                                       , ob.Id, Null )
+                            )>1
+                    , "!!! ATTENTION !!!&lt;br/&gt;Plusieurs mesures sont actives sur ce dossier.&lt;br/&gt;Clôturez les anciennes mesures dans le menu 'Protégé > Mesure de protection' sans quoi les calculs seront faussés."
+                    , Null)
+                , IF( COUNT(DISTINCT IF( ob.xType='ObTpsa' AND (ISNULL(IFNULL(ob.DateLevee,ob.DateFin)) OR IFNULL(ob.DateLevee,ob.DateFin)> NOW())
+                                       , ob.Id, Null )
+                            )>1
+                    , "TPSA non levée"
+                    , Null)
+                , IF( COUNT(DISTINCT IF( (IFNULL(ob.DateLevee,ob.DateFin)>NOW())
+                                        , ob.Id, Null)
+                            )>0
+                    , "Mesure avec date de fin future"
+                    , Null)
+                , GROUP_CONCAT( DISTINCT
+                                IF( ob.xType != 'ObTpsa'
+                                  , CONCAT_WS('\n'
+                                            , IF((ob2.DateAudience = ob.DateAudience)
+                                                , CONCAT('Double mesure : '
+                                                        , ob.xTypeLibCourt
+                                                        , ' le ', DATE_FORMAT(ob.DateAudience,'%%d/%%m/%%y')
+                                                        , ' ET '
+                                                        , ob2.xTypeLibCourt
+                                                        , ' le ', DATE_FORMAT(ob2.DateAudience,'%%d/%%m/%%y')
+                                                        )
+                                                , Null)
+                                            , IF((    (ob2.DateAudience #sup# ob.DateAudience)
+                                                  AND (ob.DateLevee IS NULL OR ob2.DateAudience #inf# ob.DateLevee) )
+                                                , CONCAT('(Détail : Recouvrement '
+                                                        , ob.xTypeLibCourt
+                                                        , ' de ', DATE_FORMAT(ob.DateAudience,'%%d/%%m/%%y')
+                                                        , ' à ', IFNULL(DATE_FORMAT(ob.DateLevee,'%%d/%%m/%%y'),"aujourd'hui")
+                                                        , ' ET ', ob2.xTypeLibCourt
+                                                        , ' de ', DATE_FORMAT(ob2.DateAudience,'%%d/%%m/%%y')
+                                                        , ' à ', IFNULL(DATE_FORMAT(ob2.DateLevee,'%%d/%%m/%%y'),"aujourd'hui")
+                                                        , ')')
+                                                , Null)
+                            --                , IF((ob.xEnCharge='actuel' AND ob2.xEnCharge = 'actuel'
+                            --                      AND DATEDIFF(ob2.DateAudience, ob.DateLevee)=1)
+                            --                    , 'Discontinuité 1j', Null)
+                                              )
+                                  , Null)
+                                SEPARATOR '\n'
+                              )
+              ) AS Anomalie
+  <!-- MAN_202005006_Optimisation_Fcpe_flemolument obmesureprotection_shortread_entite au lieu de obmesureprotection -->
+  FROM  obmesureprotection_shortread_entite ob
+    LEFT JOIN obmesureprotection_shortread_entite ob2
+          ON  ob2.fkClient = ob.fkClient
+          AND ob2.fkDossier = ob.fkDossier
+          AND ob2.xType != 'ObTpsa'
+          AND ob2.Id != ob.Id
+          AND (   (ob2.DateAudience > ob.DateAudience)
+               OR (ob2.DateAudience = ob.DateAudience AND ob2.Id>ob.Id) )  -- Evite de renvoyer à la fois ob2*ob et ob*ob2
+  WHERE ob.fkClient=%SESSION_ClientId% AND ob.fkDossier=%SESSION_DossierId%
+
+      </sql>
+      <html>
+        <div class="font_warning_color" align="center">
+          <p><b><var>Anomalie</var></b></p>
+        </div>
+      </html>
+    </defautValue>
+
+    <defautValue for="e_NoteHebergement">
+      <sql>
+SELECT IF(COUNT(s.Id)=0,'Aucune donnée saisie, vous devez saisir une période d''hébergement à l''aide du bouton ci-dessous','') AS Alerte
+  FROM  sithebergement s
+  WHERE s.fkClient=%SESSION_ClientId% AND s.fkDossier=%SESSION_DossierId%
+      </sql>
+      <html>
+        <div class="font_warning_color" align="center">
+          <p><var>Alerte</var></p>
+        </div>
+      </html>
+    </defautValue>
+    
+    <defautValue for="e_NotePrestation">
+      <sql>
+SELECT IF(COUNT(s.Id)=0,"Aucune période saisie, vous devez saisir la principale prestation sociale percue par le protégé pour permettre d'établir les statistiques DDETS.",'') AS Alerte
+  FROM  sitfinanceur s
+  WHERE s.fkClient=%SESSION_ClientId% AND s.fkDossier=%SESSION_DossierId%
+      </sql>
+      <html>
+        <div class="font_warning_color" align="center">
+          <p><var>Alerte</var></p>
+        </div>
+      </html>
+    </defautValue>
+
+    <defautValue for="e_NoteFacturation">
+      <html>
+        <div class="font_default_color">
+          <p>Ce tableau vous permet de contrôler mois par mois si les montants facturables ont bien été facturés.
+Les informations de tarification doivent avoir été saisies préalablement (voir le tableau ci-dessus).</p>
+          <p style="color:red">NB : La colonne "Paiements comptabilisés 64300 à 64330" correspond au cumul sur le mois des opérations en 64300/64310/64320/64330 constatées sur les comptes du protégé. Vous pouvez utiliser l'export Excel pour faire les sommes si besoin.</p>
+
+<!--          <p>La gestion des factures est provisoirement inaccessible.</p>
+          <p>Nous sommes mobilisés pour réactiver cette fonction au plus vite mais l'interruption durera probablement plusieurs heures.</p>
+          <p>Veuillez nous excuser pour la gêne occasionnée.</p>
+-->				</div>
+      </html>
+    </defautValue>
+
+    <defautValue for="e_NoteListeFacture">
+      <html>
+        <div class="font_warning_color">
+<!--          <p>La gestion des factures est provisoirement inaccessible.</p>
+          <p>Nous sommes mobilisés pour réactiver cette fonction au plus vite mais l'interruption durera probablement plusieurs heures.</p>
+          <p>Veuillez nous excuser pour la gêne occasionnée.</p>
+-->
+<!--					<p>Les annexes des factures ont eté provisoirement désactivées. Elles sont en cours de mise à jour pour intégrer les détails des nouveaux calculs.</p>
+          <p>La préparation de la facture ainsi que son édition hors annexes restent opérationnelle.</p>
+-->				</div>
+      </html>
+    </defautValue>
+
+  </defautValuesHtml>
+
+  <!-- ________  SQL de definition des listes de liens  _____ -->
+  <liens>
+  </liens>
+
+        <!-- ________   SQL des actions   _________ -->
+  <actions>
+    <submitSauver>
+      <validation><sql>CALL PS_void_RetourOk_Val(@xml); SELECT @xml;</sql></validation>
+    </submitSauver>
+  </actions>
+
+</formConfigSql>
+
+
+<!-- ****************************************************
+*************  Mise en page du formulaire  **************
+********************************************************* -->
+<!--<formConfigLayout update="TRANS:/act_CliPrefDecret_Update" >-->
+<formConfigLayout> 
+   <gauche>
+    <nouvellesActions>
+    </nouvellesActions>
+    <dossiers>
+      <input libelle="Financement public" lien="TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/../act_AssCon_EtatNominatif" />
+<!--		<input libelle="Déclaration semestrielle" lien="act_RapportCerfa1393201_Create" />
+      <input libelle="Demande Trim de Financement" lien="act_DcRpDemTrimFina_Create" />
+      <input libelle="Notice d'information + Recepisse" lien="act_DcRpNotice_Create" />
+      <input libelle="Charte du MP" lien="act_DcRpCharteMP_Create" />
+-->	</dossiers> 
+  </gauche>
+  
+<!--
+  <zone titre="Facturation et rémunération" id="zone0">
+    <groupement>
+      <html id="e_DateBareme" />  
+    </groupement>
+  </zone>
+-->
+  <zone titre="Ressources" id="zone10">
+    <groupement>
+            <!-- <input id="e_personne" type="note" /> -->
+      <html id="e_NoteRessources" />  
+      <!-- PAV1 : si on place e_note1 après l'élément de liste ci-dessous on a une erreur
+        PAV2 : si on place l'élément e_personne (mis en annotation) ci-dessus on a une erreur -->
+      <input id="e_listeAssiette" liste="liste" nom="donneeListe" espace="0" popup="false" droite="2,3" espaceColonne="1" iconeSelection="true" />
+      <input id="e_ajoutAssiette" bouton="bas">
+        <lienPopup libelle="+ Nouvelle année" url="#" idForm="act_SitAssiette_Create" />
+      </input>	
+    </groupement>
+  </zone>
+
+<!--
+  <zone titre="Périodes d'exonération de participation" id="zone20">
+    <groupement>
+      <html id="e_NoteExoneration" />
+    </groupement>
+    <groupement>
+      <input id="e_listeExoneration" liste="liste" nom="SitExonerationId" popup="false"/>
+      <input id="e_ajoutExoneration" bouton="bas">
+        <lienPopup libelle="+ Créer une nouvelle période" url="#" idForm="act_SitExoneration_Create" />
+      </input>
+    </groupement>
+  </zone>
+-->
+
+  <zone titre="Missions confiées au MJPM" id="zone30">
+    <groupement>
+      <html id="e_NoteMission" />
+    </groupement>
+    <groupement>
+      <input id="e_ListeMission" liste="liste" nom="donneeListe3" popup="false" />
+    </groupement>
+  </zone>
+
+  <zone titre="Hébergement du majeur" id="zone40">
+    <groupement>
+      <html id="e_NoteHebergement" />
+    </groupement>
+    <groupement>
+      <input id="e_listeHebergement" liste="liste" nom="donneeListe4" popup="false"/>
+      <input id="e_ajoutHebergement" bouton="bas">
+        <lienPopup libelle="+ Créer une nouvelle période" url="#" idForm="act_SitHebergement_Create" />
+      </input>
+    </groupement>
+  </zone>
+
+
+  <zone titre="Principale prestation sociale perçue" id="zone4">
+    <groupement>
+      <html id="e_NotePrestation" />
+    </groupement>
+    <groupement>
+      <input id="e_listeFinanceur" liste="liste" nom="SitFinanceurId" popup="false"/>
+      <input id="e_ajoutFinanceur" bouton="bas">
+        <lienPopup libelle="+ Créer une nouvelle période" url="#" idForm="act_SitFinanceur_Create" />
+      </input>
+    </groupement>
+  </zone>
+
+  <zone titre="Détail des prestations et de la participation du majeur" id="zone10">
+    <groupement>
+      <input id="e_ListePeriode_c" liste="liste" nom="donneeListe6" popup="false" />
+    </groupement>
+  </zone>
+
+  <zone titre="Suivi des prestations et de leur facturation" id="zone11">
+    <groupement>
+      <html id="e_NoteFacturation" />
+      <input id="e_ListePeriode" liste="liste" nom="donneeListe2" espace="0" popup="false" droite="3,4,5,6" espaceColonne="1"/>
+    </groupement>
+  </zone>
+  
+  <zone titre="Total annuel" id="zone100">
+    <groupement>
+      <input id="e_ListePeriode_Tot" liste="liste" nom="donneeListe100" espace="0" popup="false" espaceColonne="1" iconeSelection="true" />
+    </groupement>
+  </zone>
+  
+  <zone titre="Liste des factures" id="zone12">
+    <groupement>
+      <html id="e_NoteListeFacture" />  
+      <input id="e_ListeFacture" liste="liste" nom="FactureId" espace="0" popup="false" droite="4,5" espaceColonne="1" iconeSelection="true" />
+    </groupement>
+    <groupement type="static">
+      <input id="e_ajoutFacture" bouton="bas">
+        <lienPopup libelle="+ Créer une facture avec l'assistant" url="#" idForm="act_AssCon_Facturer1MP" />
+      </input>
+      <input id="e_ajoutFactureManuelle" bouton="bas">
+        <lienPopup libelle="+ Créer une facture en mode manuel" url="#" idForm="act_FcPeProtegee_Create" />
+      </input>
+    </groupement>
+  </zone>
+
+<!--
+  <zone titre="Fiches individuelles" id="zone13">
+    <groupement>
+      <input id="listeFiche" liste="liste" nom="donneeListeRp"/>
+      <input id="ajoutFiche" bouton="bas">
+        <lienPopup libelle="+ Nouvelle fiche" url="NOPOPUP" idForm="DOWN:act_DcRpChoixMPAnnee_Create?POST_donneeListe=RpMoAssConFicheIndiv">
+        </lienPopup>
+      </input>
+    </groupement>
+  </zone>
+-->
+</formConfigLayout>
+
+
+    </user>
+  </localhost>
+</form>

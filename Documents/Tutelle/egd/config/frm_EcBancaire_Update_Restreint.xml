@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="utf-8"?>
+<form>
+  <localhost>
+    <user>
+      <!-- *********** XML genere le 2009-04-19 02:12:26 avec la version 1 de tools_ConstruireXml ******** -->
+      <!-- ****** Preambule : variables de session, etc. ****** -->
+      <!-- Pas de preambule requis pour ce formulaire -->
+
+      <!-- ****** Configuration Zend du formulaire ******* -->
+      <formConfig>
+        <name>frm_EcBancaire_Update_Restreint</name>
+        <method>post</method>
+        <elements>
+          <e_DateOperation>
+            <type>customElement</type>
+            <options>
+              <validators>
+                <isDate>
+                  <validator>Date</validator>
+                </isDate>
+              </validators>
+              <label>Date d'opération (jj/mm/aaaa)</label>
+              <required>True</required>
+            </options>
+          </e_DateOperation>
+          <e_Libelle>
+            <type>text</type>
+            <options>
+              <label>Libellé de l'opération</label>
+            </options>
+          </e_Libelle>
+          <e_NumPiece>
+            <type>text</type>
+            <options>
+              <label>N° de pièce</label>
+            </options>
+          </e_NumPiece>
+          <e_fkDocument>
+            <type>select</type>
+            <options>
+              <label>Document comptable</label>
+            </options>
+          </e_fkDocument>
+          <e_Commentaires>
+            <type>text</type>
+            <options>
+              <label>Commentaires</label>
+            </options>
+          </e_Commentaires>
+          <e_xStatutOrdre>
+            <type>select</type>
+            <options>
+              <label>Statut</label>
+              <required>True</required>
+            </options>
+          </e_xStatutOrdre>
+          <submitSauver>
+            <type>submit</type>
+            <options>
+              <label>Valider</label>
+            </options>
+          </submitSauver>
+          <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Annuler</label>
+            </options>
+          </submitAnnuler>
+        </elements>
+      </formConfig>
+      <!-- ****** Configuration metier du formulaire ******* -->
+      <formConfigSql>
+        <defaultValues>
+          <!-- SQL de lecture du (ou des) objet(s) existant -->
+          <champsTexte>
+            <defautValue>
+              <sql>SELECT xStatutOrdre AS e_xStatutOrdre
+												, DATE_FORMAT(DateComptable,'%%d%/%%m%/%%Y') AS e_DateOperation
+												, Libelle AS e_Libelle
+												, NumPiece AS e_NumPiece
+												, fkDocument AS e_fkDocument
+												, Commentaires AS e_Commentaires
+									FROM ecbancaire
+									WHERE fkClient=%SESSION_ClientId% AND fkDossier=%SESSION_DossierId% 
+										AND Id=%POST_id2update%;
+              </sql> 
+            </defautValue>
+          </champsTexte>
+          <!-- SQL d'alimentation des listes deroulantes  -->
+          <listesReference>
+            <e_xStatutOrdre>
+              <sql>Select Name as Name, LibelleLong as LibelleLong FROM nmecbstatutordre;</sql>
+              <valueCol>Name</valueCol>
+              <labelCol>LibelleLong</labelCol>
+            </e_xStatutOrdre>
+          </listesReference>
+        </defaultValues>
+        <!-- SQL d'execution des actions -->
+        <actions>
+          <submitSauver>
+            <validation>
+              <sql>CALL PS_EcBancaire_Update_Restreint_Val(@xml, %SESSION_UserId%, %SESSION_ClientId%, %SESSION_DossierId%
+												, %POST_id2update%
+												, Null
+												, %FIELD_e_DateOperation%
+												, %FIELD_e_Libelle%
+												, Null, %FIELD_e_xStatutOrdre%
+												, Null, %FIELD_e_NumPiece%, %FIELD_e_fkDocument%
+												, Null, %FIELD_e_Commentaires%);
+									SELECT @xml;
+              </sql>            
+	     </validation>
+          </submitSauver>
+        </actions>
+      </formConfigSql>
+      <!-- *********** Mise en page du formulaire *********** -->
+      <formConfigLayout>
+        <!-- Début de formConfigLayout -->
+        <zone titre="Modification d'une ligne de relevé bancaire déjà pointée ou/et rapprochée" id="zone1">
+          
+          <groupement  alignement="vertical">
+            <input id="e_DateOperation" date="both" />
+						<input id="e_Libelle"  taille="xl" />
+          </groupement>
+          <groupement>
+            <input id="e_NumPiece" taille="moyen" />
+						<input id="e_fkDocument"  />
+          </groupement>
+          <groupement alignement="vertical">
+          <input id="e_xStatutOrdre"  />
+          <input id="e_Commentaires"  taille="xl" />
+          </groupement>
+        </zone>
+         <!-- Fin de formConfigLayout -->
+      </formConfigLayout>
+    </user>
+  </localhost>
+</form>

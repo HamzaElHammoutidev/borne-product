@@ -1,0 +1,121 @@
+<?php 
+echo $this->docType();
+include_once 'entete.phtml';
+include_once 'menu.phtml';
+?>	
+<div id="corps">
+		<div id="colcentregrand">
+			<h3 class="vert">assistant de notification</h3>
+			<div class="zone">
+				<div class="intzone">
+					<form enctype="application/x-www-form-urlencoded" method="post" action="" class='nopadding'>
+
+					<?php 
+					$listeCourrier = $this->listeCourrier;
+					$compte = 0;
+					foreach($listeCourrier as $infos)
+					{
+						$compte ++;
+					}
+						
+					if($compte != 0)
+					{
+						if(!empty($this->message))
+						{
+							echo "<div align='center'><b><font color='red'>".$this->message."</font></b></div><br>";
+						}
+					
+					?>
+					<table class='tableau' style="border:1px solid black;text-align:left;">
+						<tr style="font-weight:bold;height:25px;padding-left:1px;font-family:arial;font-size:11px;">
+							<th style="width:260px;">Contrats/Oblig./Droits</th>
+							<th style="width:415px;">Tiers à notifier</th>
+							<th style="width:100px;"></th>
+							<th style="width:212px;">Options</th>
+							</tr>
+			
+			<?php 
+			$listeCourrier = $this->listeCourrier;
+			//zend_debug::dump($listeCourrier);die();
+			$numeroLigne=0;
+			foreach($listeCourrier as $infos)
+			{
+				// Quel est l'état ?
+				$etat = $infos['etat'];
+				$option = $infos['option'];
+				$plus = "";
+				if($etat == 'OkPourEnvoi')
+				{
+					$plus = '<img src="'.$this->baseUrl().'/img/picto_ok.gif" />';
+					
+				}
+				if($etat == 'Envoye')
+				{
+					$plus = '<font style="font-family:arial;font-size:11px;color:green;font-weight:bold;">Fait</font>';
+					$affich_option = '<img src="'.$this->baseUrl().'/img/picto_ok.gif" />';
+				}
+				
+				// Etat nécessitant plus d'informations:
+				if(empty($plus))
+				{
+					if(!empty($option))
+					{
+						$plus = '<img src="'.$this->baseUrl().'/img/picto_waiting.gif" />';
+					}
+					else
+					{
+						$plus = '<font style="font-family:arial;font-size:11px;color:red;font-weight:bold;">KO</font>';
+						$affich_option = 'Pas d\'option définie';
+					}
+				}
+				if(empty($affich_option))
+				{
+					$affich_option = $option;
+				}
+				
+				$contrat = str_replace("\n","<br>",$infos['contrat']);
+				$adresse_tiers = str_replace("\n","<br>",$infos['tiers']);
+				echo "<tr><td style=\"font-family:arial;font-size:11px;\" valign='top'>$contrat</td>";			
+				echo "<td style=\"font-family:arial;font-size:11px;\" valign='top'>".$adresse_tiers."</td>";
+				echo "<td style=\"font-family:arial;font-size:11px;\" valign='top' align='center'>$plus</td>";
+				echo "<td style=\"font-family:arial;font-size:11px;\" valign='top'>$affich_option</td></tr>";
+				
+				$numeroLigne++;
+			}
+			echo "</table><div class='clear'></div><div style=\"text-align:center;\">".$this->listeCourrier."</div>";?>
+		<div class="clear h10"></div><div class="clear h10"></div>
+			<table><tr>
+				<td style="font-family:arial;font-size:11px;" valign='top'>Options de validation des courriers : </td>
+				<td style="font-family:arial;font-size:11px;">
+					<input type='radio' name='actions' value='verifie'>Vérifier et finaliser les courriers</input><br>
+					<input type='radio' name='actions' value='envoyer' selected="selected">Envoyer automatiquement les courriers</input>
+				</td>
+			</tr></table>
+			
+				<div class="boutons">
+					<div class="bouton">
+						<input type="submit" name="valider" value="Valider"/>
+					</div>		
+				</div><!-- fin de <div class="boutons"> -->
+						
+				<div class="clear"></div>
+				<?php 
+					}
+					else
+					{
+						echo "<div style=\"text-align:center;\">Aucun courrier à lister</div>";
+					}
+				
+				?>		
+				</div>
+			</div>	
+			</form>
+		</div>
+
+		<div class="clear"></div>
+	</div>
+	<div id="piedpage"><a href="#">Actualit&eacute;s</a>|<a href="#">Infos l&eacute;gales</a>|<a href="#">Qui sommes-nous ?</a>|<a href="#">Partenaires</a>|<a href="#">Aide</a>|<a href="#">FAQ</a>|<a href="#">Plan du site</a>|<a href="#">Contact</a>
+</div>
+</div>
+</body>
+</html>

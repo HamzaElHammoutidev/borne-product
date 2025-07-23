@@ -1,0 +1,184 @@
+<?php
+echo $this->docType();
+// Base de l'url pour les images
+$baseUrl = $this->baseUrl();
+?>
+<script type="text/javascript">
+	function attente(id)
+	{
+		var choix = document.getElementById('confirm'+id).options[document.getElementById('confirm'+id).selectedIndex].value;
+		if(choix == 'pdf')
+		{
+			if (document.all) 
+			{
+				document.getElementById('div'+id).style.setAttribute("cssText","display:none;");
+				document.getElementById('textpdf'+id).style.setAttribute("cssText","display:block;float:right;width:180px;margin-top:14px;text-align:center;");
+			}
+			document.getElementById('div'+id).setAttribute("style","display:none;");
+			document.getElementById('textpdf'+id).setAttribute("style","display:block;float:right;width:180px;margin-top:14px;text-align:center;");
+		}
+		if(choix == 'courrier'){
+			if (document.all) {
+				document.getElementById('div'+id).style.setAttribute("cssText","display:none;");
+				document.getElementById('textcourrier'+id).style.setAttribute("cssText","display:block;float:right;width:180px;margin-top:14px;text-align:center;");
+			}
+			document.getElementById('div'+id).setAttribute("style","display:none;");
+			document.getElementById('textcourrier'+id).setAttribute("style","display:block;float:right;width:180px;margin-top:14px;text-align:center;");
+		}
+	}
+</script>
+<?php 
+include_once 'entete.phtml';
+include_once 'menu.phtml';
+?>
+<div id="corps">
+<div id="colgauche">
+			<?php
+			echo $this->render ( "gauche.phtml" )?>
+</div>
+<div id="colcentre">
+<h3 class="vert">Liste des fichiers g&eacute;n&eacute;r&eacute;s</h3>
+<div class="zone paddingZone">
+
+<div class="intzone">
+<div class="clear debutDeZone"></div>
+						<?php
+						$listeUrl = $this->listeUrl;
+						if(!empty($listeUrl)){
+							// Pagination
+							echo "<div style=\"text-align:center;padding-bottom:5px;\">".$this->listeUrl."</div>";
+							echo '<div class="tableau">
+							<div class="headers">
+								<div class="w15pc">Date</div>
+								<div class="w53pc">Description du document</div>
+								<div class="clear"></div>
+							</div>';
+							$i = 0;
+							foreach ( $listeUrl as $resultat ) {
+								if(!empty($resultat ['nom'])){
+									$dateCreation = $resultat ['dateCreation'];
+									
+									if ($dateCreation != "") {
+										// Traitement de l'affichage de la date
+										$exploser = explode ( " ", $dateCreation );
+										$date = explode ( "-", $exploser [0] );
+										$dateFrancaise = $date [2] . "/" . $date [1] . "/" . $date [0] . " " . $exploser [1];
+									} else {
+										$dateFrancaise = "";
+									}
+									
+									$adresseDocument = $resultat ['adresseDocument'];
+									$nomFichier = $resultat ['nom'];
+									if (! empty ( $nomFichier )) {
+										$adresseTelechargement = "/index/index/xml/envoi_fichier?adresse=" . base64_encode ( $adresseDocument ) . "&realName=" . base64_encode ( $nomFichier )."&exec=1"; //$this->baseUrl() .
+									}
+									// adresse Zoho
+									$urlZoho = $resultat ['urlZoho'];
+									//Zend_Debug::dump($urlZoho);
+									$class = "cells";
+									$bouton = "";
+									$classBouton="";
+									if ($i % 2 == 0) {
+										$class = "cells pair";
+										$bouton = "gris";
+										$classBouton = "class='gris'";
+									}
+									$i ++;
+									$affichage = "<div class='$class'><form id='formulaire' method='POST' action='" . $this->baseUrl () . "/gestionfichier' enctype='application/x-www-form-urlencoded'>";
+									$affichage .= "<input type='hidden' name='iddoc' value='" . $resultat ['id'] . "'/>";
+									$affichage .= "<input type='hidden' name='address_download' value='" . $adresseTelechargement . "'/>";
+									$affichage .= "<input type='hidden' name='address_zoho' value='" . $urlZoho . "'/>";
+									$affichage .= "<div class='w15pc'>".$dateFrancaise."</div>";
+									$affichage .= "<div class='w53pc'>";
+									$affichage .= "<div>Destinataire&nbsp;:&nbsp;<div style=\"font-weight:bold;\">".stripslashes($resultat ['destinataire'])."</div></div>";
+									if(empty($resultat ['adr_id'])){
+										$affichage .= "<div style=\"padding-top:1px;color:red;\">Vos coordonnées de compte client ne sont pas définies !</div>";
+									}
+									$affichage .= "<div>Objet&nbsp;:<br /><span style=\"font-weight:bold;\">".stripslashes($resultat ['Courrier_objet'])."</span></div>";
+									$affichage .= "<div>Fichier&nbsp;:<br />".$nomFichier."</div>";
+									$affichage .= "</div>";
+									// Association du pdf correspondant
+									$existpdf = 0; // variable d'état de l'existence du doc pdf
+									if(!empty($this->listepdf)){
+										foreach($this->listepdf as $val){
+											$tabnompdf = explode(".",$val['nom']);
+											$tabnomodt = explode(".",$nomFichier);
+											if($tabnompdf[0] == $tabnomodt[0]){
+												// Download document au format pdf
+												$affichage .= "<div style=\"clear:both;zoom:1;width:142px;text-align:center;\"><a href=\"" . $this->baseUrl () . "/listing/index/pdf/" . $resultat ['id'] . "\" style=\"padding-left:5px;color:blue;text-decoration:none;\" title=\"Télécharger le document au format pdf\">Version Pdf&nbsp;:&nbsp;<img src=\"" . $this->baseUrl () . "/img/pdf.gif\" style=\"float:none;\" width=18 height=16 align=\"absbottom\" /></a></div>";
+												$existpdf = 1;
+											}
+										}
+									}
+									// Association des pièces jointes correspondantes
+									if(!empty($this->listepiecejointe)){
+										$affichage .= "<div style=\"clear:both;height:0px;font-size:0px;line-height:0px;\"></div><div style=\"margin-top:8px;border: 1px solid #6e6e6e;\">";
+										$affichage .= "<div style=\"clear:both;padding-left:8px;\"><u>Pièces jointes :</u></div>";
+										foreach ($this->listepiecejointe as $val2){
+											if($resultat['id'] == $val2['fkBien']){
+												$affichage .= "<div style=\"clear:both;zoom:1;width:48%;padding:4px 8px 1px;float:left;\"><a href=\"" . $this->baseUrl () . "/listing/index/pdf/" . $val2['Id'] . "\" style=\"color:blue;text-decoration:none;\" title=\"Télécharger le document au format pdf\">".$val2['Doc_nom']."</a></div>";
+												$affichage .= "<div class='w53fichierpc'>".$val2['DCreation']."</div>";
+												$affichage .= "<div class='w63fichierpc'>Taille</div>";
+											}
+										}
+										$affichage .= "<div style=\"clear:both;height:0px;font-size:0px;line-height:0px;\"></div></div>";
+									}
+									$affichage .= '<div class="cellsubmit">'."<select name='confirm" . $resultat ['id'] . "' id='confirm" . $resultat ['id'] . "'>";
+									if ($urlZoho != "") {
+										$affichage .= "<option value='zoho'>Ouvrir avec Zoho</option>";
+									}
+									if ($adresseDocument != "") {
+										$affichage .= "<option value='download'>Télécharger sur votre ordinateur</option>";
+									}
+									if(!empty($resultat ['adr_id']) && $existpdf === 1){
+										$affichage .= "<option value='courrier'>Envoyer par courrier</option>";
+									}
+									if($existpdf === 0){
+										$affichage .= "<option value='pdf'>Convertir en PDF</option>";
+									} else {
+										$affichage .= "<option value='pdf'>Actualiser le PDF</option>";
+									}
+									$affichage .= "<option value='supprimer'>Supprimer ce courrier</option>";
+									$affichage .= "</select>";
+									$affichage .= "<div id=\"div" . $resultat['id'] . "\"><div class='boutons'><div class='bouton $bouton'><input type=\"submit\" value=\"Confirmer\" onclick=\"javascript:attente('".$resultat['id']."');\" $classBouton/></div></div></div>";
+									$affichage .= "<div id=\"textpdf" . $resultat['id'] . "\" style=\"display:none;\">G&eacute;n&eacute;ration du pdf...</div>";
+									$affichage .= "<div id=\"textcourrier" . $resultat['id'] . "\" style=\"display:none;\">Appel de la proc&eacute;dure...</div>";
+									$affichage .= "<div class='clear'></div>";
+									$affichage .= "</div></form></div>\n";
+									echo $affichage;
+								}
+							}
+							echo '</div>';
+							// Pagination
+							echo "<div style=\"text-align:center;padding-top:5px;\">".$this->listeUrl."</div>";
+						} else {
+							echo "<p><strong>Actuellement, aucun document n'est associé à votre compte.</strong></p>";
+						}
+						?>
+					</div>
+</div>
+</div>
+
+<div id="coldroite"> 
+<div class="assistance">
+<h3>Assistance</h3>
+<ul>
+	<li><a href="#">Email</a></li>
+	<li><a href="#">FAQ</a></li>
+	<li><a href="#">Aide contextuelle</a></li>
+</ul>
+<form name="assistance" method="post" action=""><label for="recherche">Rechercher</label>
+<input type="text" value="" id="recherche" name="recherche" />
+<button type="submit" value="" name="rch_button"><span>Rechercher</span></button>
+</form>
+</div>
+<?php include_once('lienEtPiedPage.phtml');?>
+</div>
+<?php 
+// Popup pour nouvelle fenetre Zoho
+if(!empty($this->layout()->popupzoho)){
+	echo $this->layout()->popupzoho;
+}
+?>
+</body>
+</html>

@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+		
+			<!-- ______________________________________________________
+
+						Configuration Zend du formulaire
+			______________________________________________________ -->
+			
+			<formConfig>
+				<name>frm_PeHab_Delete_Profil</name><!-- L'id html du formulaire : <form id="...  -->
+				  <method>post</method>
+          <elements>
+            <variables_session>
+            <type>textarea</type>
+              <options>
+                <readonly/>
+                <value>Var session = ?</value>
+                <cols>100</cols> <rows>1</rows>
+              </options>
+            </variables_session>
+          <!-- Les boutons de niveau formulaire -->
+            <submitValider>
+              <type>submit</type>
+              <options>
+                <label>Supprimer</label>
+              </options>
+            </submitValider>
+            <submitAnnuler>
+              <type>submit</type>
+              <options>
+                  <label>Annuler</label>
+              </options>
+            </submitAnnuler>
+          </elements>
+          </formConfig>
+			
+			<!-- ________________ Configuration "métier" spécifique du formulaire ______________________ -->
+			<formConfigSql>
+				<defaultValues>
+					<!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+					<champsTexte>
+					</champsTexte>
+					<!-- _________________ SQL d'alimentation des listes de références _________________________ -->
+					<listesReference>
+          </listesReference>
+        </defaultValues>
+        <defautValuesHtml>
+          <defautValue for="Denomination">
+          <sql>
+  SELECT (CONCAT( 'Voulez-vous vraiment supprimer le profil &lt;b&gt;"'
+              , hp.Name, '"&lt;/b&gt; ?')
+              ) AS v_Denomination
+      FROM hab_profil hp
+      WHERE hp.Id = %SESSION_Id2Delete%
+      ;
+          </sql>
+          <html>
+            <div class="font_default_color">
+            <var>v_Denomination</var>
+            </div>
+          </html>
+          </defautValue>
+      </defautValuesHtml>
+				<actions>
+					<submitValider>
+						<validation>
+              <sql>
+  CALL PS_PeHab_DeleteProfil_Val( @xml
+                                , %SESSION_UserId%
+                                , %SESSION_ClientId%
+                                , %SESSION_Id2Delete%
+                                ); 
+  SELECT @xml;
+              </sql>
+						</validation>
+					</submitValider>
+				</actions>
+			</formConfigSql>
+			
+			<!-- _________________________________________________________________________
+							Mise en page du formulaire
+			______________________________________________________________________________ -->
+			<formConfigLayout>
+				<zone titre="Suppression" id="zone1">
+                <groupement type="static">
+                    <html id="Denomination" />
+                </groupement>
+				</zone>
+			</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

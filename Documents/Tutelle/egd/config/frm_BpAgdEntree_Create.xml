@@ -1,0 +1,193 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+<!--*****************************************************************************
+*********  Partie 1 (formConfig): Configuration Zend du formulaire  *********-->
+<formConfig>
+  <name>frm_BpAgdEntree_Create</name><!-- L'id html du formulaire : <form id="...  -->
+  <method>post</method>
+  <elements>
+
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+
+    <e_fkAgenda>
+      <type>Text</type>
+      <options>
+        <label>Agenda</label>
+      </options>
+    </e_fkAgenda>
+
+    <e_Objet>
+      <type>Text</type>
+      <options>
+        <label>Objet</label>
+        <required>True</required>
+      </options>
+    </e_Objet>
+    <e_Description>
+      <type>textarea</type>
+      <options>
+        <label>Description</label>
+        <cols>75</cols> <rows>8</rows>
+      </options>
+    </e_Description>
+    
+    <e_DateDeb>
+      <type>customElement</type>
+      <options>
+        <validators>
+        <isDate>
+          <validator>Date</validator>
+        </isDate>
+        </validators>
+        <label>Date</label>
+        <required>True</required>
+      </options>
+    </e_DateDeb>
+    <e_HeureDeb>
+      <type>Text</type>
+      <options>
+        <label>Heure</label>
+        <required>True</required>
+      </options>
+    </e_HeureDeb>
+    
+    <e_DateFin>
+      <type>customElement</type>
+      <options>
+        <label>Date</label>
+		<infoBulle>Facultatif : si la date de fin est identique à la date de début il n'est pas nécessaire de la saisir</infoBulle>
+        <validators>
+        <isDate>
+          <validator>Date</validator>
+        </isDate>
+        </validators>
+      </options>
+    </e_DateFin>
+    <e_HeureFin>
+      <type>Text</type>
+      <options>
+        <label>Heure</label>
+        <required>True</required>
+      </options>
+    </e_HeureFin>
+
+  <!-- Les boutons de niveau formulaire -->
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Enregistrer</label>
+      </options>
+    </submitSauver>
+    
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Annuler</label>
+      </options>
+    </submitAnnuler>
+
+  </elements>
+</formConfig>
+			
+<!--*******************************************************************************************
+*******  Partie 2 (formConfigSql): Configuration "métier" spécifique du formulaire  *******-->
+<formConfigSql><!-- Exemple d'architecture pour les requêtes SQL -->
+<!--******** Si aiguillage statique **********-->
+<!--****** SQL d'alimentation des champs *****-->
+  <defaultValues>
+    <!-- Lecture de l'objet présenté par le formulaire  -->
+    <champsTexte>
+<!--						<defautValue>
+        <sql>
+        SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+          , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+          , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+          , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+        ) AS variables_session ;
+        </sql>
+      </defautValue>	-->
+      <defautValue>
+        <sql>
+        SELECT ExtractString('%SESSION_ctxActBpAgdEntreeFiltre%', '|', 1) AS e_fkAgenda
+              , DATE_FORMAT(now(),'%%d%/%%m%/%%Y') AS e_DateDeb ;
+        </sql>
+      </defautValue>
+      <defautValue for="e_fkAgenda" liste="liste" execution="noExecution">
+        <sql>
+SELECT  ag.Id AS id
+      , ag.Intitule AS Intitule
+  FROM bp_agenda ag
+  WHERE ag.fkClient=%SESSION_ClientId%
+    AND ag.topSuppr=0
+  ORDER BY ag.Intitule ASC;
+        </sql>
+        <valueCol>id</valueCol>
+        <labelCol>Intitule</labelCol>
+        <pHolderLabel>Sélectionner un agenda</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+    </champsTexte>
+      
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+				
+			<!--********** SQL des actions **********-->
+				<actions>
+					<submitSauver>
+						<prevalidation>
+						</prevalidation>
+						<validation>
+							<sql>
+CALL PS_BpAgdEntree_Create_Val(@xml, %SESSION_UserId%, %SESSION_ClientId%
+                            , %SESSION_UserId%
+                            , 'AgdEntree'
+                            , %FIELD_e_fkAgenda%
+                            , CONCAT(IFNULL(%FIELD_e_DateDeb%,''), ' ', IFNULL(REPLACE(%FIELD_e_HeureDeb%,'h',':'),''))
+                            , CONCAT(IFNULL(%FIELD_e_DateFin%,IFNULL(%FIELD_e_DateDeb%,'')), ' ', IFNULL(REPLACE(%FIELD_e_HeureFin%,'h',':'),''))
+                            , %FIELD_e_Objet%
+                            , %FIELD_e_Description%
+                            );
+SELECT @xml;
+							</sql>
+						</validation>
+					</submitSauver>
+				</actions>
+			</formConfigSql>
+
+<!--*****************************************************************************
+*********  Partie 3 (formConfigLayout): Mise en page du formulaire  *********-->
+<formConfigLayout>
+  <zone titre="Nouvelle entrée d'agenda">
+<!--    <groupement>
+          <input id="variables_session" type="note" />
+        </groupement>  -->
+    <groupement alignement="vertical">
+      <input id="e_fkAgenda" taille="large" class="ListeAutoComplete"/>
+    </groupement>
+    <groupement libelle="Début" alignement="horizontal" position="top">
+      <input id="e_DateDeb" date="both"/>
+      <input id="e_HeureDeb" />
+    </groupement>
+    <groupement libelle="Fin" alignement="horizontal" position="top">
+      <input id="e_DateFin" date="both"/>
+      <input id="e_HeureFin" />
+    </groupement>
+    <groupement alignement="vertical">
+      <input id="e_Objet"  taille="xl" />
+      <input id="e_Description"  taille="large" />
+    </groupement>
+  </zone>
+</formConfigLayout>
+			
+		</user>
+	</localhost>
+</form>

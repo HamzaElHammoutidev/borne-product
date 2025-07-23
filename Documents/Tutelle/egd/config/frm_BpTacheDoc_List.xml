@@ -1,0 +1,217 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+<localhost>
+<user>
+
+<!-- ___________________________________________________________
+
+    Configuration Zend du formulaire 
+__________________________________________________________________ -->
+
+<formConfig>
+  <name>frm_BpTacheDoc_List</name> 
+  <method>post</method>
+  <elements> 
+
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols>
+        <rows>1</rows>
+      </options>
+    </variables_session>
+
+    <e_FiltreActuel>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </e_FiltreActuel>
+    
+    <listeTableau>
+      <type>textarea</type>
+    </listeTableau>
+
+    <selection>
+      <type>hidden</type>
+    </selection>
+
+    <submitValider>
+      <type>submit</type>
+      <options>
+        <label>Changer le statut</label>
+        <infoBulle>Change le statut des documents sélectionnés en "Traité" ou "Non traité" suivant le cas</infoBulle>
+      </options>
+    </submitValider>
+  </elements>
+</formConfig>
+
+<!-- ______________________________________________________________________
+
+    Configuration "métier" spécifique du formulaire
+____________________________________________________________________________ -->
+
+<formConfigSql>
+  <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+  <defaultValues>
+    <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+          , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+          , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+          , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+          , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+          <!--		, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')	-->
+        ) AS variables_session;
+        </sql>
+      </defautValue>
+      <!-- Dans le cadre d'une liste, le tag "for" indiquant la zone où écrire est indispensable,
+       et le tag liste contenant "liste" permet d'indiquer qu'il s'agit d'une liste à afficher  -->
+      
+      <defautValue>
+        <sql>SELECT CONCAT('Filtre actuel = ',LibelleCourt) AS e_FiltreActuel FROM nmbptachedocstatut WHERE Name="%SESSION_FiltreName%";
+        </sql>
+      </defautValue>
+      
+      <defautValue for="listeTableau" liste="liste">
+
+        <sql>	SELECT DISTINCT bp.ID AS donneeListe
+          , IF(bp.fkuserencharge=0,'-',j.trigramme) AS 'En Charge'
+          , DATE_FORMAT(d.DateReelle, '%%d%/%%m%/%%y') AS 'Date'
+          , uni.LibelleCourt AS 'Univers'
+          , nat.LibelleCourt AS 'Nature'
+          , d.Intitule AS 'Intitulé'
+          , CONCAT(IFNULL(ob.Intitule,'-'),' ',IFNULL(ob.Reference,''),'|',IFNULL(pe.Denomination_NP,'-'),'|',IFNULL(bi.Intitule,'-')) AS 'Contrat|Correspondant|Bien'
+          , CONCAT(IFNULL(no.LibelleCourt,'-'), '|', IFNULL(pr.LibelleCourt,'-'),'|',IFNULL(nm.LibelleCourt,'-')) AS 'Source|Processus|Statut'
+          , DATE_FORMAT(bp.DTraitement, '%%d%/%%m%/%%y') AS 'Date&lt;br/&gt;traitement'
+          <!--, CONCAT('DOWN:act_DcDocRecus_Update?SESSION_DocumentId=',d.Id,'&amp;POST_id2update=', d.Id, '&amp;SESSION_BpId=', bp.Id) AS 'META_NAVIGATION'
+          , CONCAT('DOWN:act_', IF(LEFT(d.xType,4)='DcRp','DcRapport',d.xType), '_Update?POST_id2update=', d.Id) AS 'META_NAVIGATION_UPDATE'
+          , CONCAT('DOWN:act_DcGenerique_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', d.Id) AS 'META_NAVIGATION_DELETE'
+          , CONCAT('NONE:act_DownloadFile?SESSION_id2download=',d.Id) AS 'META_NAVIGATION_DOWNLOAD'-->
+          , CONCAT('{'
+            ,IFNULL(CONCAT('"globalAction":"DOWN:act_',d.xType,'_CompleteRead?POST_donneeListeDoc=', d.Id, '&amp;SESSION_DocumentId=', d.Id, '&amp;SESSION_BpId=', IFNULL(bp.Id,'NULL'), '",'), '')
+            ,'"icon":['
+            ,IFNULL(CONCAT('{"type" : "READ" , "action" : "DOWN:act_',d.xType,'_CompleteRead?POST_donneeListeDoc=', d.Id, '&amp;SESSION_DocumentId=', d.Id, '&amp;SESSION_BpId=', IFNULL(bp.Id,'NULL'), '", "legend" : "Afficher le détail du document" , "mode" : "nopopup"}'),'{}')
+            ,IFNULL(CONCAT(',{"type" : "UPDATE" , "action" : "DOWN:act_DcDocRecus_Update?SESSION_DocumentId=',d.Id,'&amp;POST_id2update=', d.Id, '&amp;SESSION_BpId=', bp.Id, '", "legend" : "Modifier les caractéristiques du document" , "mode" : "nopopup"}'),',{}')
+            ,IFNULL(CONCAT(',{"type" : "DOWNLOAD" , "action" : "NONE:act_DownloadFile?SESSION_id2download=', d.Id, '", "legend" : "Télécharger le document" , "mode" : "nopopup"}'),',{}')
+            ,']}'		) AS 'ICON_ACTION'
+        FROM bp_tache bp
+          LEFT JOIN peusers_shortread j ON (j.jos_users_id=bp.fkuserencharge)
+          LEFT JOIN nmbptachedocstatut nm ON (nm.Name=bp.xStatut)
+          JOIN tr_document d ON (d.fkClient=bp.fkClient AND d.Id=bp.fkDocument AND d.TopSuppr=0)
+          LEFT JOIN nmoriginedoc no ON no.Name = d.xOrigineGED
+          LEFT JOIN nmdocnature nat ON (nat.Name=d.xNature)
+          LEFT JOIN nmdcunivers uni ON (uni.Name=d.xUnivers)
+          LEFT JOIN nmdcprocesstype pr ON (pr.fkClient=%SESSION_ClientId% AND pr.Name=d.xProcessType)
+          LEFT JOIN peprotegee_shortread mp ON (mp.fkClient=d.fkClient AND mp.fkDossier=d.fkDossier)
+          LEFT JOIN ob_obligation ob ON (ob.fkClient=d.fkClient AND ob.fkDossier=d.fkDossier AND ob.Id=d.fkOblig)
+          LEFT JOIN pegenerique_shortread pe ON (pe.Id=d.fkPersonne)
+          LEFT JOIN bi_bien bi ON (bi.fkClient=d.fkClient AND bi.fkDossier=d.fkDossier AND bi.Id=d.fkBien)
+        WHERE bp.fkclient=%SESSION_ClientId% AND d.fkDossier=%SESSION_DossierId%
+          AND bp.xType IN ('BpTacheDoc', 'BpTacheDocWkf')
+          AND IF('%SESSION_FiltreName%'='',1,bp.xStatut='%SESSION_FiltreName%')
+        ORDER BY d.DateReelle DESC;
+        </sql>
+        <!-- Il faut mettre encore deux balises "liste" la donnée que l'on veut passer en paramètre pour plus tard
+       ET QUI NE SERA PAS AFFICHEE dans le tableau ( par exemple l'ID d'une personne)
+      Cette donnée servira dans le fichier XML indiqué dans la mise en page du formulaire sous le tag 'lien' (cf plus bas),
+       et sera récupérée sous la forme %POST_donneeListe% -->
+        <liste>donneeListe</liste>
+        <tri>
+          <champ  libelle="Date">
+            <champsql  ordre="croissant">d.DateReelle ASC</champsql>
+            <champsql  ordre="decroissant">d.DateReelle DESC</champsql>
+          </champ>
+          <champ  libelle="Contrat">
+            <champsql  ordre="croissant">ob.Intitule ASC</champsql>
+            <champsql  ordre="decroissant">ob.Intitule DESC</champsql>
+          </champ>
+          <champ  libelle="Correspondant">
+            <champsql  ordre="croissant">pe.Denomination_NP ASC</champsql>
+            <champsql  ordre="decroissant">pe.Denomination_NP DESC</champsql>
+          </champ>
+          <champ  libelle="Bien">
+            <champsql  ordre="croissant">bi.Intitule ASC</champsql>
+            <champsql  ordre="decroissant">bi.Intitule DESC</champsql>
+          </champ>
+          <champ  libelle="Processus">
+            <champsql  ordre="croissant">pr.LibelleCourt ASC</champsql>
+            <champsql  ordre="decroissant">pr.LibelleCourt DESC</champsql>
+          </champ>
+          <champ  libelle="Source">
+            <champsql  ordre="croissant">IFNULL(no.LibelleCourt,'-') ASC</champsql>
+            <champsql  ordre="decroissant">IFNULL(no.LibelleCourt,'-') DESC</champsql>
+          </champ>
+          <champ  libelle="Statut">
+            <champsql  ordre="croissant">nm.LibelleCourt ASC</champsql>
+            <champsql  ordre="decroissant">nm.LibelleCourt DESC</champsql>
+          </champ>
+          <champ  libelle="Date&lt;br/&gt;traitement">
+            <champsql  ordre="croissant">bp.DTraitement ASC</champsql>
+            <champsql  ordre="decroissant">bp.DTraitement DESC</champsql>
+          </champ>
+        </tri>
+        <checktable id="unIdObligatoire" post="selection" libelle="Sél." position="gauche"/>
+      </defautValue>
+      
+      <!--<defautValue for="selection">
+      <sql>
+        SELECT GROUP_CONCAT(bp.ID ORDER BY bp.ID ASC SEPARATOR ',')
+          FROM bp_tache bp
+          JOIN tr_document d ON (d.fkClient=bp.fkClient AND d.Id=bp.fkDocument AND d.TopSuppr=0)
+        WHERE bp.fkclient=%SESSION_ClientId% AND d.fkDossier=%SESSION_DossierId%
+          AND bp.xType='BpTacheDoc'
+          AND IF('%SESSION_FiltreName%'='',1,bp.xStatut='%SESSION_FiltreName%')
+      </sql>
+      </defautValue>-->
+    </champsTexte>
+
+    <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+
+  <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+  <liens>
+  </liens>
+
+  <!-- _________________________________    SQL des actions     _____________________________________________ -->
+  <actions>
+    <submitValider>
+      <validation>
+        <sql>CALL PS_BpTacheDoc_TraiteMulti(@xml, %SESSION_UserId%, %SESSION_ClientId%, %FIELD_selection%);
+              SELECT @xml;
+        </sql>            
+      </validation>
+    </submitValider>
+  </actions>
+</formConfigSql>
+
+<!-- ______________________________________________________________________
+
+        Mise en page du formulaire
+_________________________________________________________________________ -->
+<formConfigLayout>
+  <gauche>
+    <dossiers>
+      <input libelle="Non traités" lien="TRANS://act_BpTacheDoc_List?SESSION_FiltreName=NonTraite#et#SESSION_TriName=#et#SESSION_ProcessName=" />
+      <input libelle="Traités" lien="TRANS://act_BpTacheDoc_List?SESSION_FiltreName=Traite#et#SESSION_TriName=#et#SESSION_ProcessName=" />
+      <input libelle="Tous" lien="TRANS://act_BpTacheDoc_List?SESSION_FiltreName=#et#SESSION_TriName=#et#SESSION_ProcessName=" />
+    </dossiers>
+  </gauche>
+  <zone titre="Documents en traitement" id="zone1">
+    <groupement>
+      <input id="e_FiltreActuel"  type="note" />
+      <input id="selection" />
+      <input id="listeTableau" liste="liste" />
+    </groupement>
+  </zone>
+</formConfigLayout>
+
+</user>
+</localhost>
+</form>

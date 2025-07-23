@@ -1,0 +1,185 @@
+<?xml version="1.0" encoding="utf-8"?>
+<form><!-- Le nom de la balise principale n'a pas d'impact -->
+  <localhost><!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs
+    configurations dans un même fichier -->
+    <user><!-- On pourra réduire d'un niveau ici -->
+
+      <passageSession>
+</passageSession>
+      <!-- ______________________________________________________
+
+      Configuration Zend du formulaire
+______________________________________________________ -->
+
+      <formConfig>
+        <name>frm_DcImportBienImmo_CompleteRead</name><!-- L'id html du formulaire : <form id="...  -->
+        <method>post</method>
+        <elements>
+          <variables_session>
+            <type>textarea</type>
+            <options>
+              <readonly />
+              <value>Var session = ?</value>
+              <cols>100</cols>
+              <rows>1</rows>
+            </options>
+          </variables_session>
+          <tout_sur_document>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<cols>100</cols> <rows>2</rows>
+						</options>
+					</tout_sur_document>
+          <Biens>
+            <type>textarea</type>
+          </Biens>
+          <BiensImported>
+            <type>textarea</type>
+          </BiensImported>
+          <selection>
+            <type>hidden</type>
+          </selection>
+          <submitSauver>
+            <type>submit</type>
+            <options>
+              <label>Importer les biens sélectionnés</label>
+            </options>
+          </submitSauver>
+          <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Retour</label>
+            </options>
+          </submitAnnuler>
+        </elements>
+      </formConfig>
+
+      <!-- ______________________________________________________
+
+    Configuration "métier" spécifique du formulaire
+______________________________________________________ -->
+
+      <formConfigSql>
+        <!-- _____________ Alimentation du formulaire _____________________________ -->
+        <defaultValues>
+          <!-- _________________ SQL de lecture du (ou des) objet(s) existant
+          __________________________ -->
+          <champsTexte>
+            <defautValue>
+              <sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null') , ' ;
+                UserId=',IFNULL(%SESSION_UserId%,'null') , ' ;
+                DossierId=',IFNULL(%SESSION_DossierId%,'null') , ' ;
+                PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null') , ' ;
+                PersonneId=',IFNULL(%SESSION_PersonneId%,'null')) AS variables_session; </sql>
+            </defautValue>
+            <defautValue>
+							<sql>
+                SELECT CONCAT('Intitulé : ',IFNULL(doc.Intitule,' ? ')
+                      ) AS tout_sur_document
+                  FROM dcimport doc
+                  WHERE doc.fkclient=%SESSION_ClientId% AND doc.Id=%SESSION_DocumentId%;
+  							</sql>
+						</defautValue>
+            <defautValue for="e_action" liste="liste" execution="noExecution">
+              <sql>
+                SELECT 0 AS idAction, 'Masquer le(s) rapport(s)' AS libelle
+                UNION
+                SELECT 1 AS idAction, 'Démasquer le(s) rapport(s)' AS libelle;
+              </sql>
+              <valueCol>idAction</valueCol>
+              <labelCol>libelle</labelCol>
+              <pHolderLabel>--- Sélectionner une action ---</pHolderLabel>
+              <pHolderValue>null</pHolderValue>
+            </defautValue>
+            <defautValue for="Biens" liste="liste">
+              <sql>
+                SELECT imp.Id AS id2update
+                  , CASE
+                      WHEN imp.imported=0 AND imp.nbrRejet>0 THEN 'Echec'
+                      WHEN imp.imported=1 THEN 'Importé'
+                      ELSE 'En attente'
+                    END AS 'Statut'
+                  , CASE 
+                      WHEN typeLocal=1 THEN 'Maison individuelle' 
+                      WHEN typeLocal=2 THEN 'Appartement' 
+                      WHEN typeLocal=3 THEN 'Autre bien immobilier' 
+                      ELSE ''
+                    END AS 'Nature'
+                  , IFNULL(cdNature,'') AS 'Intitulé'
+                  , CONCAT(IFNULL(voie,''),'|',IFNULL(com.Nom_commune,'')) AS 'Voie|Localité'
+                  , CONCAT(LPAD(cdPrefix,'0',3),' ',cdSection,' ',LPAD(noPlan,'0',4)) AS 'Référence'
+                  , IFNULL(cdDescHab,'') AS 'Description'
+                  , IF(indivision='Indivision','Indivision','Propriété personnelle') AS 'Mode propritété'
+                  , CONCAT('DOWN:act_Import_BienImmo_Delete?SESSION_DocumentId=', %SESSION_DocumentId%,'#et#POST_id2delete=', imp.Id) AS 'META_NAVIGATION_DELETE'
+                  , CONCAT('{"all" : "', IF((imp.imported=1), 'color:#7d7b7b',IF(imp.imported=0 AND imp.nbrRejet>0, 'color:red', 'font-weight:bold')), '"}') AS 'CSS_STYLE'
+                  FROM import_biens_immo imp
+                  LEFT JOIN tr_commune com on com.Code_commune = CONCAT(imp.cdDept,imp.cdCommune)
+                  WHERE imp.fkClient=%SESSION_ClientId%
+                  AND imp.fkDossier=%SESSION_DossierId%
+                  AND imp.fkDocument = %SESSION_DocumentId%
+                  ORDER BY 'Statut';
+              </sql>
+              <liste>id2update</liste>
+              <checktable id="unIdObligatoire" post="selection" libelle="Sél." position="gauche" />
+            </defautValue>
+          </champsTexte>
+          <!-- _______________	SQL d'alimentation des listes de références ______________________ -->
+          <listesReference>
+            <!-- Liste des champs devant faire l'objet d'une requête SQL pour alimentation -->
+          </listesReference>
+        </defaultValues>
+
+        <!-- ______________________	SQL d'alimentation des liens __________________________________ -->
+        <liens>
+          <lien id="Download">
+            <sql>SELECT doc.Doc_nom as nom, doc.URL_acces_doc as adresse, doc.xStockage, doc.TailleFichier, doc.Id FROM `tr_document` doc
+              WHERE doc.fkclient=%SESSION_ClientId% AND doc.Id=%SESSION_DocumentId%;</sql>
+          </lien>
+        </liens>
+        <!-- ______________________	SQL d'execution des actions ___________________________________ -->
+        <actions>
+          <submitSauver>
+            <validation>
+              <sql>
+                  CALL PS_Import_BiensCSV_Val( @xml
+                                              , %SESSION_DocumentId%
+                                              , %SESSION_ClientId%
+                                              , %SESSION_UserId%
+                                              , %SESSION_DossierId%
+                                              , %FIELD_selection%
+                                              );
+                  SELECT @xml;
+              </sql>
+            </validation>
+          </submitSauver>
+        </actions>
+      </formConfigSql>
+      <!-- _________________________________________________________________________
+
+        Mise en page du formulaire
+______________________________________________________________________________ -->
+      <formConfigLayout>
+        <!-- Dans ce genre de formulaire avec des boutons popup, il est important d'indiquer 
+        quel est le numéro de la zone où on se trouve : cela servira à positionner le bouton -->
+        <gauche>
+        </gauche>
+        <zone titre="Caractéristiques du fichier" id="zone0">
+					<groupement type="static">
+						<input id="tout_sur_document" />
+					</groupement>
+					<groupement>
+						<liens libelle="Télécharger >>> " id="Download" />
+					</groupement>
+				</zone>
+
+        <zone titre="LISTE DES BIENS RECONNUS DANS LE FICHIER" id="zone2">
+          <groupement>
+            <input id="selection" />
+            <input id="Biens" liste="liste" popup="true" autoPagination="50" />
+          </groupement>
+        </zone>
+      </formConfigLayout>
+    </user>
+  </localhost>
+</form>

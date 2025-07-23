@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<form>
+  <localhost>
+    <user>
+      <!-- *********** XML genere le 2009-04-19 19:15:35 avec la version 1 de tools_ConstruireXml ******** -->
+      <!-- ****** Preambule : variables de session, etc. ****** -->
+      <!-- Pas de preambule requis pour ce formulaire -->
+      <!-- ****** Configuration Zend du formulaire ******* -->
+			<formConfig>
+				<name>frm_AssCpta_EncaisserAnnuler</name>
+				<method>post</method>
+				<elements>
+					<submitSauver>
+						<type>submit</type>
+						<options>
+							<label>Valider</label>
+						</options>
+					</submitSauver>
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>
+				</elements>
+			</formConfig>
+      <!-- ****** Configuration metier du formulaire ******* -->
+      <formConfigSql>
+        <defaultValues>
+          <!-- SQL de lecture du (ou des) objet(s) existant -->
+          <champsTexte>
+          </champsTexte>
+          <!-- SQL d'alimentation des listes deroulantes  -->
+          <listesReference>
+          </listesReference>
+        </defaultValues>
+
+				<defautValuesHtml>
+				  <defautValue for="e_Confirmation">
+				    <sql>
+		SELECT DATE_FORMAT(ec.DateComptable, '%%d%/%%m%/%%Y') AS v_DateBanque
+					, IFNULL(CONCAT(ec.xCleComptable, ' : ', pc.LibelleLong), '') AS v_Compte
+					, ec.Libelle AS v_Libelle
+					, ec.MontantDebit AS v_MontantDebit
+					, ec.MontantCredit AS v_MontantCredit
+		FROM (cpta_ecriturecomptable ec 
+				LEFT JOIN cpta_plancomptable_c pc ON pc.fkClient=ec.fkClient AND pc.fkDossier=ec.fkDossier AND pc.CleComptable=ec.xCleComptable)
+			WHERE ec.fkClient=%SESSION_ClientId% AND ec.fkDossier=%SESSION_DossierId% AND ec.Id=%SESSION_EcASupprimerId%;
+				    </sql>
+				    <html>
+				      <div class="font_default_color">
+								<p>Cette opération est pointée sur le compte <strong><var>v_Compte</var></strong><br/>
+								avec les informations suivantes :</p>
+								<p></p>
+								<table style="margin-left:auto;margin-right:auto;" width="60%">
+									<tr>
+										<td width="20%">Date</td><td width="40%">Libellé</td><td width="15%">Débit</td><td width="15%">Crédit</td>
+									</tr>
+									<tr>
+										<td><strong><var>v_DateBanque</var></strong></td>
+										<td><strong><var>v_Libelle</var></strong></td>
+										<td><strong><var>v_MontantDebit</var></strong></td>
+										<td><strong><var>v_MontantCredit</var></strong></td>
+									</tr>
+								</table>
+								<br/>
+								<p>Si vous annulez ce pointage, l'opération de paiement sera de nouveau considérée comme inexécutée sur ce compte.<br/>
+								<br/>
+								<!--Notez que vous ne la trouverez donc plus parmi les <em>"Opérations passées sur le compte"</em> mais parmi les <em>"Paiements envoyés ou à envoyer et non reçus en banque"</em>. Vous pourrez la pointer à nouveau lorsque vous le souhaiterez.</p>-->
+								Notez donc que vous la trouverez parmi les <em>"Opérations passées sur le compte"</em> et les <em>"Opérations en attente d'exécution bancaire"</em>. Vous pourrez la pointer à nouveau lorsque vous le souhaiterez.</p>
+								<br/>
+								<p><strong>Voulez-vous confirmer la suppression de ce pointage ?</strong></p>
+							</div>
+				    </html>
+				  </defautValue>
+				</defautValuesHtml>
+
+        <!-- SQL d'execution des actions -->
+        <actions>
+          <submitSauver>
+            <validation>
+              <sql>	CALL PS_AssCpta_EncaisserAnnuler_Val(@xml, %SESSION_UserId%
+															, %SESSION_ClientId%, %SESSION_DossierId%, %SESSION_EcASupprimerId%
+															, Null);
+										SELECT @xml;
+							</sql>
+            </validation>
+          </submitSauver>
+        </actions>
+      </formConfigSql>
+      <!-- *********** Mise en page du formulaire *********** -->
+      <formConfigLayout>
+        <!-- Début de formConfigLayout -->
+        <zone titre="Annuler le pointage d'une opération de paiement" id="zone1">
+					<groupement>
+		        <html id="e_Confirmation" />
+					</groupement>
+        </zone>
+        <!-- Fin de formConfigLayout -->
+      </formConfigLayout>
+    </user>
+  </localhost>
+</form>

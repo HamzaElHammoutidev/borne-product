@@ -1,0 +1,511 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+	<!-- Le nom de la balise principale n'a pas d'impact -->
+	<localhost>
+		<!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+		<user>
+			<passageSession>
+				<nom>PersonneId,ObligationId,BienId,CompteBancaireId</nom>
+				<valeur>0,0,0,0</valeur>
+			</passageSession>
+			<!-- ______________________________________________________
+						Configuration Zend du formulaire
+			______________________________________________________ -->
+			<formConfig>
+				<name>frm_EcGenerique_RechercheResult</name>
+				<!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method>
+				<elements>
+					<!-- Eléments de la zone ZONE1  -->
+
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols>
+							<rows>1</rows>
+						</options>
+					</variables_session>
+
+					<e_FiltreActuel>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<cols>145</cols>
+							<rows>16</rows>
+						</options>
+					</e_FiltreActuel>
+
+					<listeTableau>
+						<type>textarea</type>
+					</listeTableau>
+
+          <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Retour</label>
+            </options>
+          </submitAnnuler>
+				</elements>
+			</formConfig>
+			<!-- ________________ Configuration "métier" spécifique du formulaire ________________________ -->
+			<formConfigSql>
+				<defaultValues>
+					<!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+					<champsTexte>
+						<defautValue>
+							<sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+								, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+								, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+								, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+								, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+								, ' ; FiltreName=',IFNULL('%SESSION_FiltreName%','null')
+							) AS variables_session;
+							</sql>
+						</defautValue>
+						<defautValue>
+							<sql>SELECT CONCAT('Rappel des critères de recherche'
+										, '\nPersonne protégée : '
+										, IFNULL((SELECT Denomination_Courante_NP FROM peprotegee_completeread WHERE fkClient=%SESSION_ClientId% AND fkDossier=%SESSION_DossierId%),'')
+										, '\nDate : '
+										, IF(ExtractString('%SESSION_FiltreName%', '|', 1)='','toutes',DATE_FORMAT(ExtractString('%SESSION_FiltreName%', '|', 1),'%%d/%%m/%%Y'))
+										, '\nDate comprise entre : '
+										, IF(ExtractString('%SESSION_FiltreName%', '|', 2)='','toutes',DATE_FORMAT(ExtractString('%SESSION_FiltreName%', '|', 2),'%%d/%%m/%%Y'))
+										, ' et : '
+										, IF(ExtractString('%SESSION_FiltreName%', '|', 3)='','toutes',DATE_FORMAT(ExtractString('%SESSION_FiltreName%', '|', 3),'%%d/%%m/%%Y'))
+										, '\nCompte bancaire : '
+										, IF(ExtractString('%SESSION_FiltreName%', '|', 4)='-1','tous',(SELECT CONCAT(CleComptable, ' - ', LibelleLong) FROM cpta_plancomptable_completeread WHERE fkClient = %SESSION_ClientId% AND fkDossier = %SESSION_DossierId% AND CleComptable=ExtractString('%SESSION_FiltreName%', '|', 4)))
+										, '\nCatégorie : '
+										, IF(ExtractString('%SESSION_FiltreName%', '|', 5)='-1','tous',(SELECT CONCAT(p.CleComptable, ' - ', p.LibelleLong) FROM cpta_plancomptable_completeread p WHERE (p.fkClient = %SESSION_ClientId% OR p.fkClient = 0) AND p.CleComptable= ExtractString('%SESSION_FiltreName%', '|', 5) LIMIT 1))
+										, '\nLibellé : '
+										, IF(ExtractString('%SESSION_FiltreName%', '|', 6)='','tous',ExtractString('%SESSION_FiltreName%', '|', 6))
+										, '\nDébit : '
+										, IF(ExtractString('%SESSION_FiltreName%', '|', 7)='','tous',ExtractString('%SESSION_FiltreName%', '|', 7))
+										, '\nDébit compris entre '
+										, IF(ExtractString('%SESSION_FiltreName%', '|', 8)='','tous',ExtractString('%SESSION_FiltreName%', '|', 8))
+										, ' et '
+										, IF(ExtractString('%SESSION_FiltreName%', '|', 9)='','tous',ExtractString('%SESSION_FiltreName%', '|', 9))
+										, '\nCrédit : '
+										, IF(ExtractString('%SESSION_FiltreName%', '|', 10)='','tous',ExtractString('%SESSION_FiltreName%', '|', 10))
+										, '\nCrédit compris entre '
+										, IF(ExtractString('%SESSION_FiltreName%', '|', 11)='','tous',ExtractString('%SESSION_FiltreName%', '|', 11))
+										, ' et '
+										, IF(ExtractString('%SESSION_FiltreName%', '|', 12)='','tous',ExtractString('%SESSION_FiltreName%', '|', 12))
+										, '\nMode de paiement : '
+										, IF(ExtractString('%SESSION_FiltreName%', '|', 13)='-1','tous',(SELECT LibelleLong as LibelleLong FROM nmmodepaiement WHERE Name=ExtractString('%SESSION_FiltreName%', '|', 13)))
+										, '\nN° de pièce : '
+										, IF(ExtractString('%SESSION_FiltreName%', '|', 14)='','tous',ExtractString('%SESSION_FiltreName%', '|', 14))
+										, '\nStatut : '
+										, IF(ExtractString('%SESSION_FiltreName%', '|', 15)='-1','tous',(SELECT LibelleLong as LibelleLong FROM nmstatutecriture WHERE Name=ExtractString('%SESSION_FiltreName%', '|', 15)))
+										, '\nContrat associé : '
+										, IF(ExtractString('%SESSION_FiltreName%', '|', 16)='-1','tous',(SELECT CONCAT(IFNULL(Intitule,''),' - ',IFNULL(Reference,'')) FROM obgenerique WHERE fkClient=%SESSION_ClientId% AND id=ExtractString('%SESSION_FiltreName%', '|', 16)))
+										, '\nCorrespondant : '
+										, IF(ExtractString('%SESSION_FiltreName%', '|', 17)='-1','tous',(SELECT p.Denomination FROM pegenerique p WHERE (p.fkClient = %SESSION_ClientId% OR p.fkClient = 0) AND p.id=ExtractString('%SESSION_FiltreName%', '|', 17)))
+										, '\nBien concerné : '
+										, IF(ExtractString('%SESSION_FiltreName%', '|', 18)='-1','tous',(SELECT b.Intitule FROM bi_bien b WHERE b.fkClient=%SESSION_ClientId% AND b.id=ExtractString('%SESSION_FiltreName%', '|', 18)))
+										) AS e_FiltreActuel;
+							</sql>
+						</defautValue>
+
+						<defautValue for="listeTableau" liste="liste">
+<!--
+Attention à la portée des différents critères entre opérations et écritures :
+- pers.protégée, date = données communes à op et ec donc pas de pb
+- mode de paiement, n°pièce, statut, correspondant = info spécifique à op donc pas d'ambiguité
+- cpte bancaire, catégorie = indique une logique de recherche différente
+- libellé, débit, crédit, contrat, bien = données potentiellement différentes...
+
+1) Solution 1 :
+On affiche in fine "1 ligne = 1 opération" ou, pour réutiliser du connu, (1 ligne = 1 écriture en 54xx0 ou 54xx1)
+Méthode = 
+a)Si critère sur catégorie (<>54x) ou/et contrat et pas de critère sur compte bancaire :
+* on applique les critères sur les ecritures comptables puis on récupère leur opé et on dédoublonne (doublons de ventilation) grâce à un distinct sur les opé
+* puis on récupère les écritures en 54xx0 ou 54xx1 et on affiche les propriétés
+b)Si critère sur compte bancaire et pas de critère sur catégorie ou/et contrat/bien :
+* on applique les critères sur les écritures comptables puis on récupère leur opé et on dédoublonne (doublons type 54__0x54__1) grâce à distinct
+* puis ? comment récupérer une seule écriture 54x ? si 54__1x54__1 ok grâce à filtre sur cpte bancaire, mais si 54__0x54__1 ? on doit pouvoir en utilisant la nature de l'opération pour fixer le critère en 54__0 ou 54__1...
+c)Si critère sur cpte banc ET crit sur catégorie ou/et contrat/bien :
+* on applique les critères de catégorie/contrat/bien sur ec_cpta, puis on récupère les opé et on dédoublonne
+* puis on récupère les ec en 54xx0 ou 54xx1
+* on filtre le résultat sur le cpte bancaire puis on affiche les propriétés
+
+==> Pb 1 (fonctionnel) = si on fait la somme, ce sera une somme de montants d'opérations donc en cas de ventilation la somme ne tiendra pas compte des critères sur catégorie, contrat ou bien.
+==> Pb 2 (technique) = peut-on traiter les cas a/c et b dans une même requête ? avec une performance acceptable ?
+?????????
+
+2) Solution 2 :
+On affiche in fine "1 ligne = 1 écriture", ce qui induira des doublons d'opérations
+Méthode =
+a) Si critère sur catégorie (<>54x) ou/et contrat/bien et pas de critère sur cpte bancaire :
+* critères sur ec_cpta join op pour critères sur ec et op et on affiche les données précalculées pour chaque ligne
+b) Si critère sur cpte bancaire et pas de critère sur catégorie/contrat/bien :
+* critères sur ec_cpta join op pour critères sur ec et op (y compris ne prendre les 54__1 que si l'opé n'est pas une 54__0x54__1) puis affiche données précalc
+c) Si critères sur catégorie/contrat/bien ET cpte bancaire :
+* comme a) puis on récupère les écritures en 54xx0 ou 54xx1 pour un second filtre
+
+=> Pb 1 (fonctionnel) = 
+ 
+3) Techniquement on affiche toujours "1 ligne = 1 écriture"
+mais selon les critères de recherche le résultat fonctionnel pour l'utilisateur sera 1 ligne = 1 écriture, soit 1 ligne = 1 opération :
+- si on n'a pas de critère sur l'imputation (catégorie/contrat/bien) alors on restitue des 54x, soit une granularité de niveau opération
+- si on a un ou plusieurs critères sur l'imputation alors on restitue des 6x,7x soit une granularité de niveau imputation
+
+
+-->
+							<sql>
+<!--
+si critère sur compte bancaire, alors on peut utiliser la vision 5x opé. bancaire
+si critère sur catégorie ou contrat alors on peut utiliser la vision 6x/7x dépense/recette (qui implique qu'une opé apparaîtra plusieurs fois si elle comporte plusieurs lignes ventilées sur un même code contrat ou une même catégorie)
+Que faire si on les 2 ?
+
+
+SELECT ec.Id AS donneeListe
+    , ec54.Id AS ec54_Id
+    , DATE_FORMAT(ec.DateComptable,'%%d/%%m/%%Y') AS Date
+    , ec.xCleComptable AS CleComptable
+    , ec.fkEcriturePrincipale
+    , IF(ec.xCleComptable LIKE "54%"
+        , CONCAT(ec.xCleComptable,'|', IFNULL(ec54.xCleComptable,'6x/7x'))
+        , CONCAT(IFNULL(ec54.xCleComptable,''),'|', ec.xCleComptable)) AS 'Source|Catégorie objet'
+    , CONCAT(IFNULL(ec.Libelle,''), '|', IFNULL(op.Commentaires,'')) AS 'Libellé|Détail'
+    , IF(ec.xCleComptable LIKE "54%"
+        , IF(ec.MontantCredit=0,'-',ec.MontantCredit)
+        , IF(ec.MontantDebit=0,'-',ec.MontantDebit)) AS 'Débit'
+    , IF(ec.xCleComptable LIKE "54%"
+        , IF(ec.MontantDebit=0,'-',ec.MontantDebit)
+        , IF(ec.MontantCredit=0,'-',ec.MontantCredit)) AS 'Crédit'
+    , op.xStatut AS 'Statut'
+    , Null AS 'ICON_ACTION'
+    , Null AS 'CSS_STYLE'
+
+  FROM cpta_ecriturecomptable ec
+    LEFT JOIN cpta_ecriturecomptable_c ecc ON ecc.fkClient=ec.fkClient AND ecc.fkDossier=ec.fkDossier AND ecc.Id=ec.Id
+    LEFT JOIN cpta_ecriture op ON op.fkClient=ec.fkClient AND op.fkDossier = ec.fkDossier AND op.Id = ec.fkEcriturePrincipale
+    LEFT JOIN cpta_ecriturecomptable ec54
+            ON ec54.fkClient=ec.fkClient AND ec54.fkDossier=ec.fkDossier AND ec54.fkEcriturePrincipale=ec.fkEcriturePrincipale
+           AND ec54.xCleComptable LIKE "54%"
+           AND ec54.Id!=ec.Id
+
+  WHERE ec.fkClient=%SESSION_ClientId%
+    AND ec.fkDossier=%SESSION_DossierId% 
+
+
+-->
+(
+  SELECT 0 AS donneeListe
+      , null AS Date
+      , 'TOTAL DES ECRITURES' AS 'Source|Catégorie objet'
+      , '' AS 'Libellé|Détail'
+      , FormaterMontant(SUM(IFNULL(op.MontantDebit,0))) AS 'Débit'
+      , FormaterMontant(SUM(IFNULL(op.MontantCredit,0))) AS 'Crédit'
+      , '' AS 'Statut'
+      , Null AS 'ICON_ACTION'
+      , CONCAT('{"all" : "font-weight:bold"}') AS 'CSS_STYLE'
+    FROM cpta_ecriture op
+      LEFT JOIN cpta_plancomptable_c pc1 ON ((pc1.fkClient = op.fkClient) and (pc1.fkDossier = op.fkDossier) and (pc1.CleComptable = op.xCleComptableSource))
+      LEFT JOIN cpta_plancomptable_c pc2 ON ((pc2.fkClient = op.fkClient) and (pc2.fkDossier = op.fkDossier) and (pc2.CleComptable = op.xCleComptable))
+    WHERE op.fkClient=%SESSION_ClientId%
+      AND op.fkDossier=%SESSION_DossierId% 
+      AND op.xType IN ('EcGenerique','OpGenerique')
+      <!-- Critere Date (position 1 à 3) -->
+      AND (CASE
+            WHEN ExtractString('%SESSION_FiltreName%', '|', 1)!='' THEN op.DateComptable=ExtractString('%SESSION_FiltreName%', '|', 1)
+            ELSE (CASE
+                  WHEN (ExtractString('%SESSION_FiltreName%', '|', 2)!='' AND ExtractString('%SESSION_FiltreName%', '|', 3)!='')
+                    THEN op.DateComptable BETWEEN ExtractString('%SESSION_FiltreName%', '|', 2) AND ExtractString('%SESSION_FiltreName%', '|', 3)
+                  ELSE 1=1
+                  END)
+          END)
+      <!-- Critere CompteBancaire (position 4) -->
+      AND (CASE
+            WHEN ExtractString('%SESSION_FiltreName%', '|', 4)!='-1' THEN op.xCleComptableSource=ExtractString('%SESSION_FiltreName%', '|', 4)
+            ELSE 1=1
+          END)
+      <!-- Critere Catégorie comptable (position 5) -->
+      AND (CASE
+            WHEN ExtractString('%SESSION_FiltreName%', '|', 5)!='-1' THEN op.xCleComptable=ExtractString('%SESSION_FiltreName%', '|', 5)
+            ELSE 1=1
+          END)
+      <!-- Critere Libellé (position 6) -->
+      AND (CASE
+            WHEN ExtractString('%SESSION_FiltreName%', '|', 6)!='' THEN (UPPER(op.Libelle) LIKE CONCAT ('%%',UPPER(ExtractString('%SESSION_FiltreName%', '|', 6)), '%%') OR UPPER(op.Commentaires) LIKE CONCAT ('%%',UPPER(ExtractString('%SESSION_FiltreName%', '|', 6)), '%%'))
+            ELSE 1=1
+          END)
+      <!-- Critere Montant Debit (position 7 à 9) -->
+      AND (CASE
+            WHEN ExtractString('%SESSION_FiltreName%', '|', 7)!=''
+              THEN (op.MontantDebit=CAST(ExtractString('%SESSION_FiltreName%', '|', 7) AS DECIMAL(10,2)))
+            ELSE (CASE  
+                    WHEN (ExtractString('%SESSION_FiltreName%', '|', 8)!='' AND ExtractString('%SESSION_FiltreName%', '|', 9)!='')
+                      THEN (op.MontantDebit BETWEEN CAST(ExtractString('%SESSION_FiltreName%', '|', 8) AS DECIMAL(10,2)) AND CAST(ExtractString('%SESSION_FiltreName%', '|', 9) AS DECIMAL(10,2)))
+                    ELSE 1=1
+                  END)
+          END)
+      <!-- Critere Montant Credit (position 10 à 12) -->
+      AND (CASE
+            WHEN ExtractString('%SESSION_FiltreName%', '|', 10)!=''
+              THEN (op.MontantCredit=CAST(ExtractString('%SESSION_FiltreName%', '|', 10) AS DECIMAL(10,2)))
+            ELSE (CASE
+                    WHEN (ExtractString('%SESSION_FiltreName%', '|', 11)!='' AND ExtractString('%SESSION_FiltreName%', '|', 12)!='')
+                      THEN (op.MontantCredit BETWEEN CAST(ExtractString('%SESSION_FiltreName%', '|', 11) AS DECIMAL(10,2)) AND CAST(ExtractString('%SESSION_FiltreName%', '|', 12) AS DECIMAL(10,2)))
+                    ELSE 1=1
+                  END)
+          END)
+      <!-- Critere Mode de paiement (position 13) -->
+      AND (CASE
+            WHEN ExtractString('%SESSION_FiltreName%', '|', 13)!='-1' THEN op.xModePaiement=ExtractString('%SESSION_FiltreName%', '|', 13)
+            ELSE 1=1
+          END)
+      <!-- Critere Num de piece (position 14) -->
+      AND (CASE
+            WHEN ExtractString('%SESSION_FiltreName%', '|', 14)!='' THEN UPPER(op.Numpiece) LIKE CONCAT('%%',UPPER(ExtractString('%SESSION_FiltreName%', '|', 14)),'%%')
+            ELSE 1=1
+          END)
+      <!-- Critere Statut (position 15) -->
+      AND (CASE
+            WHEN ExtractString('%SESSION_FiltreName%', '|', 15)!='-1' THEN op.xStatut=ExtractString('%SESSION_FiltreName%', '|', 15)
+            ELSE 1=1
+          END)
+      <!-- Critere Contrat (position 16) -->
+      AND (CASE
+            WHEN ExtractString('%SESSION_FiltreName%', '|', 16)!='-1' THEN op.fkObligation=ExtractString('%SESSION_FiltreName%', '|', 16)
+            ELSE 1=1
+          END)
+      <!-- Critere Correspondant (position 17) -->
+      AND (CASE
+            WHEN ExtractString('%SESSION_FiltreName%', '|', 17)!='-1' THEN op.fkTiers=ExtractString('%SESSION_FiltreName%', '|', 17)
+            ELSE 1=1
+          END)
+      <!-- Critere Bien (position 18) -->
+      AND (CASE
+            WHEN ExtractString('%SESSION_FiltreName%', '|', 18)!='-1' THEN op.fkBien=ExtractString('%SESSION_FiltreName%', '|', 18)
+            ELSE 1=1
+          END)
+)
+UNION
+(
+  SELECT op.Id AS donneeListe
+      , DATE_FORMAT(op.DateComptable,'%%d/%%m/%%Y') AS Date
+      , CONCAT(op.xCleComptableSource, ' - ', pc1.LibelleCourt, '|', op.xCleComptable, ' - ', pc2.LibelleCourt) AS 'Source|Catégorie objet'
+      , CONCAT(IFNULL(op.Libelle,''), '|', IFNULL(op.Commentaires,'')) AS 'Libellé|Détail'
+      , IF(op.MontantDebit=0,'-',op.MontantDebit) AS 'Débit'
+      , IF(op.MontantCredit=0,'-',op.MontantCredit) AS 'Crédit'
+      , op.xStatut AS 'Statut'
+, CONCAT( '{'
+        , Nav_ICON_ACTION_global(	ecptac.cAct_e_Id
+                                , nca.act_Global
+                                , nca.act_Read
+                                , nca.act_Update
+                                , Null
+                                )
+        , ','
+<!--				, IF(nca.act_Read!='void'
+            , IFNULL( CONCAT('"globalAction":"', 'DOWN:', nca.act_Read, '?SESSION_OpId=', ecc.cAct_e_Id, '","mode":"nopopup",'), '')
+            ,'')
+-->				, '"icon":['
+        <!-- 1ère colonne action = INFOS : toujours disponible -->
+        , Nav_ICON_ACTION_Std(	ecptac.cAct_e_Id  					-- in_objet_id BIGINT
+                              , nca.act_Read						-- in_action VARCHAR(50)
+                              , nca.class_Read					-- in_class VARCHAR(20)
+                              , nca.info_Read						-- in_legend TEXT
+                              , 'nopopup'			)					-- in_mode VARCHAR(20)
+				<!-- 2nde colonne action = MODIFICATION : update complet, partiel ou interdit selon nature et statut -->
+				, ','
+				, Nav_ICON_ACTION_Std(	ecptac.cAct_e_Id  					-- in_objet_id BIGINT
+															, nca.act_Update					-- in_action VARCHAR(50)
+															, nca.class_Update				-- in_class VARCHAR(20)
+															, nca.info_Update					-- in_legend TEXT
+															, Null					)					-- in_mode VARCHAR(20)
+        <!-- 2bis colonne action = VENTILATION si option CPTA active    -->
+        , IF( FIND_IN_SET('CPTA','%SESSION_Options%') = 0
+            , ''
+            , IF( (    ecptac.cAct_e_Id = op.Id
+                  AND nca.act_Update IN ('act_EcGenerique_Update','act_OpGenerique_Update')
+                  AND ecptac.cAct_e_xType IN ('OpGenerique','EcGenerique','OpDepRec','OpDepRecVent')
+                  )
+                , CONCAT( ','
+                        , Nav_ICON_ACTION_Std(  ecptac.cAct_e_Id             -- in_objet_id BIGINT
+                                              , 'act_OpGenerique_Update'  -- in_action VARCHAR(50)
+                                              , 'iconVentil'              -- in_class VARCHAR(20)
+                                              , 'Ventiler'                -- in_legend TEXT
+                                              , Null          )           -- in_mode VARCHAR(20)
+                        )
+                , ',{"class" : "iconEmpty"}'
+                )
+            )
+        <!-- 3ème colonne action = SUPPRESSION ou REJET selon nature et statut -->
+        , ','
+        , Nav_ICON_ACTION_Std(	ecptac.cAct_e_Id  				-- in_objet_id BIGINT
+                              , nca.act_Delete				-- in_action VARCHAR(50)
+                              , nca.class_Delete			-- in_class VARCHAR(20)
+                              , nca.info_Delete				-- in_legend TEXT
+                              , Null					)				-- in_mode VARCHAR(20)
+            <!-- vvvv 4ème colonne action = TELECHARCHEMENT doc attache vvvv -->
+            , ','
+            , IFNULL(CONCAT('{"type" : "DOWNLOAD" , "action" : "NONE:act_DownloadFile?SESSION_id2download=', op.fkDocument, '", "legend" : "Visualiser le document rattaché" , "mode" : "nopopup"}')
+                    ,'{"class" : "iconEmpty"}')
+            <!-- fin des colonnes action -->
+            , ']}'
+        ) AS 'ICON_ACTION'
+, null AS 'CSS_STYLE'
+
+    FROM cpta_ecriture op
+      LEFT JOIN cpta_plancomptable_c pc1
+          ON ((pc1.fkClient = op.fkClient) and (pc1.fkDossier = op.fkDossier) and (pc1.CleComptable = op.xCleComptableSource))
+      LEFT JOIN cpta_plancomptable_c pc2
+          ON ((pc2.fkClient = op.fkClient) and (pc2.fkDossier = op.fkDossier) and (pc2.CleComptable = op.xCleComptable))
+      LEFT JOIN cpta_ecriturecomptable ecpta
+          ON (ecpta.fkClient=op.fkClient AND ecpta.fkDossier=op.fkDossier AND ecpta.fkEcriturePrincipale=op.Id AND ecpta.xCleComptable=op.xCleComptableSource)
+      LEFT JOIN cpta_ecriturecomptable_c ecptac
+          ON (ecptac.fkClient=ecpta.fkClient AND ecptac.fkDossier=ecpta.fkDossier AND ecptac.Id=ecpta.Id)
+      LEFT JOIN nav_cpta_actions nca ON (   nca.fkClient=0 
+                                        AND nca.xType='McxCptaMacro' 
+                                        AND nca.e_xType=ecptac.cAct_e_xType
+                                        AND (nca.e_xStatut IS NULL OR nca.e_xStatut='*' OR nca.e_xStatut=ecptac.cAct_e_xStatut)
+                                        AND nca.e_TopLettre=ecptac.cAct_e_TopLet
+                                        AND nca.e_TopRappro=ecptac.cAct_e_TopRap)
+          
+    WHERE op.fkClient=%SESSION_ClientId%
+      AND op.fkDossier=%SESSION_DossierId% 
+      AND op.xType IN ('EcGenerique','OpGenerique')
+      <!-- Critere Date (position 1 à 3) -->
+      AND IF( ExtractString('%SESSION_FiltreName%', '|', 1)!=''
+            , op.DateComptable=ExtractString('%SESSION_FiltreName%', '|', 1)
+            , IF( (ExtractString('%SESSION_FiltreName%', '|', 2)!='' AND ExtractString('%SESSION_FiltreName%', '|', 3)!='')
+                , op.DateComptable BETWEEN ExtractString('%SESSION_FiltreName%', '|', 2) AND ExtractString('%SESSION_FiltreName%', '|', 3)
+                , True)
+            )
+      <!-- Critere CompteBancaire (position 4) -->
+      AND IF( ExtractString('%SESSION_FiltreName%', '|', 4)!='-1'
+            , op.xCleComptableSource=ExtractString('%SESSION_FiltreName%', '|', 4)
+            , True)
+      <!-- Critere Catégorie comptable (position 5) -->
+      AND IF( ExtractString('%SESSION_FiltreName%', '|', 5)!='-1'
+            , op.xCleComptable=ExtractString('%SESSION_FiltreName%', '|', 5)
+            , True)
+      <!-- Critere Libellé (position 6) -->
+      AND IF( ExtractString('%SESSION_FiltreName%', '|', 6)!=''
+            , (   UPPER(op.Libelle) LIKE CONCAT ('%%',UPPER(ExtractString('%SESSION_FiltreName%', '|', 6)), '%%')
+               OR UPPER(op.Commentaires) LIKE CONCAT ('%%',UPPER(ExtractString('%SESSION_FiltreName%', '|', 6)), '%%'))
+            , True)
+      <!-- Critere Montant Debit (position 7 à 9) -->
+      AND IF( ExtractString('%SESSION_FiltreName%', '|', 7)!=''
+            , (op.MontantDebit=CAST(ExtractString('%SESSION_FiltreName%', '|', 7) AS DECIMAL(10,2)))
+            , IF( (ExtractString('%SESSION_FiltreName%', '|', 8)!='' AND ExtractString('%SESSION_FiltreName%', '|', 9)!='')
+                , (op.MontantDebit BETWEEN CAST(ExtractString('%SESSION_FiltreName%', '|', 8) AS DECIMAL(10,2))
+                                       AND CAST(ExtractString('%SESSION_FiltreName%', '|', 9) AS DECIMAL(10,2))   )
+                , True)
+            )
+      <!-- Critere Montant Credit (position 10 à 12) -->
+      AND IF( ExtractString('%SESSION_FiltreName%', '|', 10)!=''
+            , (op.MontantCredit=CAST(ExtractString('%SESSION_FiltreName%', '|', 10) AS DECIMAL(10,2)))
+            , IF( (ExtractString('%SESSION_FiltreName%', '|', 11)!='' AND ExtractString('%SESSION_FiltreName%', '|', 12)!='')
+                , (op.MontantCredit BETWEEN CAST(ExtractString('%SESSION_FiltreName%', '|', 11) AS DECIMAL(10,2))
+                                        AND CAST(ExtractString('%SESSION_FiltreName%', '|', 12) AS DECIMAL(10,2))  )
+                , True)
+            )
+      <!-- Critere Mode de paiement (position 13) -->
+      AND IF( ExtractString('%SESSION_FiltreName%', '|', 13)!='-1'
+            , op.xModePaiement=ExtractString('%SESSION_FiltreName%', '|', 13)
+            , True)
+      <!-- Critere Num de piece (position 14) -->
+      AND IF( ExtractString('%SESSION_FiltreName%', '|', 14)!=''
+            , UPPER(op.Numpiece) LIKE CONCAT('%%',UPPER(ExtractString('%SESSION_FiltreName%', '|', 14)),'%%')
+            , True)
+      <!-- Critere Statut (position 15) -->
+      AND IF( ExtractString('%SESSION_FiltreName%', '|', 15)!='-1'
+            , op.xStatut=ExtractString('%SESSION_FiltreName%', '|', 15)
+            , True)
+      <!-- Critere Contrat (position 16) -->
+      AND IF( ExtractString('%SESSION_FiltreName%', '|', 16)!='-1' 
+            , op.fkObligation=ExtractString('%SESSION_FiltreName%', '|', 16)
+            , True)
+      <!-- Critere Correspondant (position 17) -->
+      AND IF( ExtractString('%SESSION_FiltreName%', '|', 17)!='-1'
+            , op.fkTiers=ExtractString('%SESSION_FiltreName%', '|', 17)
+            , True)
+      <!-- Critere Bien (position 18) -->
+      AND IF( ExtractString('%SESSION_FiltreName%', '|', 18)!='-1'
+            , op.fkBien=ExtractString('%SESSION_FiltreName%', '|', 18)
+            , True)
+)
+  <!-- La syntaxe suivant sur ORDER BY est necessaire a cause du UNION. On est obligé de trier suivant l'alias qui est de type texte. Le IFNULL permet d avoir le total (1ere partie de l'union) toujours en haut -->
+  ORDER BY STR_TO_DATE(IFNULL(Date,'31/12/2099'),'%%d/%%m/%%Y') DESC;
+							</sql>
+							<!-- Il faut mettre encore deux balises "liste" la donnée que l'on veut passer en paramètre pour plus tard
+						 ET QUI NE SERA PAS AFFICHEE dans le tableau ( par exemple l'ID d'une personne)
+						Cette donnée servira dans le fichier XML indiqué dans la mise en page du formulaire sous le tag 'lien' (cf plus bas),
+						 et sera récupérée sous la forme %POST_donneeListe% -->
+							<liste>donneeListe</liste>
+							<tri>
+								<champ  libelle="Date">
+									<champsql  ordre="croissant">STR_TO_DATE(IFNULL(Date,'01/01/1900'),'%%d/%%m/%%Y') ASC</champsql>
+									<champsql  ordre="decroissant">STR_TO_DATE(IFNULL(Date,'31/12/2099'),'%%d/%%m/%%Y') DESC</champsql>
+								</champ>
+								<!--<champ  libelle="Source">
+									<champsql  ordre="croissant">op.xCleComptableSource ASC</champsql>
+									<champsql  ordre="decroissant">op.xCleComptableSource DESC</champsql>
+								</champ>
+								<champ  libelle="Catégorie">
+									<champsql  ordre="croissant">op.xCleComptable ASC</champsql>
+									<champsql  ordre="decroissant">op.xCleComptable DESC</champsql>
+								</champ>
+								<champ  libelle="Libellé">
+									<champsql  ordre="croissant">op.Libelle ASC</champsql>
+									<champsql  ordre="decroissant">op.Libelle DESC</champsql>
+								</champ>
+								<champ  libelle="Détail">
+									<champsql  ordre="croissant">op.Commentaires ASC</champsql>
+									<champsql  ordre="decroissant">op.Commentaires DESC</champsql>
+								</champ>-->
+								<champ  libelle="Débit">
+									<champsql  ordre="croissant">CAST(Débit AS DECIMAL(10,2)) ASC</champsql>
+									<champsql  ordre="decroissant">CAST(Débit AS DECIMAL(10,2)) DESC</champsql>
+								</champ>
+								<champ  libelle="Crédit">
+									<champsql  ordre="croissant">CAST(Crédit AS DECIMAL(10,2)) ASC</champsql>
+									<champsql  ordre="decroissant">CAST(Crédit AS DECIMAL(10,2)) DESC</champsql>
+								</champ>
+							</tri>
+						</defautValue>
+						
+					</champsTexte>
+					<!-- _________________ SQL d'alimentation des listes de références _________________________ -->
+					<listesReference>
+					</listesReference>
+				</defaultValues>
+				<!-- ______________________	SQL d'alimentation des liens __________________________________ -->
+				<!--	<liens>
+		</liens>		-->
+				<!-- ______________________	SQL d'execution des actions ___________________________________ -->
+				<actions>
+					<submitValider>
+						<validation>
+						</validation>
+					</submitValider>
+				</actions>
+			</formConfigSql>
+			<!-- _________________________________________________________________________
+							Mise en page du formulaire
+			______________________________________________________________________________ -->
+			<formConfigLayout>
+				<gauche>
+					<nouvellesActions>
+					</nouvellesActions>
+					<dossiers>
+					</dossiers>
+				</gauche>
+				<zone titre="Résultat de la recherche d'écritures" id="zone1">
+<!--					<groupement alignement="vertical">
+						<input id="variables_session" type="note" />
+          </groupement>     -->
+					<groupement>
+						<input id="e_FiltreActuel"  type="note" />
+						<input id="listeTableau" liste="liste" popup="false"/>
+					</groupement>
+				</zone>
+			</formConfigLayout>
+		</user>
+	</localhost>
+</form>

@@ -1,0 +1,254 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><!-- Le nom de la balise principale n'a pas d'impact -->
+	<localhost><!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+		<user><!-- On pourra réduire d'un niveau ici -->
+		<!--*****************************************************************************
+			*********  Partie 1 (formConfig): Configuration Zend du formulaire  *********-->
+			<formConfig>
+				<name>frm_SitAssiette_Create</name><!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method>
+				<elements>
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+
+					<note_01>
+						<type>textarea</type>
+						<options>
+							<readonly />
+							<value>Pour rappel, le module de génération automatique des ressources reste une assistance et ne peut en aucun cas se subsituer au travail humain</value>
+							<cols>130</cols>
+							<rows>1</rows>
+						</options>
+					</note_01>
+
+					<e_introduction>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Anomalie sur introduction à la création d'une assiette</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</e_introduction>
+
+					<e_Annee>
+						<type>text</type>
+						<options>
+							<label>Année</label>
+							<required>True</required>
+						</options>
+					</e_Annee>
+					<e_ChoixMethode>
+						<type>text</type>
+						<options>
+							<label>Méthode de création</label>
+							<required>True</required>
+						</options>
+					</e_ChoixMethode>
+					
+          <e_xModeCreation>
+            <type>hidden</type>
+          </e_xModeCreation>
+          <e_Source_xType>
+            <type>hidden</type>
+          </e_Source_xType>
+          <e_Source_Id>
+            <type>hidden</type>
+          </e_Source_Id>
+					
+					<e_NoteModeleDescription>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</e_NoteModeleDescription>
+
+					<e_Commentaires>
+						<type>Text</type>
+						<options>
+							<label>Commentaires</label>
+						</options>
+					</e_Commentaires>
+
+				<!-- Les boutons de niveau formulaire -->
+					<submitSauver>
+						<type>submit</type>
+						<options>
+							<label>Valider</label>
+						</options>
+					</submitSauver>
+					
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>
+
+				</elements>
+			</formConfig>
+			
+		<!--*******************************************************************************************
+			*******  Partie 2 (formConfigSql): Configuration "métier" spécifique du formulaire  *******-->
+			<formConfigSql><!-- Exemple d'architecture pour les requêtes SQL -->
+			<!--******** Si aiguillage statique **********-->
+			<!--****** SQL d'alimentation des champs *****-->
+				<defaultValues>
+					<!-- Lecture de l'objet présenté par le formulaire  -->
+					<champsTexte>
+						<defautValue>
+							<sql>
+							SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+								, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+								, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+								, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+								, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+							) AS variables_session ;
+							</sql>
+						</defautValue>
+						
+						<defautValue>
+							<sql>
+							SELECT CONCAT('2',xType,Id) AS e_ChoixMethode, '2Modele' AS e_xModeCreation FROM tr_modele WHERE fkClient=0 AND xType='ModAssiette' AND Intitule='Année vierge' ;
+							</sql>
+						</defautValue>
+
+						<defautValue for="e_Annee" liste="liste">
+							<sql>
+SELECT Annee AS e_Annee
+		 , Annee AS LIBELLE
+		FROM tr_cal_an
+		WHERE (			(Annee #sup# (YEAR(now())-6))
+					AND NOT (Annee IN (SELECT s.Annee 
+															FROM asscon_situation s
+															WHERE s.fkClient=%SESSION_ClientId% AND s.fkDossier=%SESSION_DossierId% AND s.xType = 'SitAssiette')
+									)
+					AND (Annee #inf# (YEAR(now())+3))
+					)
+	ORDER BY Annee;
+							</sql>
+							<valueCol>e_Annee</valueCol>
+							<labelCol>LIBELLE</labelCol>
+							<pHolderLabel>Choisir l'année des ressources à créer</pHolderLabel>
+							<pHolderValue>Null</pHolderValue>
+						</defautValue>
+						
+						<defautValue for="e_ChoixMethode" liste="liste" >
+							<sql>
+								(	SELECT CONCAT('1', xType, Id) AS ID
+											, CONCAT('Ressources ', Annee)  AS LIBELLE
+											, CONCAT('1', xType, Id) AS JsBase_Compare
+											, '1AnneeAnterieure' AS e_xModeCreation_input
+											, xType AS e_Source_xType_input
+											, Id AS e_Source_Id_input
+											, '' AS e_NoteModeleDescription_input
+											, "1-Recopier les ressources d'une année antérieure" AS Groupe
+                      , Annee AS Ordre
+										FROM asscon_situation
+										WHERE fkClient=%SESSION_ClientId% AND fkDossier=%SESSION_DossierId% AND xType='SitAssiette'
+								)
+							UNION
+								(	SELECT CONCAT('2', xType, Id) AS ID
+											, Intitule  AS LIBELLE
+											, CONCAT('2', xType, Id) AS JsBase_Compare
+											, '2Modele' AS e_xModeCreation_input
+											, xType AS e_Source_xType_input
+											, Id AS e_Source_Id_input
+											, '' AS e_NoteModeleDescription_input
+											, "2-Utiliser un modèle de ressources type" AS Groupe
+                      , Intitule AS Ordre
+										FROM tr_modele
+										WHERE (fkClient=0 OR fkClient=%SESSION_ClientId%)
+											AND xType='ModAssiette'
+								)
+							UNION
+								(	SELECT Name AS ID
+											, LibelleLong  AS LIBELLE
+											, Name AS JsBase_Compare
+											, Name AS e_xModeCreation_input
+											, Null AS e_Source_xType_input
+											, Null AS e_Source_Id_input
+											, '' AS e_NoteModeleDescription_input
+											, Groupe AS Groupe
+                      , Ordre
+										FROM tr_nomenclatures
+										WHERE fkClient=0 AND fkDossier=0
+											AND xType='NmSitAssModeCreation'
+                      AND Filtre='3Compta'
+								)
+							ORDER BY Groupe, Ordre, LIBELLE;
+							</sql>
+							<valueCol>ID</valueCol>
+							<labelCol>LIBELLE</labelCol>
+							<group>Groupe</group>
+							<pHolderLabel>Choisir une méthode de création des ressources</pHolderLabel>
+							<pHolderValue>Null</pHolderValue>
+						</defautValue>
+					</champsTexte>
+						<!-- Rien puisqu'il s'agit d'un formulaire pour une création -->
+					<!-- 	Contenu des listes de références -->
+					<listesReference>
+						<!-- Liste des champs devant faire l'objet d'une requête SQL pour alimentation -->
+					</listesReference>
+				</defaultValues>
+				
+			<!--********** SQL des actions **********-->
+				<actions>
+					<submitSauver>
+						<prevalidation>
+							<!-- KLEE : NE PAS METTRE LES TAGS SQL QUAND IL N'Y A PAS DE REQUETE !!!!   -->
+							<!--<sql>-->
+				                <!-- PAV : Inclure ici l'appel à la PS -->
+							<!--</sql>-->
+						</prevalidation>
+						<validation>
+							<sql>
+CALL PS_SitAssiette_Create_Val(@Xml, %SESSION_UserId%, %SESSION_ClientId%, %SESSION_DossierId%
+															, 'SitAssiette', Null
+															, %FIELD_e_xModeCreation%
+															, %FIELD_e_Source_xType%
+															, %FIELD_e_Source_Id%
+															, %FIELD_e_Annee%
+															, %FIELD_e_Commentaires%
+															, 'Provisoire'
+															, Null);
+SELECT @xml;
+							</sql>
+						</validation>
+					</submitSauver>
+				</actions>
+			</formConfigSql>
+
+		<!--*****************************************************************************
+			*********  Partie 3 (formConfigLayout): Mise en page du formulaire  *********-->
+			<formConfigLayout>
+				<zone titre="Nouvelle année de ressources">
+					<groupement>
+						<input id="note_01" type="note" />
+					</groupement>
+					<groupement alignement="vertical">
+<!--						<input id="variables_session" type="note" /> -->
+						<input id="e_Annee" taille="large" class="ListeAutoComplete"/>
+					</groupement>
+					<groupement alignement="vertical">
+						<input id="e_ChoixMethode" taille="large" class="ListeAutoComplete"/>
+						<input id="e_NoteModeleDescription" type="note" />
+					</groupement>
+					<groupement>
+						<input id="e_Commentaires" taille="xl" />
+						<input id="e_xModeCreation" />
+						<input id="e_Source_xType" />
+						<input id="e_Source_Id" />
+					</groupement>
+				</zone>
+			</formConfigLayout>
+			
+		</user>
+	</localhost>
+</form>

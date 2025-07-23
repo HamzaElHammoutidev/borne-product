@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+		
+<!-- ______________	CONFIGURATION ZEND DU FORMULAIRE	_______________ -->
+<formConfig>
+	<name>frm_ReDetaillee_Delete</name> <!-- L'id html du formulaire : <form id="...  -->
+	<method>post</method>
+	<elements>
+
+		<variables_session>
+			<type>textarea</type>
+			<options>
+				<readonly/> <value>Var session = ?</value> <cols>100</cols> <rows>1</rows>
+			</options>
+		</variables_session>
+
+		<e_Denomination>
+			<type>textarea</type>
+			<options>
+				<readonly/>
+				<cols>100</cols> <rows>3</rows>
+			</options>
+		</e_Denomination>
+	  
+	<!-- Les boutons de niveau formulaire -->
+		<submitValider>
+			<type>submit</type>
+			<options>
+				<label>Supprimer</label>
+			</options>
+		</submitValider>
+		<submitAnnuler>
+			<type>submit</type>
+			<options>
+				<label>Annuler</label>
+			</options>
+		</submitAnnuler>
+	</elements>
+</formConfig>
+		
+<!-- ___________ CONFIGURATION "METIER" SPECIFIQUE DU FORMULAIRE _________________ -->
+<formConfigSql>
+	<defaultValues>
+		<!-- ___________ SQL de lecture du (ou des) objet(s) existant ____________ -->
+		<champsTexte>
+			<defautValue>
+				<sql> SELECT CONCAT(
+							'Voulez-vous vraiment supprimer la composante "'
+							, r.Intitule, '" (', xNature_LibelleLong, ') ?'
+							) AS e_Denomination
+						FROM redetaillee r 
+						WHERE r.fkClient=%SESSION_ClientId% AND r.Id=%POST_id2delete%;
+				</sql>
+			</defautValue>
+		</champsTexte>
+		<!-- __________ SQL d'alimentation des listes de références _______________ -->
+		<listesReference>
+		</listesReference>
+	</defaultValues>
+
+	<!-- ________________	SQL d'alimentation des liens __________________________ -->
+	<!--	
+	<liens>
+	</liens>		-->
+
+	<!-- _______________	SQL d'execution des actions ____________________________ -->
+	<actions>
+		<submitValider>
+			<validation>
+				<sql>CALL PS_ReGenerique_Delete_Val(@xml, %SESSION_UserId%, %SESSION_ClientId%
+										, %SESSION_DossierId%, %POST_id2delete%); 
+						SELECT @xml;
+				</sql>
+			</validation>
+		</submitValider>
+	</actions>
+</formConfigSql>
+
+<!-- _______		MISE EN PAGE DU FORMULAIRE			____________ -->
+<formConfigLayout>
+	<zone titre="Supprimer une composante de l'assiette" id="zone1">
+		<groupement type="static">
+			<input id="e_Denomination"/>
+		</groupement>
+	</zone>
+</formConfigLayout>
+
+</user> </localhost> </form>

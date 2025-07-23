@@ -1,0 +1,247 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+  <!-- Le nom de la balise principale n'a pas d'impact -->
+  <localhost>
+    <!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+    <user>
+  <passageSession>
+    <nom>PersonneId,ObligationId,BienId,CompteBancaireId</nom>
+    <valeur>0,0,0,0</valeur>
+  </passageSession>
+      <!-- ______________________________________________________
+            Configuration Zend du formulaire
+      ______________________________________________________ -->
+      <formConfig>
+        <name>frm_DcCourrierEmis_RechercheResult</name>
+        <!-- L'id html du formulaire : <form id="...  -->
+        <method>post</method>
+        <elements>
+          <!-- Eléments de la zone ZONE1  -->
+
+          <variables_session>
+            <type>textarea</type>
+            <options>
+              <readonly/>
+              <value>Var session = ?</value>
+              <cols>100</cols> <rows>1</rows>
+            </options>
+          </variables_session>
+
+          <e_FiltreActuel>
+            <type>textarea</type>
+            <options>
+              <readonly/>
+              <cols>100</cols> <rows>14</rows>
+            </options>
+          </e_FiltreActuel>
+
+          <listeTableau>
+            <type>textarea</type>
+          </listeTableau>
+
+          <listeTableau2>
+            <type>textarea</type>
+          </listeTableau2>
+
+          <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Retour</label>
+            </options>
+          </submitAnnuler>
+        </elements>
+      </formConfig>
+      <!-- ________________ Configuration "métier" spécifique du formulaire ________________________ -->
+      <formConfigSql>
+        <defaultValues>
+          <!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+          <champsTexte>
+            <defautValue>
+              <sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+                , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+                , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+                , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+                , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+                , ' ; CompteBancaireId=',IFNULL(%SESSION_CompteBancaireId%,'null')
+              ) AS variables_session;
+              </sql>
+            </defautValue>
+            <!--<defautValue>
+              <sql>SELECT CONCAT('Rappel des critères de recherche\n'
+                    , 'Date : '
+                    , IF(ExtractString('%SESSION_FiltreName%', '|', 1)='','toutes',DATE_FORMAT(ExtractString('%SESSION_FiltreName%', '|', 1),'%%d/%%m/%%Y'))
+                    , '\nDate comprise entre : '
+                    , IF(ExtractString('%SESSION_FiltreName%', '|', 2)='','toutes',DATE_FORMAT(ExtractString('%SESSION_FiltreName%', '|', 2),'%%d/%%m/%%Y'))
+                    , ' et : '
+                    , IF(ExtractString('%SESSION_FiltreName%', '|', 3)='','toutes',DATE_FORMAT(ExtractString('%SESSION_FiltreName%', '|', 3),'%%d/%%m/%%Y'))
+                    , '\nStatut : '
+                    , IF(ExtractString('%SESSION_FiltreName%', '|', 4)='-1','tous',(SELECT LibelleLong as LibelleLong FROM nmstatutecriture WHERE Name=ExtractString('%SESSION_FiltreName%', '|', 4)))
+                    , '\nn° chrono : '
+                    , IF(ExtractString('%SESSION_FiltreName%', '|', 6)='-1','tous', ExtractString('%SESSION_FiltreName%', '|', 6))
+                    , '\nn° recommandé : '
+                    , IF(ExtractString('%SESSION_FiltreName%', '|', 5)='-1','tous',(SELECT CONCAT(IFNULL(Intitule,''),' - ',IFNULL(Reference,'')) FROM obgenerique WHERE fkClient=%SESSION_ClientId% AND id=ExtractString('%SESSION_FiltreName%', '|', 5)))
+                    ) AS e_FiltreActuel;
+              </sql>
+            </defautValue>-->
+
+            <defautValue for="listeTableau" liste="liste">
+
+          <sql>
+SELECT DISTINCT d.Id AS donneeListe
+              , ChronoClientType AS 'Chrono'
+              , CONCAT( IF(d.fkDossier=0,'*** GLOBAL ***',p.Denomination_NP)
+                  , '|', IFNULL(en.LibelleCourt,'')
+                  ) AS 'Dossier|Entité'
+              , CONCAT(DATE_FORMAT(d.DCreation, '%%d%/%%m/%%y %%H:%%i'), '|', DATE_FORMAT(d.DMaj, '%%d%/%%m/%%y %%H:%%i')) AS 'Création|Maj'
+              , IF(d.TypeEnvoi='Mail'
+                , CONCAT(IFNULL(CONCAT('À: ',d.mail_To,'\n'),''),IFNULL(CONCAT('Cc: ',d.mail_Cc,'\n'),''),IFNULL(CONCAT('Cci: ',d.mail_Cci),''))
+                , d.c_destinataire
+                ) AS 'Destinataire'
+              , d.Intitule AS 'Intitulé'
+              <!--, IF(CHAR_LENGTH(d.cour_Objet) #sup# 50,CONCAT(LEFT(d.cour_Objet,50),'...'),d.cour_Objet) AS 'Objet'-->
+              , CONCAT(IFNULL(stat.LibelleCourt,'')
+                  ,IF(d.TypeEnvoi!='Mail',IFNULL(CONCAT('\n',IF(CHAR_LENGTH(histo.shortstatus) #sup# 20,CONCAT(LEFT(histo.shortstatus,20),'...'),histo.shortstatus)),''),'')
+                  ,IFNULL(CONCAT('\n',HtmlLinkLRAR(Courrier_NumLRAR)),'')
+                  ) AS 'Statut'
+              , IFNULL(ob.Intitule, '-- Aucun --') AS 'Contrat \nassocié'
+              , CONCAT(pe.trigramme,'|',pee.trigramme) AS 'Rédac.|Sign.'
+              , d.TypeEnvoi AS 'Type\nEnvoi'
+              <!--, d.TailleFichier AS 'Taille\n(ko)'
+              , CONCAT(n.LibelleCourt,' / ',nb.LibelleCourt,'\nArch std : ',archs.LibelleCourt,'\nArch lég. : ',archs.LibelleCourt) AS 'Envoi Postal'
+              , CONCAT(n.LibelleCourt,'\n',nb.LibelleCourt) AS 'Option\nd''envoi' -->
+              , IF(lc.lic_statut='PRODUITE',DATE_FORMAT(c.cde_date, '%%d%/%%m/%%y'),'') AS 'En ligne\nDate envoi'
+              , IF(lc.lic_statut='PRODUITE',pr.pro_libelle_court,'') AS 'En ligne\nDésignation'
+              , IF(lc.lic_statut='PRODUITE',t.tar_prix,'') AS 'En ligne\nMontant TTC'
+              , IF(lc.lic_statut='PRODUITE',t.tar_prix_info1,'') AS 'En ligne\nAffranch.'
+              , IF(lc.lic_statut='PRODUITE',t.tar_prix_info2,'') AS 'En ligne\nPrestation'
+              <!--, CONCAT('DOWN:act_AssCourrierPreparation_Update?SESSION_CourrierId=', d.Id) AS 'META_NAVIGATION'-->
+              <!--
+              La navigation TRANS ne fonctionne pas via ICON_ACTION alors que via META_NAVIGATION cela fonctionne
+              , CONCAT('{'
+                  ,IFNULL(CONCAT('"globalAction":"TRANS:DossierMP?SESSION_DossierId', d.fkDossier,'#et#SESSION_PersonneProtegeeId=', p.Id, '/act_DcCourrierEmis_List?SESSION_FiltreName=#et#SESSION_TriName=/act_DcCourrierEmis_CompleteRead?SESSION_DocumentId=',d.Id,'",'), '')
+                  ,'"icon":['
+                  ,IFNULL(CONCAT('{"type" : "READ" , "action" : "TRANS:DossierMP?SESSION_DossierId', d.fkDossier,'#et#SESSION_PersonneProtegeeId=', p.Id, '/act_DcCourrierEmis_List?SESSION_FiltreName=#et#SESSION_TriName=/act_DcCourrierEmis_CompleteRead?SESSION_DocumentId=',d.Id, '", "legend" : "Afficher le détail du courrier" , "mode" : "nopopup"}'),'{}')
+                  ,IFNULL(CONCAT(',{"type" : "DOWNLOAD" , "action" : "NONE:act_DownloadFile?SESSION_id2download=', d.Id, '", "legend" : "Visualiser le courrier" , "mode" : "nopopup"}'),'{}')
+                ,']}'		) AS 'ICON_ACTION'-->
+              , CONCAT('TRANS:DossierMP?SESSION_DossierId=', d.fkDossier,'#et#SESSION_PersonneProtegeeId=', p.Id, '/act_DcCourrierEmis_List?SESSION_FiltreName=#et#SESSION_TriName=/act_DcCourrierEmis_CompleteRead?SESSION_DocumentId=',d.Id) AS META_NAVIGATION
+              <!-- , CONCAT('{"all" : "',IF(d.xStatut='EchecEnvoi' OR histo.state=200,'color:red@ font-weight:bold',''),'"}') AS 'CSS_STYLE' -->              
+              , CONCAT('{"Destinataire" : "font-weight:bold",'
+                ,'"Statut" : "'
+                ,(CASE WHEN stat.Name IN ('EchecEnvoi','pdfSignatureResp','pdfSignatureSup') or histo.shortstatus='EchecEnvoi' THEN 'color:DarkOrange@ font-weight:bold' ELSE 'font-weight:bold' END)
+                ,'"'
+                ,'}'
+                ) AS 'CSS_STYLE'
+              , CONCAT('{"all" : "',IF(d.xStatut='EchecEnvoi' OR histo.state=200,REPLACE((SELECT histo2.message FROM histo_courrier histo2 WHERE histo2.id_client=d.fkClient AND histo2.id_doc=d.Id ORDER BY histo2.id DESC LIMIT 1),'"',' '),''),'"}') AS 'INFO_BULLE'
+              FROM dccourrieremis_shortread d
+              JOIN hab_user_acces_c hab ON hab.fkClient=d.fkClient AND hab.fkUser=%SESSION_UserId% AND hab.xType='habUsrDosAcces' AND topListeTrans='1' AND hab.fkDossier=IFNULL(d.fkDossier,0)
+              LEFT JOIN peprotegee_shortread p ON (d.fkclient = p.fkclient AND d.fkdossier = p.fkdossier)
+              LEFT JOIN do_dossier do ON (do.fkclient=d.fkclient AND do.Id=d.fkDossier)
+              LEFT JOIN do_entite en ON (en.fkClient = do.fkClient AND en.Id = do.fkEntite)
+              left join peusers_shortread pe on pe.fkClient=d.fkClient AND pe.jos_users_id=d.fkRedacteur
+              left join peusers_shortread pee on pee.fkClient=d.fkClient AND pee.jos_users_id=d.fkSignataire
+              left join nmdccoemisaffr n on (n.Name=d.Courrier_Envoi_Affr)
+                left join nmdccoemisnb_c nb on (nb.Name=d.Courrier_Envoi_NB_Couleur)
+                left join nmdccoemisarchstd archs on (archs.Name = d.ArchStdDuree)
+                left join nmdccoemisarchlegal archl on (archs.Name=d.ArchLegDuree)
+              left join histo_courrier histo ON (histo.id_doc=d.Id AND histo.id_client=d.fkClient AND (histo.state=200 OR histo.shortstatus='EchecEnvoi'))
+              left join nmdccoemisstatut stat on (stat.Name=d.xStatut)
+              LEFT JOIN ecommerce.ligne_commande lc ON (lc.lic_dossier_liste=d.Id)
+              LEFT JOIN ecommerce.commande c ON (c.cde_id=lc.cde_id AND c.ccl_id=d.fkClient)
+              LEFT JOIN ecommerce.tarif t ON (t.tar_id=lc.tar_id)
+              LEFT JOIN ecommerce.produit pr ON (pr.pro_id=t.pro_id)
+              LEFT JOIN ob_obligation ob ON ob.fkClient = d.fkClient AND ob.Id = d.fkOblig
+              WHERE d.fkClient=%SESSION_ClientId% AND d.TopSuppr = 0 AND (pr.gpr_id=8 OR ISNULL(pr.gpr_id))
+              %SESSION_ctxActDcCourrierEmisRecherche_sqlString%
+              GROUP BY d.Id
+              ORDER BY d.c_date DESC;
+
+
+
+          </sql>
+            <!-- Il faut mettre encore deux balises "liste" la donnée que l'on veut passer en paramètre pour plus tard
+             ET QUI NE SERA PAS AFFICHEE dans le tableau ( par exemple l'ID d'une personne)
+            Cette donnée servira dans le fichier XML indiqué dans la mise en page du formulaire sous le tag 'lien' (cf plus bas),
+             et sera récupérée sous la forme %POST_donneeListe% -->
+            <liste>donneeListe</liste>
+            <tri>
+              <champ  libelle="Création">
+                <champsql  ordre="croissant">d.DCreation ASC</champsql>
+                <champsql  ordre="decroissant">d.DCreation DESC</champsql>
+              </champ>
+              <champ  libelle="Maj">
+                <champsql  ordre="croissant">d.DMaj ASC</champsql>
+                <champsql  ordre="decroissant">d.DMaj DESC</champsql>
+              </champ>
+            </tri>
+            </defautValue>
+
+            <defautValue for="listeTableau2" liste="liste">
+              <sql>SELECT IF(A.fkDossier IS NOT NULL
+                      , A.fkDossier
+                      , 0) AS donneeListe2
+                    , IF(A.fkDossier IS NOT NULL
+                      , A.Dossier
+                      , '******** TOTAL GENERAL ********') AS 'Dossier'
+                    , A.TOTAL, A.MontantTTC AS 'En ligne\nMontant TTC'
+                    , A.Affranch  AS 'En ligne\nAffranch.', A.Prestation AS 'En ligne\nPrestation'
+                FROM (
+                SELECT DISTINCT p.Denomination_NP AS 'Dossier'
+                    , p.fkdossier, COUNT(d.Id) AS 'TOTAL'
+                    , SUM(IF(lc.lic_statut='PRODUITE',t.tar_prix,0)) AS 'MontantTTC'
+                    , SUM(IF(lc.lic_statut='PRODUITE',t.tar_prix_info1,0)) AS 'Affranch'
+                    , SUM(IF(lc.lic_statut='PRODUITE',t.tar_prix_info2,0)) AS 'Prestation'
+                FROM dccourrieremis_shortread d
+                  LEFT JOIN peprotegee_shortread p ON (d.fkclient = p.fkclient AND d.fkdossier = p.fkdossier)
+                  LEFT JOIN do_dossier do ON (do.fkclient=d.fkclient AND do.Id=d.fkDossier)
+                  LEFT JOIN ecommerce.ligne_commande lc ON (lc.lic_dossier_liste=d.Id)
+                  LEFT JOIN ecommerce.tarif t ON (t.tar_id=lc.tar_id)
+                  LEFT JOIN ecommerce.produit pr ON (pr.pro_id=t.pro_id)
+                WHERE d.fkClient=%SESSION_ClientId% AND d.TopSuppr = 0 AND (pr.gpr_id=8 OR ISNULL(pr.gpr_id)) AND p.fkdossier IS NOT NULL
+                %SESSION_ctxActDcCourrierEmisRecherche_sqlString%
+                GROUP BY p.fkdossier  WITH ROLLUP
+                ) A ORDER BY Dossier
+              </sql>
+            <liste>donneeListe2</liste>
+            </defautValue>
+  </champsTexte>
+          <!-- _________________ SQL d'alimentation des listes de références _________________________ -->
+          <listesReference>
+          </listesReference>
+        </defaultValues>
+        <!-- ______________________	SQL d'alimentation des liens __________________________________ -->
+        <!--	<liens>
+    </liens>		-->
+        <!-- ______________________	SQL d'execution des actions ___________________________________ -->
+    <actions>
+      <submitValider>
+        <validation>
+        </validation>
+      </submitValider>
+    </actions>
+      </formConfigSql>
+      <!-- _________________________________________________________________________
+              Mise en page du formulaire
+      ______________________________________________________________________________ -->
+      <formConfigLayout>
+   <gauche>
+    <nouvellesActions>
+    </nouvellesActions>
+    <dossiers>
+    </dossiers>
+   </gauche>
+        <zone titre="Résultat de la recherche de courriers" id="zone1">
+<!--		<groupement alignement="vertical">
+            <input id="variables_session" type="note" />
+    </groupement>		-->
+      <groupement>
+        <!--<input id="e_FiltreActuel"  type="note" />-->
+        <input id="listeTableau" liste="liste" nom="donneeListe"/>
+            </groupement>
+      <groupement>
+        <input id="listeTableau2" liste="liste" nom="donneeListe2" droite="3,4,5"/>
+            </groupement>
+        </zone>
+      </formConfigLayout>
+    </user>
+  </localhost>
+</form>

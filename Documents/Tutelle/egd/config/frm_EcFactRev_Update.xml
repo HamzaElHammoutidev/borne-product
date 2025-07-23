@@ -1,0 +1,219 @@
+<?xml version="1.0" encoding="utf-8"?>
+<form>
+  <localhost>
+    <user>
+      <!-- *********** XML genere le 2009-04-19 02:12:26 avec la version 1 de tools_ConstruireXml ******** -->
+      <!-- ****** Preambule : variables de session, etc. ****** -->
+	<passageSession>
+		<nom>EcFactRev_Id</nom>
+		<valeur>%POST_id2update%</valeur>
+	</passageSession>
+
+      <!-- ****** Configuration Zend du formulaire ******* -->
+      <formConfig>
+        <name>frm_EcFactRev_Update</name>
+        <method>post</method>
+        <elements>
+
+          <!-- ****** Zone Facture ******* -->
+
+          <e_FactRev_fkTiers>
+            <type>select</type>
+            <options>
+              <label>Tiers</label>
+            </options>
+          </e_FactRev_fkTiers>
+          <e_FactRev_DateFacture>
+            <type>customElement</type>
+            <options>
+              <validators>
+                <isDate>
+                  <validator>Date</validator>
+                </isDate>
+              </validators>
+              <label>Date d'émission</label>
+            </options>
+          </e_FactRev_DateFacture>
+          <e_FactRev_DateEcheance>
+            <type>customElement</type>
+            <options>
+              <validators>
+                <isDate>
+                  <validator>Date</validator>
+                </isDate>
+              </validators>
+              <label>Date d'échéance</label>
+            </options>
+          </e_FactRev_DateEcheance>
+          <e_FactRev_Reference>
+            <type>text</type>
+            <options>
+              <label>N° de facture</label>
+            </options>
+          </e_FactRev_Reference>
+          <e_FactRev_NumPiece>
+            <type>text</type>
+            <options>
+              <label>N° de pièce</label>
+            </options>
+          </e_FactRev_NumPiece>
+          <e_FactRev_fkDocument>
+            <type>select</type>
+            <options>
+              <label>Tiers</label>
+            </options>
+          </e_FactRev_fkDocument>
+          <e_FactRev_Libelle>
+            <type>text</type>
+            <options>
+              <label>Libellé</label>
+            </options>
+          </e_FactRev_Libelle>
+
+          <e_FactRev_Commentaires>
+            <type>text</type>
+            <options>
+              <label>Commentaires</label>
+            </options>
+          </e_FactRev_Commentaires>
+          <e_FactRev_xStatut>
+            <type>select</type>
+            <options>
+              <label>Statut</label>
+            </options>
+          </e_FactRev_xStatut>
+
+
+          <!-- ****** Boutons de validation du formulaire ******* -->
+          <submitSauver>
+            <type>submit</type>
+            <options>
+              <label>Valider</label>
+            </options>
+          </submitSauver>
+          <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Annuler</label>
+            </options>
+          </submitAnnuler>
+        </elements>
+      </formConfig>
+      <!-- ****** Configuration metier du formulaire ******* -->
+      <formConfigSql>
+        <defaultValues>
+          <!-- SQL de lecture du (ou des) objet(s) existant -->
+          <champsTexte>
+            <defautValue>
+              <sql>
+					SELECT DATE_FORMAT(DateComptable,'%%d%/%%m%/%%Y') AS e_FactRev_DateFacture
+						, DATE_FORMAT(DateEcheance,'%%d%/%%m%/%%Y') AS e_FactRev_DateEcheance
+						, Libelle AS e_FactRev_Libelle
+						, Reference AS e_FactRev_Reference
+						, fkTiers AS e_FactRev_fkTiers
+						, NumPiece AS e_FactRev_NumPiece
+						, fkDocument AS e_FactRev_fkDocument
+						, Commentaires AS e_FactRev_Commentaires
+					FROM cpta_ecriture
+					WHERE fkClient=%SESSION_ClientId%
+						AND fkDossier=%SESSION_DossierId%
+						AND Id=%POST_id2update%;
+              </sql> 
+            </defautValue>
+          </champsTexte>
+
+          <!-- SQL d'alimentation des listes deroulantes  -->
+          <listesReference>
+            <e_FactRev_fkTiers>
+              <sql>	(SELECT IF(p.xType = 'PeFournisseur', n.LibelleLong, m.Libelle) AS Categorie
+							     , p.ID AS Id
+							     , p.Denomination AS Denomination
+							FROM (pe_relationsociale rs
+								LEFT JOIN pegenerique_shortread p	ON (p.ID = rs.fkPE1	AND (p.fkClient = rs.fkClient OR p.fkClient = 0) AND (p.fkDossier = rs.fkDossier OR p.fkDossier = 0))
+								LEFT JOIN nmcatfournastel n	ON (p.xCategorie = n.Name)
+								LEFT JOIN mm_entite m	ON ( p.xType = m.Name ))
+							WHERE (rs.fkClient = %SESSION_ClientId% OR rs.fkClient = 0) AND rs.fkPE2 = %SESSION_PersonneProtegeeId%)
+<!-- GBA 12.01.2010 Retrait de l'union sur tous les tiers (pb de perf)
+UNION
+(SELECT CONCAT( '_TOUS_', IF( p.xType = 'PeFournisseur', n.LibelleLong, m.Libelle)) AS Categorie, p.Id AS Id, p.Denomination AS Denomination
+							FROM pegenerique_shortread p
+							LEFT JOIN pe_relationsociale rs ON (p.ID = rs.fkPE1)
+							LEFT JOIN nmcatfournastel n ON ( p.xCategorie = n.Name )
+							LEFT JOIN mm_entite m ON ( p.xType = m.Name ) 
+							WHERE (p.fkClient =%SESSION_ClientId% AND p.xType NOT IN ('PeProche','PeProtegee'))
+							OR (rs.fkClient = %SESSION_ClientId% AND rs.xType != 'RsLienProche')) -->
+						UNION
+							(SELECT '--' AS Categorie,0 AS Id, '-- Choisir un correspondant --' AS Libelle)
+						ORDER BY Categorie,Denomination;
+					</sql>
+     				<group>Categorie</group>
+              <valueCol>Id</valueCol>
+              <labelCol>Denomination</labelCol>
+            </e_FactRev_fkTiers>
+
+            <e_FactRev_xStatut>
+					<sql>Select Name as Name, LibelleLong as LibelleLong FROM tr_nomenclatures
+						WHERE fkClient=0 AND xType='NmEcStatut' AND (Filtre='*' OR Filtre='EcFactRev')
+						ORDER BY Ordre;
+					</sql>
+              <valueCol>Name</valueCol>
+              <labelCol>LibelleLong</labelCol>
+            </e_FactRev_xStatut>
+          </listesReference>
+        </defaultValues>
+        <!-- SQL d'execution des actions -->
+        <actions>
+          <submitSauver>
+            <validation>
+					<sql>CALL PS_EcFactRev_Update_Val(@xml, %SESSION_UserId%, %SESSION_ClientId%, %SESSION_DossierId%
+										, %POST_id2update%
+										, %FIELD_e_FactRev_DateFacture%, %FIELD_e_FactRev_DateEcheance%
+										, %FIELD_e_FactRev_Libelle%, %FIELD_e_FactRev_Reference%
+										, %FIELD_e_FactRev_fkTiers%
+										, %FIELD_e_FactRev_NumPiece%, %FIELD_e_FactRev_fkDocument%
+										, Null, %FIELD_e_FactRev_Commentaires%
+										, %FIELD_e_FactRev_xStatut%);
+							SELECT @xml;
+					</sql>            
+			</validation>
+		</submitSauver>
+	</actions>
+</formConfigSql>
+
+<!-- *********** Mise en page du formulaire *********** -->
+<formConfigLayout>
+	<zone titre="Facture d'achat ou justificatif de revenu" id="zone1">
+		<groupement type="vertical">
+			<input id="e_FactRev_fkTiers" taille="xl" bouton="zone" addPopup="true" nom="frm_RsCommerce_Create" ascenseur="oui" >
+				<lienPopup libelle=">Supprimer" url="#" idForm="act_EcGenerique_Delete">
+					<params>
+						<param>
+							<paramName>id2delete</paramName>
+							<paramValue>%POST_id2update%</paramValue>
+						</param>
+					</params>
+				</lienPopup>
+			</input>
+		</groupement>
+		<groupement alignement="vertical">
+			<input id="e_FactRev_Libelle" taille="xl" />
+		</groupement>
+		<groupement libelle="Facture" alignement="horizontal" position="top" >
+			<input id="e_FactRev_DateFacture" date="both"/>
+			<input id="e_FactRev_DateEcheance" date="both"/>
+			<input id="e_FactRev_Reference" taille="moyen" />
+			<input id="e_FactRev_NumPiece" taille="moyen" />
+		</groupement>
+	</zone>
+
+	<zone titre="Statut" id="zone3">
+		<groupement alignement="vertical">
+			<input id="e_FactRev_xStatut" />
+			<input id="e_FactRev_Commentaires" taille="xl" />
+		</groupement>
+	</zone>
+</formConfigLayout>
+
+    </user>
+  </localhost>
+</form>

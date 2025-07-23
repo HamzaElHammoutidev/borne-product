@@ -1,0 +1,1116 @@
+<?php                                      
+echo $this->docType();
+// Base de l'url pour les images
+$baseUrl = $this->baseUrl();
+$alertAjout = 'Attention ! En cliquant sur cette icône, les informations entrées dans les autres zones de saisie seront perdues si elle n\'ont pas été validées au préalable. Utilisez le bouton de validation (en bas de page) pour ne pas perdre votre saisie' ; 
+
+include_once 'entete.phtml';
+include_once 'menu.phtml';
+?>
+	<div id="corps">
+		<!-- <div id="colgauche">
+			<?php //echo $this->render("gauche.phtml") ?> -->
+		</div>
+		<div id="colcentre" style="width:795px;background:url('<?php echo(adresseEgd);?>img/bg_bloc_centremoyen.gif') no-repeat left bottom #fff;">
+			<h3 class="vert">Assistant de création rapide d'un dossier</h3>
+			<script type="text/javascript">
+				//Tableaux de correspondance Banque<->Agence du module Banque
+				var arrayBanqueAgence = new Array();
+				var arrayAgenceBanque = new Array();
+				var listeAgenceBanque = new Array();
+				
+				//Tableaux de correspondance Organisme<->Agence du module Couverture Sociale
+				var arrayOrganismeAgence = new Array();
+				var arrayAgenceOrganisme = new Array();
+				var listeAgenceCouvSoc = new Array();
+
+				//Tableaux de correspondance Organisme<->Agence du module Revenu
+				var arrayOrganismeAgenceRevenu = new Array();
+				var arrayAgenceOrganismeRevenu = new Array();
+				var listeAgenceRevenu = new Array();
+
+				//Tableaux de correspondance Organisme<->Agence du module Alloc
+				var arrayOrganismeAgenceAlloc = new Array();
+				var arrayAgenceOrganismeAlloc = new Array();
+				var listeAgenceAlloc = new Array();
+
+				<?php
+				//Partie module banque
+				$arrayBanqueTraites = array ();
+				$i=0;
+				$j=0;
+				$reinitAgenceBanque="";
+				foreach($this->listeAgenceBanque as $agence){
+					if(!in_array($agence["IDCOMPARAISON"], $arrayBanqueTraites)){
+						?>arrayBanqueAgence[<?php echo($agence["IDCOMPARAISON"])?>]= new Array();<?php
+						$arrayBanqueTraites[] = $agence["IDCOMPARAISON"];
+						$i=0;
+					}
+					?>
+					arrayBanqueAgence[<?php echo($agence["IDCOMPARAISON"])?>][<?php echo($i)?>]=new Array(<?php echo($agence["ID"]) ?>,'<?php echo(str_replace("'","\'",$agence["LIBELLE"]));?>');
+					arrayAgenceBanque[<?php echo($agence["ID"])?>]=<?php echo($agence["IDCOMPARAISON"])?>;
+					listeAgenceBanque[<?php echo($j)?>] = new Array(<?php echo($agence["ID"])?>, '<?php echo(str_replace("'","\'",$agence["LIBELLE"]));?>');
+					<?php
+					$i++;
+					$j++;
+				}
+				
+				//Partie CouvSoc
+				$arrayOrganismeTraites = array ();
+				$i=0;
+				$j=0;
+				foreach($this->listeAgenceCouvSoc as $agence){
+					if(!in_array($agence["p2_id"], $arrayOrganismeTraites)){
+						?>arrayOrganismeAgence[<?php if(isset($agence["p2_id"])){echo($agence["p2_id"]);}else{echo("0");}?>]= new Array();<?php
+						$arrayOrganismeTraites[] = (isset($agence["p2_id"]))?$agence["p2_id"]:0;
+						$i=0;
+					}
+					?>
+					arrayOrganismeAgence[<?php if(isset($agence["p2_id"])){echo($agence["p2_id"]);}else{echo("0");}?>][<?php echo($i)?>]=new Array(<?php echo($agence["ID"]) ?>,'<?php echo(str_replace("'","\'",$agence["Denomination"]));?>');
+					arrayAgenceOrganisme[<?php echo($agence["ID"])?>]=<?php if(isset($agence["p2_id"])){echo($agence["p2_id"]);}else{echo("0");}?>;
+					listeAgenceCouvSoc[<?php echo($j)?>] = new Array(<?php echo($agence["ID"])?>, '<?php echo(str_replace("'","\'",$agence["Denomination"]));?>');
+					<?php
+					$i++;
+					$j++;
+				}
+				
+				//Partie Revenu
+				$arrayOrganismeTraites = array ();
+				$i=0;
+				$j=0;
+				foreach($this->listeAgenceRevenu as $agence){
+					if(!in_array($agence["p2_id"], $arrayOrganismeTraites)){
+						?>arrayOrganismeAgenceRevenu[<?php if(isset($agence["p2_id"])){echo($agence["p2_id"]);}else{echo("0");}?>]= new Array();<?php
+						$arrayOrganismeTraites[] = (isset($agence["p2_id"]))?$agence["p2_id"]:0;
+						$i=0;
+					}
+					?>
+					arrayOrganismeAgenceRevenu[<?php if(isset($agence["p2_id"])){echo($agence["p2_id"]);}else{echo("0");}?>][<?php echo($i)?>]=new Array(<?php echo($agence["ID"]) ?>,'<?php echo(str_replace("'","\'",$agence["Denomination"]));?>');
+					arrayAgenceOrganismeRevenu[<?php echo($agence["ID"])?>]=<?php if(isset($agence["p2_id"])){echo($agence["p2_id"]);}else{echo("0");}?>;
+					listeAgenceRevenu[<?php echo($j)?>] = new Array(<?php echo($agence["ID"])?>, '<?php echo(str_replace("'","\'",$agence["Denomination"]));?>');
+					<?php
+					$i++;
+					$j++;
+				}
+				
+				//Partie Alloc
+				$arrayOrganismeTraites = array ();
+				$i=0;
+				$j=0;
+				foreach($this->listeAgenceAlloc as $agence){
+					if(!in_array($agence["p2_id"], $arrayOrganismeTraites)){
+						?>arrayOrganismeAgenceAlloc[<?php if(isset($agence["p2_id"])){echo($agence["p2_id"]);}else{echo("0");}?>]= new Array();<?php
+						$arrayOrganismeTraites[] = (isset($agence["p2_id"]))?$agence["p2_id"]:0;
+						$i=0;
+					}
+					?>
+					arrayOrganismeAgenceAlloc[<?php if(isset($agence["p2_id"])){echo($agence["p2_id"]);}else{echo("0");}?>][<?php echo($i)?>]=new Array(<?php echo($agence["ID"]) ?>,'<?php echo(str_replace("'","\'",$agence["Denomination"]));?>');
+					arrayAgenceOrganismeAlloc[<?php echo($agence["ID"])?>]=<?php if(isset($agence["p2_id"])){echo($agence["p2_id"]);}else{echo("0");}?>;
+					listeAgenceAlloc[<?php echo($j)?>] = new Array(<?php echo($agence["ID"])?>, '<?php echo(str_replace("'","\'",$agence["Denomination"]));?>');
+					<?php
+					$i++;
+					$j++;
+				}
+				?>
+			</script>
+			<script type="text/javascript" 
+				src="<?php echo $baseUrl; ?>/js/dossierRapide.js"></script>
+			<?php 
+			$dossierRapide = base64_encode(urlencode("TRANS:DossierMP?SESSION_ProcessName=/act_DossierRapide_create"));
+			?>
+			<div class="aide">
+				<h3>Cet assistant permet</h3>
+				<ul>
+					<li>De créer les principaux contrats du protégé</li>
+					<li>De visualiser les contrats existants du protégé (ligne colorée). Si vous souhaitez modifier une information sur un contrat merci de vous rendre dans le menu "Contrats"</li>
+				</ul>
+				<h3>Conseils de saisie </h3>
+				<ul>
+					<li>Remplir les informations et utiliser le bouton "Valider" (en bas de page)</li>
+					<li>Toutes les lignes sont facultatives</li>
+					<li>Les colonnes mentionnées avec un astérisque (*) sont obligatoires</li>
+					<li>L'icône <img src="<?php echo $baseUrl; ?>/img/add.png"/> permet d'ajouter des correspondants qui ne sont pas dans les listes. Attention ! En cliquant sur cette icône, les informations entrées dans les autres zones de saisie seront perdues si elle n'ont pas été validées au préalable. Utilisez le bouton "Valider" (en bas de page) pour ne pas perdre votre saisie.</li>
+				</ul>
+			</div>
+
+			<div class="reduireDeroulerTout">
+				<a title="Tout réduire" alt="Tout réduire" class="reduiretout" href="#"><img src="<?php echo $this->baseUrl(); ?>/img/collapse.gif" /></a>
+				<a title="Tout détailler" alt="Tout détailler" class="deroulertout" href="#"><img src="<?php echo $this->baseUrl(); ?>/img/expand.gif" /></a>
+			</div>
+			<form id="dossier_rapide" action="<?php echo $this->url(array('action'=>'index', 'controller'=>'index', 'xml'=>$dossierRapide),null,true);?>" method="post" enctype="application/x-www-form-urlencoded" onSubmit="javascript:return checkForm();" style="background:none;">
+				<?php if(isset($this->messErreur)){?><div class="erreur"><?php echo($this->messErreur);?></div><?php }?>
+				
+				<div id="zoneIdentite" class="zone">
+					<div class="reduire">
+							<a onclick="return false"  href="#" title='reduire/détailler'>
+								<img class="bouton" src="<?php echo $baseUrl ;  ?>/img/bt_moins.gif" alt="Réduire"/>
+							</a>
+					</div>
+					<h3>Papiers d'identité</h3>
+					<div id="papiersIdentite" class="intzone">
+						<?php if(isset($this->messErreurIdentite)){?><div class="erreur"><?php echo($this->messErreurIdentite);?></div><?php }
+						$ajouter_service = base64_encode(urlencode("DOWN:act_PeFournisseur_Create?SESSION_ctxType=PeFournissseur&SESSION_ctxNature=46"));	
+						?>
+						<table>
+							<tr>
+								<th>&nbsp;</th>
+								<th>Nature*</th>
+								<th>Numéro*</th>
+								<th>Délivré le*</th>
+								<th><span style="float:left">Lieu/Service de renouvellement*</span> <a title="Ajouter un correspondant dans votre annuaire. <?php echo $alertAjout; ?>" href="<?php echo $this->url(array('action'=>'index', 'controller'=>'index', 'xml'=>$ajouter_service),null,true);?>" ><img src="<?php echo $baseUrl; ?>/img/add.png"/></a></th>
+							</tr>
+						<?php
+							$indexErreur=0;
+							for($index=0; $index<2;$index++){
+								if(isset($this->donneesIdentite[$index])){
+									$donnees = $this->donneesIdentite[$index];
+									$existe = 1;
+									$grise = "Grise";
+									$readonly=" readonly=\"readonly\"";
+									$selectReadonly=" disabled=\"disabled\"";
+								}
+								elseif(isset($this->donneesErreurIdentite[$indexErreur])) {
+									$donnees = $this->donneesErreurIdentite[$indexErreur];
+									$existe = 0;
+									$grise = "";
+									$readonly="";
+									$selectReadonly="";
+									$indexErreur++;
+								}
+								else {
+									$donnees = null;
+									$existe = 0;
+									$grise = "";
+									$readonly="";
+									$selectReadonly="";
+								}
+								?>
+								<tr>
+									<td>
+										<input type="hidden" id="siExistIdentite<?php echo($index+1);?>" name="siExistIdentite[]" value="<?php echo($existe);?>"/>
+										<?php echo($index+1);?>.
+									</td>
+									<td>
+										<select id="natureIdentite<?php echo($index+1);?>" class="natureIdentite<?php echo($grise);?>" name="natureIdentite[]"<?php echo($selectReadonly);?>>
+											<option value="">-- Nature --</option>
+										<?php
+											foreach($this->listeNatureIdentite as $nature){
+												?><option value="<?php echo $nature["Name"]?>" <?php if(isset($donnees) && $nature["Name"]==$donnees["xNature"]){echo("selected=\"selected\"");}?>><?php echo $nature["LibelleLong"]?></option><?php	
+											}
+										?>
+										</select>
+										<?php 
+										if($existe){
+											?><input type="hidden" name="natureIdentite[]" value="<?php echo(htmlentities($donnees["xNature"], ENT_NOQUOTES,'UTF-8'));?>"/><?php
+										}
+										?>
+									</td>
+									<td><input type="text" id="numeroIdentite<?php echo($index+1);?>" class="numeroIdentite<?php echo($grise);?>" name="numeroIdentite[]" value="<?php if(isset($donnees)){echo(htmlentities($donnees["Reference"], ENT_NOQUOTES,'UTF-8'));}?>"<?php echo($readonly);?>/></td>
+									<td><input type="text" id="dateIdentite<?php echo($index+1);?>" class="dateIdentite<?php echo($grise);?>" name="dateIdentite[]" value="<?php if(isset($donnees)){echo(htmlentities($donnees["DateDebut"], ENT_NOQUOTES,'UTF-8'));}?>"<?php echo($readonly);?>/></td>
+									<td>
+										<select id="lieuIdentite<?php echo($index+1);?>" class="lieuIdentite<?php echo($grise);?>" name="lieuIdentite[]"<?php echo($selectReadonly);?>>
+											<option value="">-- Lieu/Service de renouvellement --</option>
+										<?php
+											$optGroupLabelEnCours='';
+											
+											foreach($this->listeLieuIdentite as $lieu){
+												if($optGroupLabelEnCours!=$lieu["LibelleLong"]){
+													if($optGroupLabelEnCours!='')
+														?></optgroup>
+													<optgroup label="<?php echo($lieu["LibelleLong"]);?>"><?php
+													$optGroupLabelEnCours=$lieu["LibelleLong"];
+												}
+												?><option value="<?php echo $lieu["Id"]?>" <?php if(isset($donnees) && $lieu["Id"]==$donnees["fkTiersRelation"]){echo("selected=\"selected\"");}?>><?php echo $lieu["Denomination"]?></option><?php	
+											}
+										?>
+										</select>
+										<?php 
+										if($existe){
+											?><input type="hidden" name="lieuIdentite[]" value="<?php echo(htmlentities($donnees["fkTiersRelation"], ENT_NOQUOTES,'UTF-8'));?>"/><?php
+										}
+										?>
+									</td>
+								</tr>
+								<?php		
+							}
+						?>
+						</table>			
+					</div>
+				</div>
+				<div id="zoneBanque" class="zone">
+					<div class="reduire">
+						<a onclick="return false"  href="#" title='reduire/détailler'>
+							<img class="bouton" src="<?php echo $baseUrl ;  ?>/img/bt_moins.gif" alt="Réduire"/>
+						</a>
+					</div>
+					<h3>Comptes Bancaires</h3>
+					<div id="comptesBanque" class="intzone">
+						<?php if(isset($this->messErreurBanque)){?><div class="erreur"><?php echo($this->messErreurBanque);?></div><?php }
+						$ajouter_agence = base64_encode(urlencode("DOWN:act_PeAgenceBancaire_Create"));
+						?>
+						<table>
+							<tr>
+								<th>&nbsp;</th>
+								<th>Banque*</th>
+								<th><span style="float:left">Agence*</span> <a title="Ajouter une agence dans votre annuaire. <?php echo $alertAjout; ?>" href="<?php echo $this->url(array('action'=>'index', 'controller'=>'index', 'xml'=>$ajouter_agence),null,true);?>" ><img src="<?php echo $baseUrl; ?>/img/add.png"/></a></th>
+								<th>Nature*</th>
+								<th>Code Banque*</th>
+								<th>Indicatif*</th>
+								<th>N° Compte*</th>
+								<th>Clé*</th>
+								<th>Date Ouverture*</th>
+							</tr>
+						<?php
+							$indexErreur=0;
+							for($index=0; $index<3;$index++){
+								if(isset($this->donneesBanque[$index])){
+									$donnees = $this->donneesBanque[$index];
+									$existe = 1;
+									$grise = "Grise";
+									$readonly=" readonly=\"readonly\"";
+									$selectReadonly=" disabled=\"disabled\"";
+								}
+								elseif(isset($this->donneesErreurBanque[$indexErreur])) {
+									$donnees = $this->donneesErreurBanque[$indexErreur];
+									$existe = 0;
+									$grise = "";
+									$readonly="";
+									$selectReadonly="";
+									$indexErreur++;
+								}
+								else {
+									$donnees = null;
+									$existe = 0;
+									$grise = "";
+									$readonly="";
+									$selectReadonly="";
+								}
+								?>
+								<tr>
+									<td>
+										<input type="hidden" id="siExistBanque<?php echo($index+1);?>" name="siExistBanque[]" value="<?php echo($existe);?>"/>
+										<?php echo($index+1);?>.
+									</td>
+									<td>
+										<select id="banqueBanque<?php echo($index+1);?>" class="banqueBanque<?php echo($grise);?>" name="banqueBanque[]" onChange="javascript:changeBanqueBanque(this, 'agenceBanque<?php echo($index+1);?>');"<?php echo($selectReadonly);?>>
+											<option value="">-- Banque --</option>
+										<?php
+											foreach($this->listeBanqueBanque as $banque){
+												?><option value="<?php echo $banque["ID"]?>" <?php if(isset($donnees) && $banque["ID"]==$donnees["Banque"]){echo("selected=\"selected\"");}?>><?php echo $banque["denomination"]?></option><?php	
+											}
+										?>
+										</select>
+										<?php 
+										if($existe){
+											?><input type="hidden" name="banqueBanque[]" value="<?php echo(htmlentities($donnees["Banque"], ENT_NOQUOTES,'UTF-8'));?>"/><?php
+										}
+										?>
+									</td>
+									<td>
+										<select id="agenceBanque<?php echo($index+1);?>" class="agenceBanque<?php echo($grise);?>" name="agenceBanque[]" onChange="javascript:changeAgenceBanque(this, 'banqueBanque<?php echo($index+1);?>');"<?php echo($selectReadonly);?>>
+											<option value="">-- Agence --</option>
+										<?php
+											foreach($this->listeAgenceBanque as $agence){
+												if(!isset($donnees)){
+													?><option value="<?php echo $agence["ID"]?>"><?php echo $agence["LIBELLE"]?></option><?php
+												}
+												elseif($agence["IDCOMPARAISON"]==$donnees["Banque"]){
+													?><option value="<?php echo $agence["ID"]?>" <?php if($agence["ID"]==$donnees["Agence"]){echo("selected=\"selected\"");}?>><?php echo $agence["LIBELLE"]?></option><?php
+												}	
+											}
+										?>
+										</select>
+										<?php 
+										if($existe){
+											?><input type="hidden" name="agenceBanque[]" value="<?php echo(htmlentities($donnees["Agence"], ENT_NOQUOTES,'UTF-8'));?>"/><?php
+										}
+										?>
+									</td>
+									<td>
+										<select id="natureBanque<?php echo($index+1);?>" class="natureBanque<?php echo($grise);?>" name="natureBanque[]"<?php echo($selectReadonly);?>>
+											<option value="">-- Nature --</option>
+										<?php
+											foreach($this->listeNatureBanque as $nature){
+												?><option value="<?php echo $nature["Name"]?>" <?php if(isset($donnees) && $nature["Name"]==$donnees["Nature"]){echo("selected=\"selected\"");}?>><?php echo $nature["intitule_input"]?></option><?php	
+											}
+										?>
+										</select>
+										<?php 
+										if($existe){
+											?><input type="hidden" name="natureBanque[]" value="<?php echo(htmlentities($donnees["Nature"], ENT_NOQUOTES,'UTF-8'));?>"/><?php
+										}
+										?>
+									</td>
+									<td><input type="text" id="codeBanque<?php echo($index+1);?>" class="codeBanque<?php echo($grise);?>" name="codeBanque[]" value="<?php if(isset($donnees)){echo(htmlentities($donnees["CodeBanque"], ENT_NOQUOTES,'UTF-8'));}?>"<?php echo($readonly);?>/></td>
+									<td><input type="text" id="indicatifBanque<?php echo($index+1);?>" class="indicatifBanque<?php echo($grise);?>" name="indicatifBanque[]" value="<?php if(isset($donnees)){echo(htmlentities($donnees["Indicatif"], ENT_NOQUOTES,'UTF-8'));}?>"<?php echo($readonly);?>/></td>
+									<td><input type="text" id="numCompteBanque<?php echo($index+1);?>" class="numCompteBanque<?php echo($grise);?>" name="numCompteBanque[]" value="<?php if(isset($donnees)){echo(htmlentities($donnees["NumCompte"], ENT_NOQUOTES,'UTF-8'));}?>"<?php echo($readonly);?>/></td>
+									<td><input type="text" id="cleBanque<?php echo($index+1);?>" class="cleBanque<?php echo($grise);?>" name="cleBanque[]" value="<?php if(isset($donnees)){echo(htmlentities($donnees["cle"], ENT_NOQUOTES,'UTF-8'));}?>"<?php echo($readonly);?>/></td>
+									<td><input type="text" id="dateBanque<?php echo($index+1);?>" class="dateBanque<?php echo($grise);?>" name="dateBanque[]" value="<?php if(isset($donnees)){echo(htmlentities($donnees["Date"], ENT_NOQUOTES,'UTF-8'));}?>"<?php echo($readonly);?>/></td>
+								</tr>
+								<?php		
+							}
+						?>
+						
+						</table>			
+					</div>
+				</div>
+				<div id="zoneCouvSoc" class="zone">
+					<div class="reduire">
+						<a onclick="return false"  href="#" title='reduire/détailler'>
+							<img class="bouton" src="<?php echo $baseUrl ;  ?>/img/bt_moins.gif" alt="Réduire"/>
+						</a>
+					</div>
+					<h3>Couverture Sociale</h3>
+					<div id="couvSoc" class="intzone">
+						<?php if(isset($this->messErreurCouvSoc)){?><div class="erreur"><?php echo($this->messErreurCouvSoc);?></div><?php }
+						$ajouter_guichet = base64_encode(urlencode("DOWN:act_PeOrgPublicAgence_Create?SESSION_ctxType=PeOrgPublicAgence&SESSION_ctxNature=CaisseGuichet"));
+						?>
+						<table>
+							<tr>
+								<th>&nbsp;</th>
+								<th>&nbsp;</th>
+								<th>Organisme*</th>
+								<th><span style="float:left">Centre Administratif*</span>  <a title="Ajouter un centre dans votre annuaire. <?php echo $alertAjout; ?>" href="<?php echo $this->url(array('action'=>'index', 'controller'=>'index', 'xml'=>$ajouter_guichet),null,true);?>" ><img src="<?php echo $baseUrl; ?>/img/add.png"/></a></th>
+								<th>N° Sécurité Sociale*</th>
+								<th>100% Jusqu'au</th>
+							</tr>
+							<tr>
+								<td>1.</td>
+								<td>
+									<?php 
+										if(isset($this->donneesSecuCouvSoc[0])) {
+											$donnees = $this->donneesSecuCouvSoc[0];
+											$existe = 1;
+											$grise = "Grise";
+											$readonly=" readonly=\"readonly\"";
+											$selectReadonly=" disabled=\"disabled\"";
+										}
+										elseif(isset($this->donneesErreurCouvSoc[0])) {
+											$donnees = $this->donneesErreurCouvSoc[0];
+											$existe = 0;
+											$grise = "";
+											$readonly="";
+											$selectReadonly="";
+										}
+										else {
+											$donnees = null;
+											$existe = 0;
+											$grise = "";
+											$readonly="";
+											$selectReadonly="";
+										}
+									?>
+									<input type="hidden" id="siExistCouvSoc1" name="siExistCouvSoc[]" value="<?php echo($existe);?>"/>
+									<input type="hidden" id="natureCouvSoc1" name="natureCouvSoc[]" value="<?php echo(htmlentities("ObAssMut_Secu", ENT_NOQUOTES,'UTF-8'));?>"/>
+									<div class="natureSecuCouvSoc<?php echo($grise);?>" >Sécurité Sociale</div>
+								</td>
+								<td>
+									<select id="organismeCouvSoc1" class="organismeCouvSoc<?php echo($grise);?>" name="organismeCouvSoc[]" onChange="javascript:changeOrganismeCouvSoc(this, 'agenceCouvSoc1');"<?php echo($selectReadonly);?>>
+										<option value="">-- Organisme --</option>
+									<?php
+										foreach($this->listeOrganismeCouvSoc as $organisme){
+											?><option value="<?php echo $organisme["Id"]?>" <?php if(isset($donnees) && $donnees["fkTiersContrat"]==$organisme["Id"]){echo("selected=\"selected\"");}?>><?php echo $organisme["Denomination"]?></option><?php	
+										}
+									?>
+									</select>
+									<?php 
+									if($existe){
+										?><input type="hidden" name="organismeCouvSoc[]" value="<?php echo(htmlentities($donnees["fkTiersContrat"], ENT_NOQUOTES,'UTF-8'));?>"/><?php
+									}
+									?>
+								</td>
+								<td>
+									<select id="agenceCouvSoc1" class="agenceCouvSoc<?php echo($grise);?>" name="agenceCouvSoc[]" onChange="javascript:changeAgenceCouvSoc(this, 'organismeCouvSoc1');"<?php echo($selectReadonly);?>>
+										<option value="">-- Centre Administratif --</option>
+									<?php
+										foreach($this->listeAgenceCouvSoc as $agence){
+											if(!isset($donnees)){
+												?><option value="<?php echo $agence["ID"]?>"><?php echo $agence["Denomination"]?></option><?php
+											}
+											elseif($agence["p2_id"]==$donnees["fkTiersContrat"]){
+												?><option value="<?php echo $agence["ID"]?>" <?php if($donnees["fkTiersRelation"]==$agence["ID"]){echo("selected=\"selected\"");}?>><?php echo $agence["Denomination"]?></option><?php
+											}	
+										}
+									?>
+									</select>
+									<?php 
+									if($existe){
+										?><input type="hidden" name="agenceCouvSoc[]" value="<?php echo(htmlentities($donnees["fkTiersRelation"], ENT_NOQUOTES,'UTF-8'));?>"/><?php
+									}
+									?>
+								</td>
+								<td><input type="text" id="referenceCouvSoc1" class="referenceCouvSoc<?php echo($grise);?>" name="referenceCouvSoc[]" value="<?php if(isset($donnees)){echo(htmlentities($donnees["Reference"], ENT_NOQUOTES,'UTF-8'));}?>"<?php echo($readonly);?>/></td>
+								<td><input type="text" id="dateCouvSoc1" class="dateCouvSoc<?php echo($grise);?>" name="dateCouvSoc[]" value="<?php if(isset($donnees)){echo(htmlentities($donnees["DateEcheance"], ENT_NOQUOTES,'UTF-8'));}?>"<?php echo($readonly);?>/></td>
+							</tr>
+						</table>
+						<table>
+							<tr>
+								<th>&nbsp;</th>
+								<th>&nbsp;</th>
+								<th>Assureur*</th>
+								<th><span style="float:left">Agence*</span> <a title="Ajouter une agence dans votre annuaire. <?php echo $alertAjout; ?>" href="<?php echo $this->url(array('action'=>'index', 'controller'=>'index', 'xml'=>$ajouter_guichet),null,true);?>" ><img src="<?php echo $baseUrl; ?>/img/add.png"/></a></th>
+								<th>N° Contrat/Assuré*</th>
+								<th>Echéance</th>
+							</tr>
+							<tr>
+								<td>2.</td>
+								<td>
+									<?php 
+										if(isset($this->donneesCouvSoc[0])) {
+											$donnees=$this->donneesCouvSoc[0];
+											$existe = 1;
+											$grise = "Grise";
+											$readonly=" readonly=\"readonly\"";
+											$selectReadonly=" disabled=\"disabled\"";
+										}
+										elseif(isset($this->donneesErreurCouvSoc[1])) {
+											$donnees = $this->donneesErreurCouvSoc[1];
+											$existe = 0;
+											$grise = "";
+											$readonly="";
+											$selectReadonly="";
+										}
+										else {
+											$donnees=null;
+											$existe = 0;
+											$grise = "";
+											$readonly="";
+											$selectReadonly="";
+										}
+									?>
+									<input type="hidden" id="siExistCouvSoc2" name="siExistCouvSoc[]" value="<?php echo($existe);?>"/>
+									<select id="natureCouvSoc2" class="natureCouvSoc<?php echo($grise);?>" name="natureCouvSoc[]"<?php echo($selectReadonly);?>>
+										<option value="">-- Nature --</option>
+									<?php
+										foreach($this->listeNatureCouvSoc as $nature){
+											if($nature["Name"]!="ObAssMut_Secu"){
+												?><option value="<?php echo $nature["Name"];?>" <?php if(isset($donnees) && $donnees["xNature"]==$nature["Name"]){echo("selected=\"selected\"");}?>><?php echo $nature["LibelleLong"]?></option><?php
+											}	
+										}
+									?>
+									</select>
+									<?php 
+									if($existe){
+										?><input type="hidden" name="natureCouvSoc[]" value="<?php echo(htmlentities($donnees["xNature"], ENT_NOQUOTES,'UTF-8'));?>"/><?php
+									}
+									?>
+								</td>
+								<td>
+									<select id="organismeCouvSoc2" class="organismeCouvSoc<?php echo($grise);?>" name="organismeCouvSoc[]" onChange="javascript:changeOrganismeCouvSoc(this, 'agenceCouvSoc2');"<?php echo($selectReadonly);?>>
+										<option value="">-- Assureur/Mutuelle --</option>
+									<?php
+										foreach($this->listeOrganismeCouvSoc as $organisme){
+											?><option value="<?php echo $organisme["Id"];?>" <?php if(isset($donnees) && $donnees["fkTiersContrat"]==$organisme["Id"]){echo("selected=\"selected\"");}?>><?php echo $organisme["Denomination"]?></option><?php	
+										}
+									?>
+									</select>
+									<?php 
+									if($existe){
+										?><input type="hidden" name="natureCouvSoc[]" value="<?php echo(htmlentities($donnees["fkTiersContrat"], ENT_NOQUOTES,'UTF-8'));?>"/><?php
+									}
+									?>
+								</td>
+								<td>
+									<select id="agenceCouvSoc2" class="agenceCouvSoc<?php echo($grise);?>" name="agenceCouvSoc[]" onChange="javascript:changeAgenceCouvSoc(this, 'organismeCouvSoc2');"<?php echo($selectReadonly);?>>
+										<option value="">-- Agence --</option>
+									<?php
+										foreach($this->listeAgenceCouvSoc as $agence){
+											if(!isset($donnees)){
+												?><option value="<?php echo $agence["ID"]?>"><?php echo $agence["Denomination"]?></option><?php
+											}
+											elseif($agence["p2_id"]==$donnees["fkTiersContrat"]){
+												?><option value="<?php echo $agence["ID"]?>" <?php if($donnees["fkTiersRelation"]==$agence["ID"]){echo("selected=\"selected\"");}?>><?php echo $agence["Denomination"]?></option><?php
+											}	
+										}
+									?>
+									</select>
+									<?php 
+									if($existe){
+										?><input type="hidden" name="natureCouvSoc[]" value="<?php echo(htmlentities($donnees["fkTiersRelation"], ENT_NOQUOTES,'UTF-8'));?>"/><?php
+									}
+									?>
+								</td>
+								<td><input type="text" id="referenceCouvSoc2" class="referenceCouvSoc<?php echo($grise);?>" name="referenceCouvSoc[]" value="<?php if(isset($donnees)){echo(htmlentities($donnees["Reference"], ENT_NOQUOTES,'UTF-8'));}?>"<?php echo($readonly);?>/></td>
+								<td><input type="text" id="dateCouvSoc2" class="dateCouvSoc<?php echo($grise);?>" name="dateCouvSoc[]" value="<?php if(isset($donnees)){echo(htmlentities($donnees["DateEcheance"], ENT_NOQUOTES,'UTF-8'));}?>"<?php echo($readonly);?>/></td>
+							</tr>
+						</table>			
+					</div>
+				</div>
+				<div id="zoneImpot" class="zone">
+					<div class="reduire">
+						<a onclick="return false"  href="#" title='reduire/détailler'>
+							<img class="bouton" src="<?php echo $baseUrl ;  ?>/img/bt_moins.gif" alt="Réduire"/>
+						</a>
+					</div>
+					<h3>Impôts et taxes</h3>
+					<div id="impot" class="intzone">
+						<?php if(isset($this->messErreurImpot)){?><div class="erreur"><?php echo($this->messErreurImpot);?></div><?php }
+						$ajouter_treso = base64_encode(urlencode("DOWN:act_PeFournisseur_Create?SESSION_ctxType=PeFournissseur&SESSION_ctxNature=22"));	
+						?>
+						<table>
+							<tr>
+								<th>&nbsp;</th>
+								<th>Nature*</th>
+								<th><span style="float:left">Trésorerie*</span> <a title="Ajouter une trésorerie dans votre annuaire. <?php echo $alertAjout; ?>" href="<?php echo $this->url(array('action'=>'index', 'controller'=>'index', 'xml'=>$ajouter_treso),null,true);?>" ><img src="<?php echo $baseUrl; ?>/img/add.png"/></a></th>
+								<th>Référence*</th>
+								<th class="thBudgetImpot">Budget*</th>
+								<th>Mode paiement</th>
+							</tr>
+							<?php
+								$indexErreur=0;
+								for($index=0; $index<3;$index++){
+									if(isset($this->donneesImpot[$index])){
+										$donnees = $this->donneesImpot[$index];
+										$existe = 1;
+										$grise = "Grise";
+										$readonly=" readonly=\"readonly\"";
+										$selectReadonly=" disabled=\"disabled\"";
+									}
+									elseif(isset($this->donneesErreurImpot[$indexErreur])) {
+										$donnees = $this->donneesErreurImpot[$indexErreur];
+										$existe = 0;
+										$grise = "";
+										$readonly="";
+										$selectReadonly="";
+										$indexErreur++;
+									}
+									else {
+										$donnees = null;
+										$existe = 0;
+										$grise = "";
+										$readonly="";
+										$selectReadonly="";
+									}
+									?>
+									<tr>
+										<td>
+											<input type="hidden" id="siExistImpot<?php echo($index+1);?>" name="siExistImpot[]" value="<?php echo($existe);?>"/>
+											<?php echo($index+1);?>.
+										</td>
+										<td>
+											<select id="natureImpot<?php echo($index+1);?>" class="natureImpot<?php echo($grise);?>" name="natureImpot[]" onChange=""<?php echo($selectReadonly);?>>
+												<option value="">-- Nature --</option>
+											<?php
+												foreach($this->listeNatureImpot as $nature){
+													?><option value="<?php echo $nature["Name"]?>" <?php if(isset($donnees) && $nature["Name"]==$donnees["xNature"]){echo("selected=\"selected\"");}?>><?php echo $nature["LibelleLong"]?></option><?php	
+												}
+											?>
+											</select>
+											<?php 
+											if($existe){
+												?><input type="hidden" name="natureImpot[]" value="<?php echo(htmlentities($donnees["xNature"], ENT_NOQUOTES,'UTF-8'));?>"/><?php
+											}
+											?>
+										</td>
+										<td>
+											<select id="tresorerieImpot<?php echo($index+1);?>" class="tresorerieImpot<?php echo($grise);?>" name="tresorerieImpot[]" onChange=""<?php echo($selectReadonly);?>>
+												<option value="">-- Trésorerie --</option>
+											<?php
+												foreach($this->listeTresorerieImpot as $tresorerie){
+													?><option value="<?php echo $tresorerie["Id"]?>" <?php if(isset($donnees) && $tresorerie["Id"]==$donnees["fkTiersRelation"]){echo("selected=\"selected\"");}?>><?php echo $tresorerie["Denomination"]?></option><?php	
+												}
+											?>
+											</select>
+											<?php 
+											if($existe){
+												?><input type="hidden" name="tresorerieImpot[]" value="<?php echo(htmlentities($donnees["fkTiersRelation"], ENT_NOQUOTES,'UTF-8'));?>"/><?php
+											}
+											?>
+										</td>
+										<td><input type="text" id="referenceImpot<?php echo($index+1);?>" class="referenceImpot<?php echo($grise);?>" name="referenceImpot[]" value="<?php if(isset($donnees)){echo(htmlentities($donnees["Reference"], ENT_NOQUOTES,'UTF-8'));}?>"<?php echo($readonly);?>/></td>
+										<td><input type="text" id="budgetImpot<?php echo($index+1);?>" class="budgetImpot<?php echo($grise);?>" name="budgetImpot[]" value="<?php if(isset($donnees)){echo(htmlentities($donnees["Budget"], ENT_NOQUOTES,'UTF-8'));}?>"<?php echo($readonly);?> onBlur="fillDecimal(this);"/></td>
+										<td>
+											<select id="paiementImpot<?php echo($index+1);?>" class="paiementImpot<?php echo($grise);?>" name="paiementImpot[]"<?php echo($selectReadonly);?>>
+												<option value="">-- Paiement --</option>
+											<?php
+												foreach($this->listePaiementImpot as $paiement){
+													?><option value="<?php echo $paiement["Name"]?>" <?php if(isset($donnees) && $paiement["Name"]==$donnees["Paiement"]){echo("selected=\"selected\"");}?>><?php echo $paiement["LibelleCourt"]?></option><?php	
+												}
+											?>
+											</select>
+											<?php 
+											if($existe){
+												?><input type="hidden" name="paiementImpot[]" value="<?php echo(htmlentities($donnees["Paiement"], ENT_NOQUOTES,'UTF-8'));?>"/><?php
+											}
+											?>
+										</td>
+									</tr>
+									<?php		
+								}
+							?>
+						</table>		
+					</div>
+				</div>
+				<div id="zoneLogementCommodite" class="zone">
+					<div class="reduire">
+						<a onclick="return false"  href="#" title='reduire/détailler'>
+							<img class="bouton" src="<?php echo $baseUrl ;  ?>/img/bt_moins.gif" alt="Réduire"/>
+						</a>
+					</div>
+					<h3>Logement et commodités</h3>
+					<div id="impot" class="intzone">
+						<?php if(isset($this->messErreurLogement)){?><div class="erreur"><?php echo($this->messErreurLogement);}?>
+						<?php if(isset($this->messErreurCommodite)){?><div class="erreur"><?php echo($this->messErreurCommodite);?></div><?php }
+						$ajouter_bailleur = base64_encode(urlencode("DOWN:act_PeFournisseur_Create?SESSION_ctxType=PeFournissseur&SESSION_ctxNature=11"));
+						$ajouter_fournisseur = base64_encode(urlencode("DOWN:act_PeFournisseur_Create?SESSION_ctxType=PeFournissseur&SESSION_ctxNature=05"));
+						?>
+						<table>
+							<tr>
+								<th>&nbsp;</th>
+								<th>Contrat du logement*</th>
+								<th><span style="float:left">Bailleur/Hébergeur*</span> <a title="Ajouter un bailleur/hébergeur dans votre annuaire. <?php echo $alertAjout; ?>" href="<?php echo $this->url(array('action'=>'index', 'controller'=>'index', 'xml'=>$ajouter_bailleur),null,true);?>" ><img src="<?php echo $baseUrl; ?>/img/add.png"/></a></th>
+								<th>Réf.*</th>
+								<th>Date Début*</th>
+								<th>Préavis<br/>(mois)</th>
+								<th>Mode Paiement</th>
+							</tr>
+							<?php
+								if(isset($this->donneesLogement[0])){
+									$donnees = $this->donneesLogement[0];
+									$existe = 1;
+									$grise = "Grise";
+									$readonly=" readonly=\"readonly\"";
+									$selectReadonly=" disabled=\"disabled\"";
+								}
+								elseif(isset($this->donneesErreurLogement[0])) {
+									$donnees = $this->donneesErreurLogement[0];
+									$existe = 0;
+									$grise = "";
+									$readonly="";
+									$selectReadonly="";
+									$indexErreur++;
+								}
+								else {
+									$donnees = null;
+									$existe = 0;
+									$grise = "";
+									$readonly="";
+									$selectReadonly="";
+								}
+								?>
+								<tr>
+									<td>
+										<input type="hidden" id="siExistLogement1" name="siExistLogement[]" value="<?php echo($existe);?>"/>
+										1.
+									</td>
+									<td>
+										<select id="contratLogement1" class="contratLogement<?php echo($grise);?>" name="contratLogement[]" onChange=""<?php echo($selectReadonly);?>>
+											<option value="">-- Contrat --</option>
+										<?php
+											foreach($this->listeContratLogement as $contrat){
+												?><option value="<?php echo $contrat["Name"]?>" <?php if(isset($donnees) && $contrat["Name"]==$donnees["xNature"]){echo("selected=\"selected\"");}?>><?php echo $contrat["LibelleLong"]?></option><?php	
+											}
+										?>
+										</select>
+										<?php 
+										if($existe){
+											?><input type="hidden" name="contratLogement[]" value="<?php echo(htmlentities($donnees["xNature"], ENT_NOQUOTES,'UTF-8'));?>"/><?php
+										}
+										?>
+									</td>
+									<td>
+										<select id="bailleurLogement1" class="bailleurLogement<?php echo($grise);?>" name="bailleurLogement[]" onChange=""<?php echo($selectReadonly);?>>
+											<option value="">-- Bailleur/Hébergeur --</option>
+										<?php
+											$optGroupLabelEnCours='';
+											
+											foreach($this->listeBailleurLogement as $bailleur){
+												if($optGroupLabelEnCours!=$bailleur["LibelleLong"]){
+													if($optGroupLabelEnCours!='')
+														?></optgroup>
+													<optgroup label="<?php echo($bailleur["LibelleLong"]);?>"><?php
+													$optGroupLabelEnCours=$bailleur["LibelleLong"];
+												}
+												?><option value="<?php echo $bailleur["Id"]?>" <?php if(isset($donnees) && $bailleur["Id"]==$donnees["fkTiersContrat"]){echo("selected=\"selected\"");}?>><?php echo $bailleur["Denomination"]?></option><?php	
+											}
+											?>
+										</select>
+										<?php 
+										if($existe){
+											?><input type="hidden" name="bailleurLogement[]" value="<?php echo(htmlentities($donnees["fkTiersContrat"], ENT_NOQUOTES,'UTF-8'));?>"/><?php
+										}
+										?>
+									</td>
+									<td><input type="text" id="referenceLogement1" class="referenceLogement<?php echo($grise);?>" name="referenceLogement[]" value="<?php if(isset($donnees)){echo(htmlentities($donnees["Reference"], ENT_NOQUOTES,'UTF-8'));}?>"<?php echo($readonly);?>/></td>
+									<td><input type="text" id="dateLogement1" class="dateLogement<?php echo($grise);?>" name="dateLogement[]" value="<?php if(isset($donnees)){echo(htmlentities($donnees["DateDebut"], ENT_NOQUOTES,'UTF-8'));}?>"<?php echo($readonly);?>/></td>
+									<td><input type="text" id="preavisLogement1" class="preavisLogement<?php echo($grise);?>" name="preavisLogement[]" value="<?php if(isset($donnees)){echo(htmlentities($donnees["DureePreavis"], ENT_NOQUOTES,'UTF-8'));}?>"<?php echo($readonly);?>/></td>
+									<td>
+										<select id="paiementLogement1" class="paiementLogement<?php echo($grise);?>" name="paiementLogement[]"<?php echo($selectReadonly);?>>
+											<option value="">-- Paiement --</option>
+										<?php
+											foreach($this->listePaiementLogement as $paiement){
+												?><option value="<?php echo $paiement["Name"]?>" <?php if(isset($donnees) && $paiement["Name"]==$donnees["Prelevement_Auto"]){echo("selected=\"selected\"");}?>><?php echo $paiement["LibelleLong"]?></option><?php	
+											}
+										?>
+										</select>
+										<?php 
+										if($existe){
+											?><input type="hidden" name="paiementLogement[]" value="<?php echo(htmlentities($donnees["Prelevement_Auto"], ENT_NOQUOTES,'UTF-8'));?>"/><?php
+										}
+										?>
+									</td>
+								</tr>
+						</table>
+						<table>
+							<tr>
+								<th>&nbsp;</th>
+								<th>Prestation*</th>
+								<th><span style="float:left">Fournisseur*</span> <a title="Ajouter un fournisseur dans votre annuaire. <?php echo $alertAjout; ?>" href="<?php echo $this->url(array('action'=>'index', 'controller'=>'index', 'xml'=>$ajouter_fournisseur),null,true);?>" ><img src="<?php echo $baseUrl; ?>/img/add.png"/></a></th>
+								<th>N° Client*</th>
+								<th>&nbsp;</th>
+								<th>&nbsp;</th>
+								<th>&nbsp;</th>
+							</tr>
+							<?php
+								$indexErreur=0;
+								for($index=0; $index<3;$index++){
+									if(isset($this->donneesCommodite[$index])){
+										$donnees = $this->donneesCommodite[$index];
+										$existe = 1;
+										$grise = "Grise";
+										$readonly=" readonly=\"readonly\"";
+										$selectReadonly=" disabled=\"disabled\"";
+									}
+									elseif(isset($this->donneesErreurCommodite[$indexErreur])) {
+										$donnees = $this->donneesErreurCommodite[$indexErreur];
+										$existe = 0;
+										$grise = "";
+										$readonly="";
+										$selectReadonly="";
+										$indexErreur++;
+									}
+									else {
+										$donnees = null;
+										$existe = 0;
+										$grise = "";
+										$readonly="";
+										$selectReadonly="";
+									}
+									?>
+									<tr>
+										<td>
+											<input type="hidden" id="siExistCommodite<?php echo($index+1);?>" name="siExistCommodite[]" value="<?php echo($existe);?>"/>
+											<?php echo($index+1);?>.
+										</td>
+										<td>
+											<select id="prestationCommodite<?php echo($index+1);?>" class="prestationCommodite<?php echo($grise);?>" name="prestationCommodite[]" onChange=""<?php echo($selectReadonly);?>>
+												<option value="">-- Prestation --</option>
+											<?php
+												foreach($this->listePrestationCommodite as $prestation){
+													?><option value="<?php echo $prestation["Name"]?>" <?php if(isset($donnees) && $prestation["Name"]==$donnees["xNature"]){echo("selected=\"selected\"");}?>><?php echo $prestation["LibelleLong"]?></option><?php	
+												}
+											?>
+											</select>
+											<?php 
+											if($existe){
+												?><input type="hidden" name="prestationCommodite[]" value="<?php echo(htmlentities($donnees["xNature"], ENT_NOQUOTES,'UTF-8'));?>"/><?php
+											}
+											?>
+										</td>
+										<td>
+											<select id="fournisseurCommodite<?php echo($index+1);?>" class="fournisseurCommodite<?php echo($grise);?>" name="fournisseurCommodite[]" onChange=""<?php echo($selectReadonly);?>>
+												<option value="">-- Fournisseur --</option>
+											<?php
+											$optGroupLabelEnCours='';
+											
+											foreach($this->listeFournisseurCommodite as $fournisseur){
+												if($optGroupLabelEnCours!=$fournisseur["LibelleLong"]){
+													if($optGroupLabelEnCours!='')
+														?></optgroup>
+													<optgroup label="<?php echo($fournisseur["LibelleLong"]);?>"><?php
+													$optGroupLabelEnCours=$fournisseur["LibelleLong"];
+												}
+												?><option value="<?php echo $fournisseur["Id"]?>" <?php if(isset($donnees) && $fournisseur["Id"]==$donnees["fkTiersContrat"]){echo("selected=\"selected\"");}?>><?php echo $fournisseur["Denomination"]?></option><?php	
+											}
+											?>
+											</select>
+											<?php 
+											if($existe){
+												?><input type="hidden" name="fournisseurCommodite[]" value="<?php echo(htmlentities($donnees["fkTiersContrat"], ENT_NOQUOTES,'UTF-8'));?>"/><?php
+											}
+											?>
+										</td>
+										<td><input type="text" id="referenceCommodite<?php echo($index+1);?>" class="referenceCommodite<?php echo($grise);?>" name="referenceCommodite[]" value="<?php if(isset($donnees)){echo(htmlentities($donnees["Reference"], ENT_NOQUOTES,'UTF-8'));}?>"<?php echo($readonly);?>/></td>
+										<td><input type="text" id="dateCommodite<?php echo($index+1);?>" class="dateCommodite<?php echo($grise);?>" name="dateCommodite[]" value="<?php if(isset($donnees)){echo(htmlentities($donnees["DateDebut"], ENT_NOQUOTES,'UTF-8'));}?>"<?php echo($readonly);?>/></td>
+										<td><input type="text" id="preavisCommodite<?php echo($index+1);?>" class="preavisCommodite<?php echo($grise);?>" name="preavisCommodite[]" value="<?php if(isset($donnees)){echo(htmlentities($donnees["DureePreavis"], ENT_NOQUOTES,'UTF-8'));}?>"<?php echo($readonly);?>/></td>
+										<td>
+											<select id="paiementCommodite<?php echo($index+1);?>" class="paiementCommodite<?php echo($grise);?>" name="paiementCommodite[]"<?php echo($selectReadonly);?>>
+												<option value="">-- Paiement --</option>
+											<?php
+												foreach($this->listePaiementCommodite as $paiement){
+													?><option value="<?php echo $paiement["Name"]?>" <?php if(isset($donnees) && $paiement["Name"]==$donnees["Prelevement_Auto"]){echo("selected=\"selected\"");}?>><?php echo $paiement["LibelleLong"]?></option><?php	
+												}
+											?>
+											</select>
+											<?php 
+											if($existe){
+												?><input type="hidden" name="paiementCommodite[]" value="<?php echo(htmlentities($donnees["Prelevement_Auto"], ENT_NOQUOTES,'UTF-8'));?>"/><?php
+											}
+											?>
+										</td>
+									</tr>
+									<?php 
+								}	
+								?>
+						</table>		
+					</div>
+				</div>
+				<div id="zoneRevenu" class="zone">
+					<div class="reduire">
+						<a onclick="return false"  href="#" title='reduire/détailler'>
+							<img class="bouton" src="<?php echo $baseUrl ;  ?>/img/bt_moins.gif" alt="Réduire"/>
+						</a>
+					</div>
+					<h3>Revenus : pensions, retraites</h3>
+					<div id="revenu" class="intzone">
+						<?php if(isset($this->messErreurRevenu)){?><div class="erreur"><?php echo($this->messErreurRevenu);?></div><?php }?>
+						<table>
+							<tr>
+								<th>&nbsp;</th>
+								<th>Nature*</th>
+								<th>Caisse*</th>
+								<th><span style="float:left">Agence*</span> <a title="Ajouter une agence dans votre annuaire. <?php echo $alertAjout; ?>" href="<?php echo $this->url(array('action'=>'index', 'controller'=>'index', 'xml'=>$ajouter_guichet),null,true);?>" ><img src="<?php echo $baseUrl; ?>/img/add.png"/></a></th>
+								<th>Référence*</th>
+								<th>Date Début*</th>
+								<th>Mode paiement</th>
+							</tr>
+							<?php
+								$indexErreur=0;
+								for($index=0; $index<3;$index++){
+									if(isset($this->donneesRevenu[$index])){
+										$donnees = $this->donneesRevenu[$index];
+										$existe = 1;
+										$grise = "Grise";
+										$readonly=" readonly=\"readonly\"";
+										$selectReadonly=" disabled=\"disabled\"";
+									}
+									elseif(isset($this->donneesErreurRevenu[$indexErreur])) {
+										$donnees = $this->donneesErreurRevenu[$indexErreur];
+										$existe = 0;
+										$grise = "";
+										$readonly="";
+										$selectReadonly="";
+										$indexErreur++;
+									}
+									else {
+										$donnees = null;
+										$existe = 0;
+										$grise = "";
+										$readonly="";
+										$selectReadonly="";
+									}
+									?>
+									<tr>
+										<td>
+											<input type="hidden" id="siExistRevenu<?php echo($index+1);?>" name="siExistRevenu[]" value="<?php echo($existe);?>"/>
+											<?php echo($index+1);?>.
+										</td>
+										<td>
+											<select id="natureRevenu<?php echo($index+1);?>" class="natureRevenu<?php echo($grise);?>" name="natureRevenu[]" onChange=""<?php echo($selectReadonly);?>>
+												<option value="">-- Nature --</option>
+											<?php
+												foreach($this->listeNatureRevenu as $nature){
+													?><option value="<?php echo $nature["Name"]?>" <?php if(isset($donnees) && $nature["Name"]==$donnees["xNature"]){echo("selected=\"selected\"");}?>><?php echo $nature["LibelleLong"]?></option><?php	
+												}
+											?>
+											</select>
+											<?php 
+											if($existe){
+												?><input type="hidden" name="natureRevenu[]" value="<?php echo(htmlentities($donnees["xNature"], ENT_NOQUOTES,'UTF-8'));?>"/><?php
+											}
+											?>
+										</td>
+										<td>
+											<select id="employeurRevenu<?php echo($index+1);?>" class="employeurRevenu<?php echo($grise);?>" name="employeurRevenu[]" onChange="changeOrganismeRevenu(this, 'agenceRevenu<?php echo($index+1);?>');"<?php echo($selectReadonly);?>>
+												<option value="">-- Employeur/Caisse --</option>
+											<?php
+												foreach($this->listeEmployeurRevenu as $employeur){
+													?><option value="<?php echo $employeur["Id"]?>" <?php if(isset($donnees) && $employeur["Id"]==$donnees["fkTiersContrat"]){echo("selected=\"selected\"");}?>><?php echo $employeur["Denomination"]?></option><?php	
+												}
+											?>
+											</select>
+											<?php 
+											if($existe){
+												?><input type="hidden" name="employeurRevenu[]" value="<?php echo(htmlentities($donnees["fkTiersContrat"], ENT_NOQUOTES,'UTF-8'));?>"/><?php
+											}
+											?>
+										</td>
+										<td>
+											<select id="agenceRevenu<?php echo($index+1);?>" class="agenceRevenu<?php echo($grise);?>" name="agenceRevenu[]" onChange="changeAgenceRevenu(this, 'employeurRevenu<?php echo($index+1);?>')"<?php echo($selectReadonly);?>>
+												<option value="">-- Agence --</option>
+											<?php
+												foreach($this->listeAgenceRevenu as $agence){
+													if(!isset($donnees)){
+														?><option value="<?php echo $agence["ID"]?>"><?php echo $agence["Denomination"]?></option><?php
+													}
+													elseif($agence["p2_id"]==$donnees["fkTiersContrat"]){
+														?><option value="<?php echo $agence["ID"]?>" <?php if($donnees["fkTiersRelation"]==$agence["ID"]){echo("selected=\"selected\"");}?>><?php echo $agence["Denomination"]?></option><?php
+													}
+												}
+											?>
+											</select>
+											<?php 
+											if($existe){
+												?><input type="hidden" name="agenceRevenu[]" value="<?php echo(htmlentities($donnees["fkTiersContrat"], ENT_NOQUOTES,'UTF-8'));?>"/><?php
+											}
+											?>
+										</td>
+										<td><input type="text" id="referenceRevenu<?php echo($index+1);?>" class="referenceRevenu<?php echo($grise);?>" name="referenceRevenu[]" value="<?php if(isset($donnees)){echo(htmlentities($donnees["Reference"], ENT_NOQUOTES,'UTF-8'));}?>"<?php echo($readonly);?>/></td>
+										<td><input type="text" id="dateRevenu<?php echo($index+1);?>" class="dateRevenu<?php echo($grise);?>" name="dateRevenu[]" value="<?php if(isset($donnees)){echo(htmlentities($donnees["DateDebut"], ENT_NOQUOTES,'UTF-8'));}?>"<?php echo($readonly);?>/></td>
+										<td>
+											<select id="paiementRevenu<?php echo($index+1);?>" class="paiementRevenu<?php echo($grise);?>" name="paiementRevenu[]"<?php echo($selectReadonly);?>>
+												<option value="">-- Paiement --</option>
+											<?php
+												foreach($this->listePaiementRevenu as $paiement){
+													?><option value="<?php echo $paiement["Name"]?>" <?php if(isset($donnees) && $paiement["Name"]==$donnees["DefModePaiement"]){echo("selected=\"selected\"");}?>><?php echo $paiement["LibelleCourt"]?></option><?php	
+												}
+											?>
+											</select>
+											<?php 
+											if($existe){
+												?><input type="hidden" name="paiementRevenu[]" value="<?php echo(htmlentities($donnees["DefModePaiement"], ENT_NOQUOTES,'UTF-8'));?>"/><?php
+											}
+											?>
+										</td>
+									</tr>
+									<?php 
+								}	
+								?>
+						</table>			
+					</div>
+				</div>
+				<div id="zoneAlloc" class="zone">
+					<div class="reduire">
+							<a onclick="return false"  href="#" title='reduire/détailler'>
+								<img class="bouton" src="<?php echo $baseUrl ;  ?>/img/bt_moins.gif" alt="Réduire"/>
+							</a>
+					</div>
+					<h3>Revenus : allocations</h3>
+					<div id="alloc" class="intzone">
+						<?php if(isset($this->messErreurAlloc)){?><div class="erreur"><?php echo($this->messErreurAlloc);?></div><?php }?><table>
+							<tr>
+								<th>&nbsp;</th>
+								<th>Nature*</th>
+								<th>Organisme*</th>
+								<th><span style="float:left">Agence*</span> <a title="Ajouter une agence dans votre annuaire. <?php echo $alertAjout; ?>" href="<?php echo $this->url(array('action'=>'index', 'controller'=>'index', 'xml'=>$ajouter_guichet),null,true);?>" ><img src="<?php echo $baseUrl; ?>/img/add.png"/></a></th>
+								<th>Référence*</th>
+								<th>Date Début*</th>
+								<th>Mode paiement</th>
+							</tr>
+							<?php
+								$indexErreur=0;
+								for($index=0; $index<3;$index++){
+									if(isset($this->donneesAlloc[$index])){
+										$donnees = $this->donneesAlloc[$index];
+										$existe = 1;
+										$grise = "Grise";
+										$readonly=" readonly=\"readonly\"";
+										$selectReadonly=" disabled=\"disabled\"";
+									}
+									elseif(isset($this->donneesErreurAlloc[$indexErreur])) {
+										$donnees = $this->donneesErreurAlloc[$indexErreur];
+										$existe = 0;
+										$grise = "";
+										$readonly="";
+										$selectReadonly="";
+										$indexErreur++;
+									}
+									else {
+										$donnees = null;
+										$existe = 0;
+										$grise = "";
+										$readonly="";
+										$selectReadonly="";
+									}
+									?>
+									<tr>
+										<td>
+											<input type="hidden" id="siExistAlloc<?php echo($index+1);?>" name="siExistAlloc[]" value="<?php echo($existe);?>"/>
+											<?php echo($index+1);?>.
+										</td>
+										<td>
+											<select id="natureAlloc<?php echo($index+1);?>" class="natureAlloc<?php echo($grise);?>" name="natureAlloc[]" onChange=""<?php echo($selectReadonly);?>>
+												<option value="">-- Nature --</option>
+											<?php
+												foreach($this->listeNatureAlloc as $nature){
+													?><option value="<?php echo $nature["Name"]?>" <?php if(isset($donnees) && $nature["Name"]==$donnees["xNature"]){echo("selected=\"selected\"");}?>><?php echo $nature["LibelleLong"]?></option><?php	
+												}
+											?>
+											</select>
+											<?php 
+											if($existe){
+												?><input type="hidden" name="natureAlloc[]" value="<?php echo(htmlentities($donnees["xNature"], ENT_NOQUOTES,'UTF-8'));?>"/><?php
+											}
+											?>
+										</td>
+										<td>
+											<select id="organismeAlloc<?php echo($index+1);?>" class="organismeAlloc<?php echo($grise);?>" name="organismeAlloc[]" onChange="changeOrganismeAlloc(this, 'agenceAlloc<?php echo($index+1);?>');"<?php echo($selectReadonly);?>>
+												<option value="">-- Organisme --</option>
+											<?php
+												foreach($this->listeOrganismeAlloc as $organisme){
+													?><option value="<?php echo $organisme["Id"]?>" <?php if(isset($donnees) && $organisme["Id"]==$donnees["fkTiersContrat"]){echo("selected=\"selected\"");}?>><?php echo $organisme["Denomination"]?></option><?php	
+												}
+											?>
+											</select>
+											<?php 
+											if($existe){
+												?><input type="hidden" name="organismeAlloc[]" value="<?php echo(htmlentities($donnees["fkTiersContrat"], ENT_NOQUOTES,'UTF-8'));?>"/><?php
+											}
+											?>
+										</td>
+										<td>
+											<select id="agenceAlloc<?php echo($index+1);?>" class="agenceAlloc<?php echo($grise);?>" name="agenceAlloc[]" onChange="changeAgenceAlloc(this, 'organismeAlloc<?php echo($index+1);?>')"<?php echo($selectReadonly);?>>
+												<option value="">-- Agence --</option>
+											<?php
+												foreach($this->listeAgenceAlloc as $agence){
+													if(!isset($donnees)){
+														?><option value="<?php echo $agence["ID"]?>"><?php echo $agence["Denomination"]?></option><?php
+													}
+													elseif($agence["p2_id"]==$donnees["fkTiersContrat"]){
+														?><option value="<?php echo $agence["ID"]?>" <?php if($donnees["fkTiersRelation"]==$agence["ID"]){echo("selected=\"selected\"");}?>><?php echo $agence["Denomination"]?></option><?php
+													}
+												}
+											?>
+											</select>
+											<?php 
+											if($existe){
+												?><input type="hidden" name="agenceAlloc[]" value="<?php echo(htmlentities($donnees["fkTiersContrat"], ENT_NOQUOTES,'UTF-8'));?>"/><?php
+											}
+											?>
+										</td>
+										<td><input type="text" id="referenceAlloc<?php echo($index+1);?>" class="referenceAlloc<?php echo($grise);?>" name="referenceAlloc[]" value="<?php if(isset($donnees)){echo(htmlentities($donnees["Reference"], ENT_NOQUOTES,'UTF-8'));}?>"<?php echo($readonly);?>/></td>
+										<td><input type="text" id="dateAlloc<?php echo($index+1);?>" class="dateAlloc<?php echo($grise);?>" name="dateAlloc[]" value="<?php if(isset($donnees)){echo(htmlentities($donnees["DateDebut"], ENT_NOQUOTES,'UTF-8'));}?>"<?php echo($readonly);?>/></td>
+										<td>
+											<select id="paiementAlloc<?php echo($index+1);?>" class="paiementAlloc<?php echo($grise);?>" name="paiementAlloc[]"<?php echo($selectReadonly);?>>
+												<option value="">-- Paiement --</option>
+											<?php
+												foreach($this->listePaiementAlloc as $paiement){
+													?><option value="<?php echo $paiement["Name"]?>" <?php if(isset($donnees) && $paiement["Name"]==$donnees["DefModePaiement"]){echo("selected=\"selected\"");}?>><?php echo $paiement["LibelleCourt"]?></option><?php	
+												}
+											?>
+											</select>
+											<?php 
+											if($existe){
+												?><input type="hidden" name="paiementAlloc[]" value="<?php echo(htmlentities($donnees["DefModePaiement"], ENT_NOQUOTES,'UTF-8'));?>"/><?php
+											}
+											?>
+										</td>
+									</tr>
+									<?php 
+								}	
+								?>
+						</table>			
+					</div>
+				</div>
+				<div class="clear"></div>
+				<div class="boutons">
+					<div class="bouton">
+						<input type="submit" name="submitDossierRapide" id="submitDossierRapide" value="Valider" />
+					</div>
+				</div>
+			</form>
+		</div>
+	<?php include_once('lienEtPiedPage.phtml');?>
+</div>
+</body>
+</html>

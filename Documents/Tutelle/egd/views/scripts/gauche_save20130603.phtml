@@ -1,0 +1,330 @@
+<?php
+
+function executeRequete($table)
+				{
+							$session = Zend_Registry::get('session');
+							$db = Zend_Db_Table_Abstract::getDefaultAdapter();
+							$logger = Zend_Registry::get('logger');
+							$requete = "SELECT Libelle, InfoBulle, Url FROM $table WHERE xAction='".$session->ActionName."' AND xProfil='".$session->Profil."' AND IF(OptionsConcernees='*',1,FIND_IN_SET(OptionsConcernees,'".$session->Options."')) ORDER BY Poids ASC";
+							if($table == 'liassistance')
+							{
+								$requete.=" LIMIT 3";
+							}
+							$logger->debug('Liens utiles et assistance : Execution de la requête : '.$requete);
+							// Récupération de la liste des éléments (liens utiles ou assistance) :
+							$resultat = $db->fetchAll($requete);
+							foreach($resultat AS $infos)
+							{
+								$libelle = $infos['Libelle'];
+								
+								$infobulle = $infos['InfoBulle'];
+								// Traitement des quotes :
+								$infobulle = str_replace("'","’",$infobulle);
+								
+								$url = $infos['Url'];
+								// Traitement du remplacement des mots clés dans l'url
+								$url = str_replace('$aide$',aide_lienUtile,$url);
+								$url = str_replace('$espace_gestion$',espace_gestion_lienUtile,$url);
+								$url = str_replace('$espace_editorial$',espace_editorial_lienUtile,$url);
+								$url = str_replace('$espace_solution$',espace_solution_lienUtile,$url);
+								$url = str_replace('$espace_ecommerce$',espace_ecommerce_lienUtile,$url);
+								// Fin traitement
+								
+								echo "<li><a href='$url' title='$infobulle' target='_blank'>$libelle</a></li>";
+							}
+								
+						}
+
+
+$session=Zend_Registry::get('session');
+
+
+if($session->typeAction == "DossierMP"){
+	if( $session->PersonneProtegeeId !=$session->LastPersonneProtegeeId && $session->PersonneProtegeeId !=NULL && $session->PersonneProtegeeId !='null'){ 
+		$session->LastPersonneProtegeeId = $session->PersonneProtegeeId ; 
+                $sql = "SELECT DISTINCT d.fkClient AS fkClient
+              , d.Id AS DossierId
+              , d.Ref AS DossierRef
+              , p.Id AS PersonneId
+              , concat(ifnull(concat(p.Prenom, ' '), ''), ifnull(ifnull(p.NomUsage, p.Nom), 'X')) AS `Identite`
+              , p.Prenom AS `Prenom`
+              , p.NomUsage AS `NomUsage`
+              , p.FichierPhoto AS `FichierPhoto`
+              , d.cSynt_PeSitPerso AS `SituationPersonnelle`
+              , CONCAT(ifnull(ifnull(p.Adresse, 'Adresse inconnue'),''),'\nTél : ',ifnull(p.TelFixe,'')) AS `Adresse`
+			  , ifnull(FormaterNumSS(ss.Reference),'') AS `NIR`
+              , 'Pas de projet défini' AS `ProjetDeVie`
+              , d.cSynt_PeMesure AS `Mesure`
+
+              
+  FROM ((do_dossier d
+        LEFT JOIN peprotegee_completeread p ON  (p.fkClient=d.fkClient AND p.fkDossier=d.Id AND p.Id=d.fkPersProtegee))
+        LEFT JOIN ob_obligation ss ON (   ss.fkClient = d.fkClient 
+                                      AND ss.fkDossier = d.Id 
+                                      AND (ss.xType='ObSecuriteSociale' OR ss.xNature='ObSecuriteSociale')))
+ WHERE p.Id='".$session->PersonneProtegeeId."' AND d.fkClient='". $session->ClientId."' LIMIT 1";
+		//$sql = "SELECT `fkClient`,`DossierId`,`DossierRef`,`PersonneId`,`Identite`,`Prenom`,`NomUsage`,`FichierPhoto`,`SituationPersonnelle`,CONCAT(ifnull(`Adresse`,''),'\nTÃ©l : ',ifnull(`TelFixe`,'')) AS `Adresse`,`ProjetDeVie`,`Mesure` FROM `synt_dossier` WHERE `PersonneId` = '".$session->PersonneProtegeeId."' LIMIT 1";
+		$logger=Zend_Registry::get('logger');
+		$db = Zend_Db_Table_Abstract::getDefaultAdapter();
+		$result = $db->fetchAll($sql);
+		$session->infoPersonneProtegee = $result[0];
+		$session->DossierId = $result[0]["DossierId"];
+		$identite = $result[0]["Identite"];
+		if($identite=="")
+			$identite = "Erreur";
+		 
+	}
+
+
+	$infoPersonneProtegee = $session->infoPersonneProtegee;
+	$photoPersonne = $this->baseUrl()."/img/exemple_photo.gif";
+
+
+
+	$db = Zend_Db_Table_Abstract::getDefaultAdapter();
+	if($session->DossierId != NULL ) {
+		$requete = "SELECT Stock_doc_id FROM tr_document WHERE fkClient = ".$session->ClientId." AND fkDossier = ".$session->DossierId." AND xType = 'DcMedia' AND xNature = 'Photo' AND TopSuppr != 1 AND xFormatFichier IN('jpg', 'jpeg', 'gif', 'png') ORDER BY DCreation DESC LIMIT 1 ";
+		$resultat = $db->fetchAll($requete);
+		$tmpPhotoPersonne = root_lien_image_client.$session->ClientId.DIRECTORY_SEPARATOR.$resultat[0][Stock_doc_id];
+		if(is_file(root_doc_client.$session->ClientId.DIRECTORY_SEPARATOR.$resultat[0][Stock_doc_id]))
+		{
+			list($width, $height, $type, $attr) = getimagesize($tmpPhotoPersonne);
+			if($height!=0 && $width!=0)
+			{
+				$photoPersonne = $tmpPhotoPersonne;
+				$width = $width * 55 / $height;
+				if ($width > 43)
+					$width = 43;
+			}
+		}
+	}
+	if($infoPersonneProtegee != NULL && $session->DossierId != 0) : ?>		
+				<div class="bloc proteg">
+					<div class="debut"></div>
+					<h3 class="vert"><?php //$identite64 = $infoPersonneProtegee['Identite'];
+					$infoPersonneProtegee['Identite'] = $infoPersonneProtegee['Identite'];
+					$identite = $infoPersonneProtegee['Identite'];
+					
+					echo $identite;?></h3>
+					<div class="photo">
+						<img src="<?php echo $photoPersonne; ?>" width="<?php echo $width ?>px" height="55px" alt=""/>
+						<h4><?php echo $identite64?></h4>
+						<p><?php $mesure = str_replace("\n","<br>",$infoPersonneProtegee['Mesure']);
+						echo $mesure;?></p>
+					</div>
+					<div class="clear"></div>
+					<div class="adresse">
+						<img src="<?php echo $this->baseUrl(); ?>/img/picto_adresse.gif" alt="" />
+						<p><?php 
+						if($infoPersonneProtegee["Adresse"]=="")
+							echo "Adresse inconnue";
+						else
+						{
+
+							$str = str_replace("\n", "<br>", $infoPersonneProtegee["Adresse"], $count);
+							for($i=0;$i<$count;$i++)
+							{
+								$pos = strpos($str, "<br>");
+								$posDoublon = strpos($str, "<br><br>");
+								if($posDoublon !== FALSE)
+									$str= str_replace("<br><br>","<br>",$str);
+								elseif($pos !== FALSE && $pos==0)
+									$str= substr_replace($str, '', 0,4) ;
+							}
+							echo $str ;
+						}
+						?>
+						</p>
+					</div>
+					<div class="clear"></div>
+					<div>
+						<p style="font-weight:bold">
+						<span title="Numéro d'Inscription au Répertoire des Personnes Physiques (numéro de sécurité sociale, numéro INSEE...)">NIR&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span><?php 
+						if($infoPersonneProtegee["NIR"]=="")
+							{
+							$xml = base64_encode(urlencode("TRANS:DossierMP/act_ObSecuriteSociale_Create"));
+							echo '<a title="Cliquez-ici pour créer le contrat de sécurité sociale" href="'.$this->url(array('action'=>'index', 'controller'=>'index', 'xml'=>$xml),null,true).'">inconnu</a>';
+							}
+						else
+						{
+							echo $infoPersonneProtegee["NIR"];
+						}
+						?>
+						</p>
+					</div>
+					<div class="clear"></div>
+				</div>
+				<?php endif; } ?>
+				
+				
+				
+				<div class="zone">
+					<div class="debut"></div>
+					<h3 class="vert"><?php
+					$session=Zend_Registry::get('session');
+					 echo $session->titremenu;?></h3>
+
+					<h4>Actions en cours</h4>
+					<?php if (sizeof($session->actionEnCours) > 0) :?>
+					<ul>
+						<?php //foreach ($this->menuGaucheActionEnCours as $key => $val) : 
+						foreach ($session->actionEnCours as $key => $val) : 
+							$xml = base64_encode($val['url']);
+						?>
+							<li>
+							<?php //LPO NEW INFOBULLE
+								if (!empty($val['infoBulle'])) echo '<div title="'.$val['infoBulle'].'" class="infoBulle" style="min-width: 184px">';
+								echo '<a href="'.$this->url(array('action'=>'index', 'controller'=>'index', 'xml'=>$this->escape($xml)),null,true) 
+									. $this->escape($val['libelle']) . '" </a>';
+								if (!empty($val['infoBulle'])) echo '</div>';
+								echo '</li>';
+							?>
+                            <?php //if (!empty($val['infoBulle'])) echo '<div class="infoBulle" style="min-width: 184px">'; ?>
+                                <!-- <a href="<?php // echo $this->url(array('action'=>'index', 'controller'=>'index', 'xml'=>$this->escape($xml)),null,true); ?>">
+								<?php //echo $this->escape($val['libelle']) ?></a><?php //if (!empty($val['infoBulle'])) echo '<span class="spanBulle" style="left:20px;">'.$val['infoBulle'].'</span></div>'?></li> -->
+						<?php endforeach; ?>
+					</ul>
+					<?php endif; ?>
+
+					<img src="<?php echo $this->baseUrl(); ?>/img/separateur_gris.gif" alt="---------------" class="sep" />
+
+					<h4>Nouvelles actions</h4>
+					<?php if (sizeof($session->nouvellesActions) > 0) :?>
+					<ul>
+						<?php foreach ($session->nouvellesActions as $key => $val) : 
+                        //echo 'key = ' . $key . ' val = ' . $val['infoBulle'];
+							if(!empty($val['url']))
+							{
+								if(!is_array($val['url']))
+								{
+									$xml = base64_encode($val['url']);
+								?>
+									<li>
+									<?php //LPO NEW INFOBULLE
+										 if (!empty($val['infoBulle'])) echo '<div title="'.$val['infoBulle'].'" class="infoBulle" style="min-width: 184px">';
+										 echo '<a href="'.$this->url(array('action'=>'index', 'controller'=>'index', 'xml'=>$this->escape($xml)),null,true).'" >';
+									 ?>
+                                    <!-- <?php //if (!empty($val['infoBulle'])) echo '<div class="infoBulle" style="min-width: 184px">'; ?>
+                                        <a href="<?php //echo $this->url(array('action'=>'index', 'controller'=>'index', 'xml'=>$this->escape($xml)),null,true);  ?>"> -->
+								<?php 
+								}
+								else
+								{
+									if($val['url']['xml']!="")
+									{
+									?>
+										<li>
+										<?php //LPO NEW INFOBULLE
+											 if (!empty($val['infoBulle'])) echo '<div title="'.$val['infoBulle'].'" class="infoBulle" style="min-width: 184px">'; 
+											 echo '<a href="'. $this->url(array('action'=>$this->escape($val['url']['action']), 'controller'=>$this->escape($val['url']['controller']), 'xml'=>$this->escape($val['url']['xml'])),null,true) . '" >';
+										?>
+                                        <!-- <?php //if (!empty($val['infoBulle'])) echo '<div class="infoBulle" style="min-width: 184px">'; ?>
+                                            <a href="<?php //echo $this->url(array('action'=>$this->escape($val['url']['action']), 'controller'=>$this->escape($val['url']['controller']), 'xml'=>$this->escape($val['url']['xml'])),null,true);  ?>"> -->
+									<?php	
+									}
+									else
+									{
+									?>
+										<li>
+										<?php //LPO NEW INFOBULLE
+											if (!empty($val['infoBulle'])) echo '<div title="'.$val['infoBulle'].'" class="infoBulle" style="min-width: 184px">';
+											echo '<a href="'.$this->url(array('action'=>$this->escape($val['url']['action']), 'controller'=>$this->escape($val['url']['controller'],null)),null,true).'" >';
+										?>
+                                        <!-- <?php// if (!empty($val['infoBulle'])) echo '<div class="infoBulle" style="min-width: 184px">'; ?>
+                                            <a href="<?php// echo $this->url(array('action'=>$this->escape($val['url']['action']), 'controller'=>$this->escape($val['url']['controller'],null)),null,true);  ?>"> -->
+									<?php 
+									}
+								}
+							}
+							else
+							{
+								$array=array('action'=>$this->escape($val['action']), 'controller'=>$this->escape($val['controller']));
+								?>
+									<li>
+									<?php //LPO NEW INFOBULLE
+										if (!empty($val['infoBulle'])) echo '<div title="'.$val['infoBulle'].'" class="infoBulle" style="min-width: 184px">';
+										echo '<a href="'.$this->url($array,null, true).'" >';
+									?>
+                                    <!-- <?php //if (!empty($val['infoBulle'])) ech<a href="<?php echo $this->url($array,null, true)o '<div class="infoBulle" style="min-width: 184px">'; ?>
+                                        <a href="<?php //echo $this->url($array,null, true);  ?>"> -->
+								<?php
+							}
+							echo $this->escape($val['libelle']) ?>
+							</a>
+							<?php if (!empty($val['infoBulle'])) echo '</div>'; //echo '<span class="spanBulle" style="left:20px;">'.$val['infoBulle'].'</span></div>' ?>
+							</li>
+						<?php endforeach; ?>
+					</ul>
+					<?php endif; ?>
+
+					<img src="<?php echo $this->baseUrl(); ?>/img/separateur_gris.gif" alt="---------------" class="sep" />
+
+					<h4>Dossiers</h4>
+					<?php if (sizeof($session->dossiers) > 0) :?>
+					<ul>
+						<?php foreach ($session->dossiers as $key => $val) : $xml = base64_encode($val['url']);?>
+							<li>
+							<?php //LPO NEW INFOBULLE
+								if (!empty($val['infoBulle'])) echo '<div title="'.$val['infoBulle'].'" class="infoBulle" style="min-width: 184px">';
+								echo '<a href="'. $this->url(array('action'=>'index', 'controller'=>'index', 'xml'=>$this->escape($xml))). '" >';
+								echo $this->escape($val['libelle']);
+								echo '</a>';
+								if (!empty($val['infoBulle'])) echo '</div>';
+							?>
+                            <!-- <?php //if (!empty($val['infoBulle'])) echo '<div class="infoBulle" style="min-width: 184px">'; ?>
+                                <a href="<?php// echo $this->url(array('action'=>'index', 'controller'=>'index', 'xml'=>$this->escape($xml)));  ?>">
+								<?php// echo $this->escape($val['libelle']) ?>
+								</a>
+								<?php //if (!empty($val['infoBulle'])) echo '<span class="spanBulle" style="left:20px;">'.$val['infoBulle'].'</span></div>'?>-->
+							</li>
+						<?php endforeach; ?>
+					</ul>
+					<?php endif; ?>
+
+					<img src="<?php echo $this->baseUrl(); ?>/img/separateur_gris.gif" alt="---------------" class="sep" />
+
+					<h4>Archives</h4>
+					<?php if (sizeof($session->archives) > 0) :?>
+					<ul>
+						<?php foreach ($session->archives as $key => $val) : $xml = base64_encode($val['url']);?>
+							<li>
+							<?php //LPO NEW INFOBULLE
+								if (!empty($val['infoBulle'])) echo '<div title="'.$val['infoBulle'].'" class="infoBulle" style="min-width: 184px">';
+								echo '<a href="'.$this->url(array('action'=>'index', 'controller'=>'index', 'xml'=>$this->escape($xml)),null,true). '" >';
+								echo $this->escape($val['libelle']);
+								echo '</a>';
+								if (!empty($val['infoBulle'])) echo '</div>';
+							?>
+                            <!--<?php //if (!empty($val['infoBulle'])) echo '<div class="infoBulle" style="min-width: 184px">'; ?>
+                                <a href="<?php //echo $this->url(array('action'=>'index', 'controller'=>'index', 'xml'=>$this->escape($xml)),null,true);  ?>">
+								<?php //echo $this->escape($val['libelle']) ?>
+								</a>
+								<?php //if (!empty($val['infoBulle'])) echo '<span class="spanBulle" style="left:20px;">'.$val['infoBulle'].'</span></div>'?> -->
+							</li>
+						<?php endforeach; ?>
+					</ul>
+					<?php endif; ?>
+				</div>
+				
+				
+				
+			<div class="liensutiles">
+					<h3>Liens utiles</h3>
+					<ul>
+					<?php 
+					executeRequete('liutile');	
+					?>
+	<!--					<li><a href="#">Lorem ipsum</a></li>
+						<li><a href="#">Dolor sit amet</a></li>
+						<li><a href="#">Lorem ipsum</a></li>
+						<li><a href="#">Dolor sit amet</a></li>
+						<li><a href="#">Lorem ipsum</a></li> -->
+					</ul>
+			</div>
+			<div class="clear"></div>
+			
+	
+		
+	
+	
+		

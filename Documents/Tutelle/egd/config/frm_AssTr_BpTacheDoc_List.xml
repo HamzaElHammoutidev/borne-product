@@ -1,0 +1,749 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><localhost><user>
+
+<!-- ___________________________________________________________
+    Configuration Zend du formulaire
+__________________________________________________________________ -->
+
+<formConfig>
+  <name>frm_AssTr_BpTacheDoc_List</name>
+  <method>post</method>
+  <elements>
+
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols>
+        <rows>1</rows>
+      </options>
+    </variables_session>
+
+    <e_fkEntite>
+      <type>Text</type>
+      <options>
+        <label>Entité</label>
+      </options>
+    </e_fkEntite>
+
+    <e_fkUser>
+      <type>Text</type>
+      <options>
+        <label>En charge</label>
+      </options>
+    </e_fkUser>
+
+    <e_xStatut>
+      <type>Text</type>
+      <options>
+        <label>Statut</label>
+      </options>
+    </e_xStatut>
+
+    <e_xProcessType>
+      <type>text</type>
+      <options>
+        <label>Processus</label>
+      </options>
+    </e_xProcessType>
+
+    <e_DateMin>
+      <type>customElement</type>
+      <options>
+        <validators>
+        <isDate>
+          <validator>Date</validator>
+        </isDate>
+        </validators>
+        <label>Début</label>
+      </options>
+    </e_DateMin>
+
+    <e_DateMax>
+      <type>customElement</type>
+      <options>
+        <validators>
+        <isDate>
+          <validator>Date</validator>
+        </isDate>
+        </validators>
+        <label>Fin</label>
+      </options>
+      </e_DateMax>
+
+    <listeTableau>
+      <type>textarea</type>
+    </listeTableau>
+
+  <e_ModifFiltre>
+    <type>textarea</type>
+    <options>
+      <readonly/>
+      <cols>100</cols>
+      <rows>3</rows>
+    </options>
+  </e_ModifFiltre>
+
+    <!-- <submitSauver> -->
+      <!-- <type>submit</type> -->
+      <!-- <options> -->
+        <!-- <label>Valider</label> -->
+      <!-- </options> -->
+    <!-- </submitSauver> -->
+    <!-- <submitAnnuler> -->
+      <!-- <type>submit</type> -->
+      <!-- <options> -->
+        <!-- <label>Retour</label> -->
+      <!-- </options> -->
+    <!-- </submitAnnuler> -->
+
+  </elements>
+</formConfig>
+
+<!-- ______________________________________________________________________
+    Configuration "métier" spécifique du formulaire
+____________________________________________________________________________ -->
+
+<formConfigSql>
+  <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+  <defaultValues>
+    <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+            , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+            , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+            , ' ; ctxActAssTrBpTacheDocListFiltre=',IFNULL('%SESSION_ctxActAssTrBpTacheDocListFiltre%','null')
+            ) AS variables_session;
+        </sql>
+      </defautValue>
+        <!-- Dans le cadre d'une liste, le tag "for" indiquant la zone où écrire est indispensable,
+         et le tag liste contenant "liste" permet d'indiquer qu'il s'agit d'une liste à afficher  -->
+
+      <defautValue for="listeTableau" liste="liste" execution="noExecution">
+        <sql>
+SELECT DISTINCT bp.ID                                                                                         AS donneeListe
+    , CONCAT( IF(d.fkDossier=0,'*** GLOBAL ***',mp.Denomination_Courante_NP)
+            , '|', IFNULL(en.LibelleCourt,'')
+            )                                                                                                 AS 'Personne protégée|Entité'
+    ,CONCAT ( IF(bp.fkUserOwner=0,'-',us.trigramme)
+            ,'|'
+            , IF(bp.fkuserencharge=0,'-',j.trigramme))                                                        AS 'Resp. Tâche|En Charge'
+    , DATE_FORMAT(d.DateReelle, '%%d%/%%m%/%%y')                                                              AS 'Date'
+    , uni.LibelleCourt                                                                                        AS 'Univers'
+    , nat.LibelleCourt                                                                                        AS 'Nature'
+    , CONCAT( IFNULL(d.Intitule,''),'|', IFNULL(CONCAT('(',d.ChronoClientType,')'
+            , IFNULL(CONCAT('\nCommentaires : ', LEFT(d.Commentaires,10), '...'),'')),'')                   ) AS 'Intitulé'
+    , CONCAT(IFNULL(ob.Intitule,'-'),' ',IFNULL(ob.Reference,'')
+            ,'|',IFNULL(pe.Denomination_NP,'-')
+            ,'|',IFNULL(bi.Intitule,'-')                                                                    ) AS 'Contrat|Correspondant|Bien'
+    , CONCAT( IFNULL(no.LibelleCourt,'-')
+            , '|'
+            , IFNULL(pr.LibelleCourt,'-')
+            , IF( defprcact.xDefProcess = 'WkfPrcFacture'
+                , CASE
+                  WHEN vir.Id IS NOT NULL   THEN CONCAT(' (Virt unique ', IFNULL(vir.Montant,''), '€)')
+                  WHEN pat.Id IS NOT NULL   THEN CONCAT(' (Virt périodique ', IFNULL(patc.PatOpeMontant,''), '€)')
+                  WHEN prel.Id IS NOT NULL  THEN CONCAT(' (Prlvt auto ', IFNULL(prelc.PatOpeMontant,''), '€)')
+                  WHEN chq.Id IS NOT NULL   THEN ' (Chèque)'
+                  ELSE " (En attente d'instruction)"
+                  END
+                , '')
+            , '|', IFNULL(nm.LibelleCourt,'-'))                                                                AS 'Source|Processus|Statut'
+    , CONCAT( IFNULL(DATE_FORMAT(d.DCreation, '%%d%/%%m%/%%y %%H:%%i'),'-')
+            , '|', IFNULL(DATE_FORMAT(bp.DTraitement, '%%d%/%%m%/%%y %%H:%%i'),'-')                                 ) AS 'Création|Traitement'
+    <!--, CONCAT('DOWN:act_DcDocRecus_Update?SESSION_DocumentId=',d.Id,'&amp;POST_id2update=', d.Id, '&amp;SESSION_BpId=', bp.Id) AS 'META_NAVIGATION'
+    , CONCAT('DOWN:act_', IF(LEFT(d.xType,4)='DcRp','DcRapport',d.xType), '_Update?POST_id2update=', d.Id) AS 'META_NAVIGATION_UPDATE'
+    , CONCAT('DOWN:act_DcGenerique_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', d.Id) AS 'META_NAVIGATION_DELETE'
+    , CONCAT('DOWN:act_DownloadFile?SESSION_id2download=',d.Id) AS 'META_NAVIGATION_DOWNLOAD'-->
+    , CONCAT( '{'
+<!--  globalAction modifié le 20/05/13 par LCH pour généraliser le process prc_BpTacheDoc_LireKm  -->
+<!--        , IFNULL( CONCAT('"globalAction":"DOWN:act_',d.xType,'_CompleteRead?POST_donneeListeDoc=', d.Id
+                                        , '&amp;SESSION_DocumentId=', d.Id, '&amp;SESSION_BpId=', IFNULL(bp.Id,'NULL'), '",')
+                    , '')
+-->
+            , IFNULL( CONCAT( '"globalAction":'
+                            , '"', IFNULL(CONCAT('DOWN:act_', bp.xType, '_CompleteRead?SESSION_BpId=', bp.Id
+                                              , '&amp;SESSION_DocumentId=', d.Id
+                                              , '&amp;SESSION_ProcessName=prc_BpTacheDoc_LireKm'
+                                              , '&amp;SESSION_ctxActBpTacheDocCRFiltre=', '%SESSION_ctxActAssTrBpTacheDocListFiltre%'
+                                              , '&amp;SESSION_ctxActBpTacheDocCRTri=', ''
+                                              ), '')
+                            , '",')
+                    , '')
+<!--			, IFNULL( CONCAT( '"globalAction":'
+                            , '"', IFNULL(CONCAT('DOWN:act_DcDocRecus_Update?SESSION_BpId=', bp.Id
+                                              , '&amp;SESSION_DocumentId=', d.Id
+											  , '&amp;POST_id2update=', d.Id
+                                              ), '')
+                            , '",')
+                    , '')
+-->
+            , '"icon":['
+            , IFNULL( CONCAT('{"type" : "READ"'
+                            , ', "action" : '
+                            , '"', IFNULL(CONCAT('DOWN:act_', bp.xType, '_CompleteRead?SESSION_BpId=', bp.Id
+                                                , '&amp;SESSION_DocumentId=', d.Id
+                                                , '&amp;SESSION_ProcessName=prc_BpTacheDoc_LireKm'
+                                                , '&amp;SESSION_ctxActBpTacheDocCRFiltre=', '%SESSION_ctxActAssTrBpTacheDocListFiltre%'
+                                                , '&amp;SESSION_ctxActBpTacheDocCRTri=', ''
+                                                ), '')
+                            , '"'
+                            , ', "legend" : "Afficher le détail du document"'
+                            , ', "mode" : "nopopup"}')
+                    , '{}')
+            , IFNULL( CONCAT(',{"type" : "UPDATE"'
+                            , ', "action" : "DOWN:act_DcDocRecus_Update?SESSION_DocumentId=',d.Id,'&amp;POST_id2update=', d.Id, '&amp;SESSION_BpId=', bp.Id, '&amp;SESSION_ProcessName=prc_BpTacheDoc_LireKm', '"'
+                            , ', "legend" : "Modifier les caractéristiques du document"'
+                            , ', "mode" : "nopopup"}')
+                    , ',{}')
+            , IFNULL( CONCAT(',{"type" : "DOWNLOAD"'
+                            , ', "action" : "NONE:act_DownloadFile?SESSION_id2download=', d.Id, '"'
+                            , ', "legend" : "Télécharger le document"'
+                            , ', "mode" : "nopopup"}')
+                    , ',{}')
+            ,']}'
+            ) AS 'ICON_ACTION'
+    , CONCAT( '{"all" : "'
+            , IF(ISNULL(d.Commentaires),'',CONCAT( 'Commentaires document: '
+                                                 , REPLACE(d.Commentaires, '"',"''")
+                                                 )
+                )
+            , '"'
+            ,',"Contrat|Correspondant|Bien" : "'
+            , IF(ISNULL(ob.Commentaires),'',CONCAT( 'Commentaires contrat: '
+                                                  , REPLACE(ob.Commentaires, '"',"''")
+                                                  )
+                )
+            , '"}'
+            ) AS 'INFO_BULLE'
+
+<!--  organisation des jointures modifiée le 07/08/13 par LCH pour améliorer la performance  -->
+<!--  FROM bp_tache bp
+    LEFT JOIN peusers j ON (j.jos_users_id=bp.fkuserencharge)
+    LEFT JOIN nmbptachedocstatut nm ON (nm.Name=bp.xStatut)
+      JOIN tr_document d ON (d.fkClient=bp.fkClient AND d.Id=bp.fkDocument AND d.TopSuppr=0)
+    LEFT JOIN nmdocnature nat ON (nat.Name=d.xNature)
+    LEFT JOIN nmdcunivers uni ON (uni.Name=d.xUnivers)
+    LEFT JOIN nmdcprocesstype pr ON (pr.fkClient=%SESSION_ClientId% AND pr.Name=d.xProcessType)
+    LEFT JOIN peprotegee_completeread mp ON (mp.fkClient=d.fkClient AND mp.fkDossier=d.fkDossier)
+    LEFT JOIN ob_obligation ob ON (ob.fkClient=d.fkClient AND ob.fkDossier=d.fkDossier AND ob.Id=d.fkOblig)
+    LEFT JOIN pegenerique pe ON (pe.Id=d.fkPersonne)
+    LEFT JOIN bi_bien bi ON (bi.fkClient=d.fkClient AND bi.fkDossier=d.fkDossier AND bi.Id=d.fkBien)
+    LEFT JOIN do_dossier do ON (do.fkclient = bp.fkclient AND do.Id=bp.fkDossier)
+    LEFT JOIN do_entite en ON (en.fkClient = do.fkClient AND en.Id = do.fkEntite)
+  WHERE bp.fkclient=%SESSION_ClientId%
+    AND bp.xType='BpTacheDoc'
+    AND (do.topArchive = 0 OR ISNULL(do.topArchive))
+-->
+  FROM (((((bp_tache bp
+    JOIN hab_user_acces_c hab ON hab.fkClient=bp.fkClient AND hab.fkUser=%SESSION_UserId% AND hab.xType='habUsrUsrAcces' AND topListeTrans='1' AND hab.fkUser2=bp.fkuserencharge
+	LEFT JOIN do_dossier do ON (bp.fkclient=do.fkclient AND bp.fkDossier=do.Id))
+    LEFT JOIN peusers_shortread j ON (j.jos_users_id=bp.fkuserencharge))
+    LEFT JOIN do_entite en ON (en.fkClient = do.fkClient AND en.Id = do.fkEntite))
+    LEFT JOIN tr_document d ON (d.fkClient=bp.fkClient AND d.Id=bp.fkDocument))
+    LEFT JOIN nmoriginedoc no ON no.Name = d.xOrigineGED
+    LEFT JOIN peprotegee_shortread mp ON (mp.fkClient=do.fkClient AND mp.fkDossier=do.Id))
+    LEFT JOIN nmbptachedocstatut nm ON (nm.Name=bp.xStatut)
+    LEFT JOIN nmdocnature nat ON (nat.Name=d.xNature)
+    LEFT JOIN nmdcprocesstype pr ON (pr.fkClient=bp.fkClient AND pr.Name=d.xProcessType)
+    LEFT JOIN ob_obligation ob ON (ob.fkClient=d.fkClient AND ob.fkDossier=d.fkDossier AND ob.Id=d.fkOblig)
+	<!-- MAN_202006014_Optimisation_tr_reglecompatibilite : utilisation de fonctions qui récupèrent les colonnes -->	
+	<!-- LEFT JOIN tr_reglecompatibilite UnPub
+        ON    UnPub.fkClient=0 AND UnPub.xType='Rc2ObUniv' AND UnPub.xNature='ObligUniv'
+          AND (UnPub.Obj1_xTypeComp=ob.xType OR UnPub.Obj1_xTypeComp='*')
+          AND (UnPub.Obj1_xNatureComp=ob.xNature OR UnPub.Obj1_xNatureComp='*')
+    LEFT JOIN nmdcunivers uni ON (uni.Name= IFNULL(d.xUnivers, UnPub.Obj2_NameComp))
+	-->
+     LEFT JOIN (
+                    SELECT 	ob.xType
+                          , ob.xNature
+						  , fn_trreglecompatibilite_get_Name(0,'Rc2ObUniv','ObligUniv',ob.xType,ob.xNature)  AS Univers_Obj2_NameComp
+                    FROM(
+                      SELECT DISTINCT xType, xNature
+                      FROM ob_obligation
+                      WHERE fkClient=%SESSION_ClientId%
+                       ) ob
+                ) tmp ON ob.xtype = tmp.xType AND IFNULL(ob.xNature,'')=IFNULL(tmp.xNature,'')   
+    LEFT JOIN nmdcunivers uni ON (uni.Name= IFNULL(d.xUnivers, tmp.Univers_Obj2_NameComp))
+    LEFT JOIN pegenerique_shortread pe ON (pe.Id=d.fkPersonne)
+    LEFT JOIN bi_bien bi ON (bi.fkClient=d.fkClient AND bi.fkDossier=d.fkDossier AND bi.Id=d.fkBien)
+
+    LEFT JOIN bp_wkf_run_contexte ctx
+        ON  ctx.fkClient = bp.fkClient
+        AND ctx.xType = 'WkfLienActTache'
+        AND ctx.fkBpTache = bp.Id
+    LEFT JOIN bp_wkf_run_activite act
+        ON  act.fkClient = ctx.fkClient
+        AND act.Id = ctx.fkActivite
+    LEFT JOIN bp_wkf_def_prc_activite defprcact
+        ON defprcact.Id = act.fkDefPrcActivite
+        
+    LEFT JOIN cpta_virement vir
+        ON  vir.fkClient = act.fkClient
+        AND vir.xType = 'Virement'
+        AND vir.fkWkfPrc = act.fkProcess
+    LEFT JOIN cpta_pattern pat
+        ON  pat.fkClient = act.fkClient
+        AND pat.xType = 'CpPattern'
+        AND pat.Rec_xActionEcheance IN ('PaiementASuivre','Paiement+BQ')
+        AND pat.fkWkfPrc = act.fkProcess
+    LEFT JOIN cpta_pattern_c patc
+        ON  patc.fkClient = pat.fkClient
+        AND patc.Id = pat.Id
+    LEFT JOIN cpta_pattern prel
+        ON  prel.fkClient = act.fkClient
+        AND prel.xType = 'CpPattern'
+      -- Si xActionEcheance est null on considère que c'est un prelèvement afin que le pattern soit affiché
+        AND IFNULL(prel.Rec_xActionEcheance,'MonoOpe') IN ('MonoOpe','Previsionnel')
+        AND prel.fkWkfPrc = act.fkProcess
+    LEFT JOIN cpta_pattern_c prelc
+        ON  prelc.fkClient = prel.fkClient
+        AND prelc.Id = prel.Id
+    LEFT JOIN cpta_virement tip
+        ON  tip.fkClient = act.fkClient
+        AND tip.xType = 'PiTIP'
+        AND tip.fkWkfPrc = act.fkProcess
+    LEFT JOIN cpta_virement chq
+        ON  chq.fkClient = act.fkClient
+        AND chq.xType = 'PiCheque'
+        AND chq.fkWkfPrc = act.fkProcess
+    LEFT JOIN peusers_shortread us 
+        ON us.jos_users_id = bp.fkUserOwner
+
+  WHERE bp.fkclient=%SESSION_ClientId%
+  -- AND (do.topArchive = 0 OR ISNULL(do.topArchive))
+  AND bp.xType IN ('BpTacheDoc', 'BpTacheDocWkf', 'BpTacheDocFacWkf')
+  AND d.TopSuppr=0
+  %SESSION_ctxActAssTrBpTacheDocListFiltre_sqlString%
+  ORDER BY bp.Id DESC;
+        </sql>
+        <sqlcount>
+SELECT COUNT(bp.Id) AS `nb_ligne`
+  FROM (((bp_tache bp
+    JOIN hab_user_acces_c hab ON hab.fkClient=bp.fkClient AND hab.fkUser=%SESSION_UserId% AND hab.xType='habUsrUsrAcces' AND topListeTrans='1' AND hab.fkUser2=bp.fkuserencharge
+    LEFT JOIN do_dossier do ON (bp.fkclient=do.fkclient AND bp.fkDossier=do.Id))
+    LEFT JOIN do_entite en ON (en.fkClient = do.fkClient AND en.Id = do.fkEntite))
+    LEFT JOIN tr_document d ON (d.fkClient=bp.fkClient AND d.Id=bp.fkDocument))
+  WHERE bp.fkclient=%SESSION_ClientId%
+  -- AND (do.topArchive = 0 OR ISNULL(do.topArchive))
+  AND bp.xType IN ('BpTacheDoc', 'BpTacheDocWkf', 'BpTacheDocFacWkf')
+  AND d.TopSuppr=0
+  %SESSION_ctxActAssTrBpTacheDocListFiltre_sqlString%;
+        </sqlcount>
+        <tabEntry>
+          <champ libelle="Personne protégée|Entité" />
+          <champ libelle="Resp. Tâche|En Charge" />
+          <champ libelle="Date" />
+          <champ libelle="Univers" />
+          <champ libelle="Nature" />
+          <champ libelle="Intitulé" />
+          <champ libelle="Contrat|Correspondant|Bien" />
+          <champ libelle="Source|Processus|Statut" />
+          <champ libelle="Création|Traitement" />
+        </tabEntry>
+          <!-- Il faut mettre encore deux balises "liste" la donnée que l'on veut passer en paramètre pour plus tard
+         ET QUI NE SERA PAS AFFICHEE dans le tableau ( par exemple l'ID d'une personne)
+        Cette donnée servira dans le fichier XML indiqué dans la mise en page du formulaire sous le tag 'lien' (cf plus bas),
+         et sera récupérée sous la forme %POST_donneeListe% -->
+        <liste>donneeListe</liste>
+        <tri>
+          <champ  libelle="Personne protégée">
+            <champsql  ordre="croissant">IF(d.fkDossier=0,'*** GLOBAL ***',mp.Denomination_Courante_NP) ASC</champsql>
+            <champsql  ordre="decroissant">IF(d.fkDossier=0,'*** GLOBAL ***',mp.Denomination_Courante_NP) DESC</champsql>
+          </champ>
+          <champ  libelle="Resp. Tâche">
+            <champsql  ordre="croissant">us.trigramme ASC, j.trigramme ASC</champsql>
+            <champsql  ordre="decroissant">us.trigramme DESC, j.trigramme DESC</champsql>
+          </champ>
+          <champ  libelle="En Charge">
+            <champsql  ordre="croissant">j.trigramme ASC</champsql>
+            <champsql  ordre="decroissant">j.trigramme DESC</champsql>
+          </champ>
+          <champ  libelle="Entité">
+            <champsql  ordre="croissant">en.LibelleCourt ASC</champsql>
+            <champsql  ordre="decroissant">en.LibelleCourt DESC</champsql>
+          </champ>
+          <champ  libelle="Date">
+            <champsql  ordre="croissant">d.DateReelle ASC</champsql>
+            <champsql  ordre="decroissant">d.DateReelle DESC</champsql>
+          </champ>
+          <champ  libelle="Contrat">
+            <champsql  ordre="croissant">ob.Intitule ASC</champsql>
+            <champsql  ordre="decroissant">ob.Intitule DESC</champsql>
+          </champ>
+          <champ  libelle="Correspondant">
+            <champsql  ordre="croissant">pe.Denomination_NP ASC</champsql>
+            <champsql  ordre="decroissant">pe.Denomination_NP DESC</champsql>
+          </champ>
+          <champ  libelle="Bien">
+            <champsql  ordre="croissant">bi.Intitule ASC</champsql>
+            <champsql  ordre="decroissant">bi.Intitule DESC</champsql>
+          </champ>
+          <champ  libelle="Source">
+            <champsql  ordre="croissant">IFNULL(no.LibelleCourt,'-') ASC</champsql>
+            <champsql  ordre="decroissant">IFNULL(no.LibelleCourt,'-') DESC</champsql>
+          </champ>
+          <champ  libelle="Processus">
+            <champsql  ordre="croissant">pr.LibelleCourt ASC</champsql>
+            <champsql  ordre="decroissant">pr.LibelleCourt DESC</champsql>
+          </champ>
+          <champ  libelle="Statut">
+            <champsql  ordre="croissant">nm.LibelleCourt ASC</champsql>
+            <champsql  ordre="decroissant">nm.LibelleCourt DESC</champsql>
+          </champ>
+          <champ  libelle="Traitement">
+            <champsql  ordre="croissant">bp.DTraitement ASC</champsql>
+            <champsql  ordre="decroissant">bp.DTraitement DESC</champsql>
+          </champ>
+          <champ  libelle="Création">
+            <champsql  ordre="croissant">d.DCreation ASC</champsql>
+            <champsql  ordre="decroissant">d.DCreation DESC</champsql>
+          </champ>
+        </tri>
+      </defautValue>
+    </champsTexte>
+
+    <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+
+  <defautValuesHtml>
+    <defautValue for="Filtre">
+      <sql>
+        SELECT    IF( ExtractString('%SESSION_ctxActAssTrBpTacheDocListFiltre%', '|', 1) IN ('-1','')
+          , 'Toutes'
+          , (SELECT en.LibelleCourt
+              FROM do_entite en
+              WHERE en.fkClient= %SESSION_ClientId%
+              AND en.Id = ExtractString('%SESSION_ctxActAssTrBpTacheDocListFiltre%', '|', 1)
+              )
+            ) AS v_fkEntite
+          , IF( ExtractString('%SESSION_ctxActAssTrBpTacheDocListFiltre%', '|', 2) IN ('-1','')
+            , 'Tous'
+            , (SELECT p.Name
+                FROM (SELECT 'OTHER' AS id, 'TOUS (sauf moi)' AS Name, null AS cadregroup
+                        UNION
+                      SELECT  j.jos_users_id AS id
+                      , j.denomination_NP AS Name
+                      , j.fon_libelle AS cadregroup
+                      FROM peusers j
+                      WHERE j.fkClient=%SESSION_ClientId%
+                      order by cadregroup,Name) p
+                WHERE p.id = ExtractString('%SESSION_ctxActAssTrBpTacheDocListFiltre%', '|', 2))
+            ) AS v_fkUser
+        , IF( ExtractString('%SESSION_ctxActAssTrBpTacheDocListFiltre%', '|', 3) IN ('-1','')
+          , 'Tous'
+          , (SELECT LibelleCourt 
+              FROM nmbptachedocstatut s
+              WHERE s.Name = ExtractString('%SESSION_ctxActAssTrBpTacheDocListFiltre%', '|', 3)
+            )
+          ) AS v_xStatut
+        , IF ( ExtractString('%SESSION_ctxActAssTrBpTacheDocListFiltre%', '|', 4) IN ('-1',''),
+              DATE_FORMAT(DATE_SUB(NOW(), INTERVAL 1 YEAR),'%%d/%%m/%%Y'),
+              DATE_FORMAT(ExtractString('%SESSION_ctxActAssTrBpTacheDocListFiltre%', '|', 4),'%%d/%%m/%%Y')) AS v_DATECONVERT_e_DateMin
+        ,IF(ExtractString('%SESSION_ctxActAssTrBpTacheDocListFiltre%', '|', 5) IN ('-1',''),
+              DATE_FORMAT(NOW(),'%%d/%%m/%%Y'),
+              DATE_FORMAT(ExtractString('%SESSION_ctxActAssTrBpTacheDocListFiltre%', '|', 5),'%%d/%%m/%%Y')) AS v_DATECONVERT_e_DateMax
+        , IF( ExtractString('%SESSION_ctxActAssTrBpTacheDocListFiltre%', '|', 6) IN ('-1','')
+          , ''
+          , (SELECT nm.LibelleLong
+              FROM nmdcprocesstype nm
+              WHERE nm.fkClient=%SESSION_ClientId%
+              AND nm.Name = ExtractString('%SESSION_ctxActAssTrBpTacheDocListFiltre%', '|', 6)
+            )
+            ) v_xProcessType
+        , IF( ExtractString('%SESSION_ctxActAssTrBpTacheDocListFiltre%', '|', 7) IN ('-1','')
+            , 'Toutes'
+            , ( SELECT nm.LibelleLong AS LibelleLong
+                   FROM (SELECT n.Name AS Name
+                              , n.LibelleLong AS LibelleLong
+                           FROM nmoriginedoc n
+                       UNION
+                         SELECT  'None'       AS Name
+                               , 'Autres'       AS LibelleLong) nm
+                 WHERE nm.Name = ExtractString('%SESSION_ctxActAssTrBpTacheDocListFiltre%', '|', 7))
+            ) AS v_xOrigin
+        , IF( ExtractString('%SESSION_ctxActAssTrBpTacheDocListFiltre%', '|', 12) IN ('-1','')
+           , 'Tous'
+           , (SELECT p.Name
+                FROM (
+                      SELECT  j.jos_users_id AS id
+                      , j.denomination_NP AS Name
+                      , j.fon_libelle AS cadregroup
+                      FROM peusers j
+                      WHERE j.fkClient=%SESSION_ClientId%
+                      order by cadregroup,Name) p
+                WHERE p.id = ExtractString('%SESSION_ctxActAssTrBpTacheDocListFiltre%', '|', 12))
+            ) AS v_fkOwner;
+      </sql>
+      <html>
+        <div class="font_default_color">
+          <table style="width:80%;border-collapse:collapse; border: 0px solid; margin:auto;">
+            <tr>
+              <td style="width:30%;padding:5px">Entité: 
+                <b><var>v_fkEntite</var></b>
+              </td>
+              <td style="width:30%;padding:5px">En charge : 
+                <b><var>v_fkUser</var></b>
+              </td>
+              <td style="width:30%;padding:5px">Resp. Tâche : 
+                <b><var>v_fkOwner</var></b>
+              </td>
+            </tr>
+            <tr>
+              <td style="width:30%;padding:5px">Statut : 
+                <b><var>v_xStatut</var></b>
+              </td>
+              <td style="width:30%;padding:5px">Processus : 
+                <b><var>v_xProcessType</var></b>
+              </td>
+              <td style="width:30%;padding:5px">Source : 
+                <b><var>v_xOrigin</var></b>
+              </td>
+            </tr>
+            <tr>
+              <td style="width:30%;padding:5px">Date début: 
+                <b><var>v_DATECONVERT_e_DateMin</var></b>
+              </td>
+              <td style="width:30%;padding:5px">Date fin : 
+                <b><var>v_DATECONVERT_e_DateMax</var></b>
+              </td>
+            </tr>
+          </table>
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+
+    <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+    <liens>
+    </liens>
+
+    <!-- _________________________________    SQL des actions     _____________________________________________ -->
+    <actions>
+    </actions>
+  </formConfigSql>
+
+  <!-- ______________________________________________________________________
+
+          Mise en page du formulaire
+  _________________________________________________________________________ -->
+  <formConfigLayout>
+    <gauche>
+    <sql>
+      (SELECT  'Dossiers'                                                                               AS groupement
+          , 'Tous les dossiers'                                                                         AS libelle
+          , 'TRANS://..//act_AssTr_PeProtegee_List?SESSION_FiltreName=|%SESSION_UserId%|0|'             AS lien                                 
+          , ''                                                                                          AS infoBulle
+          ,  0                                                                                          AS popup
+          , 1                                                                                           AS ordre
+
+      )
+    UNION
+      (SELECT  'Dossiers'                                                                               AS groupement
+          , '--------------------------------------'                                                    AS libelle
+          , ''                                                                                          AS lien                                 
+          , ''                                                                                          AS infoBulle
+          ,  0                                                                                          AS popup
+          , 2                                                                                           AS ordre
+
+      )
+    UNION
+      (SELECT  'Dossiers'                                                                               AS groupement
+          , 'Contrôle CRG'                                                                              AS libelle
+          , 'TRANS:/../act_AssTr_DcRpCRGA_List?SESSION_FiltreName=#et#SESSION_ctxActAssTrDcRpCRGAList_sqlString='                                     AS lien                                 
+          , ''                                                                                          AS infoBulle
+          ,  0                                                                                          AS popup
+          , 3                                                                                           AS ordre
+
+      )
+    UNION
+      (SELECT  'Dossiers'                                                                               AS groupement
+          , 'Contrôle IP'                                                                               AS libelle
+          , 'TRANS:/../act_AssTr_DcRpIP_List?SESSION_FiltreName=#et#SESSION_ctxAssTrDcRpIPList_sqlString=' AS lien                                 
+          , ''                                                                                          AS infoBulle
+          ,  0                                                                                          AS popup
+          , 4                                                                                           AS ordre
+
+      )
+    UNION
+      (SELECT  'Dossiers'                                                                               AS groupement
+          , '--------------------------------------'                                                    AS libelle
+          , ''                                                                                          AS lien                                 
+          , ''                                                                                          AS infoBulle
+          ,  0                                                                                          AS popup
+          , 5                                                                                           AS ordre
+
+      )
+    UNION
+      (SELECT  'Dossiers'                                                                               AS groupement
+          , 'Suivi analytique comptable'                                                                AS libelle
+          , 'TRANS://..//act_AssTr_CpSyntBalMens_List?SESSION_ProcessName='                             AS lien                                 
+          , ''                                                                                          AS infoBulle
+          ,  0                                                                                          AS popup
+          , 6                                                                                           AS ordre
+
+      )
+    UNION
+      (SELECT  'Dossiers'                                                                               AS groupement
+          , '--------------------------------------'                                                    AS libelle
+          , ''                                                                                          AS lien                                 
+          , ''                                                                                          AS infoBulle
+          ,  0                                                                                          AS popup
+          , 7                                                                                           AS ordre
+
+      )
+    UNION
+      (SELECT  'Dossiers'                                                                               AS groupement
+          , 'Tous les proches'                                                                          AS libelle
+          , 'TRANS://../act_PeProche_RechercheResult?SESSION_ctxActPeProcheRecherche=#et#SESSION_ctxActPeProcheRecherche_sqlString='          AS lien                                 
+          , ''                                                                                          AS infoBulle
+          ,  0                                                                                          AS popup
+          , 8                                                                                           AS ordre
+
+      )
+    UNION
+      (SELECT  'Dossiers'                                                                               AS groupement
+          , 'Tous les contrats'                                                                         AS libelle
+          , 'TRANS:/../act_AssTr_ObGenerique_List?SESSION_FiltreName=|%SESSION_UserId%||||0|0'          AS lien                                 
+          , ''                                                                                          AS infoBulle
+          ,  0                                                                                          AS popup
+          , 9                                                                                           AS ordre
+
+      )
+    UNION
+      (SELECT  'Dossiers'                                                                                                       AS groupement
+          , 'Contrôle contrats'                                                                                                 AS libelle
+          , "TRANS:/../act_AssTr_ObGenerique_ListDossier?SESSION_FiltreName=|%SESSION_UserId%||ObSecuriteSociale||0|0#et#SESSION_ctxAssTrObGeneriqueListDossier1_sqlString=%SESSION_ctxAssTrObGeneriqueListDossier1_sqlStringInit%#et#SESSION_ctxAssTrObGeneriqueListDossier2_sqlString=%SESSION_ctxAssTrObGeneriqueListDossier2_sqlStringInit%" AS lien
+          , ''                                                                                                                  AS infoBulle
+          ,  0                                                                                                                  AS popup
+          , 10                                                                                                                   AS ordre
+
+      )
+    UNION
+      (SELECT  'Dossiers'                                                                               AS groupement
+          , 'Contrôle ASH'                                                                              AS libelle
+          , 'TRANS:/../act_AssTr_ObASH_List?SESSION_FiltreSql=#et#SESSION_TriSql=#et#SESSION_ctxActAssTrObASHFiltre=%SESSION_ctxActAssTrObASHFiltreInit%#et#SESSION_ctxActAssTrObASHFiltre_sqlString=%SESSION_ctxActAssTrObASHFiltre_sqlStringInit%' AS lien                                 
+          , ''                                                                                          AS infoBulle
+          ,  0                                                                                          AS popup
+          , 11                                                                                          AS ordre
+
+      )
+    UNION
+      (SELECT  'Dossiers'                                                                               AS groupement
+          , '--------------------------------------'                                                    AS libelle
+          , ''                                                                                          AS lien                                 
+          , ''                                                                                          AS infoBulle
+          ,  0                                                                                          AS popup
+          , 12                                                                                          AS ordre
+
+      )
+    UNION
+      (SELECT  'Dossiers'                                                                               AS groupement
+          , 'Toutes les tâches'                                                                         AS libelle
+          , 'TRANS://..//act_AssTr_BpTache_List?SESSION_FiltreName=|%SESSION_UserId%||||||'             AS lien                                 
+          , ''                                                                                          AS infoBulle
+          ,  0                                                                                          AS popup
+          , 13                                                                                          AS ordre
+
+      )
+    UNION
+      (SELECT  'Dossiers'                                                                               AS groupement
+          , 'Toutes les alertes'                                                                        AS libelle
+          , "TRANS:/../act_AssTr_BpAlerte_List?SESSION_FiltreName=|%SESSION_UserId%|#et#SESSION_ctxActAssTr_BpAlerteListeFiltre_sqlString=%SESSION_ctxActAssTr_BpAlerteListeFiltre_sqlStringInitLien%" AS lien                                 
+          , ''                                                                                          AS infoBulle
+          ,  0                                                                                          AS popup
+          , 14                                                                                          AS ordre
+
+      )
+    UNION
+      (SELECT  'Dossiers'                                                                               AS groupement
+          , 'Tous les doc. non-traités'                                                                 AS libelle
+          , CONCAT( 'TRANS://..//act_AssTr_BpTacheDoc_List?SESSION_ctxActAssTrBpTacheDocListFiltre=-1|-1|NonTraite|'
+                  , IF(ExtractString('%SESSION_ctxActAssTrBpTacheDocListFiltre%', '|', 4) IN ('','-1')
+                      , DATE_ADD(CURDATE(), INTERVAL -1 MONTH)
+                      , ExtractString('%SESSION_ctxActAssTrBpTacheDocListFiltre%', '|', 4)
+                      )
+                  , '|'
+                  , IF(ExtractString('%SESSION_ctxActAssTrBpTacheDocListFiltre%', '|', 5) IN ('','-1')
+                      , CURDATE()
+                      , ExtractString('%SESSION_ctxActAssTrBpTacheDocListFiltre%', '|', 5)
+                      )
+                  , '|-1|-1|-1|'
+                    , '#et#SESSION_ctxActAssTrBpTacheDocListFiltre_sqlString=', fn_Bp_ExtractStringToSQL( 'frm_AssTr_BpTacheDoc_List_Filtre'
+                                                                                                        , CONCAT( '-1|-1|NonTraite|'
+                                                                                                                , IF(ExtractString('%SESSION_ctxActAssTrBpTacheDocListFiltre%', '|', 4) IN ('','-1')
+                                                                                                                    , DATE_ADD(CURDATE(), INTERVAL -1 MONTH)
+                                                                                                                    , ExtractString('%SESSION_ctxActAssTrBpTacheDocListFiltre%', '|', 4)
+                                                                                                                    )
+                                                                                                                , '|'
+                                                                                                                , IF(ExtractString('%SESSION_ctxActAssTrBpTacheDocListFiltre%', '|', 5) IN ('','-1')
+                                                                                                                    , CURDATE()
+                                                                                                                    , ExtractString('%SESSION_ctxActAssTrBpTacheDocListFiltre%', '|', 5)
+                                                                                                                    )
+                                                                                                                , '|-1|-1|-1|')
+                                                                                                        )
+                  )                                                                                     AS lien                                 
+          , ''                                                                                          AS infoBulle
+          ,  0                                                                                          AS popup
+          , 15                                                                                          AS ordre
+
+      )
+    UNION
+      (SELECT  'Dossiers'                                                                               AS groupement
+          , 'Mes doc. délégués'                                                                         AS libelle
+          , CONCAT( 'TRANS://..//act_AssTr_BpTacheDoc_List?SESSION_ctxActAssTrBpTacheDocListFiltre=-1|OTHER|NonTraite|'
+                  , IF(ExtractString('%SESSION_ctxActAssTrBpTacheDocListFiltre%', '|', 4) IN ('','-1')
+                      , DATE_ADD(CURDATE(), INTERVAL -1 MONTH)
+                      , ExtractString('%SESSION_ctxActAssTrBpTacheDocListFiltre%', '|', 4)
+                      )
+                  , '|'
+                  , IF(ExtractString('%SESSION_ctxActAssTrBpTacheDocListFiltre%', '|', 5) IN ('','-1')
+                      , CURDATE()
+                      , ExtractString('%SESSION_ctxActAssTrBpTacheDocListFiltre%', '|', 5)
+                      )
+                  , '|-1|-1|-1|-1|-1|-1|%SESSION_UserId%|%SESSION_UserId%'
+                    , '#et#SESSION_ctxActAssTrBpTacheDocListFiltre_sqlString=', fn_Bp_ExtractStringToSQL( 'frm_AssTr_BpTacheDoc_List_Filtre'
+                                                                                                        , CONCAT( '-1|OTHER|NonTraite|'
+                                                                                                                , IF(ExtractString('%SESSION_ctxActAssTrBpTacheDocListFiltre%', '|', 4) IN ('','-1')
+                                                                                                                    , DATE_ADD(CURDATE(), INTERVAL -1 MONTH)
+                                                                                                                    , ExtractString('%SESSION_ctxActAssTrBpTacheDocListFiltre%', '|', 4)
+                                                                                                                    )
+                                                                                                                , '|'
+                                                                                                                , IF(ExtractString('%SESSION_ctxActAssTrBpTacheDocListFiltre%', '|', 5) IN ('','-1')
+                                                                                                                    , CURDATE()
+                                                                                                                    , ExtractString('%SESSION_ctxActAssTrBpTacheDocListFiltre%', '|', 5)
+                                                                                                                    )
+                                                                                                                , '|-1|-1|%SESSION_UserId%|%SESSION_UserId%')
+                                                                                                        )
+                  )                                                                                     AS lien                                 
+          , ''                                                                                          AS infoBulle
+          ,  0                                                                                          AS popup
+          , 16                                                                                          AS ordre
+
+      )
+    ;
+    </sql> 
+    </gauche>
+    <zone titre="Critères de filtres" id="zone3">
+      <groupement type="static">
+        <html id="Filtre" />
+      </groupement>
+      <groupement type="static">
+        <input id="e_ModifFiltre" bouton="bas">
+          <lienPopup libelle="Modifier les filtres" url="NOPOPUP" idForm="DOWN:/act_AssTr_BpTacheDoc_List_Filtre" />
+        </input>
+      </groupement>	
+    </zone>
+    <zone titre="Documents en traitement" id="zone1">
+      <groupement>
+        <input id="listeTableau" liste="liste" />
+      </groupement>
+    </zone>
+  </formConfigLayout>
+
+</user></localhost></form>

@@ -1,0 +1,301 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><!-- Le nom de la balise principale n'a pas d'impact -->
+	<localhost><!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+		<user><!-- On pourra réduire d'un niveau ici -->
+		
+			<!-- ______________________________________________________
+
+						Configuration Zend du formulaire
+			
+			______________________________________________________ -->
+			
+			<formConfig>
+				<name>banqueFormId</name><!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method>
+				<elements>
+					<!-- ______________________________________________________
+								ETABLISSEMENT BANCAIRE
+					______________________________________________________ -->
+					<nomBanque>
+						<type>select</type>
+						<options>
+							<label>Nom de la banque</label>
+						</options>
+					</nomBanque>
+					<agence>
+						<type>select</type>
+						<options>
+							<label>Agence</label>
+							<MultiOptions>
+								<_000>Choisir une agence</_000>
+							</MultiOptions>
+							<disabled />
+						</options>
+					</agence>
+					<adresseAgence>
+						<type>textarea</type>
+						<options>
+							<label><![CDATA[&nbsp;]]></label>
+							<readonly/>
+							<value><![CDATA[68 bis rue Damrémont
+75018 PARIS]]></value>
+							<escape>false</escape>
+							<cols>20</cols>
+							<rows>1</rows>
+						</options>
+					</adresseAgence>
+					<!-- ______________________________________________________
+								ZONE CONTRAT
+					______________________________________________________ -->
+					<typeCompte>
+						<type>select</type>
+						<options>
+							<label>Type de compte</label>
+						</options>
+					</typeCompte>
+					<intitule>
+						<type>text</type>
+						<options>
+							<label>Intitulé</label>
+						</options>
+					</intitule>
+					<dateDebut>
+						<type>customElement</type>
+						<options>
+							<validators>
+								<dateValidatorName>
+									<validator>Date</validator>
+								</dateValidatorName>
+							</validators>
+							<label>Date ouverture</label>
+						</options>
+					</dateDebut>
+					<dateFin>
+						<type>customElement</type>
+						<options>
+							<validators>
+								<dateValidatorName>
+									<validator>Date</validator>
+								</dateValidatorName>
+							</validators>
+							<label>Date cloture</label>
+						</options>
+					</dateFin>
+					<commentaires>
+						<type>text</type>
+						<options>
+							<label>Commentaires</label>
+						</options>
+					</commentaires>
+					<!-- ______________________________________________________
+								ZONE RIB
+					______________________________________________________ -->
+					<!-- Test sur la mise en page du RIB  -->
+					<banque>
+						<type>text</type>
+						<options>
+							<label>Banque</label>
+						</options>
+					</banque>
+					<indicatif>
+						<type>text</type>
+						<options>
+							<label>Indicatif</label>
+						</options>
+					</indicatif>
+					<num_compte>
+						<type>text</type>
+						<options>
+							<label>N° de compte</label>
+						</options>
+					</num_compte>
+					<cleBanque>
+						<type>text</type>
+						<options>
+							<label>Clé</label>
+						</options>
+					</cleBanque>
+					<!-- ______________________________________________________
+								ZONE RELEVES DE COMPTE
+					______________________________________________________ -->
+					<soldeInitial>
+						<type>text</type>
+						<options>
+							<label>Solde initial</label>
+							<value>5,00 €</value>
+						</options>
+					</soldeInitial>
+					<dateSolde>
+						<type>customElement</type>
+						<options>
+							<validators>
+								<dateValidatorName>
+									<validator>Date</validator>
+								</dateValidatorName>
+							</validators>
+							<label>En date du</label>
+						</options>
+					</dateSolde>
+					<periodicite>
+						<type>select</type>
+						<options>
+							<label>Périodicité des relevés</label>
+							<MultiOptions>
+								<_001>Décadaires</_001>
+							</MultiOptions>
+						</options>
+					</periodicite>
+					
+					<submitSauver>
+						<type>submit</type>
+						<options>
+							<label>Sauver</label>
+						</options>
+					</submitSauver>
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>
+				</elements>
+			</formConfig>
+			
+			<!-- ______________________________________________________
+
+					Configuration "métier" spécifique du formulaire
+			
+			______________________________________________________ -->
+
+			<formConfigSql><!-- Exemple d'architecture pour les requêtes SQL -->
+			
+				<!-- _____________________________________________
+							Alimentation des champs
+				_____________________________________________ -->
+				<defaultValues>
+					<!-- _____________________________________________
+								Champs simples
+					_____________________________________________ -->
+				
+					<!-- _____________________________________________
+								Liste de références
+					_____________________________________________ -->
+					<listesReference><!-- Liste des champs devant faire l'objet d'une requête SQL pour alimentation -->
+						<nomBanque>     
+							<sql>SELECT ID, denomination FROM pebanque_shortread WHERE 1;</sql>
+								<!-- PAV : il faudra ajouter le critere de filtre sur fkClient et fkDossier -->
+							<valueCol>ID</valueCol><!-- indique la colonne représentant les valeurs qui seront postées -->
+							<labelCol>denomination</labelCol><!-- indique la colonne représentant les libellés -->
+						</nomBanque>
+						<typeCompte>
+							<sql>SELECT Name, LibelleLong FROM nmcptebqtype ORDER BY LibelleLong;</sql>
+							<valueCol>Name</valueCol>
+							<labelCol>LibelleLong</labelCol>
+						</typeCompte>
+					</listesReference>
+					
+					<sessionJavascript> <!-- KLEE : le nombre est OBLIGATOIRE A PARTIR DE DEUX VARIABLES A METTRE EN SESSION !! -->
+						<nomSession nom="listeAgence">
+							<sql>SELECT fkPersDeRattachement AS IDCOMPARAISON, RaisonSociale AS LIBELLE, ID AS ID FROM pe_personne WHERE xType='PeAgenceBancaire';</sql>
+						</nomSession>
+					</sessionJavascript>
+				</defaultValues>
+								
+				
+				<!-- _____________________________________________
+								SQL des actions
+				_____________________________________________ -->
+				<actions>
+					<submitSauver>
+						<validation>
+              <sql>
+CALL PS_ObCompteBancaire_Create_Val_v3(@xml, %SESSION_UserId%, %SESSION_ClientId%, %SESSION_DossierId%
+              , 'ObCompteBancaire', %FIELD_typeCompte%, 0, %FIELD_intitule%
+              , IFNULL( %FIELD_reference%
+                      , CONCAT(IFNULL(LPAD(%FIELD_banque%,5,'0'),'')
+                              , '-', IFNULL(LPAD(%FIELD_indicatif%,5,'0'),'')
+                              , '-', IFNULL(LPAD(%FIELD_num_compte%,11,'0'),'')
+                              , '-', IFNULL(LPAD(%FIELD_cleBanque%,2,'0'),'')))
+              , %FIELD_dateDebut%, %FIELD_dateFin%
+              , %SESSION_PersonneProtegeeId%, null, %FIELD_agence%
+              , %FIELD_banque%, %FIELD_indicatif%, %FIELD_num_compte%, %FIELD_cleBanque%
+              , %FIELD_commentaires%, %FIELD_periodicite%
+              , %FIELD_e_SoldeInitialDate%, %FIELD_e_SoldeInitialMontant%
+              , 1);
+SELECT @xml;
+              </sql>
+						</validation>
+					</submitSauver>
+				</actions>
+			</formConfigSql>
+			
+			<!-- ______________________________________________________
+
+					Mise en page du formulaire
+			
+			______________________________________________________ -->
+			<formConfigLayout>
+			
+				<javascript> 
+					<titreFonctionJS>changerBanque</titreFonctionJS>
+					<tableauInformation>%SESSION_listeAgence%</tableauInformation>
+					<nomInputReference>nomBanque</nomInputReference>
+					<nomInputDestination>agence</nomInputDestination>
+					<messageInputReferenceZero>Choisissez une banque</messageInputReferenceZero>
+					<messageInputDestinationZero>Aucune adresse à afficher</messageInputDestinationZero>
+				</javascript>
+			
+				<zone titre="Etablissement bancaire" id="zone1">
+					<groupement alignement="vertical" >
+						<!-- KLEE : exemple de bouton qui a à la fois la charge d'appeler du javascript et d'avoir un bouton à sa droite -->
+						<input id="nomBanque" javascript="reference" action="changerBanque" addPopup="true" nom="ajoutBanque" />
+						<input id="agence" javascript="destination" />
+					</groupement>
+					<groupement>
+						<input id="adresseAgence"/>
+					</groupement>
+				</zone>
+				<zone titre="Contrat" id="zone2">
+					<groupement alignement="vertical">
+						<input id="typeCompte"/>
+						<input id="intitule" taille="large"/>
+					</groupement>
+					<groupement>
+						<input id="dateDebut" dateChooser="true"/>
+						<input id="dateFin" dateChooser="true"/>
+					</groupement>
+					<groupement>
+						<input id="commentaires" taille="large"/>
+					</groupement>
+					<groupement libelle="RIB" alignement="horizontal" position="top">
+						<input id="banque"/>
+						<input id="indicatif"/>
+						<input id="num_compte"/>
+						<input id="cleBanque"/>
+					</groupement>
+					<groupement>
+						<liens libelle="Relevé de comptes" id="conventionDeCompteId" />
+					</groupement>
+					<groupement>
+						<liens libelle="Avis d'imposition" id="avisImposition" />
+					</groupement>
+
+				</zone>
+				<zone titre="Relevés de compte" id="zone3">
+					<groupement >
+						<input id="soldeInitial"/>
+						<input id="dateSolde" dateChooser="true"/>
+					</groupement>
+					<groupement>
+						<input id="periodicite"/>
+					</groupement>
+					<groupement>
+						<liens libelle="Relevés de compte" typeLien="sans"
+								id="releveCompteLienId" />
+					</groupement>
+				</zone>
+			</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

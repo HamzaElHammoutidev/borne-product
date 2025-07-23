@@ -1,0 +1,327 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+	<localhost>
+		<user>
+
+			<passageSession>
+				<nom>PersonneId,ObligationId,BienId,CompteBancaireId</nom>
+				<valeur>0,0,0,0</valeur>
+			</passageSession>
+
+			<!-- __________	Configuration Zend du formulaire  ______________ -->
+			<formConfig>
+				<name>frm_AssCon_Contribution_List</name>
+				<!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method>
+				<elements>
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols>
+							<rows>1</rows>
+						</options>
+					</variables_session>
+
+					<e_ModifFiltre>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<cols>100</cols>
+							<rows>3</rows>
+						</options>
+					</e_ModifFiltre>
+
+					<listeTableau>
+						<type>textarea</type>
+					</listeTableau>
+
+					<submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Retour</label>
+            </options>
+          </submitAnnuler>
+				</elements>
+			</formConfig>
+
+<!-- ___ Configuration "métier" spécifique du formulaire ___ -->
+
+<formConfigSql>
+  <!-- ________   Alimentation des champs   _______ -->
+  <defaultValues>
+    <!-- _______ SQL de lecture de l'objet affiche  _______ -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+          , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+          , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+          , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+          , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+          <!-- , ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null') -->
+              ) AS variables_session;
+        </sql>
+      </defautValue>
+
+      <defautValue for="listeTableau" liste="liste" execution="noExecution">
+        <sql>
+SELECT d.Id AS donneeListe
+    , CONCAT( IFNULL(e.LibelleCourt,' ')
+            , '|', IFNULL(mjpm.trigramme,''),' ') AS 'Entité|MJPM'
+    , CONCAT(IFNULL(pp.Denomination_NP ,'-'),'|',IFNULL(d.Ref,'')) AS 'Personne protégée|Réf dossier'
+
+    , CAST((SELECT GROUP_CONCAT( IFNULL(ress.Annee,''), ' : ', IFNULL(FormaterMontant(ress.Ressources),'-'), ' - ', IFNULL(LEFT(ress.xValidationStatut,4),'')
+                                ORDER BY ress.Annee DESC
+                                SEPARATOR '\n'
+                                )
+              FROM ( SELECT s.fkClient
+                          , s.fkDossier
+                          , s.Annee
+                          , s.xValidationStatut
+                          , SUM(r.Montant*ra_taux.Taux/100) AS Ressources
+                      FROM asscon_situation s
+                              LEFT JOIN asscon_ressource r
+                                  ON    r.fkClient=s.fkClient
+                                    AND r.fkDossier=s.fkDossier
+                                    AND r.Annee=s.Annee
+                              LEFT JOIN asscon_regle ra_taux    -- Lecture du taux de prise en compte des ressources
+                                  ON (  ra_taux.xVersion = (SELECT MAX(r2.xVersion) FROM asscon_regle r2 WHERE r2.xType = 'RegTauxRessource')
+                                    AND ra_taux.xType = 'RegTauxRessource'
+                                    AND ra_taux.xCritere1 = r.xType
+                                    AND ra_taux.xCritere2 = r.xNature)
+                      WHERE s.xType = 'SitAssiette'
+                      GROUP BY s.fkClient, s.fkDossier, s.Annee
+                  ) ress
+              WHERE ress.fkClient=d.fkClient AND ress.fkDossier=d.Id
+              GROUP BY ress.fkClient, ress.fkDossier
+            )
+          AS CHAR) AS Ressources
+
+    , CAST(GROUP_CONCAT( (CASE
+                          WHEN an.Annee IS NULL THEN
+                            ''
+                          WHEN an.Annee #sup# 2011 THEN
+                            CONCAT( an.Annee, " : " , IFNULL(an.FcMajeur_Reel,'-'))
+                          ELSE
+                            CONCAT(       IFNULL(an.Annee,''), ' reel : ', IFNULL(an.FcMajeur_Reel,'-')
+                                  , '\n', IFNULL(an.Annee,''), ' prov : ', IFNULL(an.FcMajeur_Prov,'-')    )
+                          END)
+                        ORDER BY an.Annee DESC
+                        SEPARATOR '\n'
+                        )
+          AS CHAR) AS 'Facturable MP'
+
+-- *****************************
+
+			, CAST(GROUP_CONCAT(CONCAT(an.Annee, ' : '
+                                , (SELECT CONCAT( SUM(fl.Montant)
+                                                , ' (', COUNT(DISTINCT f_Id),' fact '
+                                                , CONCAT( min(fl.PerPrestMoisDebInc)
+                                                        , '-', max(fl.PerPrestMoisFinInc)
+                                                        , '/', fl.AnneePrestation)
+                                                , ')')
+                                      FROM flemolument_completeread fl
+                                      WHERE (   (fl.fkClient = an.fkClient)
+                                            AND (fl.fkDossConcerne = an.fkDossier)
+                                            AND (fl.xType = 'FlEmolument')
+                                            AND (fl.xNature IN ('EmolDef','EmolProv'))
+                                            AND (fl.AnneePrestation = an.Annee)
+                                            AND (fl.f_xType = 'FcPeProtegee')
+                                            AND (fl.f_xValidationStatut = 'Valide'))    )
+                                )
+                          ORDER BY an.Annee DESC
+                          SEPARATOR '\n'
+                          )
+            AS CHAR) AS 'Déjà facturé'
+
+      , CAST(GROUP_CONCAT(CONCAT(an.Annee, ' : '
+                                , (SELECT CONCAT( SUM(fl.Montant)
+                                                , ' (', COUNT(DISTINCT f_Id),' fact '
+                                                , CONCAT( min(fl.PerPrestMoisDebInc)
+                                                        , '-', max(fl.PerPrestMoisFinInc)
+                                                        , '/', fl.AnneePrestation)
+                                                , ')')
+                                      FROM flemolument_completeread fl
+                                      WHERE (   (fl.fkClient = an.fkClient)
+                                            AND (fl.fkDossConcerne = an.fkDossier)
+                                            AND (fl.xType = 'FlEmolument')
+                                            AND (fl.xNature IN ('EmolDef','EmolProv'))
+                                            AND (fl.AnneePrestation = an.Annee)
+                                            AND (fl.f_xType = 'FcPeProtegee')
+                                            AND NOT(fl.f_xValidationStatut = 'Valide'))      )
+                                )
+                          ORDER BY an.Annee DESC
+                          SEPARATOR '\n'
+                          )
+            AS CHAR)	AS 'Facture en\npréparation'
+
+      , CAST(CONCAT('TRANS:DossierMP?SESSION_DossierId=', d.Id
+                    , '#et#SESSION_PersonneProtegeeId=', d.fkPersProtegee
+                    , '//act_AssCon_Contribution'
+                    )
+            AS CHAR) AS META_NAVIGATION
+
+FROM do_dossier d
+    LEFT JOIN do_entite e
+        ON e.fkClient=d.fkClient AND e.Id=d.fkEntite
+    LEFT JOIN peusers mjpm
+        ON mjpm.fkClient=d.fkClient AND mjpm.jos_users_id = d.fkUserTuteur
+    LEFT JOIN peprotegee_completeread pp
+        ON pp.fkClient=d.fkClient AND pp.fkDossier=d.Id
+    LEFT JOIN asscon_annee_c an
+        ON an.fkClient=d.fkClient AND an.fkDossier=d.Id
+
+  WHERE d.fkClient=%SESSION_ClientId%
+    AND d.topArchive=0
+
+    <!-- Critere Entite (position 1) -->
+    AND (CASE
+           WHEN ExtractString('%SESSION_ctxActAssConContributionListFiltre%', '|', 1) != ''
+           THEN d.fkEntite = ExtractString('%SESSION_ctxActAssConContributionListFiltre%', '|', 1)
+           ELSE 1 = 1
+        END)
+    <!-- Critere User (position 2) -->
+    AND (CASE
+           WHEN ExtractString('%SESSION_ctxActAssConContributionListFiltre%', '|', 2) != ''
+           THEN d.fkUserTuteur = ExtractString('%SESSION_ctxActAssConContributionListFiltre%', '|', 2)
+           ELSE 1 = 1
+        END)
+    <!-- Critere Nb d'années (position 4) -->
+    AND (CASE
+           WHEN ExtractString('%SESSION_ctxActAssConContributionListFiltre%', '|', 4) != ''
+           THEN an.Annee #sup# YEAR(now())-3
+           ELSE 1 = 1
+        END)
+  GROUP BY d.fkClient, d.Id
+  ORDER BY pp.Denomination_NP;
+        </sql>
+        <sqlcount>
+SELECT COUNT(d.Id) as `nb_ligne`
+  FROM synt_liste_dossiers d
+  WHERE d.fkClient=%SESSION_ClientId%
+    AND d.topArchive=0
+    <!-- Critere Entite (position 1) -->
+    AND (CASE
+           WHEN ExtractString('%SESSION_ctxActAssConContributionListFiltre%', '|', 1) != ''
+           THEN d.fkEntite = ExtractString('%SESSION_ctxActAssConContributionListFiltre%', '|', 1)
+           ELSE 1 = 1
+        END)
+    <!-- Critere User (position 2) -->
+    AND (CASE
+           WHEN ExtractString('%SESSION_ctxActAssConContributionListFiltre%', '|', 2) != ''
+           THEN d.fkUserTuteur = ExtractString('%SESSION_ctxActAssConContributionListFiltre%', '|', 2)
+           ELSE 1 = 1
+        END)
+  ;
+        </sqlcount>
+        <tabEntry>
+          <champ libelle="Entité|MJPM" />
+          <champ libelle="Personne protégée|Réf dossier" />
+          <champ libelle="Ressources" />
+          <champ libelle="Facturable MP" />
+          <champ libelle="Déjà facturé" />
+          <champ libelle="Facture en&lt;br/&gt;préparation" />
+        </tabEntry>
+        <liste>donneeListe</liste>
+      </defautValue>
+    </champsTexte>
+
+    <!-- _____  SQL d'alimentation des listes deroulantes ________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+
+  <defautValuesHtml>
+    <defautValue for="Filtre">
+      <sql>
+SELECT IF( ExtractString('%SESSION_ctxActAssConContributionListFiltre%', '|', 1) = ''
+         , 'Toutes'
+         , (SELECT en.LibelleCourt
+              FROM do_entite en
+              WHERE en.fkClient = %SESSION_ClientId%
+                AND en.Id = ExtractString('%SESSION_ctxActAssConContributionListFiltre%', '|', 1))
+         ) AS v_Entite
+     , IF( ExtractString('%SESSION_ctxActAssConContributionListFiltre%', '|', 2) = ''
+         , 'Tous'
+         , (SELECT CONCAT(IFNULL(usr.trigramme,''), ' (', IFNULL(usr.denomination_NP,'-'),')')
+              FROM peusers usr
+              WHERE usr.fkClient = %SESSION_ClientId%
+                AND usr.jos_users_id = ExtractString('%SESSION_ctxActAssConContributionListFiltre%', '|', 2))
+         ) AS v_MJPM
+      , IF(ExtractString('%SESSION_ctxActAssConContributionListFiltre%', '|', 4) = ''
+          , 'Toutes'
+          , '3 dernières') AS v_Annees
+          
+      , CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+          , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+          , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+          , ' ; ctxActAssConContributionListFiltre=', IFNULL('%SESSION_ctxActAssConContributionListFiltre%','null')
+          ) AS v_session
+;
+      </sql>
+      <html>
+        <div class="font_default_color">
+          <p>Critères de filtre :</p>
+          <table style="width:80%;border-collapse:collapse; border: 0px solid; margin:auto;">
+            <tr>
+              <td style="width:30%;padding:10px;">Entité : <b><var>v_Entite</var></b></td>
+              <td style="width:30%;padding:10px;">MJPM : <b><var>v_MJPM</var></b></td>
+              <td style="width:30%;padding:10px;">Années : <b><var>v_Annees</var></b></td>
+            </tr>
+          </table>
+<!--          <p><var>v_session</var></p>     -->
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+
+  <!-- ______  SQL de definition des listes de liens ________ -->
+  <liens>
+  </liens>
+
+  <!-- ______    SQL des actions     __________________ -->
+  <actions>
+    <submitSauver>
+      <validation>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+			<!-- ______________________________________________________________________
+
+				Mise en page du formulaire
+_________________________________________________________________________ -->
+<formConfigLayout>
+  <gauche>
+    <nouvellesActions>
+      <input libelle="Retour Tableau de Bord" lien="TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_CliTableauBord" />
+    </nouvellesActions>
+    <dossiers>
+      <input libelle="--------   FINANCEMENT   -----------" lien="TRANS:/../act_SitAssiette_CreateMulti" />
+      <input libelle="Suivi participations" lien="TRANS:/../act_AssCon_Contribution_List" />
+      <input libelle="Suivi ressources" lien="TRANS:/../act_SitAssiette_CreateMulti" />
+      <input libelle="Fin. public - Etat nominatif" lien="TRANS:/../act_AssCon_EtatNominatif" />
+    </dossiers>
+  </gauche>
+  <zone titre="Suivi de la participation des protégés" id="zone5">
+    <groupement>
+<!--      <input id="variables_session" type="note" /> -->
+      <html id="Filtre" />
+    </groupement>
+    <groupement type="static">
+      <input id="e_ModifFiltre" bouton="bas">
+        <lienPopup libelle="Modifier" url="#" idForm="frm_AssCon_Contribution_List_filtre" />
+      </input>
+    </groupement>
+    <groupement>
+      <input id="listeTableau" liste="liste" espace="0" popup="false" droite="3,4,5" espaceColonne="0" iconeSelection="true" />
+    </groupement>
+  </zone>
+</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

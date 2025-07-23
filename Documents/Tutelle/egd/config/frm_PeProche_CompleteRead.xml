@@ -1,0 +1,694 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><!-- Le nom de la balise principale n'a pas d'impact -->
+<localhost><!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+<user><!-- On pourra réduire d'un niveau ici -->
+<!-- ______________________________________________________
+
+      Configuration Zend du formulaire
+______________________________________________________ -->
+
+<formConfig>
+  <name>frm_PeProche_CompleteRead</name><!-- L'id html du formulaire : <form id="...  -->
+  <method>post</method>
+  <elements>
+    <!-- ______________________________________________________
+          FICHE PERSONNE
+    ______________________________________________________ -->
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+    <nomComplet>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>100</cols><!-- KLEE: A ne pas changer -->
+        <rows>1</rows>
+      </options>
+    </nomComplet>
+
+    <note>
+      <type>textarea</type>
+      <options>
+        <!-- <value>Lien : ?</value> -->
+        <readonly/>
+        <cols>100</cols><!-- KLEE: A ne pas changer -->
+        <rows>1</rows>
+      </options>
+    </note>
+    <e_rs_id>
+      <type>hidden</type>
+      <options>
+        <readonly/>
+      </options>
+    </e_rs_id>
+
+    <commentaire>
+      <type>textarea</type>
+      <options>
+        <value>Commentaires :</value>
+        <readonly/>
+        <cols>100</cols><!-- KLEE: A ne pas changer -->
+        <rows>1</rows>
+      </options>
+    </commentaire>
+
+    <adresses>
+      <type>textarea</type>
+    </adresses>
+
+    <ajoutAdresse>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>100</cols><!-- KLEE: A ne pas changer -->
+        <rows>3</rows>
+      </options>
+    </ajoutAdresse>
+
+    <coordonnees>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+      </options>
+    </coordonnees>
+
+    <ajoutCoordonnee>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>100</cols><!-- KLEE: A ne pas changer -->
+        <rows>3</rows>
+      </options>
+    </ajoutCoordonnee>
+
+    <rib>
+      <type>textarea</type>
+    </rib>
+
+    <ajoutRib>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>100</cols>
+        <rows>3</rows>
+      </options>
+    </ajoutRib>
+
+    <listeDocuments>
+      <type>textarea</type>
+    </listeDocuments>
+    <ajoutDocument>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>100</cols><!-- KLEE: A ne pas changer -->
+        <rows>3</rows>
+      </options>
+    </ajoutDocument>
+
+    <listeMails>
+      <type>textarea</type>
+    </listeMails>
+    <listeCourriers>
+      <type>textarea</type>
+    </listeCourriers>
+    <ajoutCourrier>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>100</cols><!-- KLEE: A ne pas changer -->
+        <rows>3</rows>
+      </options>
+    </ajoutCourrier>
+
+    <listeEcritures>
+      <type>textarea</type>
+    </listeEcritures>
+
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Annuler</label>
+      </options>
+    </submitAnnuler>
+  </elements>
+</formConfig>
+
+<!-- ______________________________________________________
+
+    Configuration "métier" spécifique du formulaire
+______________________________________________________ -->
+
+<formConfigSql>
+  <!-- _____________ Alimentation du formulaire _____________________________ -->
+  <defaultValues>
+    <!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+          , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+          , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+          , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+          , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+          ) AS variables_session;
+        </sql>
+      </defautValue>
+      <defautValue>
+        <sql>SELECT CONCAT(	IFNULL(p.Denomination,'- Identité inconnue -')
+              , '\n', IFNULL(p.Naissance,'Date et lieu de naissance inconnus'),IF(NOT ISNULL(p.DateDeces),CONCAT('\nDécédé le ', DATE_FORMAT(p.DateDeces, '%%d%/%%m%/%%Y'),' - Lieu d''inhumation : ',IFNULL(p.LieuInhumation,'inconnu')),'')
+              ) AS nomComplet
+          FROM peproche_completeread p
+          WHERE Id=%SESSION_PersonneId%;
+        </sql>
+        <!-- PAV : Basculer sur la vue completeread et ajouter l'affichage des commentaires -->
+      </defautValue>
+      <defautValue>
+        <sql>SELECT <!-- CONCAT('Lien : ', IFNULL(n.libellecourt,'?')) AS note, --> rs_id AS e_rs_id
+          FROM peproche_shortread p LEFT JOIN nmlienprochetype n ON (p.Lien=n.Name)
+          WHERE Id=%SESSION_PersonneId%;
+        </sql>
+        <!-- PAV : Basculer sur la vue completeread et ajouter l'affichage des commentaires -->
+      </defautValue>
+      <defautValue>
+        <sql>SELECT CONCAT('Commentaires : ', IFNULL(Commentaires,'')) AS commentaire FROM pe_relationsociale
+        WHERE fkPE1=%SESSION_PersonneId% AND fkPE2=%SESSION_PersonneProtegeeId%;
+        </sql>
+      </defautValue>
+      <defautValue for="adresses" liste="liste">
+        <sql>
+        SELECT Id as id2update1
+          , Intitule as Intitulé
+          , CONCAT(IFNULL(Adresse,''),'\n','Tél. : ',IFNULL(tel_fixe,''),'\n','Commentaires : ',IFNULL(commentaires,'')) AS Adresse
+          , IF(ad.checkAdresse is null ,'',CONCAT( '&lt;FONT color="#fc7e1e"&gt;',' X','&lt;/FONT&gt;'))	AS 'NC'
+          , IF(ad.checkAdresse is null, '',
+              CONCAT('{"all":"", "NC" : "','  ADRESSE NON CONFORME POUR ENVOI POSTAL : \n',replace(check_adresse_explain(ad.fkClient,ad.id),'"','_'),'"}')
+            ) AS 'INFO_BULLE'
+          , CONCAT('DOWN:act_',xType,'_Update?POST_id2update=', Id) AS 'META_NAVIGATION'
+          , CONCAT('DOWN:act_',xType,'_Update?POST_id2update=', Id) AS 'META_NAVIGATION_UPDATE'
+          , CONCAT('DOWN:act_',xType,'_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', Id) AS 'META_NAVIGATION_DELETE'
+          FROM tr_adresse ad
+          WHERE (ad.fkClient=%SESSION_ClientId% OR ad.fkClient=0)
+          AND ad.fkPers=%SESSION_PersonneId%;
+          </sql>
+        <liste>id2update1</liste>
+      </defautValue>
+      <defautValue for="coordonnees" liste="liste">
+        <sql>
+        SELECT c.Id as id2update2
+          , n.LibelleLong as Intitulé
+          , CONCAT(IFNULL(IF(c.xNature IN ('EmailPro','EmailPerso'),HtmlMailTo(c.valeur),c.valeur),''),'\n','Commentaires : ',IFNULL(c.commentaires,'')) AS Coordonnée
+          , CONCAT('DOWN:act_',xType,'_Update?POST_id2update=', Id) AS 'META_NAVIGATION'
+          , CONCAT('DOWN:act_',xType,'_Update?POST_id2update=', Id) AS 'META_NAVIGATION_UPDATE'
+          , CONCAT('DOWN:act_',xType,'_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', Id) AS 'META_NAVIGATION_DELETE'
+          FROM pe_coordonnee c LEFT JOIN nmcoordtype n ON (c.xNature = n.Name)
+          WHERE (c.fkClient=%SESSION_ClientId% OR c.fkClient=0)
+          AND c.fkPers=%SESSION_PersonneId%;
+          </sql>
+        <liste>id2update2</liste>
+      </defautValue>
+      <defautValue for="rib" liste="liste">
+        <sql>
+        SELECT ri.Id as id2update3
+          , CONCAT(IFNULL(FormaterIBAN(ri.Iban),''),IFNULL(CONCAT('\nCommentaires : ', ri.Commentaires),'')) AS 'IBAN'
+          , ri.Bic AS 'code BIC/SWIFT'
+          , CONCAT(CONCAT_RIB(ri.RibCodeBanque,ri.RibCodeGuichet,ri.RibNumCompte,ri.RibCle),'\n',IFNULL(ri.RibNomBanque,'')) AS 'RIB\n(ancien format)'
+          , st.LibelleCourt AS 'Statut'
+          , CONCAT(IFNULL(FormaterMontant(ri.CptaVir_ValidSup), '-'), '|', IFNULL(FormaterMontant(ri.CptaChq_ValidSup), '-')) AS  'Max vir.|Max chq.'
+          , CONCAT(DATE_FORMAT(ri.DCreation,'%%d/%%m%%Y'), '|', DATE_FORMAT(ri.DMAJ,'%%d/%%m%%Y')) AS 'Création|Maj'
+          , CONCAT('{'
+            ,IFNULL(CONCAT('"globalAction":"DOWN:act_',ri.xType,'_UPDATE?POST_id2update=', ri.Id,'",'), '')
+            ,'"icon":['
+            ,IFNULL(CONCAT('{"type" : "UPDATE" , "action" : "DOWN:act_',ri.xType,'_Update?POST_id2update=', ri.Id, '", "legend" : "Modifier" , "mode" : "popup"}'),'{}')
+            ,IFNULL(CONCAT(',{"type" : "DELETE" , "action" : "DOWN:act_',ri.xType,'_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', ri.Id, '", "legend" : "Supprimer" , "mode" : "popup"}'),'{}')
+            ,IF	(ri.Id=pe.fkRibParDefaut
+              , IFNULL(CONCAT(',{"type" : "FAVORI" , "class":"iconFavoriDel", "legend" : "Ce RIB est par défaut" , "mode" : "popup"}'),',{}')
+              , IFNULL(CONCAT(',{"type" : "FAVORIADD" , "action" : "DOWN:act_RiRib_Defaut?POST_id2update=', ri.Id, '&amp;SESSION_FavoriMode=ADD", "class":"iconFavoriAdd", "legend" : "Mettre ce RIB par défaut" , "mode" : "popup"}'),',{}')
+              )
+            ,IF (ri.xStatut ='AValider'
+              , IFNULL(CONCAT(',{"type" : "AVALIDER" , "action" : "DOWN:act_',ri.xType,'_UpdateStatut?POST_id2update=', ri.Id, '", "class":"iconAValider",  "legend" : "Cliquer ici pour valider le RIB" , "mode" : "popup"}'),'{}')
+              , IFNULL(CONCAT(',{"type" : "VALIDE" , "action" : "DOWN:act_',ri.xType,'_UpdateStatut?POST_id2update=', ri.Id, '", "class":"iconValide",  "legend" : "Le RIB est valide" , "mode" : "popup"}'),'{}')
+              )
+            ,IF (!ISNULL(d.Id)
+               , CONCAT(',{"type" : "DOWNLOAD" , "action" : "NONE:act_DownloadFile?SESSION_id2download=',d.Id, '", "legend" : "Télécharger le fichier" , "mode" : "popup"}')
+               , ''
+               )
+          ,']}'		) AS 'ICON_ACTION'
+          , CONCAT('{"all" : "', IF(ri.xStatut='AValider','color:red',''),'"}') AS 'CSS_STYLE'
+          FROM cpta_rib ri
+          LEFT JOIN pe_personne pe ON (pe.fkClient=ri.fkClient AND pe.Id=ri.fkPers)
+          LEFT JOIN nmribstatut st ON (st.Name=ri.xStatut)
+          LEFT JOIN tr_document d ON (d.Id = ri.fkDoc)
+          WHERE (ri.fkClient=%SESSION_ClientId% OR ri.fkClient=0)
+          AND ri.fkPers=%SESSION_PersonneId%
+          ORDER BY IF(ri.Id!=pe.fkRibParDefaut,0,1) DESC;
+        </sql>
+        <liste>id2update3</liste>
+      </defautValue>
+      <defautValue for="listeDocuments" liste="liste">
+        <sql>
+        select d.Id AS donneeListeDoc
+        , Intitule AS 'Intitulé'
+        , xNature AS 'Nature'
+        , DATE_FORMAT(DateReelle, '%%d%/%%m%/%%Y') AS 'Date réelle'
+        , TailleFichier AS 'Taille (en ko)'
+        , CONCAT('DOWN:act_', IF(LEFT(d.xType,4)='DcRp','DcRapport',d.xType), '_CompleteRead', '?SESSION_DocumentId=', d.Id) AS 'META_NAVIGATION'
+        , CONCAT('DOWN:act_', d.xType, '_Update?POST_id2update=', d.Id, '&amp;SESSION_DocumentId=', d.Id) AS 'META_NAVIGATION_UPDATE'
+        , CONCAT('DOWN:act_DcGenerique_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', d.Id) AS 'META_NAVIGATION_DELETE'
+        , CONCAT('DOWN:act_DownloadFile?SESSION_id2download=',d.Id) AS 'META_NAVIGATION_DOWNLOAD'
+        FROM dcgenerique d
+        JOIN hab_user_acces_c hab ON hab.fkClient=d.fkClient AND hab.fkUser=%SESSION_UserId% AND hab.xType='habUsrDosAcces' AND topListeTrans='1' AND hab.fkDossier=IFNULL(d.fkDossier,0)
+        WHERE d.fkClient=%SESSION_ClientId%
+        -- AND fkDossier=%SESSION_DossierId%
+          AND d.fkPersonne=%SESSION_PersonneId%
+          AND d.TopSuppr = 0
+          AND d.xType != 'DcCourrierEmis'
+        ORDER BY d.Intitule,d.DateReelle ;
+        </sql>
+        <liste>donneeListeDoc</liste>
+        <tri>
+          <champ  libelle="Date réelle">
+            <champsql  ordre="croissant">DateReelle ASC</champsql>
+            <champsql  ordre="decroissant">DateReelle DESC</champsql>
+          </champ>
+        </tri>
+      </defautValue>
+
+      <defautValue for="listeCourriers" liste="liste">
+        <sql> SELECT d.Id AS donneeListeDocEmis
+          , ChronoClientType AS 'Chrono'
+                , CONCAT(DATE_FORMAT(d.DCreation, '%%d%/%%m%/%%y %%H:%%i'), '|', DATE_FORMAT(d.DMaj, '%%d%/%%m%/%%y %%H:%%i')) AS 'Création|Maj'
+                , d.c_destinataire AS 'Destinataire'
+                , CONCAT(IFNULL(LEFT(d.Intitule,50),''),'|',IFNULL(LEFT(REPLACE(HtmlToText_v2(cour_Objet),'\n',''),50),'')) AS 'Intitulé du document|Objet du courrier'
+                  <!--, IF(CHAR_LENGTH(d.cour_Objet) #sup# 50,CONCAT(LEFT(d.cour_Objet,50),'...'),d.cour_Objet) AS 'Objet'-->
+                , CONCAT(IFNULL(stat.LibelleCourt,'')
+                    ,IFNULL(CONCAT('\n',IF(CHAR_LENGTH(histo.shortstatus) #sup# 20,CONCAT(LEFT(histo.shortstatus,20),'...'),histo.shortstatus)),'')
+                    ,IFNULL(CONCAT('\n',HtmlLinkLRAR(Courrier_NumLRAR)),'')
+                    ) AS 'Statut'
+                  <!--, d.TailleFichier AS 'Taille\n(ko)'
+                , CONCAT(n.LibelleCourt,' / ',nb.LibelleCourt,'\nArch std : ',archs.LibelleCourt,'\nArch lég. : ',archs.LibelleCourt) AS 'Envoi Postal' -->
+                , CONCAT(n.LibelleCourt,'\n',nb.LibelleCourt) AS 'Option\nd''envoi'
+                  <!--, CONCAT('DOWN:act_DcCourrierEmis_CompleteRead?SESSION_DocumentId=',d.Id) AS 'META_NAVIGATION'
+                , CONCAT('DOWN:act_',d.xType,'_Update?POST_id2update=', d.Id) AS 'META_NAVIGATION_UPDATE'
+                , CONCAT('DOWN:act_DcGenerique_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', d.Id) AS 'META_NAVIGATION_DELETE'
+                , CONCAT('NONE:act_DownloadFile?SESSION_id2download=',d.Id) AS 'META_NAVIGATION_DOWNLOAD'-->
+                , CONCAT('{'
+                        , IFNULL(CONCAT('"globalAction":"DOWN:act_DcCourrierEmis_CompleteRead?SESSION_DocumentId=', d.Id,'",'), '')
+                        , '"icon":['
+                        , IFNULL(CONCAT('{"type" : "READ" , "action" : "DOWN:act_DcCourrierEmis_CompleteRead?SESSION_DocumentId=', d.Id, '", "legend" : "Afficher le détail du courrier" , "mode" : "nopopup"}'),'{}')
+                        , IFNULL(CONCAT(',{"type" : "UPDATE" , "action" : "DOWN:act_',d.xType,'_Update?POST_id2update=', d.Id, '", "legend" : "Mettre à jour les informations générales" , "mode" : "popup"}'),'{}')
+                        , IFNULL(CONCAT(',{"type" : "DELETE" , "action" : "DOWN:act_',d.xType,'_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', d.Id, '", "legend" : "Supprimer le courrier" , "mode" : "popup"}'),'{}')
+                        , IFNULL(CONCAT(',{"type" : "COURCOPY" , "action" : "DOWN:act_DcCourrierEmis_CreateCopy?POST_id2update=', d.Id, '#et#SESSION_DocumentId=', d.Id, '", "class":"iconCourrierCopy", "legend" : "Copier le courrier" , "mode" : "nopopup"}'),'{}')
+                        , IF( d.Courrier_xType = 1
+                            , CASE
+                                WHEN d.xStatut IN ('Envoye','EnvoyeManuellement') THEN
+                                  IFNULL(CONCAT(',{"type" : "COURUPDATELOCK" , "action" : "", "class":"iconCourrierUpdateLock", "legend" : "Le courrier a déjà été envoyé et n''est donc plus modifiable" , "mode" : "popup"}'),'{}')
+                                WHEN (d.xStatut IN ('SignatureSup','SignatureResp') AND FIND_IN_SET('SIGN_VAL', '%SESSION_Options%')) THEN
+                                  IFNULL(CONCAT(',{"type" : "COURUPDATELOCK" , "action" : "", "class":"iconCourrierUpdateLock", "legend" : "Le courrier a déjà été signé et n''est donc plus modifiable" , "mode" : "popup"}'),'{}')
+                                WHEN d.xStatut IN ('Initialise','OkPourFusion','Fusionner','EnvoiEnCours') THEN
+                                  IFNULL(CONCAT(',{"type" : "COURUPDATELOCK" , "action" : "", "class":"iconCourrierUpdateLock", "legend" : "Le courrier n''est pas modifiable" , "mode" : "popup"}'),'{}')
+                                WHEN d.xStatut IN ('Genere','OkPourEnvoi','EchecEnvoi','Echec') THEN
+                                  IFNULL(CONCAT(',{"type" : "COURUPDATE" , "action" : "NONE:act_DcMoCorEmisCourrier_UpdateTexteCollabora?SESSION_ODTName=', d.Stock_doc_idSource, '", "class":"iconCourrierUpdate", "legend" : "Editer le courrier" , "mode" : "popup"}'),'{}')
+                                ELSE
+                                  IFNULL(CONCAT(',{"type" : "COURUPDATELOCK" , "action" : "", "class":"iconCourrierUpdateLock", "legend" : "Le courrier n''est pas modifiable" , "mode" : "popup"}'),'{}')
+                              END
+                            , CASE
+                                WHEN d.xStatut IN ('Envoye','EnvoyeManuellement') THEN
+                                  IFNULL(CONCAT(',{"type" : "COURUPDATELOCK" , "action" : "", "class":"iconCourrierUpdateLock", "legend" : "Le courrier a déjà été envoyé et n''est donc plus modifiable" , "mode" : "popup"}'),'{}')
+                                WHEN (d.xStatut IN ('SignatureSup','SignatureResp') AND FIND_IN_SET('SIGN_VAL', '%SESSION_Options%')) THEN
+                                  IFNULL(CONCAT(',{"type" : "COURUPDATELOCK" , "action" : "", "class":"iconCourrierUpdateLock", "legend" : "Le courrier a déjà été signé et n''est donc plus modifiable" , "mode" : "popup"}'),'{}')
+                                WHEN d.xStatut IN ('Initialise','OkPourFusion','Fusionner','EnvoiEnCours') THEN
+                                  IFNULL(CONCAT(',{"type" : "COURUPDATELOCK" , "action" : "", "class":"iconCourrierUpdateLock", "legend" : "Le courrier n''est pas modifiable" , "mode" : "popup"}'),'{}')
+                                WHEN d.xStatut IN ('Genere','OkPourEnvoi','EchecEnvoi','Echec') THEN
+                                  IFNULL(CONCAT(',{"type" : "COURUPDATE" , "action" : "DOWN:act_DcCourrierEmis_UpdateTexte?POST_id2update=', d.Id, '#et#SESSION_DocumentId=', d.Id, '#et#SESSION_dcType=DcCourrierEmis", "class":"iconCourrierUpdate", "legend" : "Editer le courrier" , "mode" : "nopopup"}'),'{}')
+                                ELSE
+                                  IFNULL(CONCAT(',{"type" : "COURUPDATELOCK" , "action" : "", "class":"iconCourrierUpdateLock", "legend" : "Le courrier n''est pas modifiable" , "mode" : "popup"}'),'{}')
+                              END
+                            )
+                        , IFNULL(CONCAT(',{"type" : "DOWNLOAD" , "action" : "NONE:act_DownloadFile?SESSION_id2download=', d.Id, '", "legend" : "Visualiser le courrier" , "mode" : "nopopup"}'),'{}')
+                        , ']}'
+                        ) AS 'ICON_ACTION'
+                , CONCAT('{"all" : "',IF(d.xStatut='EchecEnvoi' OR histo.state=200,'color:red@ font-weight:bold',''),'"}') AS 'CSS_STYLE'
+                FROM dccourrieremis_shortread d
+                  left join nmdccoemisaffr n on (n.Name=d.Courrier_Envoi_Affr)
+                left join nmdccoemisnb_c nb on (nb.Name=d.Courrier_Envoi_NB_Couleur)
+                left join nmdccoemisarchstd archs on (archs.Name = d.ArchStdDuree)
+                left join nmdccoemisarchlegal archl on (archs.Name=d.ArchLegDuree)
+                left join histo_courrier histo ON (histo.id_doc=d.Id AND histo.id_client=d.fkClient AND histo.state=200)
+                left join nmdccoemisstatut stat on (stat.Name=d.xStatut)
+                JOIN hab_user_acces_c hab ON hab.fkClient=d.fkClient AND hab.fkUser=%SESSION_UserId% AND hab.xType='habUsrDosAcces' AND topListeTrans='1' AND hab.fkDossier=d.fkDossier
+                WHERE d.fkClient=%SESSION_ClientId%
+                -- AND d.fkDossier=%SESSION_DossierId%
+                AND d.TopSuppr = 0
+                AND d.fkPersonne=%SESSION_PersonneId%
+                ORDER BY d.DCreation DESC;
+        </sql>
+        <liste>donneeListeDocEmis</liste>
+        <tri>
+          <champ  libelle="Création">
+            <champsql  ordre="croissant">d.DCreation ASC</champsql>
+            <champsql  ordre="decroissant">d.DCreation DESC</champsql>
+          </champ>
+          <champ  libelle="Maj">
+            <champsql  ordre="croissant">d.DMaj ASC</champsql>
+            <champsql  ordre="decroissant">d.DMaj DESC</champsql>
+          </champ>
+          <champ  libelle="Intitulé du document">
+            <champsql  ordre="croissant">d.Intitule ASC</champsql>
+            <champsql  ordre="decroissant">d.Intitule DESC</champsql>
+          </champ>
+          <champ  libelle="Objet du courrier">
+            <champsql  ordre="croissant">TRIM(REPLACE(cour_Objet,'Objet :','')) ASC</champsql>
+            <champsql  ordre="decroissant">TRIM(REPLACE(cour_Objet,'Objet :','')) DESC</champsql>
+          </champ>
+        </tri>
+      </defautValue>
+
+      <defautValue for="listeMails" liste="liste">
+        <sql>
+          SELECT	  m.Id AS 'donneeListeMail'
+              , IF(m.topRead=0, 'x', '') AS "Non lu"
+              , DATE_FORMAT(m.date, '%%d%/%%m%/%%y %%H:%%i') AS 'Date  '
+              , REPLACE(SUBSTR(m.from, INSTR(m.from, '&lt;') + 1), '&gt;', '') AS Emetteur
+              , CONCAT( LEFT(m.subject, 50)
+                      , '|'
+                      , '&lt;i&gt;'
+                      , LEFT(REPLACE(IF(m.text = '' OR ISNULL(m.text), '...',  HtmlToText_v2(m.text)), CHAR(10), ' '), 30)
+                      , '&lt;/i&gt;'
+                      ) AS 'Objet|Corps'
+              ,'&amp;nbsp;' AS '&amp;nbsp;'
+              <!-- , LEFT(m.subject, 50) AS 'Objet' -->
+              <!-- , LEFT(REPLACE(IF(m.text = '' OR ISNULL(m.text), '...',  HtmlToText_v2(m.text)), CHAR(10), ' '), 30) AS 'Corps' -->
+              , CONCAT( IFNULL(ob.Intitule,'-')
+                      , '|'
+                      , IF( ISNULL(pe.Denomination_NP) OR pe.Denomination_NP = ''
+                          , '-'
+                          , pe.Denomination_NP
+                          )
+                      , '|'
+                      , IFNULL(b.Intitule,'-')
+                      ) AS 'Contrat|Correspondant|Bien '
+              , CONCAT('{'
+                  ,IFNULL(CONCAT('"globalAction":"DOWN:act_MsgMailIn_CompleteReadMAIL_MP?SESSION_MailId=', m.Id,'",'), '')
+                  ,'"icon":['
+                  ,IFNULL(CONCAT('{"type" : "READ" , "action" : "DOWN:act_MsgMailIn_CompleteReadMAIL_MP?SESSION_MailId=', m.Id, '", "legend" : "Afficher le détail du mail" , "mode" : "nopopup"}'),'{}')
+                  ,IFNULL(CONCAT(',{"type" : "UPDATE" , "action" : "DOWN:act_MsgMailIn_UpdateRat_MP?SESSION_MailId=', m.Id, '", "legend" : "Modification" , "mode" : "nopopup"}'),'{}')
+                  ,IF(hab_UserEstAutorise(%SESSION_UserId%, %SESSION_ClientId%, IFNULL(0,0), IFNULL(%SESSION_DossierId%,0), 'act_MsgMailIn_DeleteMAIL_MP') in (2,3)
+                      , IFNULL(CONCAT(',{"type" : "DELETE" , "action" : "DOWN:act_MsgMailIn_DeleteMAIL_MP?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', m.Id, '#et#SESSION_DossierId=', m.fkDossier, '", "legend" : "Supprimer le mail" , "mode" : "popup"}'),'{}')
+                      , ''
+                     )
+                  ,']}'		) AS 'ICON_ACTION'
+              , CONCAT('{"all" : "',IF(m.topRead=0,'font-weight:bold',''),'",'
+                  ,'"Corps" : "',IF(m.topRead=0,'font-weight:normal',''),'"}'
+              ) AS 'CSS_STYLE'
+              , CONCAT( '{"&amp;nbsp;" : "'
+                      , IF(COUNT(a.Id)>0,'iconAttach','')
+                      , '"}'
+                      ) AS 'CSS_CLASS'
+          FROM msg_mail m
+          LEFT JOIN msg_mail_attach a
+            ON a.fkclient=m.fkclient
+            AND a.fkdossier=m.fkdossier
+            AND a.fkMail=m.Id
+          LEFT JOIN obgenerique_shortread ob
+            ON ob.fkClient = m.fkClient
+            AND ob.ID = m.fkObligation
+          LEFT JOIN pegenerique_shortread pe
+            ON (pe.fkClient = m.fkClient OR pe.fkClient = 0)
+            AND pe.Id = m.fkPersonne
+          LEFT JOIN bi_bien b
+            ON b.fkClient = m.fkClient
+            AND b.fkDossier = m.fkDossier
+            AND b.Id = m.fkBien
+          WHERE m.fkClient=%SESSION_ClientId%
+          AND m.fkDossier=%SESSION_DossierId%
+          AND m.TopSuppr = 0
+          AND m.fkPersonne = %SESSION_PersonneId%
+          GROUP BY m.Id
+          ORDER BY m.date DESC;
+        </sql>
+        <liste>donneeListeMail</liste>
+        <tri>
+          <champ  libelle="Non lu">
+            <champsql  ordre="croissant">m.topRead ASC</champsql>
+            <champsql  ordre="decroissant">m.topRead DESC</champsql>
+          </champ>
+          <champ  libelle="Date  ">
+            <champsql  ordre="croissant">m.date ASC</champsql>
+            <champsql  ordre="decroissant">m.date DESC</champsql>
+          </champ>
+          <champ  libelle="Emetteur">
+            <champsql  ordre="croissant">m.from ASC</champsql>
+            <champsql  ordre="decroissant">m.from DESC</champsql>
+          </champ>
+          <champ  libelle="Objet">
+            <champsql  ordre="croissant">m.subject ASC</champsql>
+            <champsql  ordre="decroissant">m.subject DESC</champsql>
+          </champ>
+          <champ  libelle="Corps">
+            <champsql  ordre="croissant">m.text ASC</champsql>
+            <champsql  ordre="decroissant">m.text DESC</champsql>
+          </champ>
+          <champ  libelle="Contrat">
+            <champsql  ordre="croissant">IFNULL(ob.Intitule,'-') ASC</champsql>
+            <champsql  ordre="decroissant">IFNULL(ob.Intitule,'-') DESC</champsql>
+          </champ>
+          <champ  libelle="Correspondant">
+            <champsql  ordre="croissant">IF( ISNULL(pe.Denomination_NP) OR pe.Denomination_NP = '', '-', pe.Denomination_NP) ASC</champsql>
+            <champsql  ordre="decroissant">IF( ISNULL(pe.Denomination_NP) OR pe.Denomination_NP = '', '-', pe.Denomination_NP) DESC</champsql>
+          </champ>
+          <champ  libelle="Bien ">
+            <champsql  ordre="croissant">IFNULL(b.Intitule,'-') ASC</champsql>
+            <champsql  ordre="decroissant">IFNULL(b.Intitule,'-') DESC</champsql>
+          </champ>
+        </tri>
+      </defautValue>
+	  
+      <defautValue for="listeEcritures" liste="liste">
+        <sql>
+          SELECT ec.fkEcriturePrincipale AS donneeListeEc
+
+            , s.DenominationNP AS 'Dossier'
+            , IF(s.TopArchive=0,'Non','Oui') AS 'Archivé'
+            , DATE_FORMAT(ec.DateComptable,'%%d%/%%m%/%%y') AS Date
+            , CONCAT(op.xCleComptableSource,' - ',pc2.LibelleCourt,'|',ec.xCleComptable,' - ',pc.LibelleCourt) AS 'Source|Catégorie'
+            , IFNULL(ec.Libelle,'') AS 'Libellé'
+            , IF(ec.MontantDebit=0,'-',ec.MontantDebit) AS 'Débit'
+            , IF(ec.MontantCredit=0,'-',ec.MontantCredit) AS 'Crédit'
+            , op.xStatut AS 'Statut'
+          FROM (((((cpta_ecriturecomptable ec
+          LEFT JOIN cpta_ecriturecomptable_c ecc ON (ecc.fkClient=ec.fkClient AND ecc.fkDossier=ec.fkDossier AND ecc.Id=ec.Id))
+          LEFT JOIN cpta_ecriture op ON (op.fkClient=ec.fkClient AND op.fkDossier=ec.fkDossier AND op.Id=ec.fkEcriturePrincipale))
+          LEFT JOIN cpta_plancomptable_c pc on (pc.fkClient = ec.fkClient AND pc.fkDossier = ec.fkDossier AND pc.CleComptable = ec.xCleComptable))
+          LEFT JOIN cpta_plancomptable_c pc2 on (pc2.fkClient = ec.fkClient AND pc2.fkDossier = ec.fkDossier AND pc2.CleComptable = op.xCleComptableSource))
+          LEFT JOIN nav_cpta_actions nca ON (   nca.fkClient=0
+                            AND nca.xType='McxCptaMacro'
+                            AND nca.e_xType=ecc.cAct_e_xType
+                            AND (nca.e_xStatut IS NULL OR nca.e_xStatut='*' OR nca.e_xStatut=ecc.cAct_e_xStatut)
+                            AND nca.e_TopLettre=ecc.cAct_e_TopLet
+                            AND nca.e_TopRappro=ecc.cAct_e_TopRap))
+          LEFT JOIN synt_liste_dossiers s ON (s.fkClient = ec.fkClient AND s.Id = ec.fkDossier)
+          JOIN do_dossier d ON (d.fkClient = ec.fkClient AND d.Id = ec.fkDossier AND d.xType != 'DoCabinet')
+          JOIN hab_user_acces_c hab ON hab.fkClient=s.fkClient AND hab.fkUser=%SESSION_UserId% AND hab.xType='habUsrDosAcces' AND topListeTrans='1' AND hab.fkDossier=s.Id
+          WHERE ec.fkClient=%SESSION_ClientId%
+            AND (CASE %SESSION_DossierId% WHEN 0 THEN True ELSE ec.fkDossier=%SESSION_DossierId% END)
+            AND ec.fkTiers=%SESSION_PersonneId%
+          AND LEFT(ec.xCleComptable,1) NOT IN('4','5')
+          ORDER BY s.TopArchive, s.DenominationNP, ec.DateComptable DESC;
+        </sql>
+        <liste>donneeListeEc</liste>
+        <tri>
+      <champ  libelle="Date">
+        <champsql  ordre="croissant">ec.DateComptable ASC</champsql>
+        <champsql  ordre="decroissant">ec.DateComptable DESC</champsql>
+      </champ>
+      <champ  libelle="Catégorie">
+        <champsql  ordre="croissant">ec.xCleComptable ASC</champsql>
+        <champsql  ordre="decroissant">ec.xCleComptable DESC</champsql>
+      </champ>
+      <champ  libelle="Libellé">
+        <champsql  ordre="croissant">ec.Libelle ASC</champsql>
+        <champsql  ordre="decroissant">ec.Libelle DESC</champsql>
+      </champ>
+      <champ  libelle="Détail">
+        <champsql  ordre="croissant">ec.Commentaires ASC</champsql>
+        <champsql  ordre="decroissant">ec.Commentaires DESC</champsql>
+      </champ>
+      <champ  libelle="Débit">
+        <champsql  ordre="croissant">ec.MontantDebit ASC</champsql>
+        <champsql  ordre="decroissant">ec.MontantDebit DESC</champsql>
+      </champ>
+      <champ  libelle="Crédit">
+        <champsql  ordre="croissant">ec.MontantCredit ASC</champsql>
+        <champsql  ordre="decroissant">ec.MontantCredit DESC</champsql>
+      </champ>
+        </tri>
+      </defautValue>
+
+    </champsTexte>
+    <!-- _______________	SQL d'alimentation des listes de références ______________________ -->
+    <listesReference>
+      <!-- Liste des champs devant faire l'objet d'une requête SQL pour alimentation -->
+    </listesReference>
+  </defaultValues>
+  <defautValuesHtml>
+    <defautValue for="nomComplet">
+      <sql>SELECT IFNULL(p.Denomination,'- Identité inconnue -') AS p_Nom
+        , IFNULL(p.Naissance,'Date et lieu de naissance inconnus') AS p_Birth
+        , IF(NOT ISNULL(p.DateDeces)
+             , CONCAT('\nDécédé le ', DATE_FORMAT(p.DateDeces, '%%d%/%%m%/%%Y')
+             , ' - Lieu d''inhumation : '
+             , IFNULL(p.LieuInhumation,'inconnu'))
+             , ''
+             ) AS p_Death
+      , CONCAT(IFNULL(p.RibNomBanque,''), ' - ', IFNULL(p.RibCodeBanque,''), ' ', IFNULL(p.RibCodeGuichet,''), ' ', IFNULL(p.RibNumCompte,''), ' ', IFNULL(p.RibCle,'')) AS ribBk
+        FROM peproche_completeread p
+        WHERE p.fkClient=%SESSION_ClientId% AND p.Id=%SESSION_PersonneId%;
+      </sql>
+      <html>
+        <div class="font_default_color">
+    <fieldset>
+      <legend><strong><var>p_Nom</var></strong></legend>
+      <var>p_Birth</var><br/>
+      <var>p_Death</var><br/><br/>
+      <strong>Références Bancaires :</strong> <var>ribBk</var><br/>
+    </fieldset>
+        </div>
+      </html>
+    </defautValue>
+    <defautValue for="Relation">
+      <sql>SELECT IFNULL(n.libellecourt,'?') AS n_Lien
+        FROM peproche_shortread p LEFT JOIN nmlienprochetype n ON (p.Lien=n.Name)
+        WHERE Id=%SESSION_PersonneId%;
+      </sql>
+      <sql>
+        SELECT IFNULL(Commentaires,'') AS Comm FROM pe_relationsociale
+        WHERE fkPE1=%SESSION_PersonneId% AND fkPE2=%SESSION_PersonneProtegeeId%;
+      </sql>
+      <html>
+        <div class="font_default_color">
+    <fieldset>
+      <legend><strong>Lien : <var>n_Lien</var></strong></legend>
+      <br/>
+      <strong>Commentaires :</strong> <var>Comm</var>
+      <br/><br/>
+    </fieldset>
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+  <!-- ______________________	SQL d'alimentation des liens __________________________________ -->
+<!--	<liens>
+  </liens>		-->
+
+  <!-- ______________________	SQL d'execution des actions ___________________________________ -->
+  <actions>
+    <submitValider>
+      <validation>
+        <sql>call ps_app_put_log('simulation de validation SQL dans fichePersonneForm');</sql>
+      </validation>
+    </submitValider>
+  </actions>
+</formConfigSql>
+
+<!-- _________________________________________________________________________
+
+        Mise en page du formulaire
+______________________________________________________________________________ -->
+<formConfigLayout delete="DOWN:act_PeGenerique_Delete?SESSION_HierarchiqueRetourN=1#et#POST_id2delete=%SESSION_PersonneId%" update="DOWN:act_PeProche_Update?POST_id2update=%SESSION_PersonneId%" >
+  <!-- Dans ce genre de formulaire avec des boutons popup, il est important d'indiquer
+        quel est le numéro de la zone où on se trouve : cela servira à positionner le bouton -->
+  <zone titre="Identite" id="zone1">
+    <groupement type="static">
+      <!-- L'intitulé "bouton" permet d'indiquer où va se positionner le bouton:
+          soit dans la zone de titre général ( bouton="zone" )
+          soit à droite de la partie qui nous intéresse ( bouton="droite" )-->
+<!--			<input id="variables_session" type="note" />
+-->			<!-- <input id="nomComplet" /> -->
+                        <html id="nomComplet"/>
+    </groupement>
+  </zone>
+  <zone titre="Relation avec le protégé" id="zone2">
+    <groupement type="static">
+      <!--<input id="note" bouton="zone">
+        <lienPopup libelle=">Modifier" url="#" idForm="act_RsLienProche_Update">
+          <params>
+            <param>
+              <paramName>id2update</paramName>
+              <paramValue>%FIELD_e_rs_id%</paramValue>
+            </param>
+          </params>
+        </lienPopup>
+      </input>-->
+      <html id="Relation" />
+      <input id="e_rs_id" />
+    </groupement>
+  </zone>
+  <zone titre="Adresse(s)" id="zone3">
+    <groupement>
+      <input id="adresses" liste="liste" popup="true" nom="id2update1"/>
+      <input id="ajoutAdresse" bouton="bas">
+        <lienPopup libelle="+ Créer une nouvelle adresse" url="#" idForm="act_AdAdresse_Create">
+        </lienPopup>
+      </input>
+    </groupement>
+  </zone>
+  <zone titre="Coordonnée(s)" id="zone4">
+    <groupement>
+      <input id="coordonnees" liste="liste" popup="true" nom="id2update2"/>
+      <input id="ajoutCoordonnee" bouton="bas">
+        <lienPopup libelle="+ Créer une nouvelle coordonnée" url="#" idForm="act_CoCoordonnee_Create">
+        </lienPopup>
+      </input>
+    </groupement>
+  </zone>
+  <zone titre="Coordonnées bancaires" id="zone5">
+    <groupement>
+      <input id="rib" liste="liste" popup="true" nom="id2update3"/>
+      <input id="ajoutRib" bouton="bas">
+        <lienPopup libelle="+ Ajouter un RIB" url="#" idForm="act_RiRib_Create">
+        </lienPopup>
+      </input>
+    </groupement>
+  </zone>
+  <zone titre="Courriers émis" id="zone6">
+    <groupement>
+    <input id="listeCourriers" liste="liste" nom="donneeListeDocEmis"/>
+    <input id="ajoutCourrier" bouton="bas">
+      <!-- KLEE : Bouton qui permet l'ouverture du fichier destinataire dans une même page, sans popup : indiquer url="NOPOPUP"
+       Fonctionne avec et sans passage de paramètres. -->
+      <lienPopup libelle="+ Nouveau courrier" url="NOPOPUP" idForm="DOWN:act_AssCourrierPreparation_Create?SESSION_ProcessName=prc_CourrierPreparation#et#SESSION_dcType=DcCourrierEmis">
+      </lienPopup>
+    </input>
+    </groupement>
+  </zone>
+  <zone titre="Documents rattachés" id="zone7">
+    <groupement>
+      <input id="listeDocuments" liste="liste" nom="donneeListeDoc"/>
+      <input id="ajoutDocument" bouton="bas">
+        <!-- KLEE : Bouton qui permet l'ouverture du fichier destinataire dans une même page, sans popup : indiquer url="NOPOPUP"
+            Fonctionne avec et sans passage de paramètres. -->
+        <lienPopup libelle="+ Charger un document" url="#" idForm="DOWN:act_DcDocRecus_Chargement?SESSION_UploadDcDocType=null#et#SESSION_UploadDcDocNature=null">
+        </lienPopup>
+      </input>
+    </groupement>
+  </zone>
+  <zone titre="Mails du protégé rattachés" id="zone8">
+    <groupement>
+      <input id="listeMails" liste="liste" nom="donneeListeMail"/>
+    </groupement>
+  </zone>
+  <zone titre="Ecritures comptables" id="zone6">
+    <groupement>
+    <input id="listeEcritures" liste="liste" nom="donneeListeEc" popup="true"/>
+    </groupement>
+  </zone>
+</formConfigLayout>
+
+</user>
+</localhost>
+</form>

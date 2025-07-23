@@ -1,0 +1,282 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+  <!-- Le nom de la balise principale n'a pas d'impact -->
+  <localhost>
+    <!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+    <user>
+	<passageSession>
+		<nom>PersonneId,ObligationId,BienId,CompteBancaireId</nom>
+		<valeur>0,0,0,0</valeur>
+	</passageSession>
+      <!-- ______________________________________________________
+						Configuration Zend du formulaire
+			______________________________________________________ -->
+      <formConfig>
+        <name>frm_EcComptable_List</name>
+        <!-- L'id html du formulaire : <form id="...  -->
+        <method>post</method>
+        <elements>
+          <!-- Eléments de la zone ZONE1  -->
+
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+
+		<e_FiltreActuel>
+			<type>textarea</type>
+			<options>
+				<readonly/>
+				<cols>100</cols> <rows>1</rows>
+			</options>
+		</e_FiltreActuel>
+		<e_NouveauFiltre>
+			<type>select</type>
+			<options>
+				<label>Filtre à appliquer</label>
+			</options>
+		</e_NouveauFiltre>
+
+					<!-- listeTableau va contenir par la suite le tableau.
+					 Il faut toujours mettre une balise type, contenant l'information "textarea" -->
+					<listeTableau>
+						<type>textarea</type>
+					</listeTableau>
+
+          <!-- Les boutons de niveau formulaire -->
+          <!-- <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Annuler</label>
+            </options>
+          </submitAnnuler> -->
+        </elements>
+      </formConfig>
+      <!-- ________________ Configuration "métier" spécifique du formulaire ________________________ -->
+<formConfigSql>
+	<defaultValues>
+	 <!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+		<champsTexte>
+			<defautValue>
+				<sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+					, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+					, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+					, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+					, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+					, ' ; CompteBancaireId=',IFNULL(%SESSION_CompteBancaireId%,'null')	
+				) AS variables_session;
+				</sql>
+			</defautValue>
+			<defautValue>
+				<sql>SELECT CONCAT('Filtre actuel = ',"%SESSION_FiltreSql%") AS e_FiltreActuel;
+				</sql>
+			</defautValue>
+			<!-- Dans le cadre d'une liste, le tag "for" indiquant la zone où écrire est indispensable,
+			 et le tag liste contenant "liste" permet d'indiquer qu'il s'agit d'une liste à afficher  -->
+
+			<defautValue for="listeTableau" liste="liste">
+				<sql>
+SELECT ec.fkEcriturePrincipale AS donneeListe
+    , CONCAT(IFNULL(DATE_FORMAT(ec.DateComptable,'%%d%/%%m%/%%y'),'-')) AS 'Date'
+    , CONCAT(IFNULL(ec.xCleComptable,''),' - ', IFNULL(ec.Cle_LibelleCourt,'')) AS 'Catégorie'
+    , LEFT(CONCAT(IFNULL(ec.Libelle,'')),30) AS 'Libellé'
+    , IF(ec.MontantDebit=0,'-',ec.MontantDebit) AS 'Débit'
+    , IF(ec.MontantCredit=0,'-',ec.MontantCredit) AS 'Crédit'
+    , CONCAT( (CASE 
+                WHEN op.xType='EcGenerique' OR op.xType='OpGenerique' THEN 
+                  CASE
+                    WHEN opc.xType='OpBancaire'             THEN 'RLV BANQUE'         -- [54__0x54__1]
+                    WHEN opc.xType='OpDepRec'               THEN 'RLV BANQUE'         -- [54__0x{6___ ou 7___}]
+                    WHEN opc.xType='OpDepRecVent'           THEN 'RLV BANQUE'         -- [54__0xN*{6___ ou 7___}]
+                    WHEN opc.xType='OpGenerique'            THEN 'RLV BANQUE'         -- [54__0xN*{1___ ou 2___}] ou ['54__0'x'99999']
+                    WHEN opc.xType='OpRbstPasVirtEbics'     THEN 'ORDRE VIRT'
+                    WHEN opc.xType='OpReglement'            THEN 'OP DIVERSE'
+                    WHEN opc.xType='OpReglementChqEmis'     THEN 'CHQ EMIS'
+                    WHEN opc.xType='OpReglementVirtEbics'   THEN 'ORDRE VIRT'
+                    WHEN opc.xType='OpReglmtMandatAdmin'    THEN 'MANDAT ADM'
+                    WHEN opc.xType='OpReglmtTitreRecette'   THEN 'TITRE R7'
+                    WHEN opc.xType='OpRglmtVirtEbicsVent'   THEN 'ORDRE VIRT'
+                    WHEN opc.xType='OpTransfert'            THEN 'RLV BANQUE'
+                    WHEN opc.xType='OpTransfertChqEmis'     THEN 'CHQ EMIS'
+                    WHEN opc.xType='OpTransfertImmediat'    THEN 'RLV BANQUE'
+                    WHEN opc.xType='OpTransfertVirtEbics'   THEN 'ORDRE VIRT'
+                    WHEN opc.xType='OpTransfMandatAdmin'    THEN 'MANDAT ADM'
+                    ELSE 'OP DIVERSE'
+                  END
+                WHEN op.xType='EcImpayee' THEN 'IMPAYE'
+                WHEN op.xType='EcFactRev' THEN IF((op.MontantCredit-op.MontantDebit)>0,'REVENU','FACTURE')  -- A priori obsolète...
+                ELSE 'Inconnu'
+              END)
+            , ' ('
+            , IF( pmt.fkEcriture IS NULL
+                , IFNULL(op.xStatut,'')
+                , IFNULL(pmt.xStatut,''))
+            , ')'
+            ) AS 'Opération'
+
+-- *************************************************************************
+  , CONCAT( '{"Opération":"'
+          , 'Libellé=', IFNULL(op.Libelle,' - ')
+          , '\n Commentaires=', IFNULL(op.Commentaires,' - ')
+          , '\n Opé n°', IFNULL(op.Id,'')
+<!--          , '\n xType=', IFNULL(opc.xType,'Null')
+          , '\n xStatut=', IFNULL(opc.xStatut,'Null')
+          , '\n TopLet=', IFNULL(opc.TopLet,'Null')
+          , '\n nca.act_Read=', IFNULL(nca.act_Read,'Null')
+          , '\n nca.info_Read=', IFNULL(nca.info_Read,'Null')
+          , '\n nca.act_Update=', IFNULL(nca.act_Update,'Null')
+          , '\n nca.info_Update=', IFNULL(nca.info_Update,'Null')
+          , '\n nca.act_Delete=', IFNULL(nca.act_Delete,'Null')
+          , '\n nca.info_Delete=', IFNULL(nca.info_Delete,'Null')
+-->          , '"'
+          , '}') AS INFO_BULLE 
+-- *************************************************************************
+, CONCAT( '{'
+				, Nav_ICON_ACTION_global( opc.Id
+																, nca.act_Global
+																, nca.act_Read
+																, nca.act_Update
+																, Null
+																)
+				, ','
+				, '"icon":['
+				<!-- 1ère colonne action = INFOS : toujours disponible -->
+				, Nav_ICON_ACTION_Std(  opc.Id                  -- in_objet_id BIGINT
+															, nca.act_Read						-- in_action VARCHAR(50)
+															, nca.class_Read					-- in_class VARCHAR(20)
+															, nca.info_Read						-- in_legend TEXT
+															, 'nopopup'			)					-- in_mode VARCHAR(20)
+				<!-- 2nde colonne action = MODIFICATION : update complet, partiel ou interdit selon nature et statut -->
+				, ','
+				, Nav_ICON_ACTION_Std(  opc.Id                  -- in_objet_id BIGINT
+															, nca.act_Update					-- in_action VARCHAR(50)
+															, nca.class_Update				-- in_class VARCHAR(20)
+															, nca.info_Update					-- in_legend TEXT
+															, Null					)					-- in_mode VARCHAR(20)
+        <!-- 2bis colonne action = VENTILATION si option CPTA active    -->
+        , IF( FIND_IN_SET('CPTA','%SESSION_Options%') = 0
+            , ''
+            , IF( (   nca.act_Update IN ('act_EcGenerique_Update', 'act_OpGenerique_Update')
+                  AND opc.xType IN ('OpGenerique','EcGenerique','OpDepRec','OpDepRecVent')
+                  )
+                , CONCAT( ','
+                        , Nav_ICON_ACTION_Std(  opc.Id                    -- in_objet_id BIGINT
+                                              , 'act_OpGenerique_Update'  -- in_action VARCHAR(50)
+                                              , 'iconVentil'              -- in_class VARCHAR(20)
+                                              , 'Ventiler'                -- in_legend TEXT
+                                              , Null          )           -- in_mode VARCHAR(20)
+                        )
+                , ',{"class" : "iconEmpty"}'
+                )
+            )
+				<!-- 3ème colonne action = SUPPRESSION ou REJET selon nature et statut -->
+				, ','
+				, Nav_ICON_ACTION_Std(  opc.Id                -- in_objet_id BIGINT
+															, nca.act_Delete				-- in_action VARCHAR(50)
+															, nca.class_Delete			-- in_class VARCHAR(20)
+															, nca.info_Delete				-- in_legend TEXT
+															, Null					)				-- in_mode VARCHAR(20)
+				<!-- 4ème colonne action = TELECHARCHEMENT doc attache -->
+				, ','
+				, IFNULL(CONCAT('{"type" : "DOWNLOAD" , "action" : "NONE:act_DownloadFile?SESSION_id2download=', op.fkDocument, '", "legend" : "Visualiser le document rattaché" , "mode" : "nopopup"}'),'{"class" : "iconEmpty"}')
+				, ']}'
+				) AS 'ICON_ACTION'
+-- ***********************************************************************************
+
+        FROM eccomptable ec
+          LEFT JOIN cpta_ecriturecomptable_c ecc ON (ecc.fkClient=ec.fkClient AND ecc.fkDossier=ec.fkDossier AND ecc.Id=ec.Id)
+          LEFT JOIN cpta_ecriture op ON (op.fkClient=ec.fkClient AND op.fkDossier=ec.fkDossier AND op.Id=ec.fkEcriturePrincipale)
+          LEFT JOIN cpta_operation_c opc ON (opc.fkClient=ec.fkClient AND opc.fkDossier=ec.fkDossier AND opc.Id=ec.fkEcriturePrincipale)
+          LEFT JOIN cpta_virement pmt ON (pmt.fkClient=op.fkClient AND pmt.fkDossier=op.fkDossier AND pmt.fkEcriture=op.Id)
+          LEFT JOIN nav_cpta_actions nca ON (   nca.fkClient=0 
+                                            AND nca.xType='McxCptaMacro' 
+                                            AND nca.e_xType=opc.xType
+                                            AND (nca.e_xStatut IS NULL OR nca.e_xStatut='*' OR nca.e_xStatut=opc.xStatut)
+                                            AND nca.e_TopLettre=opc.TopLet
+                                            AND nca.e_TopRappro= 0 )   -- PAV : il faudra utiliser opc.TopRap
+				WHERE (ec.fkClient=%SESSION_ClientId% OR ec.fkClient=0)
+					AND ec.fkDossier=%SESSION_DossierId%
+					%SESSION_FiltreSql%
+        ORDER BY ec.DateComptable DESC, ec.Id DESC;
+				</sql>
+				<liste>donneeListe</liste>
+				<tri>
+					<champ  libelle="Date">
+						<champsql  ordre="croissant">ec.DateComptable ASC</champsql>
+						<champsql  ordre="decroissant">ec.DateComptable DESC</champsql>
+					</champ>
+					<champ  libelle="Débit">
+						<champsql  ordre="croissant">ec.MontantDebit ASC</champsql>
+						<champsql  ordre="decroissant">ec.MontantDebit DESC</champsql>
+					</champ>
+					<champ  libelle="Crédit">
+						<champsql  ordre="croissant">ec.MontantCredit ASC</champsql>
+						<champsql  ordre="decroissant">ec.MontantCredit DESC</champsql>
+					</champ>
+				</tri>
+			</defautValue>
+		</champsTexte>
+		 <!-- _________________ SQL d'alimentation des listes de références _________________________ -->
+		 <listesReference>
+		 </listesReference>
+	</defaultValues>
+	  <!-- ______________________	SQL d'alimentation des liens __________________________________ -->
+	  <!--	<liens>
+		</liens>		-->
+	  <!-- ______________________	SQL d'execution des actions ___________________________________ -->
+	<actions>
+		<submitValider>
+			<validation>
+			</validation>
+		</submitValider>
+	</actions>
+</formConfigSql>
+      <!-- _________________________________________________________________________
+							Mise en page du formulaire
+			______________________________________________________________________________ -->
+<formConfigLayout>
+	<gauche>
+		<nouvellesActions>
+			<!--<input libelle="Saisir une facture/un revenu" lien="DOWN:act_CpTrAchRev_Create" />
+			<input libelle="Saisir en mode bancaire" lien="DOWN:act_CpTrGenerique_Create_SaisieBancaire" />		-->
+		</nouvellesActions>
+		<dossiers>
+			<!--<input libelle="Transactions" lien="TRANS:DossierMP//act_CpTrGenerique_List?SESSION_FiltreName=#et#SESSION_TriName=" />
+			<input libelle="Transactions Achats/Revenus" lien="TRANS:DossierMP//act_CpTrGenerique_List?SESSION_FiltreName=CpTrAchRev#et#SESSION_TriName=" />
+			<input libelle="Transactions Transferts" lien="TRANS:DossierMP//act_CpTrGenerique_List?SESSION_FiltreName=CpTrTransfert#et#SESSION_TriName=" />
+			<input libelle="Transactions V1" lien="TRANS:DossierMP//act_CpTrGenerique_List?SESSION_FiltreName=CpTrGenerique#et#SESSION_TriName=" />-->
+			<input libelle="Journal" lien="TRANS:DossierMP//act_EcGenerique_List?SESSION_FiltreName=#et#SESSION_TriName=" />
+			<input libelle="Grand Livre" lien="TRANS:DossierMP//act_EcComptable_List?SESSION_FiltreSql=#et#SESSION_TriSql=ORDER BY ec.xCleComptable ASC, ec.DateComptable DESC" />
+			<input libelle="Grand Livre Tiers" lien="TRANS:DossierMP//act_EcComptable_List?SESSION_FiltreSql=AND ec.xCleComptable LIKE '4____' #et#SESSION_TriSql=ORDER BY ec.xCleComptable ASC, ec.DateComptable DESC" />
+			<input libelle="Grand Livre Banque" lien="TRANS:DossierMP//act_EcComptable_List?SESSION_FiltreSql=AND ec.xCleComptable LIKE '5____' #et#SESSION_TriSql=ORDER BY ec.xCleComptable ASC, ec.DateComptable DESC" />
+			<input libelle="Grand Livre Achats" lien="TRANS:DossierMP//act_EcComptable_List?SESSION_FiltreSql=AND ec.xCleComptable LIKE '6____' #et#SESSION_TriSql=ORDER BY ec.xCleComptable ASC, ec.DateComptable DESC" />
+			<input libelle="Grand Livre Revenus" lien="TRANS:DossierMP//act_EcComptable_List?SESSION_FiltreSql=AND ec.xCleComptable LIKE '7____' #et#SESSION_TriSql=ORDER BY ec.xCleComptable ASC, ec.DateComptable DESC" />
+			<input libelle="Grand Livre Patrimoine" 
+					lien="TRANS:DossierMP//act_EcComptable_List?SESSION_FiltreSql=AND (ec.xCleComptable LIKE '1____' OR ec.xCleComptable LIKE '2____') #et#SESSION_TriSql=ORDER BY ec.xCleComptable ASC, ec.DateComptable DESC" />
+
+		<!--  <input libelle="Retour Compta V1" lien="TRANS:DossierMP//act_EcJournaux_List" />  -->
+			<input libelle="Règles d'affectation auto" lien="DOWN:act_RcRecoMonoEcriture_List" infoBulle="Permet de définir des règles en fonction des libellés des opérations (utilisé pour l'import des fichiers bancaires OFX, QIF et en télétransmission)"/>
+		</dossiers>
+	</gauche>
+	<zone titre="Grand Livre" id="zone1">
+	<!--	<groupement alignement="vertical">
+				<input id="variables_session" type="note" />
+		</groupement>		-->
+		<groupement>
+			<!--<input id="e_FiltreActuel"  type="note" />
+			<input id="e_NouveauFiltre" taille="large" />		-->
+		</groupement>
+		<groupement>
+			<!-- Ici encore il faut indiquer que l'on traite une liste (par  liste="liste" )
+			 et il faut indiquer le fichier vers lequel on va se rediriger grace au tag "lien" -->
+			<input id="listeTableau" liste="liste" espace="0" popup="true" droite="4,5,6" espaceColonne="1" iconeSelection="false"/>
+		</groupement>
+	</zone>
+</formConfigLayout>
+    </user>
+  </localhost>
+</form>

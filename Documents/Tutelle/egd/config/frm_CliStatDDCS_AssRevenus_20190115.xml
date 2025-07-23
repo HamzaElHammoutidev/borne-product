@@ -1,0 +1,192 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+	<!-- Le nom de la balise principale n'a pas d'impact -->
+	<localhost>
+		<!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+		<user>
+<!-- _______________     Configuration Zend du formulaire    _______________ -->
+<formConfig>
+  <name>frm_CliStatDDCS_AssRevenus</name>
+  <!-- L'id html du formulaire : <form id="...  -->
+  <method>post</method>
+  <elements>
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols>
+        <rows>1</rows>
+      </options>
+    </variables_session>
+    
+    <e_ModifFiltre>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>100</cols>
+        <rows>3</rows>
+      </options>
+    </e_ModifFiltre>
+
+    <!-- ________________________   ZONE DE TABLEAU CLIQUABLE   _______________________________ -->
+    <!-- ____	liste_tableau contiendra par la suite le tableau. Il faut toujours un type "textarea"	_____-->
+
+    <Ressources>
+      <type>textarea</type>
+    </Ressources>
+    <Financeurs>
+      <type>textarea</type>
+    </Financeurs>
+
+    <!-- <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Annuler</label>
+      </options>
+    </submitAnnuler>	-->
+  </elements>
+</formConfig>
+
+<!-- __________    Configuration "métier" spécifique du formulaire     _________ -->
+<formConfigSql>
+  <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+  <defaultValues>
+    <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+          , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+          , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+          , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+          , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+          <!--	, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')	-->
+          ) AS variables_session;
+        </sql>
+      </defautValue>
+      
+      <defautValue for="Ressources" liste="liste">
+        <sql>
+SELECT CONCAT(da.Annee, ':', da.RessourcesTranche) AS liste_Ressources
+    , IF(ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 2) != '', da.Ent_LibelleCourt, 'Tout') AS 'Entité'
+    , da.Annee AS 'Ressources pour\n participation année'
+    , IFNULL(da.RessourcesTranche,'DONNEE MANQUANTE') AS 'Tranche de\n ressources'
+    , SUM(IF(Fin_xNatureMesure ='Tutelle', 1, 0)) AS 'Tutelle'
+    , SUM(IF(Fin_xNatureMesure ='CurSimple', 1, 0)) AS 'Curatelle\nsimple'
+    , SUM(IF(Fin_xNatureMesure ='CurRenf', 1, 0)) AS 'Curatelle\nrenforcée'
+    , SUM(IF(Fin_xNatureMesure NOT IN('Tutelle','CurSimple','CurRenf','Tpsa','Maj','HorsStats'), 1, 0)) AS 'Sauvegarde et\nautres mesures\n(ad hoc, aux biens,...)'
+    , SUM(IF(Fin_xNatureMesure IN('Tpsa','Maj'), 1, 0)) AS 'TPSA \nou MAJ'
+           
+FROM ddcsstats_asscptadm2012 da
+  WHERE da.fkClient = %SESSION_ClientId%
+    AND da.Annee = ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 1)
+		<!-- Critere Entite (position 2) -->
+		AND (CASE
+					 WHEN ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 2) != ''
+					 THEN da.fkEntite = ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 2)
+					 ELSE 1 = 1
+				END)
+    AND da.TopFin=1
+    
+  GROUP BY da.Annee, da.RessourcesTranche
+	ORDER BY da.Annee DESC, da.RessourcesTranche ASC;
+        </sql>
+        <liste>liste_Ressources</liste>
+      </defautValue>
+      
+    </champsTexte>
+    <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+    <listesReference/>
+  </defaultValues>
+        
+  <defautValuesHtml>
+    <defautValue for="html_Introduction">
+      <sql>SELECT ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 1) AS v_Annee
+								, IF(	ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 2)=''
+										, 'Tout'
+										, ( SELECT e.LibelleCourt
+													FROM do_entite e
+													WHERE e.fkClient=%SESSION_ClientId%
+														AND e.Id=ExtractString('%SESSION_ctxActCliStatDDCSFiltre%', '|', 2)	)
+										) AS v_Entite;
+			</sql>
+      <html>
+        <div class="font_default_color">
+          <p>Les tableaux ci-dessous fournissent les informations nécessaires pour renseigner le fichier "activité-indicateurs" à transmettre avec le Budget Prévisionnel.</p>
+          <p>  - NB : Si le libellé "DONNEE MANQUANTE" ou un libellé vide apparaît alors référez-vous au tableau "Données détaillées" pour trouver les dossiers qui ne sont pas complets.</p>
+          <p>  Une fois identifiée l'information manquante il vous suffit d'aller la compléter dans le dossier concerné.</p>
+          <p></p>
+          <table style="width:40%;border-collapse:collapse; border: 0px solid; margin:auto;">
+            <tr>
+              <td style="width:20%;padding:5px;">Année affichée :</td>
+              <td style="width:20%;padding:5px;"><b><var>v_Annee</var></b></td>
+            </tr>
+            <tr>
+              <td style="width:20%;padding:5px;">Entité :</td>
+              <td style="width:20%;padding:5px;"><b><var>v_Entite</var></b></td>
+            </tr>
+          </table>
+        </div>
+      </html>
+    </defautValue>
+    <defautValue for="html_Revenus1">
+      <sql>SELECT 'e' AS void;</sql>
+      <html>
+        <h4>Tableau n°1 - Estimation de la répartition des personnes selon leur niveau de ressources et la nature de la mesure au 31/12</h4>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+  <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+  <liens/>
+  <!-- _________________________________    SQL des actions     _____________________________________________ -->
+  <actions>
+    <submitSauver>
+      <validation/>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+<!-- _________   Mise en page du formulaire     ______________ -->
+<formConfigLayout>
+  <gauche>
+    <nouvellesActions>
+       <input libelle="Retour Tableau de Bord" lien="TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_CliTableauBord" />
+    </nouvellesActions>
+    <dossiers>
+      <input libelle="-------   DGF   -------" lien="TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_CliStatDDCS_List" />
+<!--      <input libelle="Activité - Revenus" lien="frm_CliStatDDCSN_List_Ass" />   -->
+      <input libelle="Points" lien="frm_CliStatDDCS_AssPoints" />
+      <input libelle="Activité" lien="frm_CliStatDDCS_AssActivite" />
+      <input libelle="Revenus" lien="frm_CliStatDDCS_AssRevenus" />
+      <input libelle="Financeurs" lien="frm_CliStatDDCS_AssFinanceurs" />
+      <input libelle="------" lien="TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_CliStatDDCS_List" />
+      <input libelle="Données de détail" lien="frm_CliStatDDCSDet_List_Ass" />
+      <input libelle="Statistiques DDETS Enquête" lien="frm_CliStatDDCS_AssEnquete" />
+      <input libelle="Anomalies mesures" lien="frm_AssTr_DossMesAno_List" />
+<!--		<input libelle="Statistiques diverses" lien="frm_CliStatDiverses" />
+-->
+    </dossiers>
+  </gauche>
+  
+  <zone titre="DGF : Tableaux activité et indicateurs MJPM" id="zone0">
+    <groupement>
+      <html id="html_Introduction" />  
+    </groupement>
+    <groupement type="static">
+      <input id="e_ModifFiltre" bouton="bas">
+        <lienPopup libelle="Modifier l'année et/ou l'entité" url="#" idForm="frm_CliStatDDCS_filtre" />
+      </input>
+    </groupement>
+  </zone>
+  <zone titre='Onglet "Revenus et prélèvements"' id="zone3">
+    <groupement>
+      <html id="html_Revenus1" />
+    </groupement>
+    <groupement>
+      <input id="Ressources" liste="liste" droite="3,4,5,6,7" />
+    </groupement>
+  </zone>
+</formConfigLayout>
+		</user>
+	</localhost>
+</form>

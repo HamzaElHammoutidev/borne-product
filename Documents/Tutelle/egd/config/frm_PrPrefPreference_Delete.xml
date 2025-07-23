@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+<!-- ______________________________________________________
+
+      Configuration Zend du formulaire
+______________________________________________________ -->
+
+<formConfig>
+  <name>frm_PrPrefPreference_Delete</name><!-- L'id html du formulaire : <form id="...  -->
+  <method>post</method>
+  <elements>
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+    <xType>
+      <type>hidden</type>
+    </xType>
+  <!-- Les boutons de niveau formulaire -->
+    <submitValider>
+      <type>submit</type>
+      <options>
+        <label>Supprimer</label>
+      </options>
+    </submitValider>
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Annuler</label>
+      </options>
+    </submitAnnuler>
+  </elements>
+</formConfig>
+<!-- ________________ Configuration "métier" spécifique du formulaire ______________________ -->
+<formConfigSql>
+  <defaultValues>
+    <!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+    <champsTexte>
+        <defautValue>
+          <sql>
+  SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+          , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+          , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+          , ' ; Id2Update=',IFNULL('%SESSION_Id2Update%','null')
+              ) AS variables_session;
+          </sql>
+        </defautValue>
+    </champsTexte>
+    <!-- _________________ SQL d'alimentation des listes de références _________________________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+  <defautValuesHtml>
+    <defautValue for="Denomination">
+      <sql>
+  SELECT CONCAT( 'Voulez-vous vraiment supprimer la valeur Client de la préférence &lt;b&gt;"'
+               , CONCAT(IFNULL(i.DefaultLabel,IF(pr.Validite_xNature = '*', IF(pr.Validite_xType = '*','', pr.Validite_xType), pr.Validite_xNature)),' - ', pr.Name), '"&lt;/b&gt; '
+               , IF(pr.fkProfil IN (NULL, 0),'à &lt;b&gt; tous &lt;/b&gt; les profils', CONCAT('au profil &lt;b&gt;', h.Name ,'&lt;/b&gt;'))
+               , IF(pr.fkUser IN (NULL, 0),' et à &lt;b&gt; tous &lt;/b&gt; les utilisateurs ', CONCAT(' et au compte utilisateur &lt;b&gt;', u.jos_username,'&lt;/b&gt;')),' ?'
+               ) AS v_Denomination
+    , IFNULL(pr.Valeur,IFNULL(pr.ValeurTxt,'-')) AS v_valeur
+    FROM tr_preference pr
+    LEFT JOIN egd.hab_profil h
+      ON h.fkClient = pr.fkClient AND h.Id = pr.fkProfil
+    LEFT JOIN ecommerce.utilisateur u 
+      ON u.ccl_id = pr.fkClient AND u.jos_users_id = pr.fkUser
+    LEFT JOIN ihm_action_config i 
+      ON i.Action = CONCAT('act_',pr.Validite_xNature)
+    WHERE pr.fkClient = ExtractString('%SESSION_Id2Update%', '|', 1)
+    AND pr.fkEntite = ExtractString('%SESSION_Id2Update%', '|', 2)
+    AND pr.fkDossier = ExtractString('%SESSION_Id2Update%', '|', 3)
+    AND pr.fkUser = ExtractString('%SESSION_Id2Update%', '|', 4)
+    AND pr.fkProfil = ExtractString('%SESSION_Id2Update%', '|', 5)
+    AND pr.xType = ExtractString('%SESSION_Id2Update%', '|', 6)
+    AND pr.Validite_xType = ExtractString('%SESSION_Id2Update%', '|', 7)
+    AND pr.Validite_xNature = ExtractString('%SESSION_Id2Update%', '|', 8)
+    AND pr.Name = ExtractString('%SESSION_Id2Update%', '|', 9);
+      </sql>
+      <html>
+        <div class="font_default_color">
+          <var>v_Denomination</var>
+          <table style="margin-bottom:0px;">
+            <tr><td valign="top" style="font-weight:bold;width:150px;">Valeur supprimée :  </td><td><var>v_valeur</var></td></tr>
+          </table>
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+  <!-- ______________________	SQL d'alimentation des liens __________________________________ -->
+<!--	<liens>
+  </liens>		-->
+  <!-- ______________________	SQL d'execution des actions ___________________________________ -->
+  <actions>
+    <submitValider>
+      <validation>
+        <sql>
+  CALL PS_PrPrefPreference_Delete_val( @xml
+                                     , %SESSION_UserId% 
+                                     , ExtractString('%SESSION_Id2Update%', '|', 1)
+                                     , ExtractString('%SESSION_Id2Update%', '|', 2)
+                                     , ExtractString('%SESSION_Id2Update%', '|', 3)
+                                     , ExtractString('%SESSION_Id2Update%', '|', 4)
+                                     , ExtractString('%SESSION_Id2Update%', '|', 5)
+                                     , ExtractString('%SESSION_Id2Update%', '|', 6)
+                                     , ExtractString('%SESSION_Id2Update%', '|', 7)
+                                     , ExtractString('%SESSION_Id2Update%', '|', 8)
+                                     , ExtractString('%SESSION_Id2Update%', '|', 9)
+                                     );
+  SELECT @xml;
+        </sql>
+      </validation>
+    </submitValider>
+  </actions>
+</formConfigSql>
+
+<!-- _________________________________________________________________________
+        Mise en page du formulaire
+______________________________________________________________________________ -->
+<formConfigLayout>
+  <zone titre="Suppression" id="zone1">
+  <!-- Pour voir les variables_session en mode debug: -->
+  <!--<groupement alignement="vertical"><input id="variables_session" /></groupement>-->
+    <groupement type="static">
+      <html id="Denomination" />
+    </groupement>
+  </zone>
+</formConfigLayout>
+</user>
+</localhost>
+</form>
+

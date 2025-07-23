@@ -1,0 +1,267 @@
+<?xml version="1.0" encoding="utf-8"?>
+<form>
+<localhost>
+<user>
+<passageSession>
+  <nom/>
+  <valeur/>
+</passageSession>
+<formConfig>
+  <name>frm_PrPrefPreference_Create</name>
+  <method>post</method>
+  <elements>
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly />
+        <value>Var session = ?</value>
+        <cols>100</cols>
+        <rows>1</rows>
+      </options>
+    </variables_session>
+    <note_01>
+      <type>textarea</type>
+      <options>
+        <readonly />
+        <value>Pour créer une préférence vous devez faire la copie d'une existante. Merci donc d'en choisir une parmi la liste ci-dessous  :
+        </value>
+        <cols>150</cols>
+        <rows>1</rows>
+      </options>
+    </note_01>
+    <e_Preference>
+      <type>text</type>
+      <options>
+        <label>Liste des préferences</label>
+        <required>true</required>
+      </options>
+    </e_Preference>
+    <e_User>
+      <type>text</type>
+      <options>
+        <label>Utilisateur</label>
+        <required>true</required>
+      </options>
+    </e_User>
+    <e_Profil>
+      <type>text</type>
+      <options>
+        <label>Profil</label>
+        <required>true</required>
+      </options>
+    </e_Profil>
+    <e_Entite>
+      <type>text</type>
+      <options>
+        <label>Entité</label>
+        <required>true</required>
+      </options>
+    </e_Entite>
+    <e_commentaire>
+      <type>textarea</type>
+      <options>
+        <cols>100</cols>
+        <rows>3</rows>
+        <label>Commentaire</label>
+        <validators>
+          <Lenght>
+            <validator>StringLength</validator>
+            <options>
+              <max>255</max>
+            </options>
+          </Lenght>
+        </validators>
+      </options>
+    </e_commentaire>
+    <e_Valeur>
+      <type>text</type>
+      <options>
+        <label>Valeur</label>
+        <required>true</required>
+        <validators>
+          <Lenght>
+            <validator>StringLength</validator>
+            <options>
+              <max>50</max>
+            </options>
+          </Lenght>
+        </validators>
+      </options>
+    </e_Valeur>
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Valider</label>
+      </options>
+    </submitSauver>
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Annuler</label>
+      </options>
+    </submitAnnuler>
+  </elements>
+</formConfig>
+<formConfigSql>
+  <defaultValues>
+    <champsTexte>
+      <defautValue for="e_Preference" liste="liste">
+        <sql>
+    SELECT IF(pr.fkClient != 0,'------------ Préférences privées ------------','------------ Préférences publiques ------------') AS Niveau
+         , CONCAT(pr.fkClient,'|',pr.fkEntite,'|',pr.fkDossier,'|',pr.fkUser,'|',pr.fkProfil,'|',pr.xType,'|',pr.Validite_xType,'|',pr.Validite_xNature,'|',pr.Name) AS Id
+         , CONCAT ( IFNULL(pr.Name,'')
+                  , ' ('
+                  , IFNULL(pr.Commentaires,'-')
+                  , ')'
+                  )  AS Intitule 
+         , CONCAT(pr.fkClient,'|',pr.fkEntite,'|',pr.fkDossier,'|',pr.fkUser,'|',pr.fkProfil,'|',pr.xType,'|',pr.Validite_xType,'|',pr.Validite_xNature,'|',pr.Name) AS JsBase_Compare
+         , pr.fkEntite AS e_Entite_input
+         , pr.fkProfil AS e_Profil_input
+         , pr.fkUser AS e_User_input
+         , IFNULL(pr.Valeur, pr.ValeurTxt) AS e_Valeur_input
+         , IF( pr.Validite_xNature = '*'
+             , 'Autres'
+             , pr.Validite_xNature
+             ) AS Nature
+         , pr.Commentaires AS e_commentaire_input
+         , (CASE 
+              WHEN !ISNULL(en.LibelleCourt) THEN
+                'Entité'
+              WHEN (pr.fkUser != 0) THEN
+                'User'
+              WHEN (pr.fkProfil != 0 AND pr.fkUser = 0) THEN
+                'Profil'
+              WHEN (ISNULL(en.LibelleCourt) AND pr.fkClient = 0) THEN
+                ''
+              ELSE
+                'Client'
+           END
+           ) AS 'Categorie'
+    FROM egd.tr_preference pr 
+    LEFT JOIN egd.do_entite en
+      ON en.fkClient = pr.fkClient
+      AND  en.Id = pr.fkEntite
+    LEFT JOIN egd.hab_profil h
+      ON h.fkClient = pr.fkClient
+      AND h.Id = pr.fkProfil
+    LEFT JOIN ecommerce.utilisateur u 
+      ON u.ccl_id = pr.fkClient
+      AND u.jos_users_id = pr.fkUser
+    LEFT JOIN egd.ihm_action_config i 
+      ON i.Action = CONCAT('act_',pr.Validite_xNature)
+    WHERE pr.fkClient IN (0, ExtractString('%SESSION_ctxActPrPrefPreferenceFiltre%', '|', 1)) 
+    AND pr.fkDossier= 0
+    AND pr.xType = 'PrPreference' 
+    AND pr.Name NOT IN('DossiersSansMRHACTIF', 'DossiersSansPNOACTIF','DossiersSansRCACTIF', 'FinMesureMineur')
+    ORDER BY Niveau, Categorie, Nature, Intitule;
+        </sql>
+        <valueCol>Id</valueCol>
+        <labelCol>Intitule</labelCol>
+        <groupList>
+          <group>Niveau</group>
+          <group>Categorie</group>
+          <group>Nature</group>
+        </groupList>
+        <pHolderLabel>-- Choisir une préférence --</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+      <defautValue for="e_Profil" liste="liste">
+        <sql>
+  SELECT h.Id as 'Id'
+       , h.Name AS 'libelle' 
+    FROM egd.hab_profil h
+    WHERE h.fkclient =  ExtractString('%SESSION_ctxActPrPrefPreferenceFiltre%', '|', 1)
+        ;
+        </sql>
+        <valueCol>Id</valueCol>
+        <labelCol>libelle</labelCol>
+        <pHolderLabel>TOUS</pHolderLabel>
+        <pHolderValue>0</pHolderValue>
+      </defautValue>
+      <defautValue for="e_User" liste="liste" execution="noExecution">
+        <sql>
+  SELECT j.jos_users_id AS id
+       , j.denomination_NP_initiale AS Name
+       , j.fon_libelle AS cadregroup
+    FROM lst_peusers j
+    WHERE j.fkClient= ExtractString('%SESSION_ctxActPrPrefPreferenceFiltre%', '|', 1)
+    ORDER BY j.fon_id,j.name;
+        </sql>
+        <valueCol>id</valueCol>
+        <labelCol>Name</labelCol>
+        <group>cadregroup</group>
+        <pHolderLabel>TOUS</pHolderLabel>
+        <pHolderValue>0</pHolderValue>
+      </defautValue>
+      <defautValue for="e_Entite" liste="liste">
+        <sql>
+  SELECT Id as 'Id'
+       , CONCAT (LibelleLong, ' (', LibelleCourt, ')') AS 'libelle' 
+    FROM egd.do_entite
+    WHERE fkClient= ExtractString('%SESSION_ctxActPrPrefPreferenceFiltre%', '|', 1)
+            ;
+        </sql>
+        <valueCol>Id</valueCol>
+        <labelCol>libelle</labelCol>
+        <pHolderLabel>TOUTES</pHolderLabel>
+        <pHolderValue>0</pHolderValue>
+      </defautValue>
+    </champsTexte>
+  </defaultValues>
+  <actions>
+    <submitSauver>
+      <prevalidation/>
+      <validation>
+        <sql>
+  CALL PS_PrPrefPreference_Create_val( @xml
+                                     , %SESSION_UserId%
+                                     , ExtractString('%SESSION_ctxActPrPrefPreferenceFiltre%', '|', 1)
+                                     , %FIELD_e_Entite%
+                                     , ExtractString(%FIELD_e_Preference%, '|', 3)
+                                     , %FIELD_e_User%
+                                     , %FIELD_e_Profil%
+                                     , ExtractString(%FIELD_e_Preference%, '|', 6)
+                                     , ExtractString(%FIELD_e_Preference%, '|', 7)
+                                     , ExtractString(%FIELD_e_Preference%, '|', 8)
+                                     , ExtractString(%FIELD_e_Preference%, '|', 9)
+                                     , %FIELD_e_Valeur%
+									 , NULL
+                                     , %FIELD_e_commentaire%
+									 , 0
+                                     );
+  SELECT @xml;
+        </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+<formConfigLayout>
+  <zone titre="Sélection d'une préférence existante">
+    <groupement>
+      <input id="note_01" type="note" />
+    </groupement>
+    <groupement>
+      <input id="e_Preference" taille="xlarge" class="ListeAutoComplete"/>
+    </groupement>
+  </zone>
+  <zone titre="Détails de la nouvelle préférence">
+    <groupement alignement="vertical">
+      <input id="e_Entite"  taille="large" class="ListeAutoComplete" />
+    </groupement>
+    <groupement alignement="vertical">
+      <input id="e_Profil"  taille="large" class="ListeAutoComplete" />
+    </groupement>
+    <groupement alignement="vertical">
+      <input id="e_User" taille="large" class="ListeAutoComplete"/>
+    </groupement>
+    <groupement alignement="vertical">
+      <input id="e_Valeur"  taille="xl" />
+    </groupement>
+    <groupement alignement="vertical">
+      <input id="e_commentaire"  taille="xl" />
+    </groupement>
+  </zone>
+</formConfigLayout>
+</user>
+</localhost>
+</form>

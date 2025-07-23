@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="utf-8"?>
+<form>
+<localhost>
+<user>
+  <!-- ****** Preambule : variables de session, etc. ****** -->
+  <!-- Pas de preambule requis pour ce formulaire -->
+  <!-- ****** Configuration Zend du formulaire ******* -->
+  <formConfig>
+    <name>frm_CmdLigne_Update</name>
+    <method>post</method>
+    <elements>
+      <e_Ordre>
+        <type>text</type>
+        <options>
+          <label>N° ligne</label>
+        </options>
+      </e_Ordre>
+      <e_Ref>
+        <type>text</type>
+        <options>
+          <label>Référence</label>
+        </options>
+      </e_Ref>
+      <e_Description>
+        <type>text</type>
+        <options>
+          <label>Description</label>
+        </options>
+      </e_Description>
+      <e_Condition>
+        <type>text</type>
+        <options>
+          <label>Conditionnement ou condition particulière</label>
+        </options>
+      </e_Condition>
+      <e_Qte>
+        <type>text</type>
+        <options>
+          <label>Quantité</label>
+        </options>
+      </e_Qte>
+      <e_Prix>
+        <type>text</type>
+        <options>
+          <label>Prix</label>
+          <validators>
+            <nomdufiltre>
+              <validator>Float</validator>
+              <options>
+                <locale>en_US</locale>
+              </options>
+            </nomdufiltre>
+          </validators>
+        </options>
+      </e_Prix>
+
+      <submitSauver>
+        <type>submit</type>
+        <options>
+          <label>Valider</label>
+        </options>
+      </submitSauver>
+      <submitAnnuler>
+        <type>submit</type>
+        <options>
+          <label>Annuler</label>
+        </options>
+      </submitAnnuler>
+    </elements>
+  </formConfig>
+
+  <!-- ****** Configuration métier du formulaire ******* -->
+  <formConfigSql>
+    <defaultValues>
+      <!-- SQL de lecture du (ou des) objet(s) existant -->
+      <champsTexte>
+        <defautValue>
+          <sql>
+SELECT Ordre        AS e_Ordre
+     , Ref          AS e_Ref
+     , Description  AS e_Description
+     , `Condition`  AS e_Condition
+     , Qte          AS e_Qte
+     , Prix         AS e_Prix
+  FROM cpta_cmdligne
+  WHERE fkClient = %SESSION_ClientId% AND fkDossier = %SESSION_DossierId%
+    AND fkCmd = %SESSION_CmdId% AND Id = %POST_id2update%;
+          </sql>
+        </defautValue>
+      </champsTexte>
+      <!-- SQL d'alimentation des listes deroulantes  -->
+      <listesReference>
+      </listesReference>
+    </defaultValues>
+    <!-- SQL d'execution des actions -->
+    <actions>
+      <submitSauver>
+        <validation>
+          <sql>
+CALL PS_CmdLigne_Update_Val(@xml, %SESSION_UserId%, %SESSION_ClientId%, %SESSION_DossierId%
+                          , %SESSION_CmdId%       -- in_fkCmd         INT
+                          , %POST_id2update%      -- in_Id            INT
+                          , 'CmdLigne'            -- in_xType         VARCHAR(20)
+                          , Null                  -- in_xNature       VARCHAR(20)
+                          , %FIELD_e_Ordre%       -- in_Ordre         TINYINT(4)
+                          , %FIELD_e_Ref%         -- in_Ref           VARCHAR(100)
+                          , %FIELD_e_Description% -- in_Description   VARCHAR(1024)
+                          , %FIELD_e_Condition%   -- in_Condition     VARCHAR(1024)
+                          , %FIELD_e_Qte%         -- in_Qte           VARCHAR(50)
+                          , %FIELD_e_Prix%        -- in_Prix          DECIMAL(10,2)
+                          );
+SELECT @xml;
+          </sql>
+        </validation>
+      </submitSauver>
+    </actions>
+  </formConfigSql>
+  <!-- *********** Mise en page du formulaire *********** -->
+  <formConfigLayout>
+    <!-- Début de formConfigLayout -->
+    <zone titre="Nouvelle ligne de commande" id="zone1">
+      <groupement alignement="vertical">
+        <input id="e_Ordre" taille="moyen" />
+        <input id="e_Ref" taille="moyen" />
+      </groupement>
+      <groupement alignement="vertical">
+        <input id="e_Description" taille="xl" />
+        <input id="e_Condition" taille="xl" />
+      </groupement>
+      <groupement>
+        <input id="e_Qte" taille="moyen" />
+      </groupement>
+      <groupement>
+        <input id="e_Prix" taille="moyen" />
+      </groupement>
+    </zone>
+    <!-- Fin de formConfigLayout -->
+  </formConfigLayout>
+</user>
+</localhost>
+</form>

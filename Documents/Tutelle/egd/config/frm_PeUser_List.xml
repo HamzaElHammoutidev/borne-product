@@ -1,0 +1,169 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+  <!-- Le nom de la balise principale n'a pas d'impact -->
+  <localhost>
+    <!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+    <user>
+	<passageSession>
+		<nom>PersonneId,ObligationId,BienId,CompteBancaireId</nom>
+		<valeur>0,0,0,0</valeur>
+	</passageSession>
+      <!-- _____________________	Configuration Zend du formulaire
+	__________________________________________________________________ -->
+<formConfig>
+  <name>frm_PeUser_List</name>
+  <!-- L'id html du formulaire : <form id="...  -->
+  <method>post</method>
+  <elements>
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+
+    <!-- A COMPLETER -->
+    <ModifierFiltre>
+      <type>textarea</type>
+      <options>
+        <readonly />
+        <cols>100</cols>
+        <rows>3</rows>
+      </options>
+    </ModifierFiltre>
+
+    <ListeTable>
+      <type>textarea</type>
+    </ListeTable>
+
+    <submitAnnuler>
+			<type>submit</type>
+			<options>
+			  <label>Retour</label>
+			</options>
+    </submitAnnuler>
+  </elements>
+</formConfig>
+      <!-- ______________________________________________________________________
+					Configuration "métier" spécifique du formulaire
+			____________________________________________________________________________ -->
+<formConfigSql>
+  <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+  <defaultValues>
+    <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+          , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+          , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+          , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+          , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+        <!--	, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')	-->
+          ) AS variables_session;
+        </sql>
+      </defautValue>
+      <!-- A COMPLETER -->
+      <defautValue for="ListeTable" liste="liste">
+        <sql>
+              SELECT 
+              j.jos_users_id as Donnes,
+              CONCAT(j.username, ' | ', j.email) AS 'Utilisateur | Identifiant / Email', 
+              CASE 
+                WHEN j.uti_si_actif = 1 THEN 'Actif'
+                ELSE 'Inactif'
+              END AS 'Statut',                         
+              j.topDblAuthen AS 'Dbl. Auth',  
+              CONCAT(j.fon_libelle, ' | ', IFNULL(j.fkcodefonction, '-')) AS 'Fonction | Groupe',  
+              CONCAT(IFNULL(j.uti_telephone, '-'), ' | ', IFNULL(j.uti_portable, '-'), ' | ', IFNULL(j.uti_fax, '-')) AS 'Téléphone | Portable | Télécopie',   
+              CONCAT(j.courrier_nomsignature, ' | ', j.courrier_fonction, ' | ', j.courrier_signauto) AS 'Sign. courriers',
+              j.jos_tmpTravail AS 'Temps de travail',
+              sup.username AS 'Supérieur'
+          FROM peusers j
+          LEFT JOIN bp_orga org 
+              ON org.fkClient = j.fkClient 
+              AND org.xType = 'UsrUsr' 
+              AND org.xNature = 'APourSuperieur' 
+              AND org.fkUser1 = j.jos_users_id
+          LEFT JOIN peusers_shortread sup 
+              ON sup.fkClient = org.fkClient 
+              AND sup.jos_users_id = org.fkUser2
+          WHERE j.fkClient = 10000054
+            AND j.xType = 'PeUserClientPro';
+
+        </sql>
+      <list>Donnes</list>
+      </defautValue>
+
+      <!-- Utiliser la vue "peusers" pour l'affichage du tableau -->
+    </champsTexte>
+    <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+  
+    <defautValuesHtml>
+      <defautValue for="Filtre">
+          <sql>
+            SELECT 'Actif' AS v_Statut, 
+                   'MPJM' AS v_Fonction, 
+                   'Tous' AS v_Equipe;
+        </sql>
+          <html>
+              <div class="font_default_color">
+                <table style="width:80%;border-collapse:collapse; border: 0px solid; margin:auto;">
+                    <tr>
+                        <td style="padding:5px;">Statut : 
+                            <b><var>v_Statut</var></b>
+                        </td>
+                        <td style="padding:5px;">Fonction : 
+                            <b><var>v_Fonction</var></b>
+                        </td>
+                        <td colspan="2" style="padding:5px;">Équipe : 
+                            <b><var>v_Equipe</var></b>
+                        </td>
+                    </tr>
+                </table>
+                </div>
+          </html>
+      </defautValue>
+  </defautValuesHtml>
+
+  
+  <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+  <liens></liens>
+  <!-- _________________________________    SQL des actions     _____________________________________________ -->
+  <actions>
+    <submitSauver>
+      <validation>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+<!-- ___________   Mise en page du formulaire  ______________________ -->
+<formConfigLayout>
+  <gauche>
+  </gauche>
+  <zone titre="Gestion des utilisateurs" id="zone1">
+    <!-- A COMPLETER -->
+    <groupement>
+          <html id="Filtre" />  
+    </groupement>
+    <groupement type="static">
+      <input id="ModifierFiltre" bouton="bas">
+        <lienPopup libelle="Modifier le filtre" url="NOPOPUP" idForm="frm_PeUser_List_filtre" />
+      </input>
+
+    </groupement>
+  
+    <!-- Associer l'action "act_PeUser_List_filtre" pour accéder au filtre -->
+    <groupement>
+              <input id="ListeTable" liste="liste"/>
+    </groupement>
+  </zone>
+</formConfigLayout>
+    </user>
+  </localhost>
+</form>

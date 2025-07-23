@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+  <!-- Le nom de la balise principale n'a pas d'impact -->
+  <localhost>
+    <!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+    <user>
+	<passageSession>
+		<nom>PersonneId,ObligationId,BienId,CompteBancaireId</nom>
+		<valeur>0,0,0,0</valeur>
+	</passageSession>
+      <!-- _____________________	Configuration Zend du formulaire
+	__________________________________________________________________ -->
+      <formConfig>
+        <name>frm_ObGenerique_List</name>
+        <!-- L'id html du formulaire : <form id="...  -->
+        <method>post</method>
+        <elements>
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+
+          <e_DossierId>
+            <type>text</type>
+            <options>
+              <label>DossierId</label>
+              <required>True</required>
+            </options>
+          </e_DossierId>
+
+          <e_ObligationId>
+            <type>select</type>
+            <options>
+              <label>Contrats</label>
+              <required>True</required>
+            </options>
+          </e_ObligationId>
+
+          <!-- ______________________________   ZONE DE TABLEAU CLIQUABLE   ______________________________________ -->
+          <!-- ____	liste_tableau contiendra par la suite le tableau. Il faut toujours un type "textarea"	_____-->
+          <liste_tableau>
+            <type>textarea</type>
+          </liste_tableau>
+         <!-- <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Annuler</label>
+            </options>
+          </submitAnnuler>	-->
+        </elements>
+      </formConfig>
+      <!-- ______________________________________________________________________
+
+					Configuration "métier" spécifique du formulaire
+			____________________________________________________________________________ -->
+  <formConfigSql>
+	<!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+	<defaultValues>
+	  <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+	  <champsTexte>
+		<defautValue>
+			<sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+							, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+							, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+							, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+							, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+						<!--	, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')	-->
+							) AS variables_session
+						, %SESSION_DossierId% AS e_DossierId;
+			</sql>
+		</defautValue>
+            <!-- Pour une liste, le tag "for" indiquant la zone où écrire est indispensable,
+						 et le tag "liste" contenant 'liste' permet d'indiquer qu'il s'agit d'une liste à afficher  -->
+            <defautValue for="liste_tableau" liste="liste">
+              <sql>SELECT ID AS donneeListe
+				, CONCAT(IFNULL(Type_LibelleCourt,''), IFNULL(CONCAT(' - ',Nature_LibelleCourt),'')) AS Type
+				, Reference AS 'Référence'
+				, CONCAT(IFNULL(UPPER(resume),''),'\n',IFNULL(Guichet,'')) as 'Résumé'
+				, CONCAT(IFNULL(DATE_FORMAT(DateDebut,'%%d/%%m/%%Y'),''),'\n',IFNULL(DATE_FORMAT(DateFin,'%%d/%%m/%%Y'),'- actif -')) AS 'Début\nFin'
+				, CONCAT('act_',xType,'_CompleteRead') AS ACTION_FORM
+			FROM obgenerique 
+			WHERE fkClient=%SESSION_ClientId% AND fkDossier=%SESSION_DossierId% AND (ISNULL(DateFin) OR DateFin #sup# NOW())
+			AND xType NOT IN ('ObDetteCreance','ObUnionCivile','ObSuccession','ObActeGestionPat')
+			ORDER BY Type_LibelleCourt,Nature_LibelleCourt,resume;</sql>
+              <liste>donneeListe</liste>
+              <!-- Indiquer la donnée que l'on veut passer en paramètre au formulaire
+						 ET QUI NE SERA PAS AFFICHEE dans le tableau ( par exemple l'ID d'une personne) -->
+            </defautValue>
+          </champsTexte>
+          <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+          <listesReference>
+            <e_ObligationId>
+              <sql>SELECT Id
+						, CONCAT(IFNULL(Type_LibelleCourt,''), IFNULL(CONCAT(' - ',Nature_LibelleCourt),''), ' - ', Reference) AS Libelle
+					FROM obgenerique 
+					WHERE fkClient=%SESSION_ClientId% AND fkDossier=%FIELD_e_DossierId% AND (ISNULL(DateFin) OR DateFin #sup# NOW())
+					AND xType NOT IN ('ObDetteCreance','ObUnionCivile','ObSuccession','ObActeGestionPat')
+					ORDER BY Type_LibelleCourt,Nature_LibelleCourt,resume;
+				</sql>
+              <valueCol>Id</valueCol>
+              <labelCol>Libelle</labelCol>
+            </e_ObligationId>		  
+		  </listesReference>
+        </defaultValues>
+        <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+        <liens></liens>
+        <!-- _________________________________    SQL des actions     _____________________________________________ -->
+        <actions>
+          <submitSauver>
+            <validation></validation>
+          </submitSauver>
+        </actions>
+      </formConfigSql>
+      <!-- 	_____________________________________________________________________
+							Mise en page du formulaire
+			_____________________________________________________________________ -->
+      <formConfigLayout>
+	 <gauche>
+		<nouvellesActions>
+			<input libelle="Créer un contrat" lien="act_ObGenerique_Create" />
+			<input libelle="Créer un compte bancaire" lien="act_ObCompteBancaire_Create"/>
+		<!--	<input libelle="Créer une pièce d'identité" lien="act_ObPapiersIdentite_Create" />
+			<input libelle="Créer une imposition" lien="act_ObImpots_Create" />
+			<input libelle="Créer une assurance non-vie" lien="act_ObAssurNonVie_Create" />
+			<input libelle="Créer une Pension ou Retraite" lien="act_ObPensionRetraite_Create" />	-->
+			<input libelle="Créer une mesure de protection" lien="act_ObMesureProtection_Create" />
+			<input libelle="Créer un dossier aide sociale" lien="act_ObAsh_Create" />
+		</nouvellesActions>
+		<dossiers>
+		</dossiers>
+		<archives>
+			<input libelle="Voir les contrats clos" lien="TRANS:DossierMP//act_ObGeneriqueClos_List" />
+		</archives>	
+	 </gauche>
+        <zone titre="Tous les contrats" id="zone1">
+          <groupement alignement='vertical'>
+	<!--	<input id="variables_session" type="note" />
+       -->     <!-- Il faut indiquer que l'on traite une liste (par  liste="liste" )
+						 et le nom du fichier vers lequel on va se rediriger grace au tag "lien" -->
+            <input id="e_DossierId" />
+             <input id="e_ObligationId" />
+          </groupement>
+          <groupement>
+             <input id="liste_tableau" liste="liste" />
+          </groupement>
+        </zone>
+      </formConfigLayout>
+    </user>
+  </localhost>
+</form>

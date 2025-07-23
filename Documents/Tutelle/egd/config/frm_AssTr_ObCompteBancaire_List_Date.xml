@@ -1,0 +1,525 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+  <!-- Le nom de la balise principale n'a pas d'impact -->
+  <localhost>
+    <!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+    <user>
+  <passageSession>
+  </passageSession>
+      <!-- _____________________	Configuration Zend du formulaire
+  __________________________________________________________________ -->
+      <formConfig>
+        <name>frm_AssTr_ObCompteBancaire_List_Date</name>
+        <!-- L'id html du formulaire : <form id="...  -->
+        <method>post</method>
+        <elements>
+      <variables_session>
+        <type>textarea</type>
+        <options>
+          <readonly/>
+          <value>Var session = ?</value>
+          <cols>100</cols> <rows>1</rows>
+        </options>
+      </variables_session>
+      
+      <e_fkEntite>
+        <type>Text</type>
+        <options>
+          <label>Entité</label>
+        </options>
+      </e_fkEntite>
+      <e_fkUser>
+        <type>Text</type>
+        <options>
+          <label>En charge</label>
+        </options>
+      </e_fkUser>
+      <e_xStatut>
+        <type>Text</type>
+        <options>
+          <label>Etat dossier</label>
+        </options>
+      </e_xStatut>
+      <e_xNature>
+        <type>Text</type>
+        <options>
+          <label>Nature</label>
+        </options>
+      </e_xNature>
+      <e_Banque>
+        <type>Text</type>
+        <options>
+          <label>Banque</label>
+        </options>
+      </e_Banque>
+      <e_Agence>
+        <type>Text</type>
+        <options>
+          <label>Agence</label>
+        </options>
+      </e_Agence>
+      
+      <e_NumCompte>
+        <type>Text</type>
+        <options>
+          <label>N° de compte</label>
+        </options>
+      </e_NumCompte>
+      
+      <e_xStatutOb>
+        <type>Text</type>
+          <options>
+          <label>Etat du compte</label>
+        </options>
+      </e_xStatutOb>
+      
+      <e_xStatutMes>
+        <type>Text</type>
+          <options>
+          <label>Etat de la mesure</label>
+        </options>
+      </e_xStatutMes>
+      
+      <e_Date>
+        <type>customElement</type>
+        <options>
+          <validators>
+            <isDate>
+              <validator>Date</validator>
+            </isDate>
+          </validators>
+          <label>Situation en date du</label>
+        </options>
+      </e_Date>
+
+      <liste_tableau>
+        <type>textarea</type>
+      </liste_tableau>
+         
+      <submitSauver>
+        <type>submit</type>
+        <options>
+          <label>Filtrer</label>
+        </options>
+      </submitSauver>
+      <submitAnnuler>
+        <type>submit</type>
+        <options>
+          <label>Effacer le filtre</label>
+        </options>
+      </submitAnnuler>
+        </elements>
+      </formConfig>
+<!-- ______________________________________________________________________
+
+    Configuration "métier" spécifique du formulaire
+____________________________________________________________________________ -->
+<formConfigSql>
+  <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+  <defaultValues>
+    <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+          , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+          , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+          , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+          , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+        <!-- , ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')	-->
+          ) AS variables_session;
+        </sql>
+      </defautValue>
+      
+      <defautValue>
+        <sql>
+          SELECT ExtractString('%SESSION_FiltreName%', '|', 1) AS e_fkEntite
+            , ExtractString('%SESSION_FiltreName%', '|', 2) AS e_fkUser
+            , ExtractString('%SESSION_FiltreName%', '|', 3) AS e_xNature
+            , ExtractString('%SESSION_FiltreName%', '|', 4) AS e_Banque
+            , ExtractString('%SESSION_FiltreName%', '|', 5) AS e_Agence
+            , ExtractString('%SESSION_FiltreName%', '|', 6) AS e_NumCompte
+            , ExtractString('%SESSION_FiltreName%', '|', 7) AS e_xStatutOb
+            , DATE_FORMAT(ExtractString('%SESSION_FiltreName%', '|', 8),'%%d/%%m/%%Y') AS e_Date
+      , ExtractString('%SESSION_FiltreName%', '|', 9) AS e_xStatut
+            , ExtractString('%SESSION_FiltreName%', '|', 10) AS e_xStatutMes;
+        </sql>
+      </defautValue>
+
+      <defautValue for="e_fkEntite" liste="liste" execution="noExecution">
+        <sql>
+          SELECT en.Id AS id, en.LibelleCourt AS Libelle
+          FROM do_entite en
+          WHERE en.fkClient= %SESSION_ClientId%;
+        </sql>
+        <valueCol>id</valueCol>
+        <labelCol>Libelle</labelCol>
+        <pHolderLabel>TOUS</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+      
+      <defautValue for="e_fkUser" liste="liste" execution="noExecution">
+        <sql>
+        (SELECT j.jos_users_id AS id
+        , j.denomination_NP AS Name
+        , j.fon_libelle AS cadregroup
+          FROM peusers_shortread_profil j
+          WHERE j.fkClient=%SESSION_ClientId% order by j.fon_id,j.name);</sql>
+        <valueCol>id</valueCol>
+        <labelCol>Name</labelCol>
+        <group>cadregroup</group>
+        <pHolderLabel>TOUS</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+      
+    <defautValue for="e_xStatut" liste="liste" execution="noExecution">
+    <sql>
+      SELECT 0 AS Name, 'Actif' AS LibelleLong
+      UNION
+      SELECT 1 AS Name, 'Archivé' AS LibelleLong;
+    </sql>
+    <valueCol>Name</valueCol>
+    <labelCol>LibelleLong</labelCol>
+    <pHolderLabel>TOUS</pHolderLabel>
+    <pHolderValue>null</pHolderValue>
+    </defautValue>
+    
+      <defautValue for="e_xNature" liste="liste" execution="noExecution">
+        <sql>
+          SELECT Name as Name, LibelleLong as LibelleLong, Groupe AS Groupe
+          FROM nmcptebqtype ORDER BY Groupe,LibelleLong;</sql>
+        <valueCol>Name</valueCol>
+        <labelCol>LibelleLong</labelCol>
+        <group>Groupe</group>
+        <pHolderLabel>TOUS</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+      
+      <defautValue for="e_Banque" liste="liste" execution="noExecution">
+        <sql>
+          SELECT ID AS Id, CONCAT(IFNULL(denomination,''),IFNULL(CONCAT(' (',codebanque,')'),'')) as Libelle, Categorie_LibelleLong AS Categorie
+          FROM pebanque_shortread
+          ORDER BY Categorie_Ordre, denomination;
+        </sql>
+        <valueCol>Id</valueCol>
+        <labelCol>Libelle</labelCol>
+        <group>Categorie</group>
+        <pHolderLabel>TOUS</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+      
+      <defautValue for="e_Agence" liste="liste" execution="noExecution">
+        <sql>
+        SELECT ID AS Name
+        , CONCAT(IFNULL(denomination,''),' (AG ',IFNULL(CodeAgence,'?'), ' - BIC ', IFNULL(BIC,'?'),')') AS LibelleLong
+        , CONCAT(IFNULL(NomBanque,'~Agence non rattachée à une banque~'),' (',IFNULL(CodeBanque,''),')') AS Categorie
+        FROM peagencebancaire
+        WHERE fkClient IN (0, %SESSION_ClientId%)
+        ORDER BY Categorie,LibelleLong;</sql>
+        <valueCol>Name</valueCol>
+        <labelCol>LibelleLong</labelCol>
+        <group>Categorie</group>
+        <pHolderLabel>TOUS</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+      
+      <defautValue for="e_xStatutOb" liste="liste" execution="noExecution">
+        <sql>
+          SELECT 0 AS Name, 'Actif' AS LibelleLong
+          UNION
+          SELECT 1 AS Name, 'Clôturé' AS LibelleLong
+          UNION
+          SELECT 2 AS Name, 'Non ouvert' AS LibelleLong;
+        </sql>
+        <valueCol>Name</valueCol>
+        <labelCol>LibelleLong</labelCol>
+        <pHolderLabel>TOUS</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+      
+      <defautValue for="e_xStatutMes" liste="liste" execution="noExecution">
+        <sql>
+          SELECT 0 AS Name, 'Mesure active' AS LibelleLong
+          UNION
+          SELECT 1 AS Name, 'Pas de mesure' AS LibelleLong;
+        </sql>
+        <valueCol>Name</valueCol>
+        <labelCol>LibelleLong</labelCol>
+        <pHolderLabel>TOUS</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+      
+      <defautValue for="liste_tableau" liste="liste" execution="noExecution">
+        <sql>
+SELECT cpt.Id AS donneeListe
+      , CONCAT(
+    IF(cpt.fkDossier=0,'*** GLOBAL ***',cpt.Denomination_Courante_NP)
+    , '|'
+    , IFNULL(cpt.Ref,'')
+    , '|'
+    , IFNULL(cpt.Entite,'')
+    , '|'
+    , IFNULL(cpt.trigramme,'')
+    ) AS 'Personne protégée|Réf. dossier|Entité|Mjpm'
+      , IF(cpt.doTopArchive=1,'Archivé','Actif') AS 'Etat dossier'
+      , cpt.CleComptable AS 'Code'
+      , IF(cpt.Favori=1
+          , CONCAT('&lt;b&gt;',IFNULL(UPPER(cpt.Intitule),''),'|',IFNULL(cpt.Reference,''),'|',IFNULL(cpt.Banque,''),'|',IFNULL(cpt.Agence,''),'&lt;/b&gt;')
+          , CONCAT(IFNULL(UPPER(cpt.Intitule),''),'|',IFNULL(cpt.Reference,''),'|',IFNULL(cpt.Banque,''),'|',IFNULL(cpt.Agence,''))
+          ) AS 'Intitulé|Référence|Banque|Agence'
+      , cpt.Type AS 'Type de compte'
+      , CONCAT(DATE_FORMAT(IF(ExtractString('%SESSION_FiltreName%', '|', 8)='',NOW(),ExtractString('%SESSION_FiltreName%', '|', 8)),'%%d%/%%m%/%%y'),'|',IFNULL(cpt.MesActive,''),'|',IFNULL(cpt.EtatCompte,'')) AS 'Situation au|Mesure de protection|Etat du compte'
+      , SUM(ec.MontantDebit-ec.MontantCredit) AS 'Solde&lt;br/&gt;bancaire'
+      , CONCAT('TRANS:DossierMP?SESSION_DossierId=', cpt.fkDossier,'#et#SESSION_PersonneProtegeeId=',cpt.p_Id,'/act_GesBanque_List/act_GesBanque_Completeread?SESSION_CompteBancaireCle=',cpt.CleComptable,'#et#SESSION_CompteBancaireId=',cpt.Id) AS META_NAVIGATION
+  FROM
+    ( SELECT c.fkClient, c.fkDossier, c.Id
+          , p.Id AS p_Id
+          , p.Denomination_Courante_NP
+      , d.Ref
+          , en.LibelleCourt AS Entite
+      , j.trigramme
+          , c.CleComptable
+          , c.Favori
+          , c.Intitule
+          , c.Reference
+          , c.Banque
+          , c.Agence
+          , type.LibelleCourt AS Type
+      , d.topArchive AS doTopArchive
+      , IFNULL(fille.Libelle, '- pas de mesure -') AS MesActive
+      , CASE
+        WHEN (     (ISNULL(c.DateDebut) OR IF(ExtractString('%SESSION_FiltreName%', '|', 8)='', c.DateDebut &lt;= NOW(), c.DateDebut &lt;= ExtractString('%SESSION_FiltreName%', '|', 8)))
+              AND (ISNULL(c.DateFin) OR IF(ExtractString('%SESSION_FiltreName%', '|', 8)='', c.DateFin &gt; NOW(), c.DateFin &gt; ExtractString('%SESSION_FiltreName%', '|', 8)))
+              ) THEN 'Actif'
+        WHEN (!ISNULL(c.DateFin) AND IF(ExtractString('%SESSION_FiltreName%', '|', 8)='', c.DateFin &lt;= NOW(), c.DateFin &lt;= ExtractString('%SESSION_FiltreName%', '|', 8))) THEN 'Clôturé'
+        ELSE 'Non ouvert'
+      END AS 'EtatCompte'
+        FROM obcomptebancaire_completeread c
+      JOIN hab_user_acces_c hab ON hab.fkClient=c.fkClient AND hab.fkUser=%SESSION_UserId% AND hab.xType='habUsrDosAcces' AND topListeTrans='1' AND hab.fkDossier=IFNULL(c.fkDossier,0)
+          LEFT JOIN nmcptebqtype type ON (type.Name=c.xNature)
+      LEFT JOIN cpta_solde so ON (so.fkClient=c.fkClient AND so.fkDossier=c.fkDossier AND so.CleComptable=c.CleComptable)
+          LEFT JOIN ob_obligation_caract oc ON (oc.fkClient=c.fkClient AND oc.fkDossier=c.fkDossier AND oc.xType='OcTeletransCpteVirt' AND oc.fkObligation=c.Id)
+      LEFT JOIN peprotegee_shortread p ON (p.fkclient=c.fkclient AND p.fkdossier=c.fkdossier)
+          LEFT JOIN do_dossier d ON (d.fkclient = c.fkclient AND d.Id=c.fkDossier)
+      LEFT JOIN do_entite en ON (en.fkClient = d.fkClient AND en.Id = d.fkEntite)
+      LEFT JOIN peusers_shortread j ON (j.jos_users_id=d.fkUserTuteur)
+      LEFT JOIN asscon_periode_c ap ON ap.fkClient=c.fkClient and ap.fkDossier=c.fkDossier AND IF(ExtractString('%SESSION_FiltreName%', '|', 8)='',NOW(),ExtractString('%SESSION_FiltreName%', '|', 8)) BETWEEN ap.per_DDebIncluse AND ap.per_DFinExcluse
+      AND ap.per_DDebIncluse = (SELECT MAX(ap2.per_DDebIncluse)
+              FROM asscon_periode_c ap2
+              WHERE ap2.fkClient=ap.fkClient and ap2.fkDossier=ap.fkDossier 
+              AND IF(ExtractString('%SESSION_FiltreName%', '|', 8)='',NOW(),ExtractString('%SESSION_FiltreName%', '|', 8)) BETWEEN ap2.per_DDebIncluse AND ap2.per_DFinExcluse
+              )
+      LEFT JOIN mm_entite fille ON fille.xEntiteMere='ObMesureProtection' AND fille.Name=ap.IndMiss_Mes
+        WHERE c.fkClient=%SESSION_ClientId%
+          <!-- AND (d.fkUserTuteur = %SESSION_UserId% OR d.fkUserAdmin = %SESSION_UserId% OR d.fkUserCompta = %SESSION_UserId%) -->
+              <!-- ABA 15-07-2024 : [Optim] Écran Soldes antérieurs -->
+              %SESSION_ctxAssTrObCompteBancaireListDate_sqlString%
+              <!-- Fin ABA -->
+    ) cpt
+    LEFT JOIN cpta_ecriturecomptable ec
+      ON ec.fkClient=cpt.fkClient AND ec.fkDossier=cpt.fkDossier AND ec.xCleComptable=cpt.CleComptable
+  AND 
+  <!-- Critere DateComptable (position 8) -->
+        CASE
+          WHEN ExtractString('%SESSION_FiltreName%', '|', 8) != ''
+          THEN ec.DateComptable &lt;= ExtractString('%SESSION_FiltreName%', '|', 8)
+          ELSE 1 = 1
+        END
+  GROUP BY cpt.fkClient, cpt.fkDossier, cpt.Id
+  ORDER BY cpt.Denomination_Courante_NP,cpt.CleComptable;
+        </sql>
+    <sqlcount>
+      SELECT COUNT(c.ID) as `nb_ligne`
+      FROM obcomptebancaire_completeread c
+        LEFT JOIN cpta_solde so ON (so.fkClient=c.fkClient AND so.fkDossier=c.fkDossier AND so.CleComptable=c.CleComptable)
+        LEFT JOIN ob_obligation_caract oc ON (oc.fkClient=c.fkClient AND oc.fkDossier=c.fkDossier AND oc.xType='OcTeletransCpteVirt' AND oc.fkObligation=c.Id)
+        LEFT JOIN do_dossier d ON (d.fkclient = c.fkclient AND d.Id=c.fkDossier)
+        JOIN hab_user_acces_c hab ON hab.fkClient=c.fkClient AND hab.fkUser=%SESSION_UserId% AND hab.xType='habUsrDosAcces' AND topListeTrans='1' AND hab.fkDossier=IFNULL(c.fkDossier,0)
+        LEFT JOIN do_entite en ON (en.fkClient = d.fkClient AND en.Id = d.fkEntite)
+        LEFT JOIN asscon_periode_c ap ON ap.fkClient=c.fkClient and ap.fkDossier=c.fkDossier AND IF(ExtractString('%SESSION_FiltreName%', '|', 8)='',NOW(),ExtractString('%SESSION_FiltreName%', '|', 8)) BETWEEN ap.per_DDebIncluse AND ap.per_DFinExcluse
+                                  AND ap.per_DDebIncluse = (SELECT MAX(ap2.per_DDebIncluse)
+                                          FROM asscon_periode_c ap2
+                                          WHERE ap2.fkClient=ap.fkClient and ap2.fkDossier=ap.fkDossier 
+                                          AND IF(ExtractString('%SESSION_FiltreName%', '|', 8)='',NOW(),ExtractString('%SESSION_FiltreName%', '|', 8)) BETWEEN ap2.per_DDebIncluse AND ap2.per_DFinExcluse
+                                          )
+        WHERE c.fkClient=%SESSION_ClientId%
+        <!-- AND (d.fkUserTuteur = %SESSION_UserId% OR d.fkUserAdmin = %SESSION_UserId% OR d.fkUserCompta = %SESSION_UserId%)-->
+              <!-- ABA 15-07-2024 : [Optim] Écran Soldes antérieurs -->
+              %SESSION_ctxAssTrObCompteBancaireListDate_sqlString%
+              <!-- Fin ABA -->
+          ;
+        </sqlcount>
+        <tabEntry>
+          <champ libelle="Personne protégée|Réf. dossier|Entité|Mjpm" />
+          <champ libelle="Etat dossier" />
+          <champ libelle="Code" />
+          <champ libelle="Intitulé|Référence|Banque|Agence" />
+          <champ libelle="Type de compte" />
+          <champ libelle="Situation au|Mesure de protection|Etat du compte" />
+          <champ libelle="Solde&lt;br/&gt;bancaire" />
+        </tabEntry>
+        <liste>donneeListe</liste>
+        <tri>
+          <champ  libelle="Personne protégée">
+            <champsql  ordre="croissant">IF(cpt.fkDossier=0,'*** GLOBAL ***',cpt.Denomination_Courante_NP) ASC</champsql>
+            <champsql  ordre="decroissant">IF(cpt.fkDossier=0,'*** GLOBAL ***',cpt.Denomination_Courante_NP) DESC</champsql>
+          </champ>
+          <champ  libelle="Réf. dossier">
+        <champsql  ordre="croissant">cpt.Ref ASC</champsql>
+        <champsql  ordre="decroissant">cpt.Ref DESC</champsql>
+      </champ>
+      <champ  libelle="Entité">
+        <champsql  ordre="croissant">cpt.Entite ASC</champsql>
+        <champsql  ordre="decroissant">cpt.Entite DESC</champsql>
+      </champ>
+      <champ  libelle="Mjpm">
+        <champsql  ordre="croissant">cpt.trigramme ASC</champsql>
+        <champsql  ordre="decroissant">cpt.trigramme DESC</champsql>
+      </champ>
+          <champ  libelle="Type">
+            <champsql  ordre="croissant">cpt.Type ASC</champsql>
+            <champsql  ordre="decroissant">cpt.Type DESC</champsql>
+          </champ>
+          <champ  libelle="Code">
+            <champsql  ordre="croissant">cpt.CleComptable ASC</champsql>
+            <champsql  ordre="decroissant">cpt.CleComptable DESC</champsql>
+          </champ>
+          <champ  libelle="Intitulé">
+            <champsql  ordre="croissant">cpt.Intitule ASC</champsql>
+            <champsql  ordre="decroissant">cpt.Intitule DESC</champsql>
+          </champ>
+          <champ  libelle="Référence">
+            <champsql  ordre="croissant">cpt.Reference ASC</champsql>
+            <champsql  ordre="decroissant">cpt.Reference DESC</champsql>
+          </champ>
+          <champ  libelle="Banque">
+            <champsql  ordre="croissant">cpt.Banque ASC</champsql>
+            <champsql  ordre="decroissant">cpt.Banque DESC</champsql>
+          </champ>
+          <champ  libelle="Agence">
+            <champsql  ordre="croissant">cpt.Agence ASC</champsql>
+            <champsql  ordre="decroissant">cpt.Agence DESC</champsql>
+          </champ>
+          <champ  libelle="Mesure de protection">
+            <champsql  ordre="croissant">cpt.MesActive ASC</champsql>
+            <champsql  ordre="decroissant">cpt.Intitule DESC</champsql>
+          </champ>
+          <champ  libelle="Situation au">
+            <champsql  ordre="croissant">ExtractString('%SESSION_FiltreName%', '|', 8) ASC</champsql>
+            <champsql  ordre="decroissant">ExtractString('%SESSION_FiltreName%', '|', 8) DESC</champsql>
+          </champ>
+          <champ  libelle="Etat du compte">
+            <champsql  ordre="croissant">cpt.EtatCompte ASC</champsql>
+            <champsql  ordre="decroissant">cpt.EtatCompte DESC</champsql>
+          </champ>
+          <champ  libelle="Solde&lt;br/&gt;bancaire">
+            <champsql  ordre="croissant">`Solde&lt;br/&gt;bancaire` ASC</champsql>
+            <champsql  ordre="decroissant">`Solde&lt;br/&gt;bancaire` DESC</champsql>
+          </champ>
+        </tri>
+      </defautValue>
+
+    </champsTexte>
+    <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+    <listesReference></listesReference>
+  </defaultValues>
+
+  <defautValuesHtml>
+    <defautValue for="Filtre">
+      <sql>SELECT IF('%SESSION_FiltreName%'!='','Filtre activé','') AS Filtre
+      </sql>
+      <html>
+        <div class="font_warning_color" style="text-align:center; font-weight:bold">
+        <span id="Filtre">
+          <var>Filtre</var>
+        </span>
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+  <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+  <liens></liens>
+  <!-- _________________________________    SQL des actions     _____________________________________________ -->
+  <actions>
+    <submitSauver>
+      <validation>
+        <sql>
+          CALL PS_Charge_5_VariableSession_Val(@xml
+                  , 'FiltreName', CONCAT_WS('|'
+                            , IFNULL(%FIELD_e_fkEntite%,'')
+                            , IFNULL(%FIELD_e_fkUser%,'')
+                            , IFNULL(%FIELD_e_xNature%,'')
+                            , IFNULL(%FIELD_e_Banque%,'')
+                            , IFNULL(%FIELD_e_Agence%,'')
+                            , IFNULL(%FIELD_e_NumCompte%,'')
+                            , IFNULL(%FIELD_e_xStatutOb%,'')
+                            , IFNULL(DATE_FORMAT(%FIELD_e_Date%,'%%Y-%%m-%%d'),'')
+                            , IFNULL(%FIELD_e_xStatut%,'')
+                            , IFNULL(%FIELD_e_xStatutMes%,'')
+                          )
+                  , NULL, NULL
+                  , NULL, NULL
+                  , NULL, NULL
+                  , 'ctxAssTrObCompteBancaireListDate_sqlString', fn_Cpta_ExtractStringToSQL (
+                          'frm_AssTr_ObCompteBancaire_List_Date'
+                                    , CONCAT_WS('|'
+                                        , IFNULL(%FIELD_e_fkEntite%,'')
+                                        , IFNULL(%FIELD_e_fkUser%,'')
+                                        , IFNULL(%FIELD_e_xNature%,'')
+                                        , IFNULL(%FIELD_e_Banque%,'')
+                                        , IFNULL(%FIELD_e_Agence%,'')
+                                        , IFNULL(%FIELD_e_NumCompte%,'')
+                                        , IFNULL(%FIELD_e_xStatutOb%,'')
+                                        , IFNULL(DATE_FORMAT(%FIELD_e_Date%,'%%Y-%%m-%%d'),'')
+                                        , IFNULL(%FIELD_e_xStatut%,'')
+                                        , IFNULL(%FIELD_e_xStatutMes%,'')
+                                  )
+                  )
+                  );
+          SELECT @xml;
+        </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+<!--  ******************  -->
+<formConfigLayout>
+  <gauche>
+    <nouvellesActions>
+    </nouvellesActions>
+    <dossiers>
+    </dossiers>
+  </gauche>
+  <zone titre="Filtrer" id="zone2">
+    <displayButtons>bottom</displayButtons>
+    <groupement>
+      <input id="e_fkEntite" taille="moyen" class="ListeAutoComplete"/>
+      <input id="e_fkUser" taille="moyen" class="ListeAutoComplete"/>
+    <input id="e_xStatut" taille="moyen" class="ListeAutoComplete"/>
+    </groupement>
+    <groupement>
+      <input id="e_Banque" taille="moyen" class="ListeAutoComplete"/>
+      <input id="e_Agence" taille="moyen" class="ListeAutoComplete"/>
+      <input id="e_xNature" taille="moyen" class="ListeAutoComplete"/>
+    </groupement>
+    <groupement>
+      <input id="e_NumCompte" taille="xl" />
+    </groupement>
+    <groupement>
+      <input id="e_Date" date="both"/>
+      <input id="e_xStatutOb" taille="moyen" class="ListeAutoComplete"/>
+      <input id="e_xStatutMes" taille="moyen" class="ListeAutoComplete"/>
+    </groupement>
+  </zone>
+  <zone titre="Soldes des comptes bancaires" id="zone1">
+    <groupement>
+      <!--<input id="variables_session" type="note" />-->
+      <html id="Filtre" />
+      <input id="liste_tableau" liste="liste" nom="donneeListe" droite="5,6,7"/>
+    </groupement>
+  </zone>
+</formConfigLayout>
+  
+    </user>
+  </localhost>
+</form>

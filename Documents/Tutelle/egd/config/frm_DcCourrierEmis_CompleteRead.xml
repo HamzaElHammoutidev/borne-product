@@ -1,0 +1,508 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+  <localhost>
+    <user>
+      <passageSession>
+        <nom></nom>
+        <valeur></valeur>
+      </passageSession>
+
+      <formConfig>
+        <name>frm_DcCourrierEmis_CompleteRead</name><!-- L'id html du formulaire : <form id="...  -->
+        <method>post</method>
+        <elements>
+          <variables_session>
+            <type>textarea</type>
+            <options>
+              <readonly/>
+              <value>Var session = ?</value>
+              <cols>100</cols> <rows>1</rows>
+            </options>
+          </variables_session>
+          <!-- ______________________________________________________
+                DESCRIPTION DU COURRIER
+          ___________________________________________________________ -->
+          <tout_sur_dccourrieremis>
+            <type>textarea</type>
+            <options>
+              <readonly/>
+              <cols>143</cols> <rows>17</rows>
+            </options>
+          </tout_sur_dccourrieremis>
+
+          <modif_contenu>
+            <type>hidden</type>
+          </modif_contenu>
+          <!-- ______________________________________________________
+                ZONE RELEVES DE COMPTE
+          ___________________________________________________________ -->
+
+          <listeSources>
+            <type>textarea</type>
+          </listeSources>
+          <listeCourrier>
+            <type>textarea</type>
+          </listeCourrier>
+          <ajoutSource>
+            <type>textarea</type>
+            <options>
+              <readonly/>
+              <cols>100</cols><!-- KLEE: A ne pas changer -->
+              <rows>3</rows>
+            </options>
+          </ajoutSource>
+
+          <listePiecesJointes>
+            <type>textarea</type>
+          </listePiecesJointes>
+          <ajoutPJ>
+            <type>textarea</type>
+            <options>
+              <readonly/>
+              <cols>100</cols><!-- KLEE: A ne pas changer -->
+              <rows>3</rows>
+            </options>
+          </ajoutPJ>
+
+          <ModifOptionsEnvoi>
+            <type>text</type>
+            <options>
+              <readonly/>
+            </options>
+          </ModifOptionsEnvoi>
+
+          <!-- <submitSauver>
+            <type>submit</type>
+            <options>
+              <label>Sauver</label>
+            </options>
+          </submitSauver> -->
+          <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Retour</label>
+            </options>
+          </submitAnnuler>
+        </elements>
+      </formConfig>
+
+      <!-- **************************************************************************
+      ____________   Configuration "métier" spécifique du formulaire    ___________
+      _______________________________________________________________________________ -->
+
+      <formConfigSql>
+        <defaultValues>
+          <!-- Lecture de l'objet présenté par le formulaire  -->
+          <champsTexte>
+            <defautValue>
+              <sql>
+              <!-- ATTENTION Tous les champs rapportes par le SELECT doivent avoir un element de meme nom -->
+              SELECT
+              CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+                , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+                , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+                , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+                , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+                , ' ; ObligationId=', IFNULL(%SESSION_ObligationId%,'null')
+                , ' ; DocumentId=', IFNULL(%SESSION_DocumentId%,'null')
+              ) AS variables_session;
+              </sql>
+            </defautValue>
+
+            <defautValue>
+              <sql>
+                SELECT CONCAT(
+                    'Destinataire : '
+                  , IFNULL(c.c_destinataire, 'inconnu')
+                  , '\nMaj le '
+                  , IFNULL(DATE_FORMAT(c.DMaj, '%%d%/%%m%/%%Y'), '?')
+                  , '\n\n'
+                  , 'Basé sur : Modele "'
+                  , IFNULL(c.m_Intitule, ' ? ')
+                  , '" - Variante "'
+                  , IFNULL(c.v_Intitule, ' ? ')
+                  , '"'
+                  , '\n\n'
+                  'Intitulé : ',IFNULL(c.Intitule,' ? ')
+                  ,'\n\n'
+                  ,'Statut : ',IFNULL(c.xStatut,' ? '), ' - ', IFNULL(histo.shortstatus,'')
+                  ,'\n'
+                  ,'Date réelle : ',IFNULL(DATE_FORMAT(c.DateReelle, '%%d%/%%m%/%%Y'),' ? ')
+                  , '\n\n'
+                  ,'Contrat associé : ',IFNULL(ob.Intitule,' ? '),' - ',IFNULL(ob.Reference,' ? ')
+                  ,'\n'
+                  ,'Correspondant associé : ',IF(pe.Denomination='inconnu',' ? ',pe.Denomination)
+                  ,'\n'
+                  ,'Bien associé : ',IFNULL(bi.Intitule,' ? ')
+                  ,'\n\n Options d''Envoi Postal : '
+                  <!--,IFNULL(n.LibelleLong,'-'),' / ',IFNULL(nb.LibelleLong,'-') ,' / Arch std : ',IFNULL(archs.LibelleCourt,'-'),' / Arch lég. : ',IFNULL(archs.LibelleCourt,'-'))-->
+                  ,IFNULL(n.LibelleLong,'-'),' / ',IFNULL(nb.LibelleLong,'-')
+                  )
+                        AS tout_sur_dccourrieremis
+                FROM    dccourrieremis_completeread c
+                  LEFT JOIN ob_obligation ob ON (c.fkOblig=ob.Id)
+                  LEFT JOIN pegenerique pe ON (c.fkPersonne=pe.Id)
+                  LEFT JOIN bi_bien bi ON (c.fkBien=bi.Id)
+                  left join nmdccoemisaffr n on (n.Name=c.Courrier_Envoi_Affr)
+                left join nmdccoemisnb_c nb on (nb.Name=c.Courrier_Envoi_NB_Couleur)
+                left join nmdccoemisarchstd archs on (archs.Name = c.ArchStdDuree)
+                left join nmdccoemisarchlegal archl on (archs.Name=c.ArchLegDuree)
+                left join histo_courrier histo ON (histo.id_doc=c.Id AND histo.id_client=c.fkClient AND histo.state=200)
+                WHERE c.Id=%SESSION_DocumentId%;
+              </sql>
+            </defautValue>
+
+            <defautValue for="listeCourrier" liste="liste">
+              <sql>
+                SELECT d.Id AS donneeListeCourrier
+                    , CONCAT(d.Intitule,IFNULL(CONCAT('.',d.xFormatFichier),'')) AS 'Nom du fichier'
+                    -- , IFNULL(CONCAT(d.TailleFichier,' ko'),'') AS 'Taille du fichier'
+                    , DATE_FORMAT(d.DMaj, '%%d%/%%m%/%%y %%H:%%i') AS 'Dernière maj'
+                    , CONCAT( '{'
+                            , '"icon":['
+                            , IF( d.Courrier_xType = 1
+                                , CASE
+                                    WHEN d.xStatut IN ('Envoye','EnvoyeManuellement') THEN
+                                      IFNULL(CONCAT('{"type" : "COURUPDATELOCK" , "action" : "", "class":"iconCourrierUpdateLock", "legend" : "Le courrier a déjà été envoyé et n''est donc plus modifiable" , "mode" : "popup"}'),'{}')
+                                    WHEN (d.xStatut IN ('SignatureSup','SignatureResp') AND FIND_IN_SET('SIGN_VAL', '%SESSION_Options%')) THEN
+                                      IFNULL(CONCAT('{"type" : "COURUPDATELOCK" , "action" : "", "class":"iconCourrierUpdateLock", "legend" : "Le courrier a déjà été signé et n''est donc plus modifiable" , "mode" : "popup"}'),'{}')
+                                    WHEN d.xStatut IN ('Initialise','OkPourFusion','Fusionner','EnvoiEnCours') THEN
+                                      IFNULL(CONCAT('{"type" : "COURUPDATELOCK" , "action" : "", "class":"iconCourrierUpdateLock", "legend" : "Le courrier n''est pas modifiable" , "mode" : "popup"}'),'{}')
+                                    WHEN d.xStatut IN ('Genere','OkPourEnvoi','EchecEnvoi','Echec') THEN
+                                      IFNULL(CONCAT('{"type" : "COURUPDATE" , "action" : "NONE:act_DcMoCorEmisCourrier_UpdateTexteCollabora?SESSION_ODTName=', d.Stock_doc_idSource, '", "class":"iconCourrierUpdate", "legend" : "Editer le courrier" , "mode" : "popup"}'),'{}')
+                                    ELSE
+                                      IFNULL(CONCAT('{"type" : "COURUPDATELOCK" , "action" : "", "class":"iconCourrierUpdateLock", "legend" : "Le courrier n''est pas modifiable" , "mode" : "popup"}'),'{}')
+                                  END
+                                , CASE
+                                    WHEN d.xStatut IN ('Envoye','EnvoyeManuellement') THEN
+                                      IFNULL(CONCAT('{"type" : "COURUPDATELOCK" , "action" : "", "class":"iconCourrierUpdateLock", "legend" : "Le courrier a déjà été envoyé et n''est donc plus modifiable" , "mode" : "popup"}'),'{}')
+                                    WHEN (d.xStatut IN ('SignatureSup','SignatureResp') AND FIND_IN_SET('SIGN_VAL', '%SESSION_Options%')) THEN
+                                      IFNULL(CONCAT('{"type" : "COURUPDATELOCK" , "action" : "", "class":"iconCourrierUpdateLock", "legend" : "Le courrier a déjà été signé et n''est donc plus modifiable" , "mode" : "popup"}'),'{}')
+                                    WHEN d.xStatut IN ('Initialise','OkPourFusion','Fusionner','EnvoiEnCours') THEN
+                                      IFNULL(CONCAT('{"type" : "COURUPDATELOCK" , "action" : "", "class":"iconCourrierUpdateLock", "legend" : "Le courrier n''est pas modifiable" , "mode" : "popup"}'),'{}')
+                                    WHEN d.xStatut IN ('Genere','OkPourEnvoi','EchecEnvoi','Echec') THEN
+                                      IFNULL(CONCAT('{"type" : "COURUPDATE" , "action" : "NONE:act_DcCourrierEmis_UpdateTexte?POST_id2update=', d.Id, '#et#SESSION_DocumentId=', d.Id, '#et#SESSION_dcType=DcCourrierEmis", "class":"iconCourrierUpdate", "legend" : "Editer le courrier" , "mode" : "nopopup"}'),'{}')
+                                    ELSE
+                                      IFNULL(CONCAT('{"type" : "COURUPDATELOCK" , "action" : "", "class":"iconCourrierUpdateLock", "legend" : "Le courrier n''est pas modifiable" , "mode" : "popup"}'),'{}')
+                                  END
+                                )
+                            , IF( !ISNULL(d.xFormatFichier)
+                                , CONCAT(',{"type" : "DOWNLOAD" , "action" : "DOWN:act_DownloadFile?SESSION_id2download=',d.Id, '", "class":"iconDownload", "legend" : "Télécharger le courrier" , "mode" : "nopopup"}')
+                                ,''
+                                )
+                            , ']}'
+                            ) AS 'ICON_ACTION'
+                FROM dccourrieremis d
+                WHERE d.fkClient=%SESSION_ClientId%
+                AND d.Id=%SESSION_DocumentId%
+                ORDER BY d.Intitule ASC ;
+              </sql>
+              <liste>donneeListeCourrier</liste>
+            </defautValue>
+
+            <defautValue for="listePiecesJointes" liste="liste">
+              <sql>
+                SELECT d.d_Id AS donneeListeDoc
+                , (IF(d.d_fkDossier=0,'Client','MP')) AS 'Dossier'
+                , DATE_FORMAT(IFNULL(d.d_DateReelle, d.d_DCreation), '%%d%/%%m%/%%y') AS 'Date'
+                , nat.LibelleCourt AS 'Nature'
+                , CONCAT(IFNULL(d.d_Intitule,''),'|', IFNULL(CONCAT('(',d.d_ChronoClientType,')'),'')) AS 'Intitulé'
+                , CONCAT(IFNULL(CONCAT(d.d_NbPages,' pg'),''),'|',IFNULL(CONCAT(d.d_TailleFichier,' ko'),'')) AS 'Nb pages|Taille'
+                , CONCAT('DOWN:act_', IF(LEFT(d.d_xType,4)='DcRp','DcRapport',d.d_xType), '_CompleteRead', '?SESSION_DocumentId=', d.d_Id) AS 'META_NAVIGATION'
+                , CONCAT('DOWN:act_', d.d_xType, '_Update?POST_id2update=', d.d_Id, '&amp;SESSION_DocumentId=', d.d_Id) AS 'META_NAVIGATION_UPDATE'
+                , CONCAT('DOWN:act_DcAttache_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', d.Id) AS 'META_NAVIGATION_DELETE'
+                , CONCAT('DOWN:act_DownloadFile?SESSION_id2download=',d.d_Id) AS 'META_NAVIGATION_DOWNLOAD'
+                FROM dccourrieremis_piecejointe d
+                LEFT JOIN nmdocnature nat ON (nat.Name=d.d_xNature)
+                      WHERE d.fkClient=%SESSION_ClientId%
+                        AND d.fkDossier=%SESSION_DossierId%
+                        AND d.a_fkDocPrincipal=%SESSION_DocumentId%
+
+                ORDER BY d.a_Ordre ASC ;
+              </sql>
+              <liste>donneeListeDoc</liste>
+              <tri>
+                <champ  libelle="Date">
+                  <champsql  ordre="croissant">IFNULL(d.d_DateReelle, d.d_DCreation) ASC</champsql>
+                  <champsql  ordre="decroissant">IFNULL(d.d_DateReelle, d.d_DCreation) DESC</champsql>
+                </champ>
+              </tri>
+            </defautValue>
+
+
+          </champsTexte>
+          <!-- _______  Liste de références  _____________ -->
+          <listesReference><!-- Liste des champs devant faire l'objet d'une requête SQL pour alimentation -->
+          </listesReference>
+
+        </defaultValues>
+
+        <defautValuesHtml>
+          <defautValue for="CourrierEmis">
+            <sql>
+              SELECT c.ChronoClientType AS c_Chrono
+              , REPLACE(IFNULL(c.c_destinataire, 'inconnu'), '\n', '&lt;br&gt;') AS c_Destinataire
+              , IFNULL(c.Commentaires, '-') AS c_commentaire
+              , IFNULL(DATE_FORMAT(c.DMaj, '%%d%/%%m%/%%y %%H:%%i'), '-') AS c_DateMaj
+              , IFNULL(c.m_Intitule, ' - ') AS cm_Intitule
+              , IFNULL(c.v_Intitule, ' - ') AS cv_Intitule
+              , IFNULL(c.Intitule,' - ') AS c_Intitule
+              , IFNULL(c.TypeEnvoi,' - ') AS c_TypeEnvoi
+              , IF(c.TypeEnvoi='Lettre',CONCAT(' (',IFNULL(n.LibelleCourt,'-'),' / ',IFNULL(nb.LibelleCourt,'-'),')'),'') AS 'c_OptionEnvoi'
+              , IFNULL(stat.LibelleCourt,' - ') AS c_Statut
+              , IF(histo.shortstatus IS NOT NULL, CONCAT('('
+                      , IF(c.xStatut='EchecEnvoi' AND c.TypeEnvoi!='Mail',IFNULL(CONCAT('\n',IF(CHAR_LENGTH(histo.shortstatus) #sup# 20,CONCAT(LEFT(histo.shortstatus,20),'...'),histo.shortstatus)),''),'')
+                      , IF(c.TypeEnvoi='Mail' and histo.shortstatus='EchecEnvoi' and c.xStatut!='EnvoyeManuellement' and c.xStatut!='EchecEnvoi', REPLACE(IFNULL(IF(CHAR_LENGTH(histo.shortstatus) #sup# 20,CONCAT(LEFT(histo.shortstatus,20),'...'),histo.shortstatus),''),'EchecEnvoi','Envoi en echec') ,'')
+                      , IF(c.TypeEnvoi!='Mail' and c.xStatut!='EnvoyeManuellement',IFNULL(CONCAT('\n',HtmlLinkLRAR(Courrier_NumLRAR)),''),'')
+                      , ')'
+                      ),'') AS c_histo
+              -- , IFNULL(histo.shortstatus,'') c_histo
+              , IFNULL(DATE_FORMAT(c.c_date, '%%d%/%%m%/%%Y'),' - ') AS c_Date
+              , IFNULL(ob.Intitule,' - ') AS ob_Intitule
+              , IF(pe.Denomination='inconnu',' - ',pe.Denomination) AS pe_Denomination
+              , IFNULL(bi.Intitule,' - ') AS bi_Intitule
+              , IFNULL(peRedac.trigramme,'-') AS c_Redac
+              , IF( m.DoubleSignature = 1
+                  , CONCAT (IFNULL(peResp.trigramme,' - '),' &lt;i&gt;(Principal)&lt;/i&gt;&lt;br/&gt;',IFNULL(peSup.trigramme,' - '),'&lt;i&gt;(Hiérarchique)&lt;/i&gt;')
+                  , IFNULL(peResp.trigramme,' - ')
+                  ) AS c_Sign
+               ,CASE
+                      WHEN (histo.provider='MailSmtp' and histo.shortstatus='EchecEnvoi') THEN CONCAT ('&lt;span style="color:DarkOrange;font-weight:bold;"&gt;',IFNULL(stat.LibelleCourt,' - '),'&lt;/span&gt;')
+                      WHEN (histo.provider='neopost' and histo.state>=200 and c.xStatut!='EnvoyeManuellement') THEN CONCAT ('&lt;span style="color:DarkOrange;font-weight:bold;"&gt;',IFNULL(stat.LibelleCourt,' - '),'&lt;/span&gt;')
+                      WHEN (histo.shortstatus != '' AND c.xStatut='EchecEnvoi') THEN CONCAT ('&lt;span style="color:DarkOrange;font-weight:bold;"&gt;',IFNULL(stat.LibelleCourt,' - '),'&lt;/span&gt;')
+                      WHEN (histo.shortstatus = '' AND c.xStatut='EchecEnvoi') THEN CONCAT ('&lt;span style="color:red@;font-weight:bold;"&gt;',IFNULL(stat.LibelleCourt,' - '),'&lt;/span&gt;')
+                      WHEN (c.xStatut='Envoye' OR histo.state=100) THEN CONCAT ('&lt;span style="color:green;font-weight:bold;"&gt;',IFNULL(stat.LibelleCourt,' - '),'&lt;/span&gt;')
+                      WHEN (c.xStatut='EnvoiEnCours') THEN CONCAT ('&lt;span style="color:DarkBlue;font-weight:bold;"&gt;',IFNULL(stat.LibelleCourt,' - '),'&lt;/span&gt;')
+                      WHEN (c.xStatut='OkPourEnvoi') THEN CONCAT ('&lt;span style="font-weight:bold;"&gt;',IFNULL(stat.LibelleCourt,' - '),'&lt;/span&gt;')
+                      ELSE CONCAT ('&lt;span&gt;',IFNULL(stat.LibelleCourt,' - '),'&lt;/span&gt;')
+                    END AS c_Statut_Style
+              FROM    dccourrieremis_completeread c
+              LEFT JOIN nmdccoemisaffr n on (n.Name=c.Courrier_Envoi_Affr)
+              LEFT JOIN nmdccoemisnb_c nb on (nb.Name=c.Courrier_Envoi_NB_Couleur)
+              LEFT JOIN ob_obligation ob ON (c.fkOblig=ob.Id)
+              LEFT JOIN pegenerique pe ON (c.fkPersonne=pe.Id)
+              LEFT JOIN bi_bien bi ON (c.fkBien=bi.Id)
+              left join nmdccoemisstatut stat on (stat.Name=c.xStatut)
+              -- left join histo_courrier histo ON (histo.id_doc=c.Id AND histo.id_client=c.fkClient AND histo.state=200)
+                left join
+                (SELECT h.id, h.id_doc, h.id_client, h.id_dossier, h.shortstatus, h.state, h.provider, h.message
+                  FROM histo_courrier h
+                  inner join (SELECT id_doc, id_client, id_dossier, max(id) max FROM histo_courrier where id_client=%SESSION_ClientId%  AND id_dossier=%SESSION_DossierId% group by id_doc, id_client, id_dossier) t on t.id_client=h.id_client and t.id_dossier=h.id_dossier and t.max=h.id
+                  where h.id_client=%SESSION_ClientId% AND h.id_dossier=%SESSION_DossierId%
+                ) histo
+                ON (histo.id_doc=c.Id AND histo.id_client=c.fkClient AND histo.id_dossier=c.fkdossier
+                AND ((histo.provider='neopost' and histo.state>=200) OR (c.TypeEnvoi='Mail' and histo.shortstatus='EchecEnvoi' and c.xStatut!='EnvoyeManuellement')))
+              left join peusers_shortread peRedac on peRedac.fkClient=c.fkClient AND peRedac.jos_users_id=c.fkRedacteur
+              left join peusers_shortread peResp on peResp.fkClient=c.fkClient AND peResp.jos_users_id=c.fkSignataire
+              left join peusers_shortread peSup on peSup.fkClient=c.fkClient AND peSup.jos_users_id=c.Rapport_param04
+              LEFT JOIN cor_ct_modele m ON m.fkClient = c.fkClient AND m.Name = c.xModele
+              WHERE c.fkClient=%SESSION_ClientId% AND c.Id=%SESSION_DocumentId%;
+            </sql>
+            <html>
+              <div style="width:60%; height:100%; float:left;" class="font_default_color"> 
+              <!-- <div class="font_default_color"> -->
+                <fieldset style="min-height:152px;">
+                  <legend><strong>Courrier </strong>n° chrono <b><var>c_Chrono</var></b></legend>
+                  <table>
+                    <tr><td valign="top" style="text-align:left;font-weight:bold;width:80px;">Intitulé : </td><td><var>c_Intitule</var></td></tr>
+                    <tr><td valign="top" style="text-align:left;font-weight:bold;">Modèle : </td><td><var>cm_Intitule</var></td></tr>
+                    <tr><td valign="top" style="text-align:left;font-weight:bold;">Variante : </td><td><var>cv_Intitule</var></td></tr>
+                    <tr><td valign="top" style="height:8px;" colspan="2"></td></tr>
+                    <tr><td valign="top" style="text-align:left;font-weight:bold;">Type d'envoi :</td><td><var>c_TypeEnvoi</var><i><var>c_OptionEnvoi</var></i></td></tr>
+                    <tr><td valign="top" style="height:8px;" colspan="2"></td></tr>
+                    <tr><td valign="top" style="text-align:left;font-weight:bold;">Destinataire : </td>
+                        <td style="padding:0;">
+                          <table style="margin:0;">
+                            <tr><td valign="top" style="text-align:right;font-style:italic;font-weight:bold;"><div class="infoBulle iconEnvoiPostal"></div></td><td><var>c_Destinataire</var></td></tr>
+                          </table>
+                        </td>
+                    </tr>
+                    <tr><td valign="top" style="text-align:left;font-weight:bold;">Commentaire : </td><td><var>c_commentaire</var></td></tr>
+                  </table>
+                </fieldset>
+              </div>
+              <div style="width:40%; height:100%; float:right;" class="font_default_color encadre">
+                <fieldset style="min-height:152px;">
+                  <legend><strong>Suivi du traitement</strong></legend>
+                  <table>
+                    <tr><td valign="top" style="text-align:left;font-weight:bold;width:80px;">Créé le : </td><td><var>c_Date</var></td></tr>
+                    <tr><td valign="top" style="text-align:left;font-weight:bold;">Dernière maj : </td><td><var>c_DateMaj</var></td></tr>
+                    <tr><td valign="top" style="height:8px;" colspan="2"></td></tr>
+                    <tr><td valign="top" style="text-align:left;font-weight:bold;">Statut :</td><td><var>c_Statut_Style</var> <i><var>c_histo</var></i></td></tr>
+                    <tr><td valign="top" style="height:8px;" colspan="2"></td></tr>
+                    <tr><td valign="top" style="text-align:left;font-weight:bold;">Rédacteur :  </td><td><var>c_Redac</var></td></tr>
+                    <tr><td valign="top" style="text-align:left;font-weight:bold;">Signataire(s) :  </td><td><var>c_Sign</var></td></tr>
+                  </table>
+                  
+                </fieldset>
+              </div>
+              <div style="width:100%;clear:both;" class="font_default_color">
+                <br/>
+                <fieldset>
+                <legend><strong>Rattachement</strong></legend>
+                  <table style="margin-bottom:0px;">
+                      <tr><td valign="top" style="text-align:left;font-weight:bold;width:120px;">Contrat : </td><td><var>ob_Intitule</var></td></tr>
+                      <tr><td valign="top" style="text-align:left;font-weight:bold;">Correspondant : </td><td><var>pe_Denomination</var></td></tr>
+                      <tr><td valign="top" style="text-align:left;font-weight:bold;">Bien : </td><td><var>bi_Intitule</var></td></tr>
+                  </table>
+                </fieldset>
+              </div>
+            </html>
+          </defautValue>
+          <defautValue for="OptionsEnvoi">
+            <sql>
+              SELECT IFNULL(n.LibelleLong,'-') AS n_Libelle
+              , IFNULL(nb.LibelleLong,'-') AS nb_Libelle
+              FROM    dccourrieremis_completeread c
+                left join nmdccoemisaffr n on (n.Name=c.Courrier_Envoi_Affr)
+                left join nmdccoemisnb_c nb on (nb.Name=c.Courrier_Envoi_NB_Couleur)
+                left join nmdccoemisarchstd archs on (archs.Name = c.ArchStdDuree)
+                left join nmdccoemisarchlegal archl on (archs.Name=c.ArchLegDuree)
+              WHERE c.fkClient=%SESSION_ClientId% AND c.Id=%SESSION_DocumentId%;
+            </sql>
+            <html>
+              <div class="font_default_color">
+                <fieldset>
+                  <legend><strong>Options d'envoi en ligne</strong></legend>
+                  <strong>Type d'envoi : </strong><var>n_Libelle</var><br/>
+                  <strong>Couleur : </strong><var>nb_Libelle</var>
+                </fieldset>
+              </div>
+            </html>
+          </defautValue>
+
+          <defautValue for="AlerteAdresse">
+            <sql>
+              SELECT IF(Courrier_AdresseControle(d.cour_destinataire),"Au moins une ligne de l'adresse est trop longue (supérieure à 50 caractères).&lt;br/&gt;L'envoi postal en ligne ne fonctionnera pas. Merci de corriger.","") AS Alerte
+              FROM tr_document d
+              WHERE d.fkClient = %SESSION_ClientId% AND d.Id=%SESSION_DocumentId%;
+            </sql>
+            <html>
+              <div class="font_warning_color" align="center" style="font-size: 9pt">
+                <p><b><var>Alerte</var></b></p>
+              </div>
+            </html>
+          </defautValue>
+
+          <defautValue for="InfoFonctionnementCourrier">
+            <sql>
+              select 1;
+            </sql>
+            <html>
+              <div class="font_default_color noteEncadre">
+                <ul>
+                  <li>Pour <b>modifier le contenu du courrier (éditer)</b> : veuillez cliquer sur l'icône <img src ="/img/mail-edit-icon.png" align="absmiddle"/> du tableau ci-dessous.</li>
+                  <li>Pour télécharger le courrier au format 'pdf': veuillez cliquer sur l'icône <img src ="/img/download.png" align="absmiddle"/>.</li>
+                </ul>
+                <i><u>Remarque</u> : Lorsqu'un courrier se trouve dans un statut incomplet, signé ou envoyé, il n'est plus modifiable et vous visualiserez l'icône <img src ="/img/mail-edit-icon_lock.png" align="absmiddle"/>.</i>
+              </div>
+            </html>
+          </defautValue>
+            
+          <defautValue for="e_apercu">
+            <sql>
+              SELECT d.Id AS DocumentId
+                FROM tr_document d
+                WHERE d.fkClient = %SESSION_ClientId%
+                  AND d.Id = %SESSION_DocumentId%;
+            </sql>
+            <html>
+              <div class="font_default_color center">
+                <div id="thumbnail" data-document-id="#var#DocumentId#/var#"></div>
+              </div>
+            </html>
+          </defautValue>
+        
+        </defautValuesHtml>
+
+        <liens>
+          <lien id="DownloadPDF">
+            <sql>SELECT IF(doc.xStatut IN('Initialise','OkPourFusion','Fusionne'), '',doc.Doc_Nom) as nom, doc.Url_Acces_Doc as adresse, doc.xStockage, doc.TailleFichier, doc.Id FROM dccourrieremis doc
+              WHERE doc.fkclient=%SESSION_ClientId% AND doc.Id=%SESSION_DocumentId%;</sql>
+          </lien>
+          <lien id="DownloadRTF">
+            <sql>
+              SELECT IF(doc.xStatut IN('Genere','OkPourEnvoi')
+                    ,IF(doc.Dcreation>'2010-12-25' AND IFNULL(doc.Courrier_xType,0)!=1
+                        , REPLACE(doc.Doc_Nom,'.pdf','.rtf')
+                        , REPLACE(doc.Doc_Nom,'.pdf','.odt')
+                    )
+                    , IFNULL(doc.Intitule,'')
+                  ) as nom
+                  , IF(doc.xStatut IN('Genere','OkPourEnvoi')
+                    ,doc.Url_Acces_DocSource
+                    , ''
+                    ) as adresse,
+                  true as docSource,
+                  doc.Id
+              FROM dccourrieremis doc
+              WHERE doc.fkclient=%SESSION_ClientId% AND doc.Id=%SESSION_DocumentId%;
+            </sql>
+          </lien>
+          <lien id="GenerateDownloadPDF">
+            <sql>SELECT IF(doc.Dcreation>'2010-12-25' AND (doc.xStatut IN('Initialise','OkPourFusion','Fusionne')), doc.Doc_Nom,IFNULL(doc.Intitule,'')) as nom , doc.Url_JasperPDF as adresse, doc.xStockage, doc.TailleFichier, doc.Id FROM dccourrieremis doc
+              WHERE doc.fkclient=%SESSION_ClientId% AND doc.Id=%SESSION_DocumentId%;
+            </sql>
+          </lien>
+          <!--<lien id="GenerateDownloadRTF">
+            <sql>SELECT IF(doc.Dcreation>'2010-12-25', REPLACE(doc.Doc_Nom,'.pdf','.rtf'),REPLACE(doc.Doc_Nom,'.pdf','.odt')) as nom, doc.Url_JasperRTF as adresse FROM dccourrieremis doc
+              WHERE doc.fkclient=%SESSION_ClientId% AND doc.fkDossier=%SESSION_DossierId% AND doc.Id=%SESSION_DocumentId%;</sql>
+          </lien>-->
+        </liens>
+
+        <!-- ________	SQL des actions  ______________ -->
+        <actions>
+          <submitSauver>
+            <validation>
+              <sql></sql>
+            </validation>
+          </submitSauver>
+        </actions>
+      </formConfigSql>
+
+      <!-- ______________________________________________________
+          Mise en page du formulaire
+      ______________________________________________________ -->
+      <formConfigLayout delete="DOWN:act_DcCourrierEmis_Delete?SESSION_HierarchiqueRetourN=1#et#POST_id2delete=%SESSION_DocumentId%" update="DOWN:act_DcCourrierEmis_Update?POST_id2update=%SESSION_DocumentId%">
+        <zone titre="Caractéristiques du courrier" id="zone1">
+          <groupement type="static">
+            <html id="CourrierEmis" />
+          </groupement>
+        </zone>
+        <zone titre="Visualisation et modification du courrier" id="zone2">
+          <groupement>
+            <html id="InfoFonctionnementCourrier" />
+            <input id="listeCourrier" liste="liste" nom="donneeListeCourrier" />
+          </groupement>
+          @###PRE_XML_IF condition ="SELECT ValeurPreference_v3(89, %SESSION_ClientId%, 0, 0, 'CourAffichageVign', 'STD');" ###@
+          <groupement>
+            <html id="e_apercu" />
+          </groupement>
+          @###PRE_XML_END_IF ###@
+        </zone>
+        <zone titre="Pièces jointes (utilisé pour l'envoi du courrier en ligne)" id="zone3">
+          <groupement>
+            <input id="listePiecesJointes" liste="liste" />
+            <input id="ajoutPJ" bouton="bas"> 
+              <lienPopup libelle="Joindre un document au courrier" url="NOPOPUP" idForm="DOWN:act_DcCourrierEmis_ChoixPJ?SESSION_FiltreName=#et#SESSION_ProcessName=prc_CourrierEmis_ChoixPJ#et#SESSION_ctxDcCourrierEmisChoixPJFiltre=||||||||"/>
+            </input>
+          </groupement>
+        </zone>
+        <zone titre="Options d'envoi (utilisé pour l'envoi du courrier en ligne)" id="zone3">
+          <groupement>
+            <html id="AlerteAdresse" />
+            <html id="OptionsEnvoi" />
+            <input id="ModifOptionsEnvoi" bouton="bas">
+              <lienPopup libelle="Modifier les options d'envoi" url="#" idForm="DOWN:act_DcCourrierEmis_ChoixEnvoi"/>
+            </input>
+          </groupement>
+        </zone>
+        <zone titre="Compatibilité RTF/ODT" id="zone4">
+          <groupement>
+            <liens libelle="Télécharger la version RTF/ODT" id="DownloadRTF"/>
+          </groupement>
+        </zone>
+      </formConfigLayout>
+    </user>
+  </localhost>
+</form>

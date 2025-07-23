@@ -1,0 +1,293 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><!-- Le nom de la balise principale n'a pas d'impact -->
+<localhost><!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+<user><!-- On pourra réduire d'un niveau ici -->
+
+<!-- ______________________________________________________
+
+      Configuration Zend du formulaire
+
+______________________________________________________ -->
+
+<formConfig>
+  <name>frm_DoDossier_Gestion_Update</name><!-- L'id html du formulaire : <form id="...  -->
+  <method>post</method>
+  <elements>
+    <!-- ______________________________________________________
+          FICHE PERSONNE
+    ______________________________________________________ -->
+    <Entite>
+      <type>Text</type>
+      <options>
+        <label>Entité</label>
+        <required>True</required>
+      </options>
+    </Entite>
+    <delegue><!-- L'id html du champ -->
+      <type>Text</type>
+      <options>
+        <label>Mandataire</label>
+        <required>True</required>
+      </options>
+    </delegue>
+    <gestion>
+      <type>Text</type>
+      <options>
+        <label>Administratif</label>
+      </options>
+    </gestion>
+    <comptabilite>
+      <type>Text</type>
+      <options>
+        <label>Comptabilité</label>
+      </options>
+    </comptabilite>
+    <patrimoine>
+      <type>Text</type>
+      <options>
+        <label>Patrimoine</label>
+      </options>
+    </patrimoine>
+    <juridique>
+      <type>Text</type>
+      <options>
+        <label>Juridique</label>
+      </options>
+    </juridique>
+    <reference>
+      <type>text</type>
+      <options>
+        <label>Réf. interne</label>
+      </options>
+    </reference>
+    <reference2>
+      <type>text</type>
+      <options>
+        <label>Réf. externe</label>
+      </options>
+    </reference2>
+    <note_03>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>
+En cas de changement de responsables du dossier, souhaitez-vous transférer également les données suivantes ?
+(Les alertes actives sont dans tous les cas retirées à l'ancien responsable et recréées au nouveau dès le lendemain matin)</value>
+        <cols>145</cols>
+        <rows>2</rows>
+      </options>
+    </note_03>
+    <e_MajDocumentsGed>
+      <type>checkbox</type>
+      <options>
+        <label>Documents à traiter (GED avancée)</label>
+      </options>
+    </e_MajDocumentsGed>
+    <e_MajTaches>
+      <type>checkbox</type>
+      <options>
+        <label>Tâches actives</label>
+      </options>
+    </e_MajTaches>
+    <submitValider>
+      <type>submit</type>
+      <options>
+        <label>Valider</label>
+      </options>
+    </submitValider>
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+      <label>Retour</label>
+      </options>
+    </submitAnnuler>
+  </elements>
+</formConfig>
+<!-- ______________________________________________________
+    Configuration "métier" spécifique du formulaire
+______________________________________________________ -->
+<formConfigSql><!-- Exemple d'architecture pour les requêtes SQL -->
+  <!-- _____________________________________________
+        Alimentation des champs
+  _____________________________________________ -->
+  <defaultValues>
+    <champsTexte>
+      <defautValue>
+        <sql> SELECT fkEntite AS Entite
+        ,fkUserTuteur AS delegue
+        ,fkUserAdmin AS gestion
+        ,fkUserCompta AS comptabilite
+        ,fkUserPatrim AS patrimoine
+        ,fkUserJuridi AS juridique
+        ,Ref AS reference
+        ,Ref2 AS reference2
+        FROM do_dossier
+        WHERE Id=%SESSION_DossierId% and fkClient=%SESSION_ClientId%;
+        </sql>
+      </defautValue>
+      <defautValue for="Entite" liste="liste" execution="noExecution">
+        <sql>
+          SELECT en.Id AS id, en.LibelleCourt AS Libelle
+          FROM do_entite en
+          WHERE en.fkClient= %SESSION_ClientId%;
+        </sql>
+        <valueCol>id</valueCol>
+        <labelCol>Libelle</labelCol>
+      </defautValue>
+      <defautValue for="delegue" liste="liste" execution="noExecution">
+        <sql>
+        SELECT  j.jos_users_id AS id
+          , IF(uti_si_actif=0
+            , CONCAT('&lt;FONT color="grey"&gt;', j.Denomination_NP_initiale , '&lt;/FONT&gt;')
+            , j.Denomination_NP_initiale) AS Name
+          , IF(uti_si_actif=0, 'Utilisateur archivé', j.fon_libelle) AS cadregroup
+        FROM peusers_shortread_profil j
+        WHERE j.fkClient=%SESSION_ClientId%
+        order by uti_si_actif DESC,j.fon_id,j.name;
+        </sql>
+        <valueCol>id</valueCol>
+        <labelCol>Name</labelCol>
+        <group>cadregroup</group>
+      </defautValue>
+      <defautValue for="gestion" liste="liste" execution="noExecution">
+        <sql>
+        SELECT  j.jos_users_id AS id
+          , IF(uti_si_actif=0
+            , CONCAT('&lt;FONT color="grey"&gt;', j.Denomination_NP_initiale , '&lt;/FONT&gt;')
+            , j.Denomination_NP_initiale) AS Name
+          , IF(uti_si_actif=0, 'Utilisateur archivé', j.fon_libelle) AS cadregroup
+        FROM peusers_shortread_profil j
+        WHERE j.fkClient=%SESSION_ClientId%
+        order by uti_si_actif DESC,j.fon_id,j.name;
+        </sql>
+        <valueCol>id</valueCol>
+        <labelCol>Name</labelCol>
+        <pHolderLabel></pHolderLabel>
+        <pHolderValue>NULL</pHolderValue>
+        <group>cadregroup</group>
+      </defautValue>
+      <defautValue for="comptabilite" liste="liste" execution="noExecution">
+        <sql>
+        SELECT  j.jos_users_id AS id
+          , IF(uti_si_actif=0
+            , CONCAT('&lt;FONT color="grey"&gt;', j.Denomination_NP_initiale , '&lt;/FONT&gt;')
+            , j.Denomination_NP_initiale) AS Name
+          , IF(uti_si_actif=0, 'Utilisateur archivé', j.fon_libelle) AS cadregroup
+        FROM peusers_shortread_profil j
+        WHERE j.fkClient=%SESSION_ClientId%
+        order by uti_si_actif DESC,j.fon_id,j.name;
+        </sql>
+        <valueCol>id</valueCol>
+        <labelCol>Name</labelCol>
+        <pHolderLabel></pHolderLabel>
+        <pHolderValue>NULL</pHolderValue>
+        <group>cadregroup</group>
+      </defautValue>
+      <defautValue for="patrimoine" liste="liste" execution="noExecution">
+        <sql>
+        SELECT  j.jos_users_id AS id
+          , IF(uti_si_actif=0
+            , CONCAT('&lt;FONT color="grey"&gt;', j.Denomination_NP_initiale , '&lt;/FONT&gt;')
+            , j.Denomination_NP_initiale) AS Name
+          , IF(uti_si_actif=0, 'Utilisateur archivé', j.fon_libelle) AS cadregroup
+        FROM peusers_shortread_profil j
+        WHERE j.fkClient=%SESSION_ClientId%
+        order by uti_si_actif DESC,j.fon_id,j.name;
+        </sql>
+        <valueCol>id</valueCol>
+        <labelCol>Name</labelCol>
+        <pHolderLabel></pHolderLabel>
+        <pHolderValue>NULL</pHolderValue>
+        <group>cadregroup</group>
+      </defautValue>
+      <defautValue for="juridique" liste="liste" execution="noExecution">
+        <sql>
+        SELECT  j.jos_users_id AS id
+          , IF(uti_si_actif=0
+            , CONCAT('&lt;FONT color="grey"&gt;', j.Denomination_NP_initiale , '&lt;/FONT&gt;')
+            , j.Denomination_NP_initiale) AS Name
+          , IF(uti_si_actif=0, 'Utilisateur archivé', j.fon_libelle) AS cadregroup
+        FROM peusers_shortread_profil j
+        WHERE j.fkClient=%SESSION_ClientId%
+        order by uti_si_actif DESC,j.fon_id,j.name;
+        </sql>
+        <valueCol>id</valueCol>
+        <labelCol>Name</labelCol>
+        <pHolderLabel></pHolderLabel>
+        <pHolderValue>NULL</pHolderValue>
+        <group>cadregroup</group>
+      </defautValue>
+    </champsTexte>
+    <!-- _____________________________________________
+          Champs simples
+    _____________________________________________ -->
+    <!-- _____________________________________________
+          Liste de références
+    _____________________________________________ -->
+  </defaultValues>
+  <liens>
+  </liens>
+  <!-- _____________________________________________
+          SQL des actions
+  _____________________________________________ -->
+  <actions>
+    <submitValider>
+      <validation>
+        <sql>
+          CALL PS_Dossier_Orga_Update_Val_v03(%SESSION_UserId%
+                  , %SESSION_ClientId%
+                  , %SESSION_DossierId%
+                  , @xml
+                  , %FIELD_Entite%
+                  , %FIELD_delegue%
+                  , %FIELD_gestion% 
+                  , %FIELD_comptabilite%
+                  , %FIELD_patrimoine%
+                  , %FIELD_juridique%
+                  , %FIELD_reference%
+                  , %FIELD_reference2%
+                  , %FIELD_e_MajDocumentsGed%
+                  , %FIELD_e_MajTaches%);
+          SELECT @xml;
+        </sql>
+      </validation>
+    </submitValider>
+  </actions>
+</formConfigSql>
+
+<!-- ______________________________________________________
+
+    Mise en page du formulaire
+
+______________________________________________________ -->
+<formConfigLayout>
+  <!-- Dans ce genre de formulaire avec des boutons popup, il est important d'indiquer quel est le numéro de la zone où on se trouve: cela servira à positionner le bouton -->
+  <zone titre="Gestion du dossier" id="zone1">
+    <groupement>
+      <input id="Entite" taille="large" class="ListeAutoComplete"/>
+      <input id="reference" taille="large"/>
+    </groupement>
+    <groupement>
+      <input id="delegue" taille="large" class="ListeAutoComplete"/>
+      <input id="reference2" taille="large"/>
+    </groupement>
+    <groupement>					
+      <input id="gestion" taille="large" class="ListeAutoComplete"/>
+      <input id="patrimoine" taille="large" class="ListeAutoComplete"/>
+    </groupement>
+    <groupement>					
+      <input id="comptabilite" taille="large" class="ListeAutoComplete"/>
+      <input id="juridique" taille="large" class="ListeAutoComplete"/>
+    </groupement>
+    <groupement alignement="vertical">
+      <input id="note_03" type="note"/>
+      <input id="e_MajTaches"/>
+      <input id="e_MajDocumentsGed"/>
+    </groupement>
+  </zone>
+  
+</formConfigLayout>
+
+</user>
+</localhost>
+</form>

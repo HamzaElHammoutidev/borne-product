@@ -1,0 +1,385 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+<localhost>
+<user>
+
+<!-- ______________	Configuration Zend du formulaire
+______________________________________________________ -->
+
+<formConfig>
+  <name>frm_RcRecoMonoEcriture_CreateGlobal</name>
+  <method>post</method>
+  <elements>
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols>
+        <rows>1</rows>
+      </options>
+    </variables_session>
+    <!-- Eléments de la zone IDENTITE -->
+    <Commentaires>
+      <type>textarea</type>
+      <options>
+        <cols>92</cols>
+        <rows>3</rows>
+      </options>
+    </Commentaires>
+    <CritereLibelle>
+      <type>text</type>
+      <options>
+        <label>Texte recherché dans les libellés de l'opération</label>
+        <infoBulle>la recherche s'effectue a la fois sur le libellé principal et les libellés complémentaires (commentaires)</infoBulle>
+        <required>true</required>
+      </options>
+    </CritereLibelle>
+    <CritereSyntaxe>
+      <type>text</type>
+      <options>
+        <label>Mode de saisie</label>
+        <infoBulle>Si vous ne connaissez pas la syntaxe du mode avancé, il est préférable de rester en mode simple</infoBulle>
+      </options>
+    </CritereSyntaxe>
+    <CritereMontantSens>
+      <type>text</type>
+      <options>
+        <label>Sens de l'opération</label>
+        <required>true</required>
+      </options>
+    </CritereMontantSens>
+    
+    <LibelleVisuelValeur>
+      <type>text</type>
+    </LibelleVisuelValeur>
+    <LibelleVisuelAction>
+      <type>text</type>
+      <options>
+        <required>True</required>
+      </options>
+    </LibelleVisuelAction>
+
+    <xCleComptableValeur>
+      <type>text</type>
+    </xCleComptableValeur>
+    <xCleComptableAction>
+      <type>text</type>
+      <options>
+        <required>True</required>
+      </options>
+    </xCleComptableAction>
+
+    <xModePaiementValeur>
+      <type>text</type>
+    </xModePaiementValeur>
+    <xModePaiementAction>
+      <type>text</type>
+      <options>
+        <required>True</required>
+      </options>
+    </xModePaiementAction>
+
+    <note_01>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>N.B. : Si l'action choisie est "Ne pas affecter" ou "Utiliser la valeur définie dans le contrat" la champ Valeur sera ignoré.
+        </value>
+        <cols>145</cols>
+        <rows>1</rows>
+      </options>
+    </note_01>
+
+    <note_02>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Indiquez dans le champ ci-dessous la chaîne de caractères qui permettra à Proxima de reconnaître les libellés des opérations téléchargées.
+Attention à trouver une chaîne discriminante mais pas trop. Par exemple "QUITTANCE" ne sera pas suffisamment discriminant car Proxima reconnaîtra trop d'opérations (QUITTANCE EDF, QUITTANCE SFR...). A l'inverse "QUITTANCE EDF 01/2012" sera trop discriminant car il contient une date qui varie.
+        </value>
+        <cols>145</cols>
+        <rows>3</rows>
+      </options>
+    </note_02>
+
+    <xProcessMode>
+      <type>text</type>
+      <options>
+        <label>Statut de l'opération</label>
+        <infoBulle>Indiquez le statut que vous souhaitez donner à l'écriture une fois reconnue</infoBulle>
+      </options>
+    </xProcessMode>
+
+    <!-- Les boutons de niveau formulaire -->
+    <submitValider>
+      <type>submit</type>
+      <options>
+        <label>Valider</label>
+      </options>
+    </submitValider>
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Annuler</label>
+      </options>
+    </submitAnnuler>
+  </elements>
+</formConfig>
+
+<!-- ________________ Configuration "métier" spécifique du formulaire ______________________ -->
+<formConfigSql>
+  <defaultValues>
+    <!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+            , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+            , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+            , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+            , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+          ) AS variables_session;
+        </sql>
+      </defautValue>
+      <defautValue>
+        <sql>
+SELECT  'NO'      AS xCleComptableAction
+      , 'NO'      AS xModePaiementAction
+      , 'NO'      AS LibelleVisuelAction
+      , 'AUTO'    AS xProcessMode
+      , 'BOTH'    AS CritereMontantSens
+      , 0         AS CritereSyntaxe;
+        </sql>
+      </defautValue>
+
+      <defautValue for="xCleComptableValeur" liste="liste">
+        <sql>
+SELECT  pc.CleComptable                                 AS Cle
+      , CONCAT(pc.CleComptable, ' - ', pc.LibelleLong)  AS Libelle
+      , CONCAT(pc.N1_Code, ' - ', pc.N1_LibelleLong)    AS cadre1
+      , CONCAT(pc.N2_Code, ' - ', pc.N2_LibelleLong)    AS cadre2
+      , pc.CleComptable                                 AS JsBase_Compare
+      , 'SET'                                           AS xCleComptableAction_input
+  FROM (
+        SELECT DISTINCT pch.CleComptable                        AS CleComptable
+              , IFNULL(pch1.LibelleCourt, pch.LibelleCourt)     AS LibelleCourt
+              , IFNULL(pch1.LibelleLong , pch.LibelleLong)      AS LibelleLong
+              , pcc1.Code                                       AS N1_Code
+              , pcc1.LibelleCourt                               AS N1_LibelleCourt
+              , pcc1.LibelleLong                                AS N1_LibelleLong
+              , pcc2.Code                                       AS N2_Code
+              , pcc2.LibelleCourt                               AS N2_LibelleCourt
+              , pcc2.LibelleLong                                AS N2_LibelleLong
+              , IFNULL(pch1.Visible, pch.Visible)               AS Visible
+          FROM cpta_plancomptable_histo pch
+            LEFT JOIN cpta_plancomptable_histo pch1         -- lecture des éventuelles surcharges privées
+            -- ATTENTION : nécessaire d'utiliser le %SESSION_ClientId% et non pch.fkClient car les pch ne sont pas tous privées
+                ON  pch1.fkClient = %SESSION_ClientId%
+                AND pch1.fkDossier = 0
+                AND pch1.xPlanType ='GestionMajeurProtege'
+                AND pch1.CleComptable = pch.CleComptable
+            LEFT JOIN cpta_plancomptable_cadre pcc1
+                ON  pcc1.fkClient = 0
+                AND pcc1.xPlanType='GestionMajeurProtege'
+                AND pcc1.Code = LEFT(pch.CleComptable, 1)
+              LEFT JOIN cpta_plancomptable_cadre pcc2
+                ON  pcc2.fkClient = 0
+                AND pcc2.xPlanType = 'GestionMajeurProtege'
+                AND pcc2.Code = LEFT(pch.CleComptable, 2)
+          WHERE pch.fkClient IN (0, %SESSION_ClientId%)   -- On veut les clés publics (0) et les clés privées (%SESSION_ClientId%)
+            AND pch.fkDossier = 0
+            -- Attention : xPlanType est indispensable car il permet d'empêcher
+            -- que les codes des cptes du client ne se propagent
+            AND pch.xPlanType = 'GestionMajeurProtege'
+        ) pc
+  WHERE pc.Visible = 1
+    AND pc.CleComptable REGEXP '^6|^7|^58'
+  ORDER BY pc.CleComptable;
+        </sql>
+        <groupList>
+          <group>cadre1</group>
+          <group>cadre2</group>
+        </groupList>
+        <valueCol>Cle</valueCol>
+        <labelCol>Libelle</labelCol>
+        <pHolderLabel>Choisir une catégorie</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+
+      <defautValue for="xCleComptableAction" liste="liste">
+        <sql> 
+  (SELECT 'NO' AS Name, 'Ne pas affecter' AS Libelle)
+UNION
+  (SELECT 'SET' AS Name, 'Affecter la valeur définie ci-contre >>>' AS Libelle)
+ORDER BY Libelle;
+        </sql>
+        <valueCol>Name</valueCol>
+        <labelCol>Libelle</labelCol>
+      </defautValue>
+
+      <defautValue for="xModePaiementValeur" liste="liste">
+        <sql>	
+SELECT  Name            AS Name
+      , LibelleLong     AS LibelleLong
+      , Name            AS JsBase_Compare
+      , 'SET'           AS xModePaiementAction_input
+  FROM nmmodepaiement
+  ORDER BY LibelleLong;
+        </sql>
+        <valueCol>Name</valueCol>
+        <labelCol>LibelleLong</labelCol>
+        <pHolderLabel>Choisir un mode de paiement</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+
+      <defautValue for="xModePaiementAction" liste="liste">
+        <sql>
+  (SELECT 'NO' AS Name, 'Ne pas affecter' AS Libelle)
+UNION
+  (SELECT 'SET' AS Name, 'Affecter la valeur définie ci-contre >>>' AS Libelle)
+ORDER BY Libelle;
+        </sql>
+        <valueCol>Name</valueCol>
+        <labelCol>Libelle</labelCol>
+      </defautValue>
+
+      <defautValue for="LibelleVisuelAction" liste="liste">
+        <sql> 
+  (SELECT 'NO' AS Name, 'Ne pas affecter' AS Libelle)
+UNION
+  (SELECT 'SET' AS Name, 'Affecter la valeur définie ci-contre >>>' AS Libelle)
+ORDER BY Libelle;
+        </sql>
+        <valueCol>Name</valueCol>
+        <labelCol>Libelle</labelCol>
+      </defautValue>
+
+      <defautValue for="xProcessMode" liste="liste">
+        <sql>
+  SELECT 'SEMIAUTO' AS Name, 'Non rapprochée' AS Libelle
+UNION
+  SELECT 'AUTO' AS Name, 'Rapprochée' AS Libelle;
+        </sql>
+        <valueCol>Name</valueCol>
+        <labelCol>Libelle</labelCol>
+      </defautValue>
+
+      <defautValue for="CritereMontantSens" liste="liste">
+        <sql>
+  SELECT 'D' AS Name, 'Débit' AS Libelle
+UNION
+  SELECT 'C' AS Name, 'Crédit' AS Libelle
+UNION
+  SELECT 'BOTH' AS Name, 'Les deux' AS Libelle;
+        </sql>
+        <valueCol>Name</valueCol>
+        <labelCol>Libelle</labelCol>
+      </defautValue>
+
+      <defautValue for="CritereSyntaxe" liste="liste">
+        <sql>
+SELECT Name, LibelleLong
+  FROM nmrcsyntax;
+        </sql>
+        <valueCol>Name</valueCol>
+        <labelCol>LibelleLong</labelCol>
+      </defautValue>
+
+    </champsTexte>
+  </defaultValues>
+
+<!-- ______________________	SQL d'alimentation des liens __________________________________ -->
+<!--  
+  <liens>
+  </liens>
+  -->
+
+<!-- ______________________	SQL d'execution des actions ___________________________________ -->
+  <actions>
+    <submitValider>
+      <validation>
+        <sql>
+CALL PS_RcRecoMonoEcriture_Create_Val(@xml
+                                    , %SESSION_UserId%, %SESSION_ClientId%
+                                    , -1          -- la valeur -1 indique que c'est valable pour tous les dossiers
+                                    , 0
+                                    , 'RcRecoMonoEcriture', %FIELD_CritereLibelle%
+                                    , 'INACTIF', null
+                                    , 'OBLIGATOIRE', %FIELD_CritereLibelle%, %FIELD_CritereSyntaxe%
+                                    , 'INACTIF', null
+                                    , 'INACTIF', null
+                                    , IF(%FIELD_CritereMontantSens%='BOTH','INACTIF','OBLIGATOIRE')
+                                    , IF(%FIELD_CritereMontantSens%='BOTH',null,%FIELD_CritereMontantSens%)
+                                    , %FIELD_Commentaires%
+                                    , null
+                                    , 'PERMANENT'
+                                    , 'Ec complémentaire'
+                                    , 'UPDATE'
+                                    , 'NO', null
+                                    , %FIELD_xCleComptableAction%, %FIELD_xCleComptableValeur%
+                                    , %FIELD_LibelleVisuelAction%, %FIELD_LibelleVisuelValeur%
+                                    , 'NO', null
+                                    , 'NO', null
+                                    , %FIELD_xModePaiementAction%, %FIELD_xModePaiementValeur%
+                                    , null
+                                    , %FIELD_xProcessMode%
+                                    );
+SELECT @xml;
+        </sql>
+      </validation>
+    </submitValider>
+  </actions>
+</formConfigSql>
+
+<!-- _________________________________________________________________________
+                Mise en page du formulaire
+        ______________________________________________________________________________ -->
+<formConfigLayout>
+
+  <zone titre="Critère de recherche" id="zone2">
+    <!--<groupement alignement="vertical">	
+            <input id="note_01" type="note"/>
+          </groupement> -->
+    <groupement>
+      <input id="note_02" type="note"/>
+    </groupement>
+    <groupement>
+      <input id="CritereLibelle" taille="xl" />
+      <input id="CritereSyntaxe" taille="small" class="ListeAutoComplete"/>
+    </groupement>
+    <groupement>
+      <input id="CritereMontantSens" taille="small" class="ListeAutoComplete" />
+    </groupement>
+  </zone>
+  <zone titre="Affectation" id="zone3">
+    <groupement libelle="Clé comptable" alignement="horizontal" position="top">
+      <input id="xCleComptableAction" taille="large" class="ListeAutoComplete" />
+      <input id="xCleComptableValeur" taille="large" class="ListeAutoComplete" />
+    </groupement>
+    <groupement libelle="Mode de paiement" alignement="horizontal" position="top">
+      <input id="xModePaiementAction" taille="large" class="ListeAutoComplete"/>
+      <input id="xModePaiementValeur" taille="large" class="ListeAutoComplete" />
+    </groupement>
+    <groupement libelle="Nouveau libellé" alignement="horizontal" position="top">
+      <input id="LibelleVisuelAction" taille="large" class="ListeAutoComplete" />
+      <input id="LibelleVisuelValeur" taille="xl"/>
+    </groupement>
+    <groupement alignement="vertical">	
+      <input id="note_01" type="note"/>
+    </groupement>
+    <groupement alignement="vertical">	
+      <input id="xProcessMode"  taille="large" class="ListeAutoComplete" />
+    </groupement>
+  </zone>
+  <zone titre="Commentaires" id="zone1">
+    <groupement alignement="vertical">
+      <input id="Commentaires" taille="xl" />
+    </groupement>
+  </zone>
+
+</formConfigLayout>
+
+</user>
+</localhost>
+</form>

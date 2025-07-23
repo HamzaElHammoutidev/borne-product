@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+  <localhost>
+    <user>
+
+	<passageSession>
+		<nom>SitAssietteId</nom>
+		<valeur>%POST_id2update%</valeur>
+	</passageSession>
+
+<!-- ****************************************************
+*********  Configuration Zend du formulaire  ************
+********************************************************* -->
+<formConfig>
+	<name>frm_SitAssiette_UpdateFinancement</name>
+	<method>post</method>
+	<elements>
+		<!-- Elements -->
+		<e_DescriptionAssiette>
+			<type>textarea</type>
+			<options>
+				<readonly/>
+				<cols>100</cols><rows>2</rows>
+			</options>
+		</e_DescriptionAssiette>
+
+		<e_NoteFinancement>
+			<type>textarea</type>
+			<options>
+				<readonly/>
+				<cols>100</cols><rows>2</rows>
+				<value>L'organisme financeur est celui qui verse la prestation sociale la plus élevée parmi la liste indiquée.
+Indiquez ci-dessous quelle est cette allocation et l'organisme qui la verse.</value>
+			</options>
+		</e_NoteFinancement>
+		<e_xAllocPrincipale>
+            <type>select</type>
+            <options>
+              <label>Principale prestation sociale</label>
+              <required>True</required>
+            </options>
+		</e_xAllocPrincipale>
+
+		<!-- Boutons action -->
+		<submitSauver>
+			<type>submit</type>
+			<options>
+				<label>Sauver</label>
+			</options>
+		</submitSauver>
+		<submitAnnuler>
+			<type>submit</type>
+			<options>
+				<label>Annuler</label>
+			</options>
+		</submitAnnuler>
+
+	</elements>
+</formConfig>
+
+
+<!-- **************************************************
+*******  Comportement "métier" du formulaire    *******
+******************************************************* -->
+<formConfigSql>
+
+	<defaultValues>
+		<!-- ______  SQL de lecture de l'objet affiche  ___________ -->
+		<champsTexte>
+			<defautValue>
+				<sql>
+				SELECT CONCAT(	(SELECT IFNULL(pp.Denomination,'') FROM peprotegee_completeread pp
+											WHERE pp.fkClient=%SESSION_ClientId% AND pp.fkDossier=%SESSION_DossierId%)
+									, "\nAssiette ", s.Annee
+								) AS e_DescriptionAssiette
+						, s.xAllocPrincipale AS e_xAllocPrincipale
+					FROM asscon_situation s
+					WHERE s.fkClient=%SESSION_ClientId% AND s.fkDossier=%SESSION_DossierId% 
+						AND s.xType = 'SitAssiette' AND s.Id=%POST_id2update%;
+				</sql>
+			</defautValue>
+			<!-- "for" indique la zone a ecrire (indispensable) et le tag "liste" (='liste') indique qu'il s'agit d'une liste a afficher  -->
+		</champsTexte>
+
+			<!-- _______  SQL d'alimentation des listes deroulantes  ________ -->
+		<listesReference>
+			<e_xAllocPrincipale>
+			<sql>
+	(	SELECT Null AS Name, '-- Choisir --' AS Libelle, 0 AS Ordre
+	)
+UNION
+	(	SELECT Name AS Name, LibelleLong AS Libelle,  Ordre AS Ordre
+		FROM nmprincprestsoc 
+	)
+ORDER BY Ordre, Name;
+				</sql>
+				<valueCol>Name</valueCol>
+				<labelCol>Libelle</labelCol>
+			</e_xAllocPrincipale>
+		</listesReference>
+	</defaultValues>
+
+	<!-- ________  SQL de definition des listes de liens  _____ -->
+	<liens>
+	</liens>
+
+	<!-- ________   SQL des actions   _________ -->
+	<actions>
+		<submitSauver>
+			<validation>
+				<sql>
+				CALL PS_SitAssiette_UpdateFinancement_Val(@xml, %SESSION_UserId%, %SESSION_ClientId%
+                            , %SESSION_SitAssietteId%, %FIELD_e_xAllocPrincipale%, Null);
+				SELECT @xml;
+				</sql>
+			</validation>
+		</submitSauver>
+	</actions>
+</formConfigSql>
+
+<!-- ****************************************************
+*************  Mise en page du formulaire  **************
+********************************************************* -->
+<formConfigLayout>
+	 <gauche>
+		<nouvellesActions>
+		</nouvellesActions>
+		<dossiers>
+		</dossiers>
+	 </gauche>
+	<zone titre="Principale prestation sociale perçue par le majeur protégé" id="zone1">
+		<groupement>
+			<input id="e_NoteFinancement" type="note"/>
+		</groupement>
+		<groupement alignement="vertical" >
+			<input id="e_xAllocPrincipale" />
+		</groupement>
+	</zone>
+</formConfigLayout>
+
+    </user>
+  </localhost>
+</form>

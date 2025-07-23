@@ -1,0 +1,203 @@
+<?xml version="1.0" encoding="utf-8"?>
+<form>
+  <localhost>
+    <user>
+      <!-- *********** XML genere le 2009-04-19 02:12:26 avec la version 1 de tools_ConstruireXml ******** -->
+      <!-- ****** Preambule : variables de session, etc. ****** -->
+	<passageSession>
+		<nom>EcFactRev_Id</nom>
+		<valeur>%POST_id2update%</valeur>
+	</passageSession>
+
+      <!-- ****** Configuration Zend du formulaire ******* -->
+      <formConfig>
+        <name>frm_EcFactRev_CompleteRead</name>
+        <method>post</method>
+        <elements>
+
+          <!-- ****** Zone Facture ******* -->
+
+          <e_resume>
+            <type>textarea</type>
+						<options>
+							<readonly/>
+							<cols>100</cols> <rows>5</rows>
+						</options>
+          </e_resume>
+
+         <e_tab_Ventilations>
+            <type>textarea</type>
+         </e_tab_Ventilations>
+			<e_ajoutLigne>
+				<type>textarea</type>
+				<options>
+					<readonly/>
+					<cols>100</cols><!-- KLEE: A ne pas changer -->
+					<rows>3</rows>
+				</options>
+			</e_ajoutLigne>
+
+          <e_note2>
+            <type>textarea</type>
+            <options>
+              <label></label>
+              <readonly>true</readonly>
+              <value>Si écran dynamique : ajouter une zone "Montant total = XXXXX"
+Si spécifique : faire saisir d'abord le montant total puis actualiser automatiquement le "reste à imputer"</value>
+              <cols>100</cols><rows>1</rows>
+            </options>
+          </e_note2>
+          <e_note3>
+            <type>textarea</type>
+            <options>
+              <label></label>
+              <readonly>true</readonly>
+              <value>PAV : Il faudra inclure le Bien dans les imputations, comme c'est déjà le cas pour le contrat.</value>
+              <cols>100</cols><rows>1</rows>
+            </options>
+          </e_note3>
+
+          <e_xStatut>
+            <type>select</type>
+            <options>
+              <label>Statut</label>
+            </options>
+          </e_xStatut>
+          <e_Commentaires>
+            <type>text</type>
+            <options>
+              <label>Commentaires</label>
+            </options>
+          </e_Commentaires>
+
+
+          <!-- ****** Boutons de validation du formulaire ******* -->
+          <submitSauver>
+            <type>submit</type>
+            <options>
+              <label>Valider</label>
+            </options>
+          </submitSauver>
+          <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Annuler</label>
+            </options>
+          </submitAnnuler>
+        </elements>
+      </formConfig>
+      <!-- ****** Configuration metier du formulaire ******* -->
+      <formConfigSql>
+        <defaultValues>
+          <!-- SQL de lecture du (ou des) objet(s) existant -->
+          <champsTexte>
+            <defautValue>
+              <sql>
+					SELECT CONCAT(IFNULL(DATE_FORMAT(DateComptable, '%%d%/%%m%/%%y'),' '), ' : '
+									, IF((IFNULL(MontantDebit,0)>IFNULL(MontantCredit,0))
+										, CONCAT('Facture de ', (IFNULL(MontantDebit,0)-IFNULL(MontantCredit,0)), IFNULL(xCodeDevise,' '))
+										, CONCAT('Revenu de ', (IFNULL(MontantCredit,0)-IFNULL(MontantDebit,0)), IFNULL(xCodeDevise,' '))
+										)
+									, ' (', xStatut_LibelleCourt, ')'
+									, '\nRéférence : ', IFNULL(Reference,'-'), ', Pièce comptable n°',IFNULL(NumPiece,' - ')
+									, '\nLibellé : ', Libelle
+									, "\nDate d'échéance : ", IFNULL(DATE_FORMAT(DateEcheance, '%%d%/%%m%/%%y'),'?')
+									, '\nTiers=', IFNULL(fkTiers,'?')
+									, ' - Obligation=', IFNULL(fkObligation,'?'), ' - Bien=', IFNULL(fkBien,'?')
+									, ' - fkDocument=', IFNULL(fkDocument,'?')
+									, '\nCommentaires : ',IFNULL(Commentaires,'-')) AS e_resume
+									, xStatut AS e_xStatut
+									, Commentaires AS e_Commentaires
+					FROM ecgenerique
+					WHERE fkClient=%SESSION_ClientId%
+						AND fkDossier=%SESSION_DossierId%
+						AND Id=%SESSION_EcFactRev_Id%;
+              </sql> 
+            </defautValue>
+				<defautValue for="e_tab_Ventilations" liste="liste">
+					<sql> 
+						select ec.Id AS id2update
+							, CONCAT(IFNULL(ob.Intitule,'-'),'\n',IFNULL(bi.Intitule,'-')) AS 'Contrat\nBien'
+							, CONCAT(IFNULL(ec.xCleComptable,''),' - ', IFNULL(ec.Cle_LibelleCourt,'')) AS 'Catégorie'
+							, IFNULL(ec.Libelle,'') AS 'Libellé'
+							, ec.MontantDebit AS 'Débit', ec.MontantCredit AS 'Crédit'
+							, CONCAT('act_EcFactRev_UpdateLigne') AS ACTION_FORM
+						FROM eccomptable ec
+							  LEFT JOIN ob_obligation ob ON (ob.fkClient=ec.fkClient AND ob.fkDossier=ec.fkDossier AND ob.Id=ec.fkObligation)
+							  LEFT JOIN bi_bien bi ON (bi.fkClient=ec.fkClient AND bi.fkDossier=ec.fkDossier AND bi.Id=ec.fkBien)
+						WHERE ec.fkClient=%SESSION_ClientId%
+						AND ec.fkDossier=%SESSION_DossierId%
+					  AND ec.fkEcriturePrincipale=%SESSION_EcFactRev_Id%
+					  AND ec.C1_Code!=4;
+					</sql>
+					<liste>id2update</liste>
+				</defautValue>
+          </champsTexte>
+
+          <!-- SQL d'alimentation des listes deroulantes  -->
+          <listesReference>
+            <e_xStatut>
+					<sql>Select Name as Name, LibelleLong as LibelleLong FROM tr_nomenclatures
+						WHERE fkClient=0 AND xType='NmEcStatut' AND (Filtre='*' OR Filtre='EcFactRev')
+						ORDER BY Ordre;
+					</sql>
+              <valueCol>Name</valueCol>
+              <labelCol>LibelleLong</labelCol>
+            </e_xStatut>
+          </listesReference>
+        </defaultValues>
+
+        <!-- SQL d'execution des actions -->
+        <actions>
+          <submitSauver>
+            <validation>
+					<sql>CALL PS_EcFactRev_ChgtStatut_Val(@xml, %SESSION_UserId%, %SESSION_ClientId%, %SESSION_DossierId%
+										, %SESSION_EcFactRev_Id%, %FIELD_e_Commentaires%, %FIELD_e_xStatut%);
+							SELECT @xml;
+					</sql>            
+	     </validation>
+          </submitSauver>
+        </actions>
+      </formConfigSql>
+
+<!-- *********** Mise en page du formulaire *********** -->
+<formConfigLayout>
+
+	<zone titre="Facture d'achat ou justificatif de revenu" id="zone1">
+		<groupement type="static">
+			<input id="e_resume" bouton="zone">
+				<lienPopup libelle="> Modifier ou Supprimer" url="#" idForm="act_EcFactRev_Update">
+					<params>
+						<param>
+							<paramName>id2update</paramName>
+							<paramValue>%SESSION_EcFactRev_Id%</paramValue>
+						</param>
+					</params>
+				</lienPopup>
+			</input>
+		</groupement>
+	</zone>
+
+	<zone titre="Affectation/Ventilation" id="zone2">
+		<groupement>
+			<input id="e_tab_Ventilations" liste="liste" popup="true" espace="0" droite="4,5" espaceColonne="1" />
+			<input id="e_ajoutLigne" bouton="bas">
+			<!-- KLEE : Bouton qui permet l'ouverture du fichier destinataire dans une même page, sans popup : indiquer url="NOPOPUP" 
+					Fonctionne avec et sans passage de paramètres. -->
+				<lienPopup libelle="+ Ajouter une ligne" url="#" idForm="act_EcFactRev_AjoutLigne" />
+			</input>
+		</groupement>
+	</zone>
+
+	<zone titre="Statut" id="zone3">
+		<groupement alignement="vertical">
+			<input id="e_xStatut" />
+			<input id="e_Commentaires" taille="xl" />
+		</groupement>
+	</zone>
+</formConfigLayout>
+<!-- Fin de formConfigLayout -->
+
+		</user>
+  </localhost>
+</form>

@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+		
+			<!-- ______________________________________________________
+
+						Configuration Zend du formulaire
+			______________________________________________________ -->
+			
+			<formConfig>
+				<name>frm_BpMsg_Envoyer</name><!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method>
+				<elements>
+
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+          
+          <e_ModifDest>
+            <type>textarea</type>
+            <options>
+              <readonly/>
+              <cols>100</cols><!-- KLEE: A ne pas changer -->
+              <rows>3</rows>
+            </options>
+          </e_ModifDest>
+
+				<!-- Les boutons de niveau formulaire -->
+					<submitValider>
+						<type>submit</type>
+						<options>
+							<label>Envoyer</label>
+						</options>
+					</submitValider>
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>
+				</elements>
+			</formConfig>
+			
+			<!-- ________________ Configuration "métier" spécifique du formulaire ______________________ -->
+			<formConfigSql>
+				<defaultValues>
+					<!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+					<champsTexte>
+						<defautValue>
+							<sql>
+SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+              , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+              , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+              , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+              , ' ; ctxBpMsgId=',IFNULL(%SESSION_ctxBpMsgId%,'null')
+              ) AS variables_session ;
+							</sql>
+						</defautValue>
+					</champsTexte>
+					<!-- _________________ SQL d'alimentation des listes de références _________________________ -->
+					<listesReference>
+					</listesReference>
+				</defaultValues>
+
+				<defautValuesHtml>
+				  <defautValue for="e_ResumeMsg">
+				    <sql>
+SELECT msg.Objet AS v_Objet
+    , CONCAT(LEFT(msg.Message,200),IF(LENGTH(msg.Message) #sup# 200,' [...]','')) AS v_Message
+    , GROUP_CONCAT(IFNULL(usr.trigramme,''), ' - ', IFNULL(usr.denomination_NP,''), HtmlSpecial('br') SEPARATOR '') AS v_ListeDest
+  FROM bp_message msg
+    LEFT JOIN peusers_shortread_profil usr
+      ON usr.fkClient = msg.fkClient
+      AND FIND_IN_SET(usr.jos_users_id, msg.ListDest)
+  WHERE msg.fkClient = %SESSION_ClientId%
+    AND msg.Id = %SESSION_ctxBpMsgId%;
+						</sql>
+				    <html>
+				      <div class="font_default_color">
+              <strong>Confirmez-vous l'envoi de ce message ?</strong>
+              <p><br/></p>
+								<fieldset id="BpMsg">
+									<legend>Message</legend>
+									<table style="width:500px;">
+										<tr>
+											<td>Destinataires</td><td colspan="3"><strong><var>v_ListeDest</var></strong></td>
+											</tr>
+										<tr>
+											<td>Objet</td><td colspan="3"><strong><var>v_Objet</var></strong></td>
+										</tr>
+										<tr>
+											<td>Message</td><td colspan="3"><var>v_Message</var></td>
+										</tr>
+									</table>
+								</fieldset>
+				      </div>
+				    </html>
+				  </defautValue>
+				</defautValuesHtml>
+
+				<!-- ______________________	SQL d'alimentation des liens __________________________________ -->
+			<!--	<liens>
+				</liens>		-->
+
+				<!-- ______________________	SQL d'execution des actions ___________________________________ -->
+				<actions>
+					<submitValider>
+						<validation>
+              <sql>
+CALL PS_BpMsg_Envoyer_Val(@xml, %SESSION_UserId%, %SESSION_ClientId%
+                        , %SESSION_ctxBpMsgId%); 
+SELECT @xml;
+							</sql>
+						</validation>
+					</submitValider>
+				</actions>
+			</formConfigSql>
+			
+			<!-- _________________________________________________________________________
+							Mise en page du formulaire
+			______________________________________________________________________________ -->
+			<formConfigLayout>
+				<zone titre="Confirmation d'envoi d'un message" id="zone1">
+          <groupement>
+<!--            <input id="variables_session" type="note" />    -->
+          </groupement>
+					<groupement>
+		        <html id="e_ResumeMsg" />  
+					</groupement>
+          <groupement type="static">
+            <input id="e_ModifDest" bouton="bas">
+              <lienPopup libelle="Modifier les destinataires" url="#" idForm="act_BpMsg_UpdateDest" />
+            </input>
+          </groupement>
+				</zone>
+			</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

@@ -1,0 +1,275 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+  <localhost>
+    <user>
+
+<!-- ****************************************************
+*********  Configuration Zend du formulaire  ************
+********************************************************* -->
+<formConfig>
+	<name>frm_AssCon_Facturer1MP</name>
+	<method>post</method>
+	<elements>
+		<!-- Elements -->
+
+		<!--<e_NatureFacture>
+			<type>select</type>
+			<options>
+				<label>Nature</label>
+				<required>true</required>
+			</options>
+		</e_NatureFacture>-->
+		<e_AnneePrestation>
+			<type>select</type>
+			<options>
+				<label>Année des prestations</label>
+				<required>true</required>
+			</options>
+		</e_AnneePrestation>
+		
+		<e_PerPrestMoisDebInc>
+			<type>select</type>
+			<options>
+				<label>Début (inclus)</label>
+				<required>true</required>
+			</options>
+		</e_PerPrestMoisDebInc>
+		<e_PerPrestMoisFinInc>
+			<type>select</type>
+			<options>
+				<label>Fin (inclus)</label>
+				<required>true</required>
+			</options>
+		</e_PerPrestMoisFinInc>
+
+		<e_xStatut>
+			<type>select</type>
+			<options>
+				<label>Statut</label>
+				<required>true</required>
+			</options>
+		</e_xStatut>
+
+		<!-- Boutons action -->
+		<submitSauver>
+			<type>submit</type>
+			<options>
+				<label>Produire la facture</label>
+			</options>
+		</submitSauver>
+		<submitAnnuler>
+			<type>submit</type>
+			<options>
+				<label>Annuler</label>
+			</options>
+		</submitAnnuler>
+
+	</elements>
+</formConfig>
+
+
+<!-- **************************************************
+*******  Comportement "métier" du formulaire    *******
+******************************************************* -->
+<formConfigSql>
+
+	<defaultValues>
+		<!-- ______  SQL de lecture de l'objet affiche  ___________ -->
+		<champsTexte>
+			<defautValue>
+				<sql>
+SELECT 'Valide' AS e_xStatut
+			<!-- , 'FinMajeur2012' AS e_NatureFacture -->
+      , IF(t.DernierMois=12, DerniereAnnee+1, DerniereAnnee) AS e_AnneePrestation
+      , IF(t.DernierMois=12, '01', LPAD((t.DernierMois+1),2,'0')) AS e_PerPrestMoisDebInc
+      , IF(t.DernierMois=12, '03', LPAD(LEAST((t.DernierMois+3),12),2,'0')) AS e_PerPrestMoisFinInc
+  FROM (
+        SELECT LEFT(MAX(CONCAT(AnneePrestation, LPAD(PerPrestMoisFinInc,2,'0'))),4) AS DerniereAnnee
+            , RIGHT(MAX(CONCAT(AnneePrestation, LPAD(PerPrestMoisFinInc,2,'0'))),2) AS DernierMois
+          FROM mjpm_factligne
+          WHERE fkClient=%SESSION_ClientId%
+            AND fkDossConcerne=%SESSION_DossierId%
+        ) AS t;
+				</sql>
+			</defautValue>
+    </champsTexte>
+
+    <!-- _______  SQL d'alimentation des listes deroulantes  ________ -->
+    <listesReference>
+<!--			<e_NatureFacture>
+				<sql>
+SELECT Name, LibelleLong, Libelle, Filtre 
+  FROM nmfcnature
+  WHERE (Filtre='*' OR Filtre='FcPeProtegee')
+  ORDER BY Groupe, Ordre;
+				</sql>
+        <valueCol>Name</valueCol>
+        <labelCol>LibelleLong</labelCol>
+			</e_NatureFacture> -->
+			<e_AnneePrestation>
+				<sql>
+(	SELECT Null AS e_annee, "-- Choisir l'année des prestations à facturer --" AS Libelle, 0 AS Ordre
+)
+UNION
+(	SELECT Annee AS e_annee, Annee AS Libelle, Annee AS Ordre
+  FROM tr_cal_an
+  WHERE 	(Annee #sup# (YEAR(now())-5))
+      AND (Annee #inf# (YEAR(now())+2))
+)
+ORDER BY Ordre;
+				</sql>
+				<valueCol>e_annee</valueCol>
+				<labelCol>Libelle</labelCol>
+			</e_AnneePrestation>
+			<e_PerPrestMoisDebInc>
+        <sql>SELECT RIGHT(Name,2) AS Mois1, LibelleLong AS Libelle1 FROM nmmois ORDER BY Ordre;</sql>
+        <valueCol>Mois1</valueCol>
+        <labelCol>Libelle1</labelCol>
+      </e_PerPrestMoisDebInc>
+      <e_PerPrestMoisFinInc>
+        <sql>SELECT RIGHT(Name,2) AS Mois2, LibelleLong AS Libelle2 FROM nmmois ORDER BY Ordre;</sql>
+        <valueCol>Mois2</valueCol>
+        <labelCol>Libelle2</labelCol>
+      </e_PerPrestMoisFinInc>		
+      <e_xStatut>
+        <sql>SELECT Name, LibelleLong FROM nmstatutinfo ORDER BY Ordre, Name;</sql>
+        <valueCol>Name</valueCol>
+        <labelCol>LibelleLong</labelCol>
+      </e_xStatut>
+		</listesReference>
+	</defaultValues>
+	
+	<defautValuesHtml>
+		<defautValue for="e_NotePeriode">
+			<html>
+				<div class="font_default_color">
+					<p style="text-decoration:underline;"><br/>1) INDIQUER LA PERIODE A FACTURER</p>
+					<p>Vous pouvez facturer un mois, un trimestre, une année complète, ou une période quelconque : l'assistant calculera automatiquement le montant à facturer.</p>
+					<p>- Si la mesure a commencé ou s'est terminée en cours de période, un prorata temporis sera effectué.</p>
+					<p>- Si des montants ont déjà été facturés pour cette même période ils seront déduits. Par conséquent cet assistant permet aussi de réajuster les émoluments en cas de modification de l'assiette de calcul.</p>
+				</div>
+			</html>
+		</defautValue>
+		<!-- <defautValue for="e_NoteNatureFacture">
+			<html>
+				<div class="font_default_color">
+					<p style="text-decoration:underline;"><br/>2) CHOISIR LA NATURE DE LA FACTURE</p>
+					<table padding="20px">
+						<tr>
+							<td>Pour les prestations de 2009 à 2011</td><td><p>- Si vous choisissez de facturer une "Provision sur émoluments", alors le calcul sera réalisé sur la base de l'assiette de l'année précédant la période de prestation</p><p>- En revanche si vous choisissez de facturer les "Emoluments définitifs", alors le calcul sera basé sur l'assiette de l'année des prestations</p></td>
+						</tr>
+						<tr>
+							<td>Pour les prestations réalisées à partir du 1er janvier 2012</td><td><p>- La facturation en 2 temps (provision sur n-1 puis régularisation sur n) ayant été abandonnée au profit d'une facturation sur n-2 il n'y a plus qu'un seul type de facturation.</p></td>
+						</tr>
+					</table>
+				</div>
+			</html>
+		</defautValue>-->
+		<defautValue for="e_NoteProduire">
+			<html>
+				<div class="font_default_color">
+					<p style="text-decoration:underline;"><br />2) PRODUIRE LA FACTURE DANS LE STATUT DE VOTRE CHOIX</p>
+					<p>Si vous validez vos choix l'assistant calculera automatiquement le montant à facturer et produira une facture avec le statut indiqué.</p>
+				</div>
+			</html>
+		</defautValue>
+	</defautValuesHtml>
+
+	<!-- ________  SQL de definition des listes de liens  _____ -->
+	<liens>
+	</liens>
+
+	<!-- ________   SQL des actions   _________ -->
+	<actions>
+		<submitSauver>
+			<validation>
+				<sql>
+<!-- CALL PS_asscon_Facturer1MP_Val(@xml, %SESSION_UserId%, %SESSION_ClientId%, 'Automatique'
+                              , 'FcPeProtegee', %FIELD_e_NatureFacture%, 0, 0, %SESSION_DossierId%
+                              , (CASE %FIELD_e_NatureFacture%
+                                WHEN 'Provision' THEN CONCAT('Provisions sur émoluments : '
+                                              , %FIELD_e_PerPrestMoisDebInc%, '/', %FIELD_e_AnneePrestation%
+                                              , ' - '
+                                              , %FIELD_e_PerPrestMoisFinInc%, '/', %FIELD_e_AnneePrestation%
+                                              )
+                                WHEN 'Definitive' THEN CONCAT('Ajustement sur émoluments : '
+                                              , %FIELD_e_PerPrestMoisDebInc%, '/', %FIELD_e_AnneePrestation%
+                                              , ' - '
+                                              , %FIELD_e_PerPrestMoisFinInc%, '/', %FIELD_e_AnneePrestation%
+                                              )
+                                WHEN 'FinMajeur2012' THEN CONCAT('Emoluments : '
+                                              , %FIELD_e_PerPrestMoisDebInc%, '/', %FIELD_e_AnneePrestation%
+                                              , ' - '
+                                              , %FIELD_e_PerPrestMoisFinInc%, '/', %FIELD_e_AnneePrestation%
+                                              )
+                                ELSE 'Mesure de protection'
+                                END)
+                              , %FIELD_e_AnneePrestation%
+                              , %FIELD_e_PerPrestMoisDebInc%, %FIELD_e_PerPrestMoisFinInc%
+                              , Null
+                              , %FIELD_e_xStatut%);
+-->							  
+CALL PS_asscon_Facturer1MP_Val(@xml, %SESSION_UserId%, %SESSION_ClientId%, 'Automatique'
+                              , 'FcPeProtegee', 'FinMajeur2012', 0, 0, %SESSION_DossierId%
+                              , CONCAT('Emoluments : '
+                                              , %FIELD_e_PerPrestMoisDebInc%, '/', %FIELD_e_AnneePrestation%
+                                              , ' - '
+                                              , %FIELD_e_PerPrestMoisFinInc%, '/', %FIELD_e_AnneePrestation%
+                                              )
+                              , %FIELD_e_AnneePrestation%
+                              , %FIELD_e_PerPrestMoisDebInc%, %FIELD_e_PerPrestMoisFinInc%
+                              , Null
+                              , %FIELD_e_xStatut%);
+SELECT @xml; 
+				</sql>
+			</validation>
+		</submitSauver>
+	</actions>
+
+</formConfigSql>
+
+
+<!-- ****************************************************
+*************  Mise en page du formulaire  **************
+********************************************************* -->
+<formConfigLayout>
+	 <gauche>
+		<nouvellesActions>
+		</nouvellesActions>
+		<dossiers>
+		</dossiers>
+	 </gauche>
+<!--	<zone titre="Factures déjà émises pour les prestations 2009" id="zone1">
+		<groupement>
+			<input id="e_ListeFacture" liste="liste" espace="0" popup="true" espaceColonne="1" iconeSelection="true" />
+		</groupement>
+	</zone>		-->
+	<zone titre="Assistant de facturation des émoluments" id="zone2">
+		<groupement>
+			<html id="e_NotePeriode" />
+		</groupement>
+		<groupement>
+			<input id="e_AnneePrestation" />
+		</groupement>
+		<groupement libelle="Période facturée" alignement="horizontal" position="top">
+			<input id="e_PerPrestMoisDebInc" taille="moyen" />
+			<input id="e_PerPrestMoisFinInc" taille="moyen" />
+		</groupement>
+		<!-- <groupement>
+			<html id="e_NoteNatureFacture" />
+		</groupement>
+		<groupement>
+			<input id="e_NatureFacture" />
+		</groupement>-->
+		<groupement>
+			<html id="e_NoteProduire" />
+		</groupement>
+		<groupement>
+			<input id="e_xStatut" />
+		</groupement>
+	</zone>
+</formConfigLayout>
+
+    </user>
+  </localhost>
+</form>

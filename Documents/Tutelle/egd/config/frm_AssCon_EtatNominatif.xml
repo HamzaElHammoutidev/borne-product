@@ -1,0 +1,586 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><localhost><user>
+
+<passageSession>
+  <nom/>
+  <valeur/>
+</passageSession>
+
+<!-- ****************************************************
+*********  Configuration Zend du formulaire  ************
+********************************************************* -->
+<formConfig>
+  <name>frm_AssCon_EtatNominatif</name>
+  <method>post</method>
+  <elements>
+    <!-- Elements -->
+
+    <e_ListePeriode_c>
+      <type>textarea</type>
+    </e_ListePeriode_c>
+
+    <e_ModifConfig>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>100</cols>
+        <!-- KLEE: A ne pas changer -->
+        <rows>3</rows>
+      </options>
+    </e_ModifConfig>
+
+    <!-- Boutons action -->
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>OK</label>
+      </options>
+    </submitSauver>
+    <!--
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Annuler</label>
+      </options>
+    </submitAnnuler>
+    -->
+  </elements>
+</formConfig>
+
+
+<!-- **************************************************
+*******  Comportement "métier" du formulaire    *******
+******************************************************* -->
+<formConfigSql>
+
+  <defaultValues>
+    <!-- ______  SQL de lecture de l'objet affiche  ___________ -->
+    <champsTexte>
+      <defautValue for="e_ListePeriode_c" liste="liste" execution="noExecution"> 
+        <sql>
+SELECT  tmp.fkDossier AS donneeListe6
+      , pp.Denomination_NP AS 'Majeur Protégé'
+      , tmp.SitFin_Identifiant AS 'Identifiant'
+      , tmp.SitFin_Ref AS 'Ref'
+      , DATE_FORMAT(
+          IF(     DAYOFMONTH(tmp.perc_DDebIncluse)=1
+              AND MONTH(tmp.perc_DDebIncluse)=1
+            , IF( MIN(pprec.per_DDebIncluse)='2010-01-01'
+                , tmp.IndMiss_DDebMesure
+                , IFNULL(MIN(pprec.per_DDebIncluse), tmp.perc_DDebIncluse)
+                )
+            , tmp.perc_DDebIncluse
+            )
+                  , '%%d%/%%m%/%%y')       AS 'Début'
+
+    , DATE_FORMAT(
+        IF( tmp.perc_DFinExcluse=CAST(CONCAT(CAST((tmp.Annee+1) AS CHAR),'-01-01') AS DATE)
+          -- Si on est sur la dernière période de l'année
+          , CASE
+            -- Si on est sur une mission encore en cours ou sur une mission en train de s'achever (donc date de fin connue)
+            -- Alors on affiche la date de fin de la mission
+            WHEN (   (tmp.IndMiss_DFinMesure IS NULL)
+                  OR (tmp.IndMiss_DFinMesure IS NOT NULL AND tmp.IndPhase_Valeur='Fin')
+                  ) THEN
+              tmp.IndMiss_DFinMesure
+            -- Si on est sur une mission achevée ultérieurement sans avoir entamée la période de fin
+            -- Alors on n'affiche rien car on n'est pas censé savoir que la mission s'achèvera
+            WHEN (tmp.IndMiss_DFinMesure IS NOT NULL AND tmp.IndPhase_Valeur!='Fin') THEN
+              Null
+            -- Les conditions ci-dessus sont censées couvrir tous les cas, mais à défaut on affichera la date de fin de période calculée (donc le 31/12 de l'année)
+            ELSE
+              DATE_SUB(tmp.perc_DFinExcluse, INTERVAL 1 DAY)
+            END
+          -- Sinon on affiche simplement la date de fin de la période
+          , DATE_SUB(tmp.perc_DFinExcluse, INTERVAL 1 DAY)
+          )
+                  ,'%%d%/%%m%/%%y') AS 'Fin'
+
+-- ****************************
+		, tmp.IndMes_LibCourt AS 'Mesure'
+
+    , CASE
+      WHEN tmp.xBaremeRem IN ('Rem68','Rem2009') THEN 'non applicable'
+      ELSE IFNULL(tmp.IndCouv_LibCourt,'')
+      END
+              AS 'Protection'
+
+    , CASE
+      WHEN tmp.xBaremeRem ='Rem68' THEN 'non applicable'
+      ELSE IFNULL(tmp.IndHeb_LibCourt,'')
+      END
+              AS 'Lieu de Vie'
+
+    , CASE
+      WHEN tmp.xBaremeRem IN ('Rem68','Rem2009') THEN 'non applicable'
+      ELSE IFNULL(tmp.IndPhase_LibCourt,'')
+      END
+              AS 'Période'
+
+    , CASE
+      WHEN tmp.xBaremeRem = 'Rem2009' THEN
+        CONCAT(       IFNULL(tmp.IndResProv_Annee,''),' : ', IFNULL(tmp.IndResProv_Valeur,'-')
+              , '\n', IFNULL(tmp.IndResReel_Annee,''),' : ', IFNULL(tmp.IndResReel_Valeur,'-')
+              )
+      WHEN tmp.xBaremeRem = 'Rem68' THEN 'non applicable'
+      ELSE  IF( tmp.Contrib2011_8_FcAnneeRess=tmp.IndResProv_Annee
+              , CONCAT(IFNULL(tmp.IndResProv_Valeur,''), IFNULL(CONCAT(' (',tmp.Contrib2011_8_FcAnneeRess,')'),''))
+              , IFNULL(tmp.IndResReel_Valeur,'')
+              )
+      END
+              AS 'Ressources'
+
+    , CASE
+      WHEN tmp.xBaremeRem = 'Rem68' THEN 'non applicable'
+      ELSE IFNULL(tmp.SitFin_XL, ' - ')
+      END
+              AS 'Principale prestation sociale'
+
+    , CASE
+      WHEN tmp.xBaremeRem = 'Rem68' THEN 'non applicable'
+      ELSE IFNULL(tmp.SitFinFin_LibCourt, ' - ')
+      END
+            AS 'Financeur'
+
+-- *****************************
+
+  , CASE
+    WHEN tmp.xBaremeContrib = 'Contrib2009' THEN
+      CONCAT( "Prov : ", IFNULL(tmp.FcFinPubProv, '-')
+            , "\nDéf : ", IFNULL(tmp.FcFinPubReel, '-')
+            )
+    WHEN tmp.xBaremeRem = 'Rem68' THEN
+      'NA'
+    ELSE IFNULL(tmp.FcFinPubReel, '-')
+    END
+            AS 'Financement'
+-- *****************************
+  , CASE
+    WHEN tmp.xBaremeContrib = 'Contrib2009' THEN
+      CONCAT( "Prov : ", IFNULL(tmp.FcMajeurProv, '-')
+            , "\nDéf : ", IFNULL(tmp.FcMajeurReel, '-')
+            )
+    WHEN tmp.xBaremeRem = 'Rem68' THEN
+        'NA'
+    ELSE IFNULL(tmp.FcMajeurReel, '-')
+    END
+            AS 'Majeur'
+
+  , CONCAT('{'
+        ,'"globalAction":"",'
+        ,'"icon":['
+        ,IFNULL(CONCAT('{"type" : "DOWNLOAD" , "action" : "NONE:act_DownloadFile?SESSION_id2download=', (SELECT d2.Id FROM dcrapport d2 WHERE d2.fkClient=tmp.fkClient AND d2.fkDossier=tmp.fkDossier AND d2.xNature = 'DcRpAssConFicheIndiv' AND d2.TopSuppr = 0 AND d2.Rapport_param03 = YEAR(tmp.dc_Rapport_param03) ORDER BY d2.DMaj DESC LIMIT 1), '", "legend" : "Télécharger la dernière fiche individuelle ', YEAR(tmp.dc_Rapport_param03),' créée dans le dossier" , "mode" : "nopopup"}'),'{"class" : "iconEmpty"}')
+        ,']} '		) AS 'ICON_ACTION' -- !!! OBLIGATION DE METTRE UN ESPACE APRES ACCOLADE FERMANTE SINON ACCOLADE DISPARAIT !!!
+
+-- *****************************
+
+	FROM (
+SELECT dc.fkClient AS fkClient
+    , dc.fkDossier AS dc_fkDossier
+    , dc.Id AS dc_Id
+    , dc.Rapport_param02 AS dc_Rapport_param02
+    , dc.Rapport_param03 AS dc_Rapport_param03
+    , dc.Rapport_param04 AS dc_Rapport_param04
+    , dc.Rapport_param05 AS dc_Rapport_param05
+    , pm.fkDossier
+		, pm.SitFin_Identifiant
+		, pm.SitFin_Ref
+    , pm.Annee
+    , pm.Mois
+    , pm.perc_DDebIncluse
+    , pm.perc_DFinExcluse
+    , pm.IndMiss_DDebMesure
+    , pm.IndMiss_DFinMesure
+    , pm.IndPhase_Valeur
+    , pm.IndPhase_LibCourt
+    , pm.IndMes_Valeur
+    , pm.IndMes_LibCourt
+
+    , pm.xBaremeRem
+    , pm.IndCouv_Valeur
+    , pm.IndCouv_LibCourt
+    , pm.IndHeb_Valeur
+    , pm.IndHeb_LibCourt
+    , pm.xBaremeContrib
+    , pm.Contrib2011_8_FcAnneeRess
+    , pm.IndResProv_Annee
+    , pm.IndResProv_Valeur
+    , pm.IndResReel_Valeur
+    , pm.IndResReel_Annee
+
+    , pm.SitFin_Valeur
+    , pm.SitFin_XL
+    , pm.SitFinFin_LibCourt
+
+-- *****************************
+  , SUM(IF(	(		(pm.Mois+1) #sup# MONTH(dc.Rapport_param03) 
+						AND (pm.Mois-1) #inf# MONTH(DATE_SUB(dc.Rapport_param04, INTERVAL 1 DAY)))
+					, pm.per_FcFinPubReel
+					, 0)
+        ) AS FcFinPubReel
+  , SUM(IF(	(		(pm.Mois+1) #sup# MONTH(dc.Rapport_param03) 
+						AND (pm.Mois-1) #inf# MONTH(DATE_SUB(dc.Rapport_param04, INTERVAL 1 DAY)))
+					, pm.per_FcFinPubProv
+					, 0)
+        ) AS FcFinPubProv
+-- *****************************
+  , SUM(IF(	(		(pm.Mois+1) #sup# MONTH(dc.Rapport_param03) 
+						AND (pm.Mois-1) #inf# MONTH(DATE_SUB(dc.Rapport_param04, INTERVAL 1 DAY)))
+						, pm.per_FcMajeurReel
+						, 0)) AS FcMajeurReel
+  , SUM(IF(	(		(pm.Mois+1) #sup# MONTH(dc.Rapport_param03) 
+						AND (pm.Mois-1) #inf# MONTH(DATE_SUB(dc.Rapport_param04, INTERVAL 1 DAY)))
+					, pm.per_FcMajeurProv
+					, 0)) AS FcMajeurProv
+-- *****************************
+
+	FROM tr_document dc
+      LEFT JOIN do_entite e
+            ON e.fkClient=dc.fkClient AND (e.Id=dc.Rapport_param02 OR IFNULL(dc.Rapport_param02,0)=0)   -- On traite soit une entité particulière soit toutes 
+      LEFT JOIN do_dossier d
+            ON d.fkClient=e.fkClient AND d.fkEntite=e.Id
+      LEFT JOIN asscon_annee_c a
+            ON  a.fkClient=d.fkClient AND a.fkDossier=d.Id AND a.Annee= YEAR(dc.Rapport_param03)
+      LEFT JOIN asscon_periode_c_m_completeread pm
+            ON  pm.fkClient=d.fkClient AND pm.fkDossier=d.Id AND pm.Annee= YEAR(dc.Rapport_param03)
+            -- Ajout LCH 20/08/2015
+            AND pm.IndMes_Valeur != 'ObMandatAdHoc'
+  WHERE dc.fkClient=%SESSION_ClientId%
+    AND dc.Id = (	SELECT doc.Id
+                    FROM tr_document doc
+                    WHERE doc.fkClient=%SESSION_ClientId%
+                      AND doc.fkDossier=0
+                      AND doc.xType='DcRpFinPubSimEtatNXL'
+                      AND doc.xNature='DcRpFinPubSimEtatNXL'
+					  AND doc.Rapport_param03 IS NOT NULL
+                      AND doc.Rapport_param04 IS NOT NULL
+                    LIMIT 1)
+    AND IF((IFNULL(dc.Rapport_param05,1)=1), True, (a.FcFinPub_Reel>0))
+    AND pm.Annee IS NOT NULL   -- Nécessaire pour filtrer les dossiers inactifs sur l'année
+
+  GROUP BY pm.fkClient, pm.fkDossier, pm.Annee, pm.perc_DDebIncluse
+) tmp
+
+      LEFT JOIN peprotegee_completeread pp
+          ON pp.fkClient=tmp.fkClient AND pp.fkDossier=tmp.fkDossier
+      LEFT JOIN asscon_periode_c pprec
+        ON    pprec.fkClient = tmp.fkClient AND pprec.fkDossier = tmp.fkDossier
+          AND pprec.per_DDebIncluse #inf#= tmp.perc_DDebIncluse
+          AND pprec.IndHeb_Valeur = tmp.IndHeb_Valeur
+          AND pprec.IndMiss_Mes = tmp.IndMes_Valeur
+          AND pprec.IndMiss_Couv = tmp.IndCouv_Valeur
+  --        AND pprec.IndPhase_Valeur = tmp.IndPhase_Valeur
+          AND pprec.SitFin_Valeur = tmp.SitFin_Valeur
+
+GROUP BY tmp.fkClient, tmp.fkDossier, tmp.Annee, tmp.perc_DDebIncluse
+ORDER BY pp.Denomination_NP, tmp.perc_DDebIncluse ASC
+;
+        </sql>
+        <sqlcount>
+SELECT COUNT(*) as `nb_ligne` 
+  FROM tr_document dc
+    LEFT JOIN do_entite e
+            ON e.fkClient=dc.fkClient AND (e.Id=dc.Rapport_param02 OR IFNULL(dc.Rapport_param02,0)=0)  -- On traite soit une entité particulière soit toutes 
+    LEFT JOIN do_dossier d
+            ON d.fkClient=e.fkClient AND d.fkEntite=e.Id
+    LEFT JOIN asscon_annee_c a
+            ON  a.fkClient=d.fkClient AND a.fkDossier=d.Id AND a.Annee= YEAR(dc.Rapport_param03)
+    LEFT JOIN asscon_periode_c p
+            ON  p.fkClient=d.fkClient AND p.fkDossier=d.Id AND p.Annee=YEAR(dc.Rapport_param03)
+            -- Ajout LCH 20/08/2015
+            AND p.IndMiss_Mes != 'ObMandatAdHoc'
+            
+  WHERE dc.fkClient=%SESSION_ClientId%
+    AND dc.fkDossier=0
+    AND dc.Id = (	SELECT doc.Id
+                    FROM tr_document doc
+                    WHERE doc.fkClient=%SESSION_ClientId%
+                      AND doc.fkDossier=0
+                      AND doc.xType='DcRpFinPubSimEtatNXL'
+                      AND doc.xNature='DcRpFinPubSimEtatNXL'
+					  AND doc.Rapport_param03 IS NOT NULL
+                      AND doc.Rapport_param04 IS NOT NULL
+                    LIMIT 1)
+    AND IF((IFNULL(dc.Rapport_param05,1)=1), True, (a.FcFinPub_Reel>0))
+    AND p.Annee IS NOT NULL   -- Nécessaire pour filtrer les dossiers inactifs sur l'année
+    ;
+        </sqlcount>
+        <tabEntry>
+          <champ libelle="Majeur Protégé" />
+          <champ libelle="Identifiant" />
+          <champ libelle="Ref" />
+          <champ libelle="Début" />
+          <champ libelle="Fin" />
+          <champ libelle="Mesure" />
+          <champ libelle="Protection" />
+          <champ libelle="Lieu de vie" />
+          <champ libelle="Période" />
+          <champ libelle="Ressources" />
+          <champ libelle="Principale prestation sociale" />
+          <champ libelle="Financeur" />
+          <champ libelle="Financement" />
+          <champ libelle="Majeur" />
+        </tabEntry>
+        <liste>donneeListe6</liste>
+      </defautValue>
+
+    </champsTexte>
+
+    <!-- _______  SQL d'alimentation des listes deroulantes  ________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+
+  <defautValuesHtml>
+    <defautValue for="e_NoteEtatNominatif">
+      <sql>
+SELECT IFNULL(table_utile.v_Annee,'') AS v_Annee
+			, IFNULL(table_utile.v_Entite,'') AS v_Entite
+			, IFNULL(table_utile.v_Periode_financement,'') AS v_Periode_financement
+			, IFNULL(table_utile.v_TopAutoFinances,'') AS v_TopAutoFinances
+			, IFNULL(table_utile.v_Trace,'') AS v_Trace
+			, IFNULL(table_utile.v_MessageInitialisation,'Cliquez sur le bouton [Modifier] ci-dessous pour configurer votre état nominatif.') AS v_MessageInitialisation
+
+	FROM
+		-- L'utilisation de cette table mono-ligne permet d'avoir toujours au moins une ligne en retour
+		-- Ainsi, la requête renvoie des valeurs même si aucun document n'a encore été initialisé.
+		-- PAV : il vaudrait mieux que le cas où la requête ne renvoie rien soit gérer par l'ihm dynamique...
+		(SELECT 'void') table_avec_une_ligne
+			LEFT JOIN
+
+	(SELECT YEAR(dc.Rapport_param03) AS v_Annee
+			, IF(ISNULL(dc.Rapport_param02)
+					,'Toutes entités'
+					, e.LibelleLong) AS v_Entite
+			, CASE
+				WHEN DATE_SUB(dc.Rapport_param04, INTERVAL 1 YEAR)=DATE(dc.Rapport_param03) THEN
+					CAST('Année civile' AS CHAR)
+				WHEN MONTH(dc.Rapport_param03)=1 AND MONTH(dc.Rapport_param04)=4 THEN
+					'1er trimestre'
+				WHEN MONTH(dc.Rapport_param03)=4 AND MONTH(dc.Rapport_param04)=7 THEN
+					'2ème trimestre'
+				WHEN MONTH(dc.Rapport_param03)=7 AND MONTH(dc.Rapport_param04)=10 THEN
+					'3ème trimestre'
+				WHEN MONTH(dc.Rapport_param03)=10 AND MONTH(dc.Rapport_param04)=1 THEN
+					'4ème trimestre'
+				WHEN MONTH(dc.Rapport_param03)=MONTH(DATE_SUB(dc.Rapport_param04, INTERVAL 1 DAY)) THEN
+					CASE MONTH(dc.Rapport_param03)
+					WHEN 1 THEN 'Janvier'
+					WHEN 2 THEN 'Février'
+					WHEN 3 THEN 'Mars'
+					WHEN 4 THEN 'Avril'
+					WHEN 5 THEN 'Mai'
+					WHEN 6 THEN 'Juin'
+					WHEN 7 THEN 'Juillet'
+					WHEN 8 THEN 'Août'
+					WHEN 9 THEN 'Septembre'
+					WHEN 10 THEN 'Octobre'
+					WHEN 11 THEN 'Novembre'
+					WHEN 12 THEN 'Décembre'
+					END
+				ELSE
+					CONCAT(MONTH(dc.Rapport_param03),'-',(MONTH(dc.Rapport_param04)-1),'/',YEAR(dc.Rapport_param03))
+				END     AS v_Periode_financement
+      , IF(dc.Rapport_param05=1,'Oui','Non') AS v_TopAutoFinances
+			, CONCAT(    'dc.Id=', IFNULL(dc.Id,'Null')
+							, ' ; dc.Rapport_param02(fkEntite)=', IFNULL(dc.Rapport_param02,'Null')
+							, ' ; dc.Rapport_param03(Debut inclus)=', IFNULL(dc.Rapport_param03,'Null')
+							, ' ; dc.Rapport_param04(Fin exclus)=', IFNULL(dc.Rapport_param04,'Null')
+							, ' ; dc.Rapport_param05(TopAutoFinances)=', IFNULL(dc.Rapport_param05,'Null')
+							) AS v_Trace
+			, '' AS v_MessageInitialisation			-- si le document existe déjà alors aucun message d'initialisation n'est requis
+	<!-- 202003002_optimisation_XML_Dcrapport : utilisation de la vue dcrapport_shortread au lieu de dcrapport -->
+	<!-- FROM dcrapport dc -->
+	FROM dcrapport_shortread dc
+		LEFT JOIN do_entite e
+						ON e.fkClient=dc.fkClient AND (e.Id=dc.Rapport_param02 OR IFNULL(dc.Rapport_param02,0)=0)
+	WHERE dc.fkClient=%SESSION_ClientId%
+		AND dc.fkDossier=0
+		AND dc.Id = (	SELECT doc.Id
+										<!-- FROM dcrapport doc -->
+										FROM dcrapport_shortread doc
+										WHERE doc.fkClient=dc.fkClient
+											AND doc.fkDossier=0
+											AND doc.xType='DcRpFinPubSimEtatNXL'
+										LIMIT 1)
+	GROUP BY dc.Id
+	) table_utile ON 1=1;
+      </sql>
+      <html>
+        <div class="font_default_color">
+          <table style="border-collapse:collapse; border: 1px solid; margin:auto;">
+            <tr>
+              <td style="width:40%;text-align:center;border: 1px solid;padding:10px;">Mandataire Judiciaire à la Protection des Majeurs</td>
+              <td style="width:20%;text-align:center;border: 1px solid;padding:10px;">Année</td>
+              <td style="width:20%;text-align:center;border: 1px solid;padding:10px;">Période de Financement</td>
+              <td style="width:20%;text-align:center;border: 1px solid;padding:10px;">Auto-financés inclus ?</td>
+            </tr>
+            <tr style="text-align:center;border: 1px solid;padding:15px;font-size:1.5em;font-weight:bold;">
+              <td style="border: 1px solid;padding:15px;">
+                <var>v_Entite</var>
+              </td>
+              <td style="border: 1px solid;padding:15px;">
+                <var>v_Annee</var>
+              </td>
+              <td style="border: 1px solid;padding:15px;">
+                <var>v_Periode_financement</var>
+              </td>
+              <td style="border: 1px solid;padding:15px;">
+                <var>v_TopAutoFinances</var>
+              </td>
+            </tr>
+          </table>
+<!--      <p><var>v_Trace</var></p>
+          <p class="font_warning_color" style="text-align:center;padding:10px;"><var>v_MessageInitialisation</var></p>    -->
+        </div>
+      </html>
+    </defautValue>
+
+	<defautValue for="e_NoteEtatNominatif_2">
+		<sql>SELECT ''
+		</sql>
+		<html>
+			<div class="font_default_color">
+				<p>Cet écran va permettre de garnir l'état nominatif communiqué par la DDETS. Pour cela :
+					<ul>
+						<li>Renseigner les paramètres du tableau ci-dessus (bouton "Modifier")</li> 
+						<li>Ouvrir dans Excel le fichier "Etat_Nominatif.xls" (lien ci-dessous)</li>
+						<li>Sélectionner dans ce fichier toutes les lignes jaunes (colonnes A à K uniquement)</li>
+						<li>Effectuer un "Copier" à l'aide du raccourci clavier "Ctrl+C"</li>
+						<li>Ouvrir dans Excel l'état nominatif fourni par la DDETS (penser à activer les macros)</li>
+						<li>Se placer sur la cellule A7 du 1er onglet "Donnees" et faire un "Coller" via le raccourci clavier "Ctrl+V"</li>
+						<li>Il ne reste plus qu'à sortir les documents demandés par les financeurs publics (état et mémoire de facturation) sur ce même fichier</li>
+					</ul>
+				</p>
+			</div>
+		</html>
+	</defautValue>
+	
+	<defautValue for="e_Bareme">
+		<sql>SELECT YEAR(doc.Rapport_param03) AS v_annee
+					, smic.ValeurBareme AS v_smic_n
+					, smic2.ValeurBareme AS v_smic_n2
+					, aah.ValeurBareme AS v_aah_n2
+					, IF (YEAR(doc.Rapport_param03)&gt;=2015, " (conformément à l'arrêté du 29/12/14 la rémunération du MJPM individuel a été désindexée du SMIC. A partir de 2015 il faut prendre en compte le SMIC de référence au 01/01/14)",'') AS v_smic_n_2015
+				<!-- 202003002_optimisation_XML_Dcrapport : utilisation de la vue dcrapport_shortread au lieu de dcrapport -->
+				<!-- FROM dcrapport doc -->
+				FROM dcrapport_shortread doc
+					LEFT JOIN tr_bareme smic ON (smic.xType='SMICHoraire' AND MAKEDATE(IF(YEAR(doc.Rapport_param03)&gt;=2015,2014,YEAR(doc.Rapport_param03)),1)&gt;= smic.DebutPeriodeInclus AND (MAKEDATE(IF(YEAR(doc.Rapport_param03)&gt;=2015,2014,YEAR(doc.Rapport_param03)),1)&lt;smic.FinPeriodeExclus OR ISNULL(smic.FinPeriodeExclus)))
+					LEFT JOIN tr_bareme smic2 ON (smic2.xType='SMICHoraire' AND MAKEDATE(YEAR(doc.Rapport_param03)-2,1)&gt;= smic2.DebutPeriodeInclus AND (MAKEDATE(YEAR(doc.Rapport_param03)-2,1)&lt;smic2.FinPeriodeExclus OR ISNULL(smic2.FinPeriodeExclus)))
+					LEFT JOIN tr_bareme aah ON (aah.xType='AAHMensuel' AND MAKEDATE(YEAR(doc.Rapport_param03)-2,1)&gt;= aah.DebutPeriodeInclus AND (MAKEDATE(YEAR(doc.Rapport_param03)-2,1)&lt;aah.FinPeriodeExclus OR ISNULL(aah.FinPeriodeExclus)))
+				WHERE doc.fkClient=%SESSION_ClientId%
+					AND doc.fkDossier=0
+					AND doc.xType='DcRpFinPubSimEtatNXL'
+				LIMIT 1;
+		</sql>
+		<html>
+			<div class="font_default_color">
+				<p>Pour rappel voici les barèmes à renseigner dans l'onglet "Parametres" du fichier Excel fourni par la DDETS :
+					<ul>
+						<li>Année civile (cellule C18) : <b><var>v_annee</var></b></li> 
+						<li>SMIC Horaire au 1er janvier de l'année civile (cellule C19) : <b><var>v_smic_n</var> €<var>v_smic_n_2015</var></b></li>
+						<li>SMIC Horaire au 1er janvier de l'année de référence (cellule C20) : <b><var>v_smic_n2</var> €</b></li>
+						<li>AAH Mensuelle au 1er janvier de l'année de référence (cellule C21) : <b><var>v_aah_n2</var> €</b></li>
+					</ul>
+				</p>
+				<p>Concernant le tableau ci-dessous :
+					<ul>
+						<li>Il reprend les mêmes informations que celles produites dans le tableau Excel</li>
+						<li>Les colonnes "Financement" et "Majeur" sont calculées en fonction de la période choisie plus haut (bouton "Modifier")</li>
+						<li>Si une fiche individuelle <b><var>v_annee</var></b> a été créée dans le dossier du majeur, une flèche verte en bout de ligne permet de la télécharger<br/><i>(si plusieurs fiches existent pour la même année, la dernière fiche produite sera téléchargée)</i></li> 
+					</ul>
+				</p>
+			</div>
+		</html>
+	</defautValue>
+	
+	<defautValue for="e_NoteFiche">
+		<html>
+			<div class="font_warning_color" align="center">
+				<p><b>INFORMATION PARTICIPATION 2016 : merci de consulter l'actualité sur la page de connexion (<a href="https://pro.tutelleauquotidien.fr/Actualites/fiches-individuelles-et-etats-nominatifs-2016.html" target="_blank">ou cliquez ici</a>)</b></p>
+				<p></p>
+			</div>
+		</html>
+	</defautValue>
+		
+  </defautValuesHtml>
+
+  <!-- ________  SQL de definition des listes de liens  _____ -->
+  <liens>
+    <lien id="DownloadXls">
+      <sql>SELECT 'Etat_Nominatif.xls' as nom, Url_Zoho_xls as adresse 
+    FROM `dcrapport` 
+    WHERE fkClient=%SESSION_ClientId% AND fkDossier=0 AND xType='DcRpFinPubSimEtatNXL'
+    LIMIT 1;
+      </sql>
+    </lien>
+    <lien id="DownloadPdf">
+      <sql>SELECT 'Etat_Nominatif.pdf' as nom, Url_Zoho as adresse 
+    FROM `dcrapport` 
+    WHERE fkClient=%SESSION_ClientId% AND fkDossier=0 AND xType='DcRpFinPubSimEtatNXL'
+    LIMIT 1;
+      </sql>
+    </lien>
+  </liens>
+
+  <!-- ________   SQL des actions   _________ -->
+  <actions>
+    <submitSauver>
+      <validation>
+        <sql>CALL PS_void_RetourOk_Val(@xml); SELECT @xml;</sql>
+      </validation>
+    </submitSauver>
+  </actions>
+
+</formConfigSql>
+
+
+<!-- ****************************************************
+*************  Mise en page du formulaire  **************
+********************************************************* -->
+<formConfigLayout> 
+  <gauche>
+    <nouvellesActions>
+    </nouvellesActions>
+    <dossiers>
+      <input libelle="--------   FINANCEMENT   -----------" lien="TRANS:/../act_SitAssiette_CreateMulti" />
+      <input libelle="Suivi participations" lien="TRANS:/../act_AssCon_Contribution_List" />
+      <input libelle="Suivi ressources" lien="TRANS:/../act_SitAssiette_CreateMulti" />
+      <input libelle="Suivi factures" lien="TRANS:/../act_AssCon_Facture_List" />
+      <input libelle="Règlement factures" lien="TRANS:/../act_AssCon_ReglerMultiMP" />
+      <input libelle="Fin. public - Etat nominatif" lien="TRANS:/../act_AssCon_EtatNominatif" />
+    </dossiers>
+  </gauche>
+
+  <zone titre="Etat nominatif" id="zone10">
+    <!--<groupement>
+		<html id="e_NoteFiche" />
+	</groupement>-->
+	<groupement>
+      <html id="e_NoteEtatNominatif" />
+    </groupement>
+    <groupement type="static">
+      <input id="e_ModifConfig" bouton="bas">
+        <lienPopup libelle="Modifier" url="#" idForm="act_AssCon_EtatNominatif_config" />
+      </input>
+    </groupement>
+	<groupement>
+      <html id="e_NoteEtatNominatif_2" />
+    </groupement>
+    <groupement>
+      <liens libelle="Format Excel >" id="DownloadXls" typeLien='rapport'/>
+    </groupement>
+	<groupement>
+      <html id="e_Bareme" />
+    </groupement>
+    <!--<groupement>
+      <liens libelle="Télécharger format pdf >" id="DownloadPdf" typeLien='rapport'/>
+    </groupement>-->
+    <groupement>
+      <input id="e_ListePeriode_c" liste="liste" popup="false" droite="10,13,14" />
+    </groupement>
+  </zone>
+
+</formConfigLayout>
+
+</user></localhost></form>

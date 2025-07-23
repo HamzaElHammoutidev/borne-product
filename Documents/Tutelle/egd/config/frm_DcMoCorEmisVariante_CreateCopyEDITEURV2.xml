@@ -1,0 +1,199 @@
+<?xml version="1.0" encoding="utf-8"?>
+<form>
+<localhost>
+<user>
+<passageSession>
+  <nom/>
+  <valeur/>
+</passageSession>
+<!--*****************************************************************************
+    *********  Partie 1 (formConfig): Configuration Zend du formulaire  *********-->
+<formConfig>
+  <name>frm_DcMoCorEmisVariante_CreateCopyEDITEURV2</name>
+  <!-- L'id html du formulaire : <form id="...  -->
+  <method>post</method>
+  <elements>
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly />
+        <value>Var session = ?</value>
+        <cols>100</cols>
+        <rows>1</rows>
+      </options>
+    </variables_session>
+
+    <note_01>
+      <type>textarea</type>
+      <options>
+        <readonly />
+        <value>Pour créer une variante vous devez faire la copie d'une existante. Merci donc d'en choisir une parmi la liste ci-dessous  :
+        </value>
+        <cols>150</cols>
+        <rows>1</rows>
+      </options>
+    </note_01>
+
+    <e_variante>
+      <type>text</type>
+      <options>
+        <label>Variante à copier</label>
+        <required>true</required>
+      </options>
+    </e_variante>
+
+    <e_intitule>
+      <type>text</type>
+      <options>
+        <label>Intitulé de la copie</label>
+        <required>true</required>
+        <validators>
+          <Lenght>
+            <validator>StringLength</validator>
+            <options>
+              <max>50</max>
+            </options>
+          </Lenght>
+        </validators>
+      </options>
+    </e_intitule>
+
+    <e_description>
+      <type>text</type>
+      <options>
+        <label>Description</label>
+        <required>true</required>
+        <validators>
+          <Lenght>
+            <validator>StringLength</validator>
+            <options>
+              <max>511</max>
+            </options>
+          </Lenght>
+        </validators>
+      </options>
+    </e_description>
+
+    <e_topActif>
+      <type>text</type>
+      <options>
+        <label>Active</label>
+        <required>true</required>
+      </options>
+    </e_topActif>
+
+    <!-- Les boutons de niveau formulaire -->
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Valider</label>
+      </options>
+    </submitSauver>
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Annuler</label>
+      </options>
+    </submitAnnuler>
+  </elements>
+</formConfig>
+<!--*******************************************************************************************
+    *******  Partie 2 (formConfigSql): Configuration "métier" spécifique du formulaire  *******-->
+<formConfigSql>
+  <!-- Exemple d'architecture pour les requêtes SQL -->
+  <!--******** Si aiguillage statique **********-->
+  <!--****** SQL d'alimentation des champs *****-->
+  <defaultValues>
+    <!-- Lecture de l'objet présenté par le formulaire  -->
+    <champsTexte>
+      <defautValue for="e_variante" liste="liste">
+        <sql>
+    SELECT d.Id AS Id
+         , d.Intitule AS Intitule
+         , m.Intitule AS Categorie
+         , d.Id AS JsBase_Compare
+         , CONCAT(d.Intitule, ' (copie)') AS e_intitule_input
+         , d.Description AS e_description_input
+         , d.topActif AS e_topActif_input
+      FROM cor_ct_variante d
+      LEFT JOIN cor_ct_modele m ON (m.Name=d.xModele)
+      WHERE d.fkclient IN(0,%SESSION_ClientId%)
+      AND m.Id=%SESSION_ModeleId%
+      AND d.xStatut='Permanent'
+      AND m.topCollabora=1
+      AND m.topSuppr = 0
+      AND d.topSuppr = 0
+      AND d.topArchive = 0
+      ORDER BY Categorie,Intitule;
+        </sql>
+        <valueCol>Id</valueCol>
+        <labelCol>Intitule</labelCol>
+        <group>Categorie</group>
+        <pHolderLabel>-- Choisir une variante --</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+
+      <defautValue for="e_topActif" liste="liste">
+        <sql>
+          SELECT n.Name
+               , n.LibelleLong AS Intitule
+          FROM nmouinonbooleen n
+          ORDER BY n.Name DESC;
+        </sql>
+        <valueCol>Name</valueCol>
+        <labelCol>Intitule</labelCol>
+        <pHolderLabel></pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+
+    </champsTexte>
+    <!-- Rien puisqu'il s'agit d'un formulaire pour une création -->
+    <!--    Contenu des listes de références -->
+  </defaultValues>
+  <!--********** SQL des actions **********-->
+  <actions>
+    <submitSauver>
+      <prevalidation/>
+      <validation>
+        <sql>
+  CALL PS_DcMoCorEmisVariante_CreateCopy_Val_v2( @xml
+                                               , %SESSION_UserId%
+                                               , %SESSION_ClientId%
+                                               , %SESSION_ModeleId%
+                                               , %FIELD_e_variante%
+                                               , %FIELD_e_intitule%
+                                               , %FIELD_e_description%
+                                               , %FIELD_e_topActif%
+                                               , 'Permanent');
+  SELECT @xml;
+        </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+<!--*****************************************************************************
+    *********  Partie 3 (formConfigLayout): Mise en page du formulaire  *********-->
+<formConfigLayout>
+  <zone titre="Sélection d'une variante existante">
+    <groupement>
+      <input id="note_01" type="note" />
+    </groupement>
+    <groupement>
+      <input id="e_variante" taille="xlarge" class="ListeAutoComplete"/>
+    </groupement>
+  </zone>
+  <zone titre="Détails de la nouvelle variante">
+    <groupement alignement="vertical">
+      <input id="e_intitule"  taille="xxxl" />
+    </groupement>
+    <groupement alignement="vertical">
+      <input id="e_description"  taille="xxxl" />
+    </groupement>
+    <groupement>
+      <input id="e_topActif" taille="medium" class="ListeAutoComplete"/>
+    </groupement>
+  </zone>
+</formConfigLayout>
+</user>
+</localhost>
+</form>

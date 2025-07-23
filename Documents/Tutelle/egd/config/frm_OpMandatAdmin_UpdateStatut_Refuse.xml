@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+<!-- __________   Configuration Zend du formulaire   _________ -->
+<formConfig>
+  <name>frm_OpMandatAdmin_UpdateStatut_Refuse</name><!-- L'id html du formulaire : <form id="...  -->
+  <method>post</method>
+  <elements>
+
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+
+    <e_Denomination>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>120</cols><!-- KLEE: A ne pas changer -->
+        <rows>12</rows>
+      </options>
+    </e_Denomination>
+    
+    <e_Id>
+      <type>hidden</type>
+    </e_Id>
+
+  <!-- Les boutons de niveau formulaire -->
+    <submitValider>
+      <type>submit</type>
+      <options>
+        <label>Oui</label>
+      </options>
+    </submitValider>
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Non</label>
+      </options>
+    </submitAnnuler>
+  </elements>
+</formConfig>
+
+<!-- ________________ Configuration "métier" spécifique du formulaire ______________________ -->
+<formConfigSql>
+  <defaultValues>
+    <!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+SELECT CONCAT( "Vous ne pouvez pas supprimer un mandat administratif qui a déjà été envoyé à la trésorerie. Cependant si vous avez donné un contre-ordre à la trésorerie, ou si elle a refusé d'effectuer le paiement (provision non disponible par exemple) vous pouvez annuler le mandat afin qu'il ne soit plus en attente sur le compte bancaire et qu'il ne soit plus comptabilisé au niveau du solde comptable."
+            , "\n\nVoulez-vous vraiment indiquer que ce mandat administratif n'a pas été et ne sera pas exécuté par la trésorerie ?"
+            , "\n\n Emetteur : ", v.EmetteurDenomination
+            , "\n Bénéficiaire : ", v.BeneficiaireDenomination
+            , "\n Date : ", DATE_FORMAT(v.DateEmission,'%%d/%%m/%%Y')
+            , "\n Montant : ", v.Montant
+            ) AS e_Denomination
+      , Id AS e_Id
+  FROM virement_completeread v
+  WHERE v.fkClient = %SESSION_ClientId% AND v.fkDossier = %SESSION_DossierId% AND v.fkEcriture=%POST_id2update%;
+        </sql>
+      </defautValue>
+    </champsTexte>
+    <!-- _________________ SQL d'alimentation des listes de références _________________________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+
+  <!-- ______________________	SQL d'alimentation des liens __________________________________ -->
+<!--
+  <liens>
+  </liens>
+-->
+
+  <!-- ______________________	SQL d'execution des actions ___________________________________ -->
+  <actions>
+    <submitValider>
+      <validation>
+        <sql>
+CALL PS_Virement_UpdateStatut_Refuse(@xml, %SESSION_UserId%, %SESSION_ClientId%
+                              , %SESSION_DossierId%, %FIELD_e_Id% ); 
+SELECT @xml;
+        </sql>
+      </validation>
+    </submitValider>
+  </actions>
+</formConfigSql>
+
+<!-- ______       Mise en page du formulaire   _____________________________ -->
+<formConfigLayout>
+  <zone titre="Annulation d'un mandat administratif" id="zone1">
+    <groupement type="static">
+      <input id="e_Denomination"/>
+      <input id="e_Id"/>
+    </groupement>
+  </zone>
+</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

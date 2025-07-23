@@ -1,0 +1,326 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+		
+			<!-- ______________________________________________________
+
+						Configuration Zend du formulaire
+			______________________________________________________ -->
+			
+			<formConfig>
+				<name>frm_DcDocRepriseGED_Desarch</name><!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method>
+				<elements>
+
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+
+					<e_Denomination>
+						<type>textarea</type>
+						<options>
+						  <readonly/>
+						  <cols>100</cols><!-- KLEE: A ne pas changer -->
+										<rows>2</rows>
+						</options>
+					  </e_Denomination>
+
+					<xType>
+						<type>hidden</type>
+					</xType>
+
+					<xNature>
+						<type>text</type>
+						<options>
+							<label>Nature</label>
+						</options>
+					</xNature>
+
+					<xUnivers>
+						<type>hidden</type>
+					</xUnivers>
+
+					<xProcessType>
+						<type>Select</type>
+						<options>
+							<label>Processus de traitement</label>
+						</options>
+					</xProcessType>
+
+					<Intitule>
+						<type>text</type>
+						<options>
+							<label>Intitulé</label>
+							<required>True</required>
+						</options>
+					</Intitule>
+
+					<date_reelle>
+						<type>customElement</type>
+						<options>
+							<validators>
+								<isDate>
+									<validator>Date</validator>
+								</isDate>
+							</validators>
+							<label>Date réelle</label>
+						</options>
+					</date_reelle>
+					
+					<e_fkObligation>
+						<type>text</type>
+						<options>
+							<label>Contrat</label>
+						</options>
+					</e_fkObligation>
+					<e_fkPersonne>
+						<type>text</type>
+						<options>
+							<label>Correspondant</label>
+						</options>
+					</e_fkPersonne>
+					<e_fkBien>
+						<type>text</type>
+						<options>
+							<label>Bien</label>
+						</options>
+					</e_fkBien>
+					<Favori>
+						<type>checkbox</type>
+						<options>
+							<label>Document favori</label>
+							<infoBulle>Si la case est cochée, le document sera ajouté à la rubrique "Documents favoris" (écran de synthèse du Protégé). Il sera également mis en évidence dans la liste affichée pour attacher un document au courrier émis.</infoBulle>
+						</options>
+					</Favori>
+
+				<!-- Les boutons de niveau formulaire -->
+					<submitValider>
+					  <type>submit</type>
+					  <options>
+						<label>Suivant</label>
+					  </options>
+					</submitValider>
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>
+				</elements>
+			</formConfig>
+			
+			<!-- ________________ Configuration "métier" spécifique du formulaire ______________________ -->
+			<formConfigSql>
+				<defaultValues>
+					<!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+					<champsTexte>
+						<defautValue>
+							<sql> SELECT 'Indiquez ci-dessous les données du futur document désarchivé' AS e_Denomination
+							, DATE(DateReelle) AS DATECONVERT_date_reelle
+							, Intitule AS Intitule
+							FROM egdarch.tr_document_repriseGED_%SESSION_ClientId% d
+							WHERE d.fkClient=%SESSION_ClientId%
+							AND d.fkDossier=%SESSION_DossierId%
+							AND d.Id=%SESSION_id2arch%;
+							</sql>
+						</defautValue>
+						
+						<defautValue for="e_fkObligation" liste="liste" execution="noExecution">
+							<sql>
+SELECT ob.Id AS Id
+      , CONCAT(IF(ob.xType='ObGenerique'
+                , IFNULL(ob.Nature_LibelleCourt,'')
+                , CONCAT(IFNULL(ob.Type_LibelleCourt,''), ' - ', IFNULL(ob.Nature_LibelleCourt,''))
+                )
+              , ' - ', IFNULL(ob.Intitule,'')
+              , ' - ', IFNULL(ob.Reference,'')
+			  , ' (', IFNULL(ob.Guichet,''),')'
+              ) AS Libelle
+      , UPPER(IF((ISNULL(ob.DateFin) OR ob.DateFin #sup# NOW()),'Contrats actifs','Contrats clos')) AS IsActif
+      , NmUniv.LibelleLong   AS Univers
+      , ob.Id AS JsBase_Compare
+      , ob.fkTiersRelation AS e_fkPersonne_input
+      , IFNULL(GROUP_CONCAT(rc.Obj2_xNatureComp SEPARATOR ","),'*') AS LesNatures
+      , UnPub.Obj2_NameComp   AS xUnivers_input
+  FROM obgenerique ob
+    LEFT JOIN tr_reglecompatibilite UnPub
+        ON    UnPub.fkClient=0 AND UnPub.xType='Rc2ObUniv' AND UnPub.xNature='ObligUniv'
+          AND (UnPub.Obj1_xTypeComp=ob.xType OR UnPub.Obj1_xTypeComp='*')
+          AND (UnPub.Obj1_xNatureComp=ob.xNature OR UnPub.Obj1_xNatureComp='*')
+    LEFT JOIN nmdcunivers NmUniv
+        ON NmUniv.fkClient=0 AND NmUniv.Name=UnPub.Obj2_NameComp
+    LEFT JOIN tr_reglecompatibilite rc
+        ON    rc.fkClient=0 AND rc.xType='Rc2ObDcNat' AND rc.xNature='ObligDoc'
+          AND (rc.Obj1_xTypeComp=ob.xType OR rc.Obj1_xTypeComp='*')
+          AND (rc.Obj1_xNatureComp=ob.xNature OR rc.Obj1_xNatureComp='*')
+  WHERE ob.fkClient=%SESSION_ClientId% AND ob.fkDossier=%SESSION_DossierId%
+  GROUP BY ob.Id
+  ORDER BY IsActif, Univers, Libelle;
+              </sql>
+              <valueCol>Id</valueCol>
+              <labelCol>Libelle</labelCol>
+              <groupList>
+                <group>IsActif</group>
+                <group>Univers</group>
+              </groupList>
+              <RefCols>
+                <RefCol>LesNatures</RefCol>
+              </RefCols>
+              <pHolderLabel/>
+              <pHolderValue>0</pHolderValue>
+            </defautValue>
+
+						<defautValue for="e_fkPersonne" liste="liste" execution="noExecution">
+							<sql>
+SELECT IF(p.xType = 'PeFournisseur', n.LibelleLong, m.Libelle) AS Categorie
+     , p.ID AS Id
+     , p.Denomination AS Denomination
+  FROM (pe_relationsociale rs
+    LEFT JOIN pegenerique p     ON (p.ID = rs.fkPE1	AND (p.fkClient = rs.fkClient OR p.fkClient = 0) AND (p.fkDossier = rs.fkDossier OR p.fkDossier = 0))
+    LEFT JOIN nmcatfournastel n ON (p.xCategorie = n.Name)
+    LEFT JOIN mm_entite m       ON ( p.xType = m.Name ))
+  WHERE (rs.fkClient = %SESSION_ClientId% OR rs.fkClient = 0) AND rs.fkPE2 = (SELECT fkPersProtegee FROM do_dossier WHERE fkClient=%SESSION_ClientId% AND Id=%SESSION_DossierId%)
+  ORDER BY Categorie,Denomination;
+							</sql>
+							<group>Categorie</group>
+							<valueCol>Id</valueCol>
+							<labelCol>Denomination</labelCol>
+							<pHolderLabel/>
+							<pHolderValue>null</pHolderValue>
+						</defautValue>
+
+						<defautValue for="e_fkBien" liste="liste" execution="noExecution">
+							<sql>
+SELECT b.Id AS Id, CONCAT(IFNULL(n.LibelleLong,''),' - ',IFNULL(b.Intitule,'')) AS Libelle 
+  FROM bi_bien b
+    LEFT JOIN nmbiennature n ON (b.xNature=n.Name)
+  WHERE b.fkClient=%SESSION_ClientId% AND b.fkDossier=%SESSION_DossierId%
+							</sql>
+							<valueCol>Id</valueCol>
+							<labelCol>Libelle</labelCol>
+							<pHolderLabel/>
+							<pHolderValue>null</pHolderValue>
+						</defautValue>
+						
+						<!--<defautValue for="xNature" liste="liste" execution="noExecution">
+							<sql>SELECT Groupe, Ordre, LibelleLong, Name
+                    FROM nmdocnature
+                    ORDER BY Groupe,Ordre,LibelleLong;</sql>
+							<valueCol>Name</valueCol>
+							<labelCol>LibelleLong</labelCol>
+							<group>Groupe</group>
+						</defautValue>-->
+						
+						<defautValue for="xNature" liste="liste" execution="noExecution">
+							<sql>
+								SELECT  DISTINCT DcNat.Name
+								  , DcNat.LibelleLong AS LibelleLong
+								  , DcNat.Ordre
+								  , IFNULL(IFNULL(ObNat.LibelleLong, DcNat.Groupe), '') AS Groupe
+								--  , ObTypNat.Obj1_xNatureComp
+								--  , ObTypNat.Obj1_xTypeComp
+								--  , UnivPub.Obj2_NameComp
+								  , CONCAT('*** ', IFNULL(UPPER(IFNULL(IF(DcNat.Groupe='zNatures 2010', '_OBSOLETE - NE PLUS UTILISER_',NmUniv.LibelleLong),'  DIVERS')), ''), ' ***') AS Univers
+								  
+							  FROM nmdocnature DcNat
+								LEFT JOIN tr_reglecompatibilite ObTypNat
+									ON    ObTypNat.fkClient=0 AND ObTypNat.xType='Rc2ObDcNat' AND ObTypNat.xNature='ObligDoc'
+									  AND (ObTypNat.Obj2_xNatureComp=DcNat.Name)    -- OR ObTypNat.Obj2_xNatureComp='*')
+								LEFT JOIN tr_reglecompatibilite UnivPub
+									ON    UnivPub.fkClient=0 AND UnivPub.xType='Rc2ObUniv' AND UnivPub.xNature='ObligUniv'
+									  AND (UnivPub.Obj1_xTypeComp  =ObTypNat.Obj1_xTypeComp   OR UnivPub.Obj1_xTypeComp  ='*')
+									  AND (UnivPub.Obj1_xNatureComp=ObTypNat.Obj1_xNatureComp OR UnivPub.Obj1_xNatureComp='*' OR ObTypNat.Obj1_xNatureComp='*')
+								LEFT JOIN tr_nomenclatures ObNat
+									ON ObNat.fkClient=0 AND ObNat.xType='NmObNature' AND ObNat.Name=ObTypNat.Obj1_xNatureComp
+								LEFT JOIN tr_nomenclatures NmUniv
+									ON NmUniv.fkClient=0 AND NmUniv.xType='NmDcUnivers' AND NmUniv.Name=UnivPub.Obj2_NameComp
+									
+							  WHERE -- LOCATE(Name, ''@refList'') != 0
+									-- Name IN @refList
+									DcNat.Groupe!='Proxima'
+								AND (DcNat.TopObsolete = 0 OR DcNat.Groupe='zNatures 2010')
+								AND IF( ''@refList'' = '*' OR ''@refList'' = 'null'
+									  , 1
+									  , FIND_IN_SET(DcNat.Name, ''@refList'') != 0 )
+							  ORDER BY Univers, Groupe, Ordre, LibelleLong;
+							</sql>
+							<valueCol>Name</valueCol>
+							<labelCol>LibelleLong</labelCol>
+                <groupList>
+                  <group>Univers</group>
+                  <group>Groupe</group>
+                </groupList>
+							<pHolderLabel/>
+							<pHolderValue>null</pHolderValue>
+						</defautValue>
+					</champsTexte>
+					<!-- _________________ SQL d'alimentation des listes de références _________________________ -->
+					<listesReference>
+					</listesReference>
+				</defaultValues>
+
+				<!-- ______________________	SQL d'alimentation des liens __________________________________ -->
+			<!--	<liens>
+				</liens>		-->
+
+				<!-- ______________________	SQL d'execution des actions ___________________________________ -->
+				<actions>
+					<submitValider>
+						<validation>
+							<sql>
+							CALL PS_Charge_4_VariableSession_Val(@xml
+							, 'FiltreName'
+							, CONCAT_WS('|'
+											,IFNULL(%FIELD_Intitule%,'')
+											,IFNULL(%FIELD_date_reelle%,'')
+											,IFNULL(%FIELD_e_fkObligation%,'')
+											,IFNULL(%FIELD_e_fkPersonne%,'')
+											,IFNULL(%FIELD_e_fkBien%,'')
+											,IFNULL(%FIELD_xNature%,'')
+											,IFNULL(%FIELD_xType%,'')
+											,IFNULL(%FIELD_xUnivers%,'')
+											,IFNULL(%FIELD_Favori%,''))
+							, NULL, NULL
+							, NULL, NULL
+							, NULL, NULL);
+							SELECT @xml;
+							</sql>
+						</validation>
+					</submitValider>
+				</actions>
+			</formConfigSql>
+			
+			<!-- _________________________________________________________________________
+							Mise en page du formulaire
+			______________________________________________________________________________ -->
+			<formConfigLayout>
+				<zone titre="RENSEIGNEMENTS SUR LE FUTUR DOCUMENT DÉSARCHIVÉ">
+					<groupement type="static">
+						<input id="e_Denomination"/>
+					</groupement>
+					<groupement type="vertical">
+						<input id="Intitule" taille="xl" />
+						<input id="date_reelle" date="both"/>
+					</groupement>
+					
+					<groupement libelle="Rattachement" alignement="horizontal" position="top">
+						<input id="e_fkObligation" taille="moyen" class="ListeAutoComplete" />
+						<input id="e_fkPersonne" taille="moyen" class="ListeAutoComplete" />
+						<input id="e_fkBien" taille="moyen" class="ListeAutoComplete" />
+					</groupement>
+					<groupement alignement="vertical">
+						<input id="xNature" reference="e_fkObligation" reference_col="LesNatures" taille="large" class="ListeAutoComplete"/>
+						<input id="xType"/>
+						<input id="Favori" />
+						<input id="xUnivers"/>
+					</groupement>
+				</zone>
+			</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

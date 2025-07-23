@@ -1,0 +1,307 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+	<passageSession>
+		<nom>PersonneId,ObligationId,BienId,CompteBancaireId</nom>
+		<valeur>0,0,0,0</valeur>
+	</passageSession>
+
+      <!-- ________________________________________________________________
+						Configuration Zend du formulaire
+			__________________________________________________________________ -->
+      <formConfig>
+        <name>frm_CliObMesureProtection_List</name>
+        <!-- L'id html du formulaire : <form id="...  -->
+        <method>post</method>
+        <elements>
+          <!-- ______________________________   ZONE DE TABLEAU CLIQUABLE   ______________________________________ -->
+          <!-- ____	liste_tableau contiendra par la suite le tableau. Il faut toujours un type "textarea"	_____-->
+          <liste_tableau1>
+            <type>textarea</type>
+          </liste_tableau1>
+          <liste_tableau2>
+            <type>textarea</type>
+          </liste_tableau2>
+			<e_fkEntite>
+				<type>Text</type>
+				<options>
+					<label>Entité</label>
+				</options>
+			</e_fkEntite>
+			
+			<e_fkUser>
+				<type>Text</type>
+				<options>
+					<label>En charge</label>
+				</options>
+			</e_fkUser>
+			
+			<e_xStatutDo>
+				<type>Text</type>
+				<options>
+					<label>Dossier</label>
+				</options>
+			</e_xStatutDo>
+			
+			<e_xStatutMesure>
+				<type>Text</type>
+				<options>
+					<label>Mesure</label>
+				</options>
+			</e_xStatutMesure>
+			
+			<submitSauver>
+				<type>submit</type>
+				<options>
+					<label>Filtrer</label>
+				</options>
+			</submitSauver>
+			
+			<submitAnnuler>
+				<type>submit</type>
+				<options>
+					<label>Effacer le filtre</label>
+				</options>
+			</submitAnnuler>
+		</elements>
+      </formConfig>
+      <!-- ______________________________________________________________________
+
+					Configuration "métier" spécifique du formulaire
+			____________________________________________________________________________ -->
+      <formConfigSql>
+        <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+        <defaultValues>
+          <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+          <champsTexte>
+
+			<defautValue>
+				<sql>
+					SELECT ExtractString('%SESSION_ctxActCliObMesureProtection%', '|', 1) AS e_fkEntite
+						, ExtractString('%SESSION_ctxActCliObMesureProtection%', '|', 2) AS e_fkUser
+						, ExtractString('%SESSION_ctxActCliObMesureProtection%', '|', 3) AS e_xStatutDo
+						, ExtractString('%SESSION_ctxActCliObMesureProtection%', '|', 4) AS e_xStatutMesure
+						;
+				</sql>
+			</defautValue>
+						
+			<defautValue for="e_fkUser" liste="liste">
+				<sql>
+				(SELECT j.jos_users_id AS id
+				, j.denomination_NP AS Name
+				, j.fon_libelle AS cadregroup
+				<!-- MAN_202006001_Optimisation_XML_Cli peusers_shortread_profil au lieu de peusers -->
+					FROM peusers_shortread_profil j
+					WHERE j.fkClient=%SESSION_ClientId% order by j.fon_id,j.name);</sql>
+				<valueCol>id</valueCol>
+				<labelCol>Name</labelCol>
+				<group>cadregroup</group>
+				<pHolderLabel>TOUS</pHolderLabel>
+				<pHolderValue>null</pHolderValue>
+			</defautValue>
+			
+			<defautValue for="e_fkEntite" liste="liste">
+				<sql>
+					SELECT en.Id AS id, en.LibelleCourt AS Libelle
+					FROM do_entite en
+					WHERE en.fkClient= %SESSION_ClientId%;
+				</sql>
+				<valueCol>id</valueCol>
+				<labelCol>Libelle</labelCol>
+				<pHolderLabel>TOUTES</pHolderLabel>
+				<pHolderValue>null</pHolderValue>
+			</defautValue>
+			
+			<defautValue for="e_xStatutDo" liste="liste">
+				<sql>
+					SELECT 0 AS Name, 'Actif' AS LibelleLong
+					UNION
+					SELECT 1 AS Name, 'Archivé' AS LibelleLong;
+				</sql>
+				<valueCol>Name</valueCol>
+				<labelCol>LibelleLong</labelCol>
+				<pHolderLabel>TOUS</pHolderLabel>
+				<pHolderValue>null</pHolderValue>
+			</defautValue>
+			
+			<defautValue for="e_xStatutMesure" liste="liste">
+				<sql>
+					SELECT 0 AS Name, 'Cloturée' AS LibelleLong
+					UNION
+					SELECT 1 AS Name, 'Active' AS LibelleLong;
+				</sql>
+				<valueCol>Name</valueCol>
+				<labelCol>LibelleLong</labelCol>
+				<pHolderLabel>TOUS</pHolderLabel>
+				<pHolderValue>null</pHolderValue>
+			</defautValue>
+						
+            <defautValue for="liste_tableau1" liste="liste">
+              
+				<sql>SELECT ob.ID AS donneeListe
+				, en.LibelleCourt AS 'Entité'
+				, pe.Denomination_NP AS Nom
+				, j.trigramme AS Mjpm
+				, CONCAT(IFNULL(ob.TribunalCourt,''),'|',IFNULL(CONCAT('Cabinet ',ob.Cabinet),'')) AS 'Tribunal|Cabinet'
+				, CONCAT(ob.xTypeLibCourt,'|',IFNULL(ob.RG,'-'),'|',IFNULL(ob.NumPortalis,'-')) AS 'Type|RG|N° Portalis'
+				, IFNULL(DATE_FORMAT(ob.DateAudience,'%%d/%%m/%%Y'),'-') AS 'Date audience'
+				, IFNULL(ob.MotifDebutLibCourt,'') AS 'Motif\ndébut'
+				, CONCAT(IFNULL(DATE_FORMAT(ob.DateEcheance,'%%d/%%m/%%Y'),'-'), '|', IFNULL(CONCAT(DureePreavis, ' mois'),'')) AS 'Echéance|Préavis'
+				, IFNULL(DATE_FORMAT(ob.DateLevee,'%%d/%%m/%%Y'),'-') AS 'Date levée'
+				, IFNULL(ob.MotifFinLibCourt,'') AS 'Motif\nfin'
+				, CONCAT(DATEDIFF(IFNULL(ob.DateLevee,DATE(NOW())),ob.DateAudience)+1, ' j', IF(ISNULL(ob.DateLevee),' (en cours)','')) AS 'Durée'
+				, (CASE ob.droitVote WHEN 1 THEN 'Oui' WHEN 0 THEN 'Non' ELSE '' END) AS 'Vote'
+				, IF(do.TopArchive='1','Oui','Non') AS 'Archivé'
+				, CONCAT('TRANS:DossierMP?SESSION_DossierId=', ob.fkDossier,'#et#SESSION_PersonneProtegeeId=',pe.Id,'/act_ObMesureProtection_CompleteRead'
+						) AS META_NAVIGATION
+			FROM obmesureprotection_completeread ob
+			JOIN hab_user_acces_c hab ON hab.fkClient=ob.fkClient AND hab.fkUser=%SESSION_UserId% AND hab.xType='habUsrDosAcces' AND topListeTrans='1' AND hab.fkDossier=ob.fkDossier
+			<!-- MAN_202006001_Optimisation_XML_Cli peprotegee_shortread au lieu de  peprotegee_completeread -->
+			LEFT JOIN peprotegee_shortread pe ON (pe.fkClient=ob.fkClient AND pe.fkDossier=ob.fkDossier)
+			LEFT JOIN do_dossier do ON (do.fkClient=ob.fkClient AND do.Id=ob.fkDossier)
+			LEFT JOIN do_entite en ON (en.fkClient = do.fkClient AND en.Id = do.fkEntite)
+			<!-- MAN_202006001_Optimisation_XML_Cli peusers_shortread au lieu de peusers -->
+			LEFT JOIN peusers_shortread j ON (j.jos_users_id=do.fkUserTuteur)
+			WHERE ob.fkClient=%SESSION_ClientId%
+      %SESSION_ctxActCliObMesureProtection_sqlString%
+			ORDER BY pe.Denomination_NP;
+				</sql>
+				<tri>
+					<champ  libelle="Type">
+						<champsql  ordre="croissant">ob.xTypeLibCourt ASC</champsql>
+						<champsql  ordre="decroissant">ob.xTypeLibCourt DESC</champsql>
+					</champ>
+					<champ libelle="RG" >
+						<champsql  ordre="croissant">ob.RG ASC</champsql>
+						<champsql ordre="decroissant">ob.RG DESC</champsql>
+					</champ>
+					<champ libelle="N° Portalis">
+						<champsql  ordre="croissant">ob.NumPortalis ASC</champsql>
+						<champsql ordre="decroissant">ob.NumPortalis DESC</champsql>
+					</champ>
+					<champ libelle="Date audience" >
+						<champsql  ordre="croissant">ob.DateAudience ASC</champsql>
+						<champsql ordre="decroissant">ob.DateAudience DESC</champsql>
+					</champ>
+					<champ libelle="Motif début" >
+						<champsql  ordre="croissant">ob.MotifDebutLibCourt ASC</champsql>
+						<champsql ordre="decroissant">ob.MotifDebutLibCourt DESC</champsql>
+					</champ>
+					<champ libelle="Echéance" >
+						<champsql  ordre="croissant">ob.DateEcheance ASC</champsql>
+						<champsql ordre="decroissant">ob.DateEcheance DESC</champsql>
+					</champ>
+					<champ libelle="Date levée" >
+						<champsql  ordre="croissant">ob.DateLevee ASC</champsql>
+						<champsql ordre="decroissant">ob.DateLevee DESC</champsql>
+					</champ>
+					<champ libelle="Motif fin" >
+						<champsql  ordre="croissant">ob.MotifFinLibCourt ASC</champsql>
+						<champsql ordre="decroissant">ob.MotifFinLibCourt DESC</champsql>
+					</champ>
+				</tri>
+				<liste>donneeListe</liste>
+              <!-- Indiquer la donnée que l'on veut passer en paramètre au formulaire
+						indiqué dans ConfigLayout sous le tag 'lien' (elle sera récupérée sous la forme %POST_donneeListe%) ,
+						 ET QUI NE SERA PAS AFFICHEE dans le tableau ( par exemple l'ID d'une personne) -->
+            </defautValue>
+            
+  <!--          <defautValue for="liste_tableau2" liste="liste">
+            
+              <sql>SELECT ob.ID AS donneeListe2
+				, pe.Denomination_NP AS Nom
+				, ob.Intitule AS Type
+				, ob.RG AS 'Référence RG'
+				, CONCAT(IFNULL(DATE_FORMAT(ob.DateAudience,'%%d/%%m/%%Y'),'-'),' (',IFNULL(DATE_FORMAT(ob.DateDebutLRAR,'%%d/%%m/%%Y'),'-'),')\n',IFNULL(ob.MotifDebutLibCourt,'')) AS 'Date Audience (ob.Date LRAR)\nMotif'
+				, CONCAT(IFNULL(DATE_FORMAT(ob.DateLevee,'%%d/%%m/%%Y'),'-'),' (',IFNULL(DATE_FORMAT(ob.DateFin,'%%d/%%m/%%Y'),'-'),')\n',IFNULL(ob.MotifFinLibCourt,'')) AS 'Date Levée (ob.Date LRAR)\nMotif'
+				, '' AS ACTION_FORM
+			FROM do_dossier do
+			JOIN obmesureprotection_completeread ob ON (do.id=ob.fkDossier and do.fkClient=ob.fkClient and (ISNULL(m.DateLevee) OR m.DateLevee> NOW()))
+			LEFT JOIN peprotegee_completeread pe ON (pe.fkClient=ob.fkClient AND pe.fkDossier=ob.fkDossier)
+			WHERE ob.fkClient=%SESSION_ClientId% AND !ISNULL(ob.DateLevee)
+			ORDER BY ob.DateAudience DESC;</sql>
+              <liste>donneeListe2</liste>
+            </defautValue> -->
+          </champsTexte>
+          <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+          <listesReference></listesReference>
+        </defaultValues>
+        <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+        <liens></liens>
+        <!-- _________________________________    SQL des actions     _____________________________________________ -->
+        <actions>
+          <submitSauver>
+						<validation>
+							<sql>
+							CALL PS_Charge_4_VariableSession_Val(@xml
+							, 'ctxActCliObMesureProtection'
+							, CONCAT_WS('|'
+											,IFNULL(%FIELD_e_fkEntite%,'')
+											,IFNULL(%FIELD_e_fkUser%,'')
+											,IFNULL(%FIELD_e_xStatutDo%,'')
+											,IFNULL(%FIELD_e_xStatutMesure%,'')
+											)
+							, NULL, NULL
+							, NULL, NULL                           
+							,'ctxActCliObMesureProtection_sqlString'
+                            , fn_Ob_ExtractStringToSQL( 'frm_CliObMesureProtection_List_filtre'
+                                                       , CONCAT_WS( '|'
+                                                                  , IFNULL(%FIELD_e_fkEntite%,'')
+                                                                  , IFNULL(%FIELD_e_fkUser%,'')
+                                                                  , IFNULL(%FIELD_e_xStatutDo%,'')
+                                                                  , IFNULL(%FIELD_e_xStatutMesure%,'')
+                                                                 )
+                                                        ));
+							SELECT @xml;
+							</sql>
+						</validation>
+					</submitSauver>
+        </actions>
+      </formConfigSql>
+      <!-- 	_____________________________________________________________________
+							Mise en page du formulaire
+			_____________________________________________________________________ -->
+      <formConfigLayout>
+      	<gauche>
+      		<nouvellesActions>
+					</nouvellesActions>
+					<dossiers>
+        <input libelle="Retour tableau de bord" lien="TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_CliTableauBord" />
+        <input libelle="-------  MESURES  ------" lien="TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_CliTableauBord" />
+        <input libelle="Synthèse des mesures" lien="TRANS://..//act_AssTr_TableauDDCS01_List?SESSION_FiltreName=||||" />
+        <input libelle="Toutes les mesures actives" lien="TRANS:/../act_CliObMesureProtection_List?SESSION_ctxActCliObMesureProtection=|||1#et#SESSION_ctxActCliObMesureProtection_sqlString=%SESSION_ctxActCliObMesureProtection_sqlStringInit%" />
+        <input libelle="Répartition par MJPM" lien="TRANS:/../act_AssTr_DossParMjpmSynt_List" />
+        <input libelle="Statistiques DDETS" lien="TRANS:/../act_CliStatDDCS_List" />
+        <input libelle="Anomalies mesures" lien="frm_AssTr_DossMesAno_List" />
+					</dossiers>
+					<archives>
+					</archives>	
+	 			</gauche>
+        <zone titre="Filtrer" id="zone2">
+			<displayButtons>true</displayButtons>
+			<groupement>
+				<input id="e_fkEntite" taille="moyen" class="ListeAutoComplete"/>
+				<input id="e_fkUser" taille="moyen" class="ListeAutoComplete"/>
+			</groupement>
+			<groupement>
+				<input id="e_xStatutDo" taille="moyen" class="ListeAutoComplete"/>
+				<input id="e_xStatutMesure" taille="moyen" class="ListeAutoComplete"/>
+			</groupement>
+		</zone>
+		<zone titre="LISTE DES MESURES DE PROTECTION" id="zone1">
+			<groupement>
+            <!-- Il faut indiquer que l'on traite une liste (par  liste="liste" )
+						 et le nom du fichier vers lequel on va se rediriger grace au tag "lien" -->
+            <input id="liste_tableau1" liste="liste" ></input>
+          </groupement>
+        </zone>
+        <!--
+        <zone titre="TERMINE - Liste des majeurs sans mesure de protection active" id="zone1">
+          <groupement>
+            <input id="liste_tableau2" liste="liste" nom="donneeListe2"></input>
+          </groupement>
+        </zone> -->
+      </formConfigLayout>
+    </user>
+  </localhost>
+</form>

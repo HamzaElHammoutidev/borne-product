@@ -1,0 +1,367 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><!-- Le nom de la balise principale n'a pas d'impact -->
+<localhost><!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+<user><!-- On pourra réduire d'un niveau ici -->
+
+<passageSession>
+</passageSession>
+<!-- ______________________________________________________
+
+      Configuration Zend du formulaire
+______________________________________________________ -->
+
+<formConfig>
+  <name>frm_PrPrefChapitreRapport_List</name><!-- L'id html du formulaire : <form id="...  -->
+  <method>post</method>
+  <elements>
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+    <e_Parametres>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>100</cols> <rows>5</rows>
+      </options>
+    </e_Parametres>
+    <e_ModifFiltre>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>100</cols>
+        <rows>3</rows>
+      </options>
+    </e_ModifFiltre>
+    <e_action>
+      <type>Text</type>
+      <options>
+        <label>Actions associées</label>
+      </options>
+    </e_action>
+    <chapitres>
+      <type>textarea</type>
+    </chapitres>
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Confirmer l'action</label>
+      </options>
+    </submitSauver>
+    <selection>
+      <type>hidden</type>
+    </selection>
+  </elements>
+</formConfig>
+
+<!-- ______________________________________________________
+
+    Configuration "métier" spécifique du formulaire
+______________________________________________________ -->
+
+<formConfigSql>
+  <!-- _____________ Alimentation du formulaire _____________________________ -->
+  <defaultValues>
+    <!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+          , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+          , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+          , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+          , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+          , ' ; DocumentId=',IFNULL(%SESSION_DocumentId%,'null')
+          , ' ; FiltreName=',IFNULL('%SESSION_ctxActPrPrefChapitreRapport%','null')
+          ) AS variables_session;
+        </sql>
+      </defautValue>
+      <defautValue for="e_action" liste="liste" execution="noExecution">
+        <sql>
+  SELECT '1' AS idAction, 'Inclure le chapitre' AS libelle
+  UNION
+  SELECT '0' AS idAction, 'Exclure le chapitre' AS libelle;
+        </sql>
+        <valueCol>idAction</valueCol>
+        <labelCol>libelle</labelCol>
+        <pHolderLabel>--- Sélectionner une action ---</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+      <defautValue for="chapitres" liste="liste">
+        <sql>
+  SELECT ch.Id AS id2update
+       , IF(ch.fkClient = 0, IF(ISNULL(tp.valeur), IF(ch.CH_TopActif, 'Oui','Non') , IF(tp.Valeur, 'Oui','Non')) , IF(ch.CH_TopActif, 'Oui','Non')) AS Inclus 
+       , CASE 
+           WHEN rm.DcRp_xNature = 'DcRpDIPM'
+            THEN 'DIPM'
+           WHEN rm.DcRp_xNature IN ('DcRpCRGAnnuel','DcRpCRDiligences')
+            THEN 'CRG'
+           WHEN rm.DcRp_xNature = 'DcRpIP'
+            THEN 'IP'
+           ELSE
+            '-'
+         END AS 'Type de rapport'
+       , IF( ch.fkClient = %SESSION_ClientId%
+           , 'Privé'
+           , 'Public'
+           ) AS 'Public/Privé'
+       , IFNULL(rm.NomVisuel, ' - ') AS 'Modèle de rapport'
+       , CONCAT( IF( (ISNULL(ch.CH_NumNiv3) OR ch.CH_NumNiv3=0)
+                   , IF( (ISNULL(ch.CH_NumNiv2) OR ch.CH_NumNiv2=0)
+                       , ''
+                       , '------ '
+                       )
+                   , '--------- '
+                   )
+               , IFNULL(ch.CH_Ordre,'-')
+               , '.'
+               , IFNULL(ch.CH_NumNiv2,'-')
+               , IFNULL(CONCAT('.',ch.CH_NumNiv3),'')
+               , ' - '
+               , ch.CH_Intitule
+               ) AS 'Chapitre'
+       <!-- , IF( CHAR_LENGTH(ch.Ch_TextePrincipal) > 50 -->
+           <!-- , CONCAT(LEFT(ch.Ch_TextePrincipal,50), ' ...') -->
+           <!-- , ch.Ch_TextePrincipal -->
+           <!-- ) AS 'Texte affiché dans le chapitre' -->
+       , IF(ch.fkClient = 0
+           , IF( ISNULL(tp.valeur)
+               , CONCAT( '{'
+                       , IFNULL(CONCAT('"globalAction":"DOWN:act_PrPrefChapitreRapport_Create?POST_id2update=', ch.Id, '",'), '')
+                       , '"icon":['
+                       , IFNULL(CONCAT('{"type" : "UPDATE" , "action" : "DOWN:act_PrPrefChapitreRapport_Create?POST_id2update=', ch.Id,'", "legend" : "Modifier" , "mode" : "popup"}'),'{}')
+                       , ']}'
+                       )
+               , CONCAT( '{'
+                       , IFNULL(CONCAT('"globalAction":"DOWN:act_PrPrefChapitreRapport_Update?POST_id2update=', tp.Name, '",'), '')
+                       , '"icon":['
+                       , IFNULL(CONCAT('{"type" : "UPDATE" , "action" : "DOWN:act_PrPrefChapitreRapport_Update?POST_id2update=', tp.Name, '", "legend" : "Modifier" , "mode" : "popup"}'),'{}')
+                       , ']}'
+                       )
+               )
+           , CONCAT( '{'
+                   , IFNULL(CONCAT('"globalAction":"DOWN:act_PrPrefChapitreRapport_Update?POST_id2update=', ch.Id, '",'), '')
+                   , '"icon":['
+                   , IFNULL(CONCAT('{"type" : "UPDATE" , "action" : "DOWN:act_PrPrefChapitreRapport_Update?POST_id2update=', ch.Id, '", "legend" : "Modifier" , "mode" : "popup"}'),'{}')
+                   , ']}'
+                   )
+           ) AS 'ICON_ACTION'
+       , IF( CHAR_LENGTH(ch.Ch_TextePrincipal) > 50
+           , CONCAT('{"Texte affiché dans le chapitre" : "',ch.Ch_TextePrincipal,'"}')
+           , null
+           ) AS 'INFO_BULLE'
+       , CONCAT('{"all" : "',IF(ch.CH_TopActif,'font-weight:bold',''),'"}') AS 'CSS_STYLE'
+    FROM report_modele_chapitre ch
+    LEFT JOIN tr_preference tp ON tp.fkClient = %SESSION_ClientId%
+		AND tp.Name = ch.Id
+		AND tp.xType = 'PrPrefRp'
+		AND tp.Validite_xType = 'SrcChapitre'
+		AND tp.Validite_xNature = 'Affiche'
+    JOIN report_modele rm ON rm.fkClient = ch.fkClient AND rm.Name = ch.xModele
+    WHERE (ch.fkClient IN (0,%SESSION_ClientId%)
+    AND (CASE 
+          WHEN ExtractString('%SESSION_ctxActPrPrefChapitreRapport%', '|', 2) = 1
+            THEN rm.DcRp_xNature = 'DcRpDIPM'
+          WHEN ExtractString('%SESSION_ctxActPrPrefChapitreRapport%', '|', 2) = 2
+            THEN rm.DcRp_xNature IN ('DcRpCRGAnnuel','DcRpCRDiligences')
+          WHEN ExtractString('%SESSION_ctxActPrPrefChapitreRapport%', '|', 2) = 3
+            THEN rm.DcRp_xNature = 'DcRpIP'
+          ELSE
+            0
+         END)
+    AND (CASE
+           WHEN (ExtractString('%SESSION_ctxActPrPrefChapitreRapport%', '|', 1) != -1 AND ExtractString('%SESSION_ctxActPrPrefChapitreRapport%', '|', 1) != '')
+             THEN IF( ISNULL(tp.Valeur)
+                    , ch.CH_TopActif = ExtractString('%SESSION_ctxActPrPrefChapitreRapport%', '|', 1)
+                    , tp.Valeur = ExtractString('%SESSION_ctxActPrPrefChapitreRapport%', '|', 1)
+                    )
+           ELSE
+              1 = 1
+         END)
+    AND (CASE
+           WHEN (ExtractString('%SESSION_ctxActPrPrefChapitreRapport%', '|', 3) != -1 AND ExtractString('%SESSION_ctxActPrPrefChapitreRapport%', '|', 3) != '')
+             THEN ch.fkClient = ExtractString('%SESSION_ctxActPrPrefChapitreRapport%', '|', 3)
+           ELSE
+             1 = 1
+         END)
+    AND (CASE
+           WHEN (ExtractString('%SESSION_ctxActPrPrefChapitreRapport%', '|', 4) != -1 AND ExtractString('%SESSION_ctxActPrPrefChapitreRapport%', '|', 4) != '')
+             THEN rm.Id = ExtractString('%SESSION_ctxActPrPrefChapitreRapport%', '|', 4)
+           ELSE
+             1 = 1
+         END)
+
+       )
+    ORDER BY ch.fkClient, ch.xModele;
+        </sql>
+        <liste>id2update</liste>
+        <checktable id="unIdObligatoire" post="selection" libelle="Sél." position="gauche"/>
+      </defautValue>
+    </champsTexte>
+    <!-- _______________	SQL d'alimentation des listes de références ______________________ -->
+    <listesReference>
+      <!-- Liste des champs devant faire l'objet d'une requête SQL pour alimentation -->
+    </listesReference>
+  </defaultValues>
+
+  <defautValuesHtml>
+    <defautValue for="Filtre">
+      <sql>
+  SELECT IF( (ExtractString('%SESSION_ctxActPrPrefChapitreRapport%', '|', 3) = -1 or ExtractString('%SESSION_ctxActPrPrefChapitreRapport%', '|', 3) = '')
+           , 'Tous'
+           , IF( ExtractString('%SESSION_ctxActPrPrefChapitreRapport%', '|', 3) = %SESSION_ClientId%
+               , 'Privé'
+               , 'Public'
+               )
+           ) AS v_Niveau
+       , CASE 
+           WHEN ExtractString('%SESSION_ctxActPrPrefChapitreRapport%', '|', 2) = 1
+             THEN 'DIPM'
+           WHEN ExtractString('%SESSION_ctxActPrPrefChapitreRapport%', '|', 2) = 2
+             THEN 'CRG'
+           WHEN ExtractString('%SESSION_ctxActPrPrefChapitreRapport%', '|', 2) = 3
+             THEN 'IP'
+           ELSE
+             1 = 1 
+         END AS v_Type
+       , IF( (ExtractString('%SESSION_ctxActPrPrefChapitreRapport%', '|', 1) = -1 or ExtractString('%SESSION_ctxActPrPrefChapitreRapport%', '|', 1) = '')
+           , 'Tous'
+           , IF(ExtractString('%SESSION_ctxActPrPrefChapitreRapport%', '|', 1) = 0
+               , 'Non'
+               , 'Oui'
+               )
+           ) AS v_Inclus
+       , IF( (ExtractString('%SESSION_ctxActPrPrefChapitreRapport%', '|', 4) = -1 or ExtractString('%SESSION_ctxActPrPrefChapitreRapport%', '|', 4) = '')
+           , 'Tous'
+           , (SELECT rm.NomVisuel FROM report_modele rm WHERE rm.Id = ExtractString('%SESSION_ctxActPrPrefChapitreRapport%', '|', 4))
+           ) AS v_Modèle;
+      </sql>
+      <html>
+        <div class="font_default_color">
+          <table style="width:90%;border-collapse:collapse; border: 0px solid; margin:auto;">
+            <tr>
+              <td style="width:30%;padding:5px;">Type de rapport : <b><var>v_Type</var></b></td>
+              <td style="width:30%;padding:5px;">Chapitre Public/Privé : <b><var>v_Niveau</var></b></td>
+              <td style="width:30%;padding:5px;">Chapitre inclus : <b><var>v_Inclus</var></b></td>
+            </tr>
+          </table>
+          <table style="width:90%;border-collapse:collapse; border: 0px solid; margin:auto;">
+            <tr>
+			  <td style="width:100%;padding:5px;">Modèle de rapport : <b><var>v_Modèle</var></b></td>
+            </tr>
+          </table>
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+
+  <!-- ______________________	SQL d'alimentation des liens __________________________________ -->
+  <liens>
+    <defautValuesHtml>
+  <defautValue for="Filtre">
+    <sql>SELECT IF('%SESSION_FiltreName%'!='','Filtre activé','') AS Filtre
+    </sql>
+    <html>
+      <div class="font_warning_color" style="text-align:center; font-weight:bold">
+      <span id="Filtre">
+        <var>Filtre</var>
+      </span>
+      </div>
+    </html>
+  </defautValue>
+</defautValuesHtml>
+  </liens>		
+
+  <!-- ______________________	SQL d'execution des actions ___________________________________ -->
+  <actions>
+    <submitSauver>
+    <validation>
+      <sql>
+  CALL PS_PrPrefChapitreRapport_Update_Multi_Val( @xml
+                                                , %SESSION_UserId%
+                                                , %SESSION_ClientId%
+                                                , %SESSION_DossierId%
+                                                , %FIELD_selection%
+                                                , %FIELD_e_action%
+                                                , NULL);
+  SELECT @xml;
+      </sql>
+    </validation>
+  </submitSauver>
+  </actions>
+</formConfigSql>
+<!-- _________________________________________________________________________
+
+        Mise en page du formulaire
+______________________________________________________________________________ -->
+<formConfigLayout>
+  <!-- Dans ce genre de formulaire avec des boutons popup, il est important d'indiquer 
+        quel est le numéro de la zone où on se trouve : cela servira à positionner le bouton -->
+  <gauche>
+    <sql>
+SELECT  'Courriers / Rapports'                             AS groupement
+      , 'Préf. des courriers'                AS libelle
+      , 'TRANS:act_CliPreferences/act_EnEntite_Select'  																  AS lien
+      , ''                                     AS infoBulle
+      ,  0                                     AS popup
+UNION
+SELECT  'Courriers / Rapports'                             AS groupement
+      , 'Préf. Chapitre DIPM'                  AS libelle
+      , 'TRANS:act_CliPreferences/act_PrPrefChapitreRapport_List?SESSION_ctxActPrPrefChapitreRapport=|1|'                 AS lien
+      , ''                                     AS infoBulle
+      ,  0                                     AS popup
+UNION
+SELECT  'Courriers / Rapports'                             AS groupement
+      , 'Préf. texte DIPM'                AS libelle
+      , 'TRANS:act_CliPreferences/act_PrPrefGenerique_List'  															  AS lien
+      , ''                                     AS infoBulle
+      ,  0                                     AS popup
+UNION
+SELECT  'Courriers / Rapports'                             AS groupement
+      , 'Préf. Chapitre CRG'                   AS libelle
+      , 'TRANS:act_CliPreferences/act_PrPrefChapitreRapport_List?SESSION_ctxActPrPrefChapitreRapport=|2|'                 AS lien
+      , ''                                     AS infoBulle
+      ,  0                                     AS popup     
+UNION
+SELECT  'Courriers / Rapports'                             AS groupement
+      , 'Préf. Chapitre IP'                    AS libelle
+      , 'TRANS:act_CliPreferences/act_PrPrefChapitreRapport_List?SESSION_ctxActPrPrefChapitreRapport=|3|'                 AS lien
+      , ''                                     AS infoBulle
+      ,  0                                     AS popup      
+  FROM (SELECT 1) a
+  WHERE IF(FIND_IN_SET('TACHEV2','%SESSION_Options%') > 0, 1, 0)
+UNION
+SELECT  'Courriers / Rapports' 							   AS groupement
+	  , 'Préf. Rapports publics' AS libelle
+	  , 'TRANS:act_CliPreferences/act_PrPrefRapportPub_List' 															  AS lien
+	  , 'Préférences des modèles de rapports publics' AS infoBulle
+	  , 0 AS popup;
+    </sql>
+  </gauche>
+  <zone titre="CRITÈRES DE FILTRES APPLIQUÉS " id="zone1">
+    <groupement>
+    <!-- <input id="variables_session" type="note" /> -->
+       <html id="Filtre" />
+    </groupement>
+    <groupement type="static">
+      <input id="e_ModifFiltre" bouton="bas">
+        <lienPopup libelle="Modifier le filtre" url="NOPOPUP" idForm="DOWN:act_PrPrefChapitreRapport_Filtre?SESSION_ctxActPrPrefChapitreRapport" />
+      </input>
+     </groupement>
+  </zone>
+  <zone titre="Chapitre(s)" id="zone2">
+    <groupement> 
+      <input id="selection"/>
+      <input id="chapitres" liste="liste" popup="true" autoPagination="50"/>
+    </groupement>
+    <groupement>
+      <input id="e_action" 			taille="large" class="ListeAutoComplete"/>
+     </groupement>
+  </zone>
+</formConfigLayout>
+</user>
+</localhost>
+</form>

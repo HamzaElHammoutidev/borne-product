@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+<passageSession>
+  <nom></nom>
+  <valeur></valeur>
+</passageSession>
+
+<!--*****************************************************************************
+*********  Partie 1 (formConfig): Configuration Zend du formulaire  *********-->
+<formConfig>
+  <name>frm_EfAgCpteDocument_UserUpdate</name>
+  <method>post</method>
+  <elements>
+
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+
+    <!-- <Valeur> -->
+      <!-- <type>text</type> -->
+      <!-- <options> -->
+        <!-- <label>Libellé du Type de document :</label> -->
+      <!-- </options> -->
+    <!-- </Valeur> -->
+    
+    <e_xProcessType>
+      <type>text</type>
+      <options>
+        <label>Processus GED</label>
+      </options>
+    </e_xProcessType>
+    
+    <e_date_importation>
+      <type>customElement</type>
+        <options>
+          <validators>
+            <isDate>
+              <validator>Date</validator>
+            </isDate>
+          </validators>
+          <label>Date du premier document à intégrer</label>
+          <required>true</required>
+        </options>
+    </e_date_importation>
+
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Valider</label>
+      </options>
+    </submitSauver>
+    
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Annuler</label>
+      </options>
+    </submitAnnuler>
+
+  </elements>
+</formConfig>
+
+<!--*******************************************************************************************
+*******  Partie 2 (formConfigSql): Configuration "métier" spécifique du formulaire  *******-->
+<formConfigSql><!-- Exemple d'architecture pour les requêtes SQL -->
+<!--******** Si aiguillage statique **********-->
+<!--****** SQL d'alimentation des champs *****-->
+  <defaultValues>
+    <!-- Lecture de l'objet présenté par le formulaire  -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+        SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+          , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+          , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+          , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+          , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+        ) AS variables_session ;
+        </sql>
+      </defautValue>
+      <defautValue>
+        <sql>
+            SELECT DATE_FORMAT(param2, "%%d/%%m/%%Y") AS e_date_importation
+                 , param3 AS e_xProcessType
+            FROM egd.facturier_agent
+            WHERE fkClient=%SESSION_ClientId%
+              AND fkDossier=%SESSION_DossierId%
+              AND id=%POST_id2update%;
+        </sql>
+      </defautValue>
+      <defautValue for="e_xProcessType" liste="liste">
+        <sql>SELECT DISTINCT nm.Name AS Name, nm.LibelleLong AS LibelleLong
+              FROM nmdcprocesstype nm
+              WHERE nm.fkClient=%SESSION_ClientId% order by nm.LibelleLong;
+        </sql>
+        <valueCol>Name</valueCol>
+        <labelCol>LibelleLong</labelCol>
+        <pHolderLabel></pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+    </champsTexte>
+
+    <!-- 	Contenu des listes de références -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+  <defautValuesHtml>
+    <defautValue for="InfosCompte">
+      <sql>
+        SELECT IFNULL(fc.label,'') AS d_Connecteur, IFNULL(fa.label,'') AS d_NatDoc
+        FROM egd.facturier_agent fa
+        LEFT JOIN egd.facturier_connexion fc ON fa.fkClient = fc.fkClient AND fc.id = fa.connexionId
+        WHERE fa.fkClient=%SESSION_ClientId%
+        AND fa.fkDossier=%SESSION_DossierId% AND fa.id=%POST_id2update%;
+      </sql>
+      <html>
+        <div id="zoneRappelInfo"  class="font_default_color">
+          <p class="title"><span class="label">Rappel du connecteur de documents sélectionné : </span><span class="data"><var>d_Connecteur</var></span></p>
+          <div class="encadre">
+            <fieldset>
+              <ul>
+                <li><span class="label">Nature de documents :</span><span class="data"><var>d_NatDoc</var></span></li>
+              </ul>
+            </fieldset>
+          </div>
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+  <!--********** SQL des actions **********-->
+  <actions>
+    <submitSauver>
+      <prevalidation>
+      </prevalidation>
+      <validation>
+        <sql>
+  CALL PS_EfAgCat_Update_Val( @xml
+                            , %SESSION_UserId%
+                            , %SESSION_ClientId%
+                            , %SESSION_DossierId%
+                            , %POST_id2update%
+                            , %FIELD_e_date_importation%
+                            , %FIELD_e_xProcessType%
+                            );
+  SELECT @xml;
+        </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+<formConfigLayout>
+  <zone titre="Modification des informations de récupération">
+    <groupement>
+      <html id="InfosCompte"/>
+    </groupement>
+    <groupement alignement="vertical">
+      <input id="e_xProcessType"  taille="large" class="ListeAutoComplete"/>
+    </groupement>
+    <groupement alignement="vertical">
+      <input id="e_date_importation" date="both"/>
+    </groupement>
+  </zone>
+</formConfigLayout>
+
+</user>
+</localhost>
+</form>

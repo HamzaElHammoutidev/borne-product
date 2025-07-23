@@ -1,0 +1,205 @@
+<?xml version="1.0" encoding="utf-8"?>
+<form>
+  <localhost>
+    <user>
+      <!-- ****** Preambule : variables de session, etc. ****** -->
+      <!-- Pas de preambule requis pour ce formulaire -->
+      <!-- ****** Configuration Zend du formulaire ******* -->
+      <formConfig>
+        <name>frm_SitHebergement_Update</name>
+        <method>post</method>
+        <elements>
+					
+					<e_xSituation>
+						<type>select</type>
+						<options>
+							<label>Situation</label>
+							<infoBulle>Indiquez la situation selon les barèmes de financement définis par la DGCS.</infoBulle>
+              <required>True</required>
+						</options>
+					</e_xSituation>
+          <e_xTypeEtab>
+            <type>text</type>
+            <options>
+              <label>Type établissement</label>
+            </options>
+          </e_xTypeEtab>
+
+          <e_DateDebut>
+            <type>customElement</type>
+            <options>
+              <validators>
+                <isDate>
+                  <validator>Date</validator>
+                </isDate>
+              </validators>
+              <label>Date de début (inclus)</label>
+            </options>
+          </e_DateDebut>
+          <e_DateFin>
+            <type>customElement</type>
+            <options>
+              <validators>
+                <isDate>
+                  <validator>Date</validator>
+                </isDate>
+              </validators>
+              <label>Date de fin (inclus)</label>
+            </options>
+          </e_DateFin>
+					<e_Commentaires>
+						<type>textarea</type>
+						<options>
+							<label>Commentaires</label>
+							<cols>47</cols> <rows>2</rows>
+              <maxlength>1000</maxlength>
+              <warningLimit>100</warningLimit>
+						</options>
+					</e_Commentaires>
+
+          <submitSauver>
+            <type>submit</type>
+            <options>
+              <label>Valider</label>
+            </options>
+          </submitSauver>
+          <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Annuler</label>
+            </options>
+          </submitAnnuler>
+        </elements>
+      </formConfig>
+
+      <!-- ****** Configuration métier du formulaire ******* -->
+      <formConfigSql>
+        <defaultValues>
+          <!-- SQL de lecture du (ou des) objet(s) existant -->
+          <champsTexte>
+						<defautValue>
+							<sql>
+SELECT xValeur AS e_xSituation
+			, Complement1 AS e_xTypeEtab
+      , DDebIncluse AS DATECONVERT_e_DateDebut
+			, DATE_SUB(DFinExcluse, INTERVAL 1 DAY) AS DATECONVERT_e_DateFin
+			, Commentaires AS e_Commentaires 
+	FROM asscon_situation 
+	WHERE fkClient=%SESSION_ClientId% AND Id=%POST_id2update%;
+							</sql>
+						</defautValue>
+
+            <defautValue for="e_xTypeEtab" liste="liste" >
+              <sql>
+SELECT Name AS Name
+    , LibelleLong AS Libelle
+    , Ordre
+    , Groupe
+  FROM nmsithebtypetab
+  WHERE TopObsolete=0
+  ORDER BY Ordre;
+              </sql>
+              <valueCol>Name</valueCol>
+              <labelCol>Libelle</labelCol>
+              <groupList>
+                <group>Groupe</group>
+              </groupList>
+              <pHolderLabel>Le cas échéant, préciser la nature de l'établissement</pHolderLabel>
+              <pHolderValue>Null</pHolderValue>
+            </defautValue>
+          </champsTexte>
+          <!-- SQL d'alimentation des listes deroulantes  -->
+          <listesReference>
+            <e_xSituation>
+              <sql>
+			(	SELECT Null AS Name, "- Indiquer le type d'hébergement -" AS Libelle, 0 AS Ordre
+			)
+		UNION
+			(	SELECT Name AS Name, LibelleLong AS Libelle, Ordre AS Ordre
+				FROM nmsithebergement 
+			)
+		ORDER BY Ordre, Name;
+              </sql>
+              <valueCol>Name</valueCol>
+              <labelCol>Libelle</labelCol>
+            </e_xSituation>
+          </listesReference>
+        </defaultValues>
+
+				<defautValuesHtml>
+				  <defautValue for="e_Explications">
+				    <sql>
+SELECT 	CASE
+				WHEN (DDebIncluse IS NULL AND DFinExcluse IS NULL) THEN
+						CONCAT( "Cette période unique couvre l'ensemble de la durée de votre mandat. "
+									, "Vous pouvez uniquement modifier la nature de l'hébergement (si vous saisissez une date elle sera ignorée). "
+									, "Si vous souhaitez fixer un terme à cette période il vous suffit de créer une nouvelle période : sa date de début deviendra la date de fin de la période actuelle."
+									)
+				WHEN (DDebIncluse IS NULL AND DFinExcluse IS NOT NULL) THEN
+						CONCAT( "Cette période couvre la première situation d'hébergement connue. "
+									, "Vous pouvez modifier la nature de l'hébergement ou la date de fin de la période. "
+									, "En revanche il est inutile de saisir une date de début (si vous saisissez une date elle sera ignorée). "
+									, "Pour fixer un début à cette période vous devez créer une nouvelle période."
+									)
+				WHEN (DDebIncluse IS NOT NULL AND DFinExcluse IS NULL) THEN
+						CONCAT( "Cette période couvre la dernière situation d'hébergement connue. "
+									, "Vous pouvez modifier la nature de l'hébergement ou la date de début de la période. "
+									, "En revanche il est inutile de saisir une date de fin (si vous saisissez une date elle sera ignorée). "
+									, "Si vous souhaitez fixer un terme à cette période il vous suffit de créer une nouvelle période : sa date de début deviendra la date de fin de la période actuelle."
+									)
+				WHEN (DDebIncluse IS NOT NULL AND DFinExcluse IS NOT NULL) THEN
+						"Vous pouvez modifier les dates de début ou de fin de la période : la date de fin ou de début de la période connexe sera modifiée en conséquence."
+				ELSE
+						""
+				END			AS v_Texte
+	FROM asscon_situation 
+	WHERE fkClient=%SESSION_ClientId% AND Id=%POST_id2update%;
+						</sql>
+				    <html>
+				      <div class="font_default_color">
+								<p><var>v_Texte</var></p>
+				      </div>
+				    </html>
+				  </defautValue>
+				</defautValuesHtml>
+
+        <!-- SQL d'execution des actions -->
+        <actions>
+          <submitSauver>
+            <validation>
+              <sql>
+CALL PS_SitHebergement_Update_Val_v2(@xml, %SESSION_UserId%, %SESSION_ClientId%, %SESSION_DossierId%
+																	, %POST_id2update%, 'SitHebergement'
+                                  , %FIELD_e_xSituation%, %FIELD_e_xTypeEtab%
+																	, %FIELD_e_DateDebut%, DATE_ADD(%FIELD_e_DateFin%, INTERVAL 1 DAY)
+																	, %FIELD_e_Commentaires%);
+SELECT @xml;
+							</sql>
+            </validation>
+          </submitSauver>
+        </actions>
+      </formConfigSql>
+      <!-- *********** Mise en page du formulaire *********** -->
+      <formConfigLayout>
+        <!-- Début de formConfigLayout -->
+        <zone titre="Modifier une période d'hébergement" id="zone1">
+          <groupement>
+		        <html id="e_Explications" />  
+          </groupement>
+           <groupement alignement="vertical">
+						<input id="e_xSituation" taille="xl"/>
+          </groupement>
+          <groupement alignement="vertical">
+            <input id="e_xTypeEtab" taille="xl" class="ListeAutoComplete"/>
+          </groupement>
+          <groupement alignement="vertical">
+            <input id="e_DateDebut"  date="both" />
+            <input id="e_DateFin" date="both" />
+            <input id="e_Commentaires"  taille="xl" />
+          </groupement>
+        </zone>
+        <!-- Fin de formConfigLayout -->
+      </formConfigLayout>
+    </user>
+  </localhost>
+</form>

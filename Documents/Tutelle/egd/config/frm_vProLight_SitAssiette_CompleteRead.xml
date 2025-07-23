@@ -1,0 +1,262 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+  <localhost>
+    <user>
+
+	<passageSession>
+		<nom>SitAssietteId,PersonneId,ObligationId,BienId,CompteBancaireId</nom>
+		<valeur>%POST_donneeListe%,0,0,0,0</valeur>
+	</passageSession>
+
+<!-- ****************************************************
+*********  Configuration Zend du formulaire  ************
+********************************************************* -->
+<formConfig>
+	<name>frm_vProLight_SitAssiette_CompleteRead</name>
+	<method>post</method>
+	<elements>
+		<!-- Elements -->
+		<e_fil_intitule>
+			<type>textarea</type>
+		</e_fil_intitule>
+		<e_DescriptionAssiette>
+			<type>textarea</type>
+			<options>
+				<readonly/>
+				<cols>100</cols><rows>2</rows>
+			</options>
+		</e_DescriptionAssiette>
+		<e_Annee>
+			<type>textarea</type>
+			<options>
+			<label>Année</label>	
+				<readonly/>
+				<cols>100</cols><rows>4</rows>
+			</options>
+		</e_Annee>
+		<liste_tableau>
+			<type>textarea</type>
+		</liste_tableau>
+
+		<e_AssietteAnnuelle>
+			<type>textarea</type>
+			<options>
+			<label>Assiette annuelle : </label>	
+				<readonly/>
+				<cols>100</cols><rows>1</rows>
+			</options>
+		</e_AssietteAnnuelle>
+		<e_AssietteMensuelle>
+			<type>textarea</type>
+			<options>
+			<label>Assiette mensuelle :</label>
+				<readonly/>
+				<cols>100</cols><rows>1</rows>
+			</options>
+		</e_AssietteMensuelle>
+
+		<e_Supprimer>
+			<type>select</type>
+			<options>
+				<readonly/>
+				<cols>100</cols><rows>3</rows>
+			</options>
+		</e_Supprimer>
+		<e_ajoutComposante1>
+			<type>textarea</type>
+			<options>
+				<readonly/>
+				<cols>100</cols><rows>1</rows>
+			</options>
+		</e_ajoutComposante1>
+		<e_ajoutComposante2>
+			<type>textarea</type>
+			<options>
+				<readonly/>
+				<cols>100</cols><rows>3</rows>
+			</options>
+		</e_ajoutComposante2>
+		<e_ajoutComposante3>
+			<type>textarea</type>
+			<options>
+				<readonly/>
+				<cols>100</cols><rows>3</rows>
+			</options>
+		</e_ajoutComposante3>
+		<e_ajoutComposante4>
+			<type>textarea</type>
+			<options>
+				<readonly/>
+				<cols>100</cols><rows>3</rows>
+			</options>
+		</e_ajoutComposante4>
+
+		<e_xStatut>
+            <type>select</type>
+            <options>
+              <label>Statut de validation</label>
+              <required>True</required>
+            </options>
+		</e_xStatut>
+
+		<!-- Boutons action -->
+		<submitSauver>
+			<type>submit</type>
+			<options>
+				<label>Sauver</label>
+			</options>
+		</submitSauver>
+		<submitAnnuler>
+			<type>submit</type>
+			<options>
+				<label>Annuler</label>
+			</options>
+		</submitAnnuler>
+
+	</elements>
+</formConfig>
+
+
+<!-- **************************************************
+*******  Comportement "métier" du formulaire    *******
+******************************************************* -->
+<formConfigSql>
+
+	<defaultValues>
+		<!-- ______  SQL de lecture de l'objet affiche  ___________ -->
+		<champsTexte>
+			<!-- "for" indique la zone a ecrire (indispensable) et le tag "liste" (='liste') indique qu'il s'agit d'une liste a afficher  -->
+			<defautValue>
+				<sql>	SELECT s.xValidationStatut AS e_xStatut	FROM sitassiette s
+						WHERE s.fkClient=%SESSION_ClientId% AND s.fkDossier=%SESSION_DossierId% AND s.Id=%POST_donneeListe%;
+				</sql>
+			</defautValue>
+            <defautValue for="liste_tableau" liste="liste">
+              	<sql>SELECT Id AS donneeListe
+					, xType_LibelleCourt AS 'Type'
+					, xNature_LibelleCourt AS 'Nature'
+					, Intitule AS 'Intitule'
+					, Montant AS 'Montant'
+					, Assiette AS 'Assiette'
+				<!--	, fkObligation AS 'fkOb'	-->
+					, CONCAT('DOWN:act_', xType, '_Update') AS 'META_NAVIGATION'
+					, CONCAT('DOWN:act_', xType, '_Update') AS 'META_NAVIGATION_UPDATE'
+					, CONCAT('DOWN:act_ReRevenu_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', Id) AS 'META_NAVIGATION_DELETE'
+					FROM redetaillee 
+					WHERE fkClient=%SESSION_ClientId% AND fkDossier=%SESSION_DossierId% 
+						AND Annee=(SELECT YEAR(DDebIncluse) FROM asscon_situation WHERE Id=%POST_donneeListe%);
+					</sql>
+		            <liste>donneeListe</liste>
+			</defautValue>
+      <defautValue>
+				<sql>	SELECT CONCAT((SELECT IFNULL(p.Denomination,'') FROM peprotegee_completeread p
+										WHERE p.fkClient=%SESSION_ClientId% AND p.fkDossier=%SESSION_DossierId%)
+									, "\nAssiette "
+									, (SELECT YEAR(DDebIncluse) FROM asscon_situation WHERE Id=%POST_donneeListe%)) AS e_DescriptionAssiette
+							 , CONCAT("Pour déterminer l'assiette ", Annee, ", inscrivez dans le tableau ci-dessous :"
+									, "\n- l'ensemble des revenus de l'année ", Annee
+									, "\n- et l'ensemble des éléments du patrimoine au 31/12/", Annee, "."
+									, "\nL'assiette ", Annee, " sera déterminée automatiquement en fonction de la nature de chaque ressource.") AS e_Annee
+							 , CONCAT('Total assiette annuelle :    ', IFNULL(FORMAT(SUM(Assiette),2),'0.00'),' €') AS e_AssietteAnnuelle
+							 , CONCAT('Total assiette mensuelle :    ', IFNULL(FORMAT(SUM(Assiette)/12,2),'0.00'),' €') AS e_AssietteMensuelle
+						FROM redetaillee
+						WHERE fkClient=%SESSION_ClientId% AND fkDossier=%SESSION_DossierId% 
+							AND Annee=(SELECT YEAR(DDebIncluse) FROM asscon_situation WHERE Id=%POST_donneeListe%)
+						GROUP BY Annee;
+				</sql>
+			</defautValue>
+      	</champsTexte>
+
+          	<!-- _______  SQL d'alimentation des listes deroulantes  ________ -->
+       	<listesReference>
+            <e_xStatut>
+              <sql>	SELECT Name, LibelleLong 
+					FROM nmstatutinfo
+					ORDER BY Ordre, Name;
+              </sql>
+              <valueCol>Name</valueCol>
+              <labelCol>LibelleLong</labelCol>
+            </e_xStatut>
+		</listesReference>
+	</defaultValues>
+
+	<!-- ________  SQL de definition des listes de liens  _____ -->
+	<liens>
+	</liens>
+
+	<!-- ________   SQL des actions   _________ -->
+	<actions>
+		<submitSauver>
+			<validation>
+				<sql>CALL PS_SitAssiette_ChgtStatut_Val(@xml, %SESSION_UserId%, %SESSION_ClientId%
+                                                   , %SESSION_SitAssietteId%, %FIELD_e_xStatut%, '');
+						SELECT @xml;
+				</sql>
+			</validation>
+		</submitSauver>
+	</actions>
+
+</formConfigSql>
+
+
+<!-- ****************************************************
+*************  Mise en page du formulaire  **************
+********************************************************* -->
+<formConfigLayout delete="DOWN:act_SitAssiette_Delete?SESSION_HierarchiqueRetourN=1#et#POST_id2delete=%SESSION_SitAssietteId%" >
+	 <gauche>
+		<nouvellesActions>
+		</nouvellesActions>
+		<dossiers>
+		</dossiers>
+	 </gauche>
+	<zone titre="Assiette de calcul de la contribution du majeur" id="zone0">
+		<groupement type="static" >
+			<input id="e_DescriptionAssiette" />
+		</groupement>
+	</zone>
+	<zone titre="Ressources" id="zone1">
+		<groupement alignement="vertical" >
+			<input id="e_Annee" type="note" />
+		</groupement>
+		<groupement>
+			<input id="liste_tableau" liste="liste" popup="true" espace="0" droite="4,5" espaceColonne="1" />
+			<input id="e_ajoutComposante1" bouton="bas">
+				<!-- PAV Anomalie : si on met url="#" avec les params alors le bouton s'affiche en haut à droite de la page !! -->
+				<lienPopup libelle="+ Nouveau revenu" url="#" idForm="act_ReRevenu_Create">
+	<!--			<params>
+						<param>
+							<paramName>dossier_id</paramName>
+							<paramValue>%SESSION_DossierId%</paramValue>
+						</param>
+					</params>	-->
+				</lienPopup>
+			</input>
+			<input id="e_ajoutComposante2" bouton="bas">
+				<lienPopup libelle="+ Nouvelle allocation" url="#" idForm="act_ReAllocation_Create" />
+			</input>
+			<input id="e_ajoutComposante3" bouton="bas">
+				<lienPopup libelle="+ Nouveau bien ou capital non productif" url="#" idForm="act_ReBienMobNP_Create" />
+			</input>
+			<input id="e_ajoutComposante4" bouton="bas">
+				<lienPopup libelle="+ Nouvel immeuble non productif" url="#" idForm="act_ReImmoNP_Create" />
+			</input>
+		</groupement>
+		<groupement alignement="vertical" >
+		<!-- PAV anomalie : si alignement="horizontal" alors les notes ne sont pas bien gérées -->
+			<input id="e_AssietteAnnuelle" type="note" />
+			<input id="e_AssietteMensuelle" type="note" />
+		</groupement>
+	</zone>
+	<zone titre="Validité de l'information" id="zone2">
+		<groupement alignement="vertical" >
+			<input id="e_xStatut" />
+		</groupement>
+	</zone>
+</formConfigLayout>
+
+
+
+
+    </user>
+  </localhost>
+</form>

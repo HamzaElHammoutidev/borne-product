@@ -1,0 +1,245 @@
+<?xml version="1.0" encoding="utf-8"?>
+<form>
+  <localhost>
+    <user>
+      <!-- *********** XML genere le 2009-04-19 02:12:26 avec la version 1 de tools_ConstruireXml ******** -->
+      <!-- ****** Preambule : variables de session, etc. ****** -->
+      <!-- Pas de preambule requis pour ce formulaire -->
+
+      <!-- ****** Configuration Zend du formulaire ******* -->
+      <formConfig>
+        <name>frm_EcReglement_Create</name>
+        <method>post</method>
+        <elements>
+
+         <!-- ****** Zone Règlement ******* -->
+
+          <e_fkCompteBancaire>
+            <type>select</type>
+            <options>
+              <label>Compte</label>
+							<required>True</required>
+            </options>
+          </e_fkCompteBancaire>
+          <e_xNature>
+            <type>select</type>
+            <options>
+              <label>Nature du règlement</label>
+							<required>True</required>
+            </options>
+          </e_xNature>
+          <e_Reference>
+            <type>text</type>
+            <options>
+              <label>Référence</label>
+            </options>
+          </e_Reference>
+          <e_NumPiece>
+            <type>text</type>
+            <options>
+              <label>N° de pièce</label>
+            </options>
+          </e_NumPiece>
+
+          <e_DateComptable>
+            <type>customElement</type>
+            <options>
+              <label>Date (jj/mm/aaaa)</label>
+							<required>True</required>
+              <validators>
+                <isDate>
+                  <validator>Date</validator>
+                </isDate>
+              </validators>
+            </options>
+          </e_DateComptable>
+          <e_Libelle>
+            <type>text</type>
+            <options>
+              <label>Libellé</label>
+							<required>True</required>
+            </options>
+          </e_Libelle>
+          <e_fkTiers>
+            <type>select</type>
+            <options>
+              <label>Tiers</label>
+							<required>True</required>
+            </options>
+          </e_fkTiers>
+          <e_Montant>
+            <type>text</type>
+            <options>
+              <label>Montant</label>
+							<required>True</required>
+              <validators>
+                <nomdufiltre>
+                   <validator>Float</validator>
+<options>
+	<locale>en_US</locale>
+</options>
+                </nomdufiltre>
+              </validators>
+            </options>
+          </e_Montant>
+          <e_Commentaires>
+            <type>text</type>
+            <options>
+              <label>Commentaires</label>
+            </options>
+          </e_Commentaires>
+          <e_xStatutOrdre>
+            <type>select</type>
+            <options>
+							<label>Statut</label>
+							<required>True</required>
+							<MultiOptions>
+								<_000>Indiquer le statut</_000>
+							</MultiOptions>
+							<disabled />
+            </options>
+          </e_xStatutOrdre>
+
+          <!-- ****** Boutons de validation du formulaire ******* -->
+          <submitSauver>
+            <type>submit</type>
+            <options>
+              <label>Valider</label>
+            </options>
+          </submitSauver>
+          <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Annuler</label>
+            </options>
+          </submitAnnuler>
+        </elements>
+      </formConfig>
+
+      <!-- ****** Configuration metier du formulaire ******* -->
+      <formConfigSql>
+        <defaultValues>
+          <!-- SQL de lecture du (ou des) objet(s) existant -->
+          <champsTexte>
+            <defautValue>
+              <sql>SELECT %SESSION_CompteBancaireId% AS e_fkCompteBancaire
+								, Null AS e_xNature,0.00 AS e_Montant;
+              </sql>
+            </defautValue>
+         </champsTexte>
+
+			<!-- SQL d'alimentation des listes deroulantes  -->
+          <listesReference>
+            <e_fkCompteBancaire>
+              <sql>(SELECT Id AS CpteId
+								, CONCAT(IFNULL(Intitule,''), ' - ', IFNULL(Reference, '')) AS Libelle 
+							FROM ob_obligation 
+							WHERE fkClient=%SESSION_ClientId% 
+								AND fkDossier=%SESSION_DossierId% 
+								AND xType='ObCompteBancaire')
+					UNION (SELECT 0 AS Id
+									, '-- Choisir un compte --' AS Libelle
+							);
+							</sql>
+              <valueCol>CpteId</valueCol>
+              <labelCol>Libelle</labelCol>
+            </e_fkCompteBancaire>
+
+            <e_fkTiers>
+					<sql>(SELECT IF(p.xType = 'PeFournisseur', n.LibelleLong, m.Libelle) AS Categorie
+							     , p.ID AS Id
+							     , p.Denomination AS Denomination
+							FROM (pe_relationsociale rs
+								LEFT JOIN pegenerique_shortread p	ON (p.ID = rs.fkPE1	AND (p.fkClient = rs.fkClient OR p.fkClient = 0) AND (p.fkDossier = rs.fkDossier OR p.fkDossier = 0))
+								LEFT JOIN nmcatfournastel n	ON (p.xCategorie = n.Name)
+								LEFT JOIN mm_entite m	ON ( p.xType = m.Name ))
+							WHERE (rs.fkClient = %SESSION_ClientId% OR rs.fkClient = 0) AND rs.fkPE2 = %SESSION_PersonneProtegeeId%)
+					UNION
+						(SELECT '--' AS Categorie,0 AS Id, '-- Choisir un correspondant --' AS Libelle)
+					ORDER BY Categorie,Denomination;
+					</sql>
+					<group>Categorie</group>
+					<valueCol>Id</valueCol>
+					<labelCol>Denomination</labelCol>
+            </e_fkTiers>
+
+            <e_xNature>
+              <sql>SELECT Name as Name, CONCAT(LibelleCourt,' (', IFNULL(LibelleLong,'-'), ')') as Libelle FROM nmecnature
+										WHERE filtre='EcReglement' ORDER BY Groupe,Ordre;</sql>
+              <valueCol>Name</valueCol>
+              <labelCol>Libelle</labelCol>
+            </e_xNature>
+
+          </listesReference>
+
+			 <sessionJavascript>
+				<nomSession nom="e_xStatutOrdre">
+					<sql>	SELECT Filtre AS IDCOMPARAISON, Name as ID, LibelleLong as LIBELLE 
+							FROM nmecrstatutordre
+							WHERE 1=1
+							ORDER BY Ordre;
+					</sql>
+				</nomSession>
+			 </sessionJavascript>
+        </defaultValues>
+
+        <!-- SQL d'execution des actions -->
+        <actions>
+          <submitSauver>
+            <validation>
+              <sql>CALL PS_EcReglement_Create_Val(@xml, %SESSION_UserId%, %SESSION_ClientId%, %SESSION_DossierId%
+									, %SESSION_CpTrGeneriqueId%, 'EcReglement', %FIELD_e_xNature%
+									, %FIELD_e_DateComptable%, Null, %FIELD_e_Libelle%, %FIELD_e_Reference% , %FIELD_e_fkTiers%
+									, %FIELD_e_fkCompteBancaire%, Null, %FIELD_e_NumPiece%, %FIELD_e_fkDocument%
+									, Null, %FIELD_e_Commentaires%, %FIELD_e_xStatutOrdre%
+									, %FIELD_e_LibelleDetail%, %FIELD_e_Montant%, Null, 'EUR'
+									);
+						SELECT @xml;
+					</sql>            
+				</validation>
+          </submitSauver>
+        </actions>
+      </formConfigSql>
+
+      <!-- *********** Mise en page du formulaire *********** -->
+      <formConfigLayout>
+        <!-- Début de formConfigLayout -->
+				<javascript>
+					<titreFonctionJS>ChangerNature</titreFonctionJS>
+					<tableauInformation>%SESSION_e_xStatutOrdre%</tableauInformation>
+					<nomInputReference>e_xNature</nomInputReference>
+					<nomInputDestination>e_xStatutOrdre</nomInputDestination>
+					<messageInputReferenceZero>Précisez la nature du règlement reçu ou émis</messageInputReferenceZero>
+					<messageInputDestinationZero>Aucun statut disponible</messageInputDestinationZero>
+				</javascript>
+
+				<zone titre="Règlement reçu ou émis" id="zone1">
+					<groupement alignement="vertical">
+            <input id="e_fkCompteBancaire" />
+            <input id="e_xNature" javascript="reference" action="ChangerNature" />
+          </groupement>
+          <groupement alignement="vertical">
+						<input id="e_fkTiers" addPopup="true" nom="frm_RsCommerce_Create" ascenseur="oui" />
+          </groupement>
+          <groupement libelle="Ecriture" alignement="horizontal" position="top">
+            <input id="e_DateComptable" date="both" />
+            <input id="e_Libelle" taille="large" />
+            <input id="e_Montant" taille="moyen" />
+          </groupement>
+          <groupement libelle="Références" alignement="horizontal" position="top">
+            <input id="e_Reference" taille="moyen" />
+            <input id="e_NumPiece" taille="moyen" />
+          </groupement>
+        </zone>
+				<zone titre="Suivi du traitement du règlement" id="zone3">
+          <groupement alignement="vertical">
+            <input id="e_xStatutOrdre" javascript="destination" />
+            <input id="e_Commentaires" taille="xl" />
+          </groupement>
+        </zone>
+
+        <!-- Fin de formConfigLayout -->
+      </formConfigLayout>
+    </user>
+  </localhost>
+</form>

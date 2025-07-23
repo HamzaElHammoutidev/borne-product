@@ -1,0 +1,265 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><localhost><user>
+
+<passageSession>
+  <nom/>
+  <valeur/>
+</passageSession>
+
+<!-- ****************************************************
+*********  Configuration Zend du formulaire  ************
+********************************************************* -->
+<formConfig>
+  <name>frm_DcExportEMJPM_List</name>
+  <method>post</method>
+  <elements>
+    <!-- Elements -->
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+
+    <e_ModifConfig>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>100</cols>
+        <rows>3</rows>
+      </options>
+    </e_ModifConfig>
+
+	<listeDossier>
+		<type>textarea</type>
+	</listeDossier>
+	
+    <!-- Boutons action -->
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>OK</label>
+      </options>
+    </submitSauver>
+    <!--
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Annuler</label>
+      </options>
+    </submitAnnuler>
+    -->
+  </elements>
+</formConfig>
+
+
+<!-- **************************************************
+*******  Comportement "métier" du formulaire    *******
+******************************************************* -->
+<formConfigSql>
+
+  <defaultValues>
+    <!-- ______  SQL de lecture de l'objet affiche  ___________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+        <!-- ATTENTION Tous les champs rapportes par le SELECT doivent avoir un element de meme nom -->
+SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+          , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+          ) AS variables_session;
+        </sql>
+      </defautValue>
+      
+      <defautValue for="listeDossier" liste="liste">
+        <sql>
+			SELECT  d.Id                                       AS donneeListeDossier
+			  , DATE_FORMAT(me.DateAudience,'%%d/%%m/%%Y')     AS 'date_ouverture'
+			  , CASE
+				  WHEN me.xType='ObCurRenforcee' AND me.xCouverture='Bien'          THEN 'curatelle renforcée aux biens'
+				  WHEN me.xType='ObCurRenforcee' AND me.xCouverture='Personne'      THEN 'curatelle renforcée à la personne'
+				  WHEN me.xType='ObCurRenforcee' AND me.xCouverture='BienPersonne'  THEN 'curatelle renforcée aux biens et à la personne'
+				  WHEN me.xType='ObCurRenforcee'                                    THEN 'curatelle, curatelle renforcée'
+				  WHEN me.xType='ObCurSimple' AND me.xCouverture='Bien'             THEN 'curatelle simple aux biens'
+				  WHEN me.xType='ObCurSimple' AND me.xCouverture='Personne'         THEN 'curatelle simple à la personne'
+				  WHEN me.xType='ObCurSimple' AND me.xCouverture='BienPersonne'     THEN 'curatelle simple aux biens et à la personne'
+          WHEN me.xType='ObCurSimple'                                       THEN 'curatelle simple'
+				  WHEN me.xType='ObMandatAdHoc'                                     THEN 'mesure ad hoc'
+				  -- WHEN me.xType='ObMPF'                                          THEN 'mandat de protection future'
+				  WHEN me.xType='ObMandatSpecial'                                   THEN 'sauvegarde de justice avec mandat spécial'
+				  WHEN me.xType='ObMaj'                                             THEN 'maj'
+				  -- WHEN me.xType='ObMasp'                                         THEN 'sauvegarde de justice avec mandat spécial' -- ???
+				  -- WHEN me.xType='ObMjagbf'                                       THEN 'sauvegarde de justice avec mandat spécial' -- ???
+				  -- WHEN me.xType='ObAbsence'                                      THEN 'sauvegarde de justice avec mandat spécial' -- ???
+				  WHEN me.xType='ObSauvDeJustice'                                   THEN 'sauvegarde de justice'
+				  WHEN me.xType='ObSubroCur'                                        THEN 'subrogé curateur'
+				  WHEN me.xType='ObSubroTut'                                        THEN 'subrogé tuteur'
+				  WHEN me.xType='ObSubroge'                                         THEN 'subrogé tuteur' -- ???
+				  WHEN me.xType='ObTutelle' AND me.xCouverture='Bien'               THEN 'tutelle aux biens'
+				  WHEN me.xType='ObTutelle' AND me.xCouverture='Personne'           THEN 'tutelle à la personne'
+				  WHEN me.xType='ObTutelle' AND me.xCouverture='BienPersonne'       THEN 'tutelle aux biens et à la personne'
+				  WHEN me.xType='ObTutelle'                                         THEN 'tutelle'
+				  WHEN me.xType='ObTutelleMineur'                                   THEN 'tutelle'
+				  WHEN me.xType='ObTpsa'                                            THEN 'tutelle'
+				  ELSE NULL
+				END AS 'type'
+			  , pp.CP                                       AS 'code_postal'
+			  , pp.Localite                                 AS 'ville'
+			  , IF(pp.xSexe='F', 'F', 'H')                  AS 'civilite'
+			  , YEAR(pp.DateNaissance)                      AS 'annee'
+			  , me.Reference								AS 'numero_rg'
+			  , d.NumChrono                                 AS 'numero_dossier'
+			  , (SELECT CASE xValeur
+						  WHEN 'DOM'    THEN 'A domicile'
+						  WHEN 'ET'     THEN 'En établissement'
+						  WHEN 'ETDOM'  THEN 'En établissement avec conservation du domicile'
+						  ELSE NULL
+						END
+				FROM sithebergement
+				WHERE fkClient=d.fkClient AND fkDossier=d.Id
+				ORDER BY DDebIncluse DESC LIMIT 1)          AS 'residence'
+			  ,CONCAT(pti.SIRET,' ') AS 'tribunal_siret'
+			  -- ,CONCAT(me.Cabinet,' ') AS 'tribunal_cabinet'
+			  -- ,' ' AS 'antenne:'
+			  FROM do_dossier d
+			  LEFT JOIN do_dossier_c dc ON dc.fkClient=d.fkClient AND dc.Id=d.Id
+			  LEFT JOIN peprotegee_completeread pp ON (d.fkclient = pp.fkclient AND d.Id = pp.fkdossier)
+			  JOIN obmesureprotection me ON me.fkClient=dc.fkClient AND me.fkDossier=dc.Id AND me.Id=dc.Miss_FinObId AND me.xType NOT IN ('ObMPF','ObMasp','ObMjagbf','ObAbsence')
+			  LEFT JOIN petribunalinstance pti on pti.ID = me.fkTiersRelation
+			  WHERE d.fkClient=%SESSION_ClientId%
+				AND d.topArchive = 0
+				AND (CASE
+						WHEN ExtractString('%SESSION_FiltreName%', '|', 1)!='' THEN d.fkEntite=ExtractString('%SESSION_FiltreName%', '|', 1)
+						ELSE 1=1
+					 END)
+			  ORDER BY pp.Denomination_NP;
+		</sql>
+		<!-- Il faut mettre encore deux balises "liste" la donnée que l'on veut passer en paramètre pour plus tard
+		 ET QUI NE SERA PAS AFFICHEE dans le tableau ( par exemple l'ID d'une personne)
+		Cette donnée servira dans le fichier XML indiqué dans la mise en page du formulaire sous le tag 'lien' (cf plus bas),
+		 et sera récupérée sous la forme %POST_donneeListe% -->
+		<liste>donneeListeDossier</liste>
+	  </defautValue>
+	  
+    </champsTexte>
+
+    <!-- _______  SQL d'alimentation des listes deroulantes  ________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+
+  <defautValuesHtml>
+    <defautValue for="e_NoteExportEMJPM_1">
+      <sql>
+		SELECT IFNULL((SELECT e.LibelleLong			
+						FROM do_entite e
+						WHERE e.fkClient=%SESSION_ClientId% AND e.Id=ExtractString('%SESSION_FiltreName%', '|', 1)
+					 ),'Toutes entités') AS 'v_Entite';
+      </sql>
+      <html>
+        <div class="font_default_color">
+          <table style="border-collapse:collapse; border: 1px solid; margin:auto;">
+            <tr>
+              <td style="width:40%;text-align:center;border: 1px solid;padding:5px;">Mandataire Judiciaire à la Protection des Majeurs</td>
+            </tr>
+            <tr style="text-align:center;border: 1px solid;padding:15px;font-size:1.2em;font-weight:bold;">
+              <td style="border: 1px solid;padding:5px;">
+                <var>v_Entite</var>
+              </td>
+            </tr>
+          </table>
+<!--      <p><var>v_Trace</var></p>
+          <p class="font_warning_color" style="text-align:center;padding:10px;"><var>v_MessageInitialisation</var></p>    -->
+        </div>
+      </html>
+    </defautValue>
+    	
+	<defautValue for="e_NoteExportEMJPM_2">
+		<sql>SELECT '';
+		</sql>
+		<html>
+			<div style="border:1px solid; margin:0px 10px 0px 10px; padding:0px 10px 0px 10px;" class="font_default_color">
+				<p style="text-align:center;font-size:12px;"><b><u>Informations importantes pour transmettre les statistiques à e-MJPM</u></b></p>
+				<br />
+				<p>
+					<b><font color="#FF0000;"><!--<u>ATTENTION</u> : -->
+					<!--Nouvelle procédure à suivre suite à une évolution spontanée de e-MJPM.  -->
+					L'import de fichiers Excel (.xls, .xlsx) est de nouveau possible sur le portail e-MJPM. Il n'est donc plus nécessaire de convertir votre fichier depuis Excel au format txt. 
+					<!-- Plus d'infos dans <a href="https://pro.tutelleauquotidien.fr/portail" target="_blank">nos actualités</a>-->
+					</font></b>.
+				</p>
+				<br />
+				<p>Pour transmettre les statistiques à e-MJPM, veuillez suivre les étapes suivantes :
+				<ul>
+					<li style="margin-bottom:10px;">1. Vérifier la complétude des informations à importer dans e-MJPM.
+					Sont obligatoires les champs suivants : "date ouverture", "type", <b>"code_postal"(4 ou 5 caractères sans espace)</b>, "ville", "civilite", "annee", "numero_rg", <b>"residence"</b>.</li>
+					<li style="margin-bottom:10px;">2. Une fois complétées, les informations sont prêtes à être exportées. Pour cela, <b>il vous suffit de cliquer sur l'icône Excel en haut à droite</b> du tableau ci-dessous.</li>
+					<!--<li style="margin-bottom:10px;">2. Convertissez le fichier export au nouveau format attendu par e-MJPM
+					<br/><b><font color="#FF0000;">(étape nécessaire pour assurer la compatibilité et permettre l'import dans e-MJPM)</font></b>:
+						<ul>
+							<li>a. <b>Ouvrir dans MS Excel le fichier "Export pour e-MJPM.xls" téléchargé</b>. Activer les modifications si nécessaire (bandeau jaune en haut de l'écran Excel)</li>
+							<li>Si vous obtenez le message "Erreur de fichier : risque de perte de données", ne pas en tenir compte. Cliquez sur "OK".</li>
+							<li>b. Effectuer un "Enregistrer sous" en choisissant le <b>format <u>"Texte (séparateur : Tabulation)"</u></b>.</li>
+						</ul>
+					</li>-->
+					<li>3. Enfin, dans votre espace portail e-MJPM, importer le fichier Excel généré à l'étape 2, en suivant les instructions données par e-MJPM.
+					<br/><u>Remarque</u> : Sauf en cas d'erreur d'import, le tableau de données doit être importé <b>une seule fois</b>.</li>
+				</ul>
+				
+				</p>
+			</div>
+		</html>
+	</defautValue>
+
+		
+  </defautValuesHtml>
+
+  <!-- ________  SQL de definition des listes de liens  _____ -->
+  <liens>
+  </liens>
+
+  <!-- ________   SQL des actions   _________ -->
+  <actions>
+    <submitSauver>
+      <validation>
+        <sql>CALL PS_void_RetourOk_Val(@xml); SELECT @xml;</sql>
+      </validation>
+    </submitSauver>
+  </actions>
+
+</formConfigSql>
+
+
+<!-- ****************************************************
+*************  Mise en page du formulaire  **************
+********************************************************* -->
+<formConfigLayout> 
+  <gauche>
+    <nouvellesActions>
+       <input libelle="Retour Tableau de Bord" lien="TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_CliTableauBord" />
+    </nouvellesActions>
+    <dossiers>
+    </dossiers>
+  </gauche>
+
+  <zone titre="Export pour e-MJPM" id="zone1">
+    <groupement>
+      <html id="e_NoteExportEMJPM_1" />
+    </groupement>
+	<groupement type="static">
+      <input id="e_ModifConfig" bouton="bas">
+        <lienPopup libelle="Modifier les paramètres" url="#" idForm="act_DcExportEMJPM_config" />
+      </input>
+    </groupement>
+	<groupement>
+	  <html id="e_NoteExportEMJPM_2" />
+	</groupement>
+	<groupement>
+      <input id="listeDossier" liste="liste" />
+    </groupement>
+  </zone>
+
+</formConfigLayout>
+
+</user></localhost></form>

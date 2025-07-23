@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><!-- Le nom de la balise principale n'a pas d'impact -->
+	<localhost><!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+		<user><!-- On pourra réduire d'un niveau ici -->
+
+			<passageSession>
+				<nom>PersonneId</nom>
+		              <valeur>%POST_donneeListe%</valeur>
+			</passageSession>		
+			<!-- ______________________________________________________
+
+						Configuration Zend du formulaire
+			______________________________________________________ -->
+			
+			<formConfig>
+				<name>frm_PeJugeInstance_CompleteRead</name><!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method>
+				<elements>
+				<!-- Les éléments de la zone "IDENTITE" -->
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+
+					<identite>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<cols>50</cols><!-- KLEE: A ne pas changer -->
+							<rows>1</rows>
+						</options>
+					</identite>
+
+				<!-- Les éléments de la zone "COORDONNEES" -->
+
+					<coordonnees>
+						<type>textarea</type>
+					</coordonnees>
+
+					<ajoutCoordonnee>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<cols>100</cols>
+							<rows>3</rows>
+						</options>
+					</ajoutCoordonnee>
+
+				</elements>
+			</formConfig>
+			
+			<!-- ______________________________________________________
+
+					Configuration "métier" spécifique du formulaire
+			
+			______________________________________________________ -->
+
+			<formConfigSql><!-- Exemple d'architecture pour les requêtes SQL -->
+			
+				<!-- _____________________________________________
+							Si aiguillage statique
+				_____________________________________________ -->
+
+				<!-- _____________________________________________
+							Alimentation des champs
+				_____________________________________________ -->
+				<defaultValues>
+					<!-- Lecture de l'objet présenté par le formulaire  -->
+					<champsTexte>
+						<defautValue>
+							<sql>
+							<!-- ATTENTION Tous les champs rapportes par le SELECT doivent avoir un element de meme nom -->
+							SELECT Denomination AS identite,
+							CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+								, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+								, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+								, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+								, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+							) AS variables_session
+							FROM pegenerique_shortread WHERE ID =%SESSION_PersonneId%;
+							</sql>
+						</defautValue>
+
+						<defautValue liste="listeBouton">
+							<sql>
+							SELECT c.Id as DONNEE_coordonnees
+								, n.LibelleLong as TITRE_coordonnees
+								, CONCAT(IFNULL(IF(c.xNature IN ('EmailPro','EmailPerso'),HtmlMailTo(c.valeur),c.valeur),''),'\n','Commentaires : ',IFNULL(c.commentaires,'')) AS CONTENU_coordonnees
+							  FROM pe_coordonnee c LEFT JOIN nmcoordtype n ON (c.xNature = n.Name)
+							 WHERE c.fkPers=%SESSION_PersonneId%
+							 AND (c.fkClient=%SESSION_ClientId% OR c.fkClient=0);
+  							</sql>
+							<donneeNom>id2update</donneeNom>
+							<donneeValue>DONNEE_coordonnees</donneeValue>
+						</defautValue>
+					</champsTexte>
+
+					<!-- 	Contenu des listes de références -->
+					<listesReference>
+					</listesReference>
+
+				</defaultValues>
+				
+				<defautValuesHtml>
+				  <defautValue for="JugeInstance">
+				    <sql>SELECT Denomination AS identite, rs_commentaires AS 'Commentaires', Varchar01 AS 'Cabinet'
+				      FROM pegenerique_completeread WHERE fkClient=%SESSION_ClientId% AND ID=%SESSION_PersonneId%;      
+				    </sql>
+				    <html>
+				      <div class="font_default_color">
+					<fieldset>
+					  <legend><strong><var>identite</var></strong></legend>
+					  <br/>
+					  <strong>Cabinet : </strong> <var>Cabinet</var><br />
+					  <strong>Commentaires : </strong><var>Commentaires</var>
+					</fieldset>
+				      </div>
+				    </html>
+				  </defautValue>
+				</defautValuesHtml>
+
+				<!-- _____________________________________________
+								SQL des actions
+				_____________________________________________ -->
+				<actions>
+				</actions>
+			</formConfigSql>
+			
+			<!-- ______________________________________________________
+
+					Mise en page du formulaire
+			______________________________________________________ -->
+			<formConfigLayout delete="DOWN:act_PeJugeInstance_Delete?SESSION_HierarchiqueRetourN=1#et#POST_id2delete=%SESSION_PersonneId%" update="DOWN:act_PeJugeInstance_Update?POST_id2update=%SESSION_PersonneId%" >
+				<zone titre="Identité" id="zone1">
+					<groupement type="static">
+		<!--				<input id="variables_session" type="note" />
+		  -->				<html id="JugeInstance" />
+					</groupement>
+				</zone>
+
+				<zone titre="Coordonnees" id="zone3">
+					<groupement type="static">
+						<input id="coordonnees" bouton="droite" type="listeBouton" >
+							<lienPopup libelle=">Modifier" url="#" idForm="frm_CoCoordonnee_Update">
+								<params>
+									<param>
+										<paramName>id2update</paramName>
+										<paramValue>%SESSION_id2update%</paramValue>
+									</param>
+								</params>
+							</lienPopup>
+						</input>
+						<input id="ajoutCoordonnee" bouton="bas">
+							<lienPopup libelle="+ Créer une nouvelle coordonnee" url="#" idForm="frm_CoCoordonnee_Create">
+							</lienPopup>
+						</input>
+					</groupement>
+				</zone>
+			</formConfigLayout>
+		</user>
+	</localhost>
+</form>

@@ -1,0 +1,197 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><!-- Le nom de la balise principale n'a pas d'impact -->
+	<localhost><!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+		<user><!-- On pourra réduire d'un niveau ici -->
+		
+			<!-- ______________________________________________________
+
+						Configuration Zend du formulaire
+			______________________________________________________ -->
+			
+			<formConfig>
+				<name>frm_PeJugeInstance_Update</name><!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method>
+				<elements>
+
+				<!-- Eléments de la zone IDENTITE -->
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+					<xcategorie>
+						<type>select</type>
+						<options>
+							<label>Fonction</label>
+							<required>true</required>
+						</options>
+					</xcategorie>
+					<xsexe>
+						<type>select</type>
+						<options>
+							<label>Genre</label>
+						</options>
+					</xsexe>
+					<xcivilite>
+						<type>select</type>
+						<options>
+							<label>Civilité</label>
+						</options>
+					</xcivilite>
+					<prenom>
+						<type>text</type>
+						<options>
+							<label>Prénom</label>
+						</options>
+					</prenom>
+					<nomusage>
+						<type>text</type>
+						<options>
+							<label>NOM d'usage</label>
+							<required>true</required>
+						</options>
+					</nomusage>
+					<nomnaissance>
+						<type>text</type>
+						<options>
+							<label>NOM de naissance</label>
+							<filters>
+								<donnerUnNomACeFiltre>
+									<filter>StripTags</filter><!-- supprime les balises <...> -->
+								</donnerUnNomACeFiltre>
+								<donnerUnAutreNomACeFiltre>
+									<filter>StringTrim</filter><!-- supprime les espaces de début et de fin -->
+								</donnerUnAutreNomACeFiltre>
+								<upper>
+									<filter>StringToUpper</filter>
+								</upper>
+							</filters>
+						</options>
+					</nomnaissance>
+					<e_Cabinet>
+						<type>Select</type>
+						<options>
+							<label>Cabinet</label>
+							<infoBulle>Cette liste est garnie automatiquement suivant les numéros de cabinet indiqués dans les mesures de protection.</infoBulle>
+						</options>
+					</e_Cabinet>
+					<rs_commentaires>
+						<type>text</type>
+						<options>
+							<label>Commentaires :</label>
+						</options>
+					</rs_commentaires>
+
+				<!-- Les boutons de niveau formulaire -->
+					<submitValider>
+						<type>submit</type>
+						<options>
+							<label>Valider</label>
+						</options>
+					</submitValider>
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>
+				</elements>
+			</formConfig>
+			
+			<!-- ________________ Configuration "métier" spécifique du formulaire ______________________ -->
+			<formConfigSql>
+				<defaultValues>
+					<!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+					<champsTexte>
+						<defautValue>
+							<sql>SELECT  CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+									, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+									, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+									, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+									, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+								<!--	, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')
+									, ' ; coordonnee_id=',IFNULL(%SESSION_coordonnee_id%,'null')  -->
+									, ' ; POST_id2update=',IFNULL(%POST_id2update%,'null')
+									) AS variables_session;
+							</sql>
+						</defautValue>
+						<defautValue>
+							<sql>SELECT	xSexe AS xsexe,  xCategorie AS xcategorie, xCivilite AS xcivilite
+									, Prenom AS prenom, NomUsage AS nomusage 
+									, Nom AS nomnaissance
+									, Cabinet AS e_Cabinet
+									, rs_commentaires AS rs_commentaires
+							FROM pejugeinstance_completeread
+							WHERE fkClient = %SESSION_ClientId% AND Id=%POST_id2update%; 
+							</sql>
+						</defautValue>
+					</champsTexte>
+					<!-- _________________ SQL d'alimentation des listes de références _________________________ -->
+					<listesReference>
+						<xcategorie>
+							<sql>SELECT Name,LibelleLong FROM nmpejugefonction;</sql>
+							<valueCol>Name</valueCol>
+							<!-- indique la colonne dont les valeurs seront enregistrées -->
+							<labelCol>LibelleLong</labelCol>
+							<!-- indique la colonne dont les valeurs seront affichées -->
+						</xcategorie>
+						<xsexe>
+							<sql>SELECT Name,LibelleLong FROM nmsexe ORDER BY LibelleLong;</sql>
+							<valueCol>Name</valueCol>		<!-- indique la colonne dont les valeurs seront enregistrées -->
+							<labelCol>LibelleLong</labelCol>	<!-- indique la colonne dont les valeurs seront affichées -->
+						</xsexe>
+						<xcivilite>
+							<sql>SELECT Name,LibelleLong FROM nmcivilite ORDER BY LibelleLong;</sql>
+							<valueCol>Name</valueCol>		<!-- indique la colonne dont les valeurs seront enregistrées -->
+							<labelCol>LibelleLong</labelCol>	<!-- indique la colonne dont les valeurs seront affichées -->
+						</xcivilite>
+						<e_Cabinet>
+							<sql>Select Null AS Cabinet UNION select DISTINCT Cabinet from obmesureprotection_shortread where fkclient=%SESSION_ClientId% ORDER BY Cabinet;</sql>
+							<valueCol>Cabinet</valueCol>
+							<labelCol>Cabinet</labelCol>
+						</e_Cabinet>
+					</listesReference>
+				</defaultValues>
+
+				<!-- ______________________	SQL d'alimentation des liens __________________________________ -->
+			<!--	<liens>
+				</liens>		-->
+
+				<!-- ______________________	SQL d'execution des actions ___________________________________ -->
+				<actions>
+					<submitValider>
+						<validation>
+              					<sql>	CALL PS_PeJugeInstance_Update_Val(
+									%SESSION_UserId%, %SESSION_ClientId%, %SESSION_DossierId%, 
+									@xml, %POST_id2update%, 'PeJugeInstance', %FIELD_xsexe%,   
+									%FIELD_xcivilite%, %FIELD_prenom%, %FIELD_nomusage%, %FIELD_nomnaissance%, %FIELD_xcategorie%, %FIELD_e_Cabinet%, %FIELD_rs_commentaires%);
+                	SELECT @xml;
+							</sql>
+						</validation>
+					</submitValider>
+				</actions>
+			</formConfigSql>
+			
+			<!-- _________________________________________________________________________
+							Mise en page du formulaire
+			______________________________________________________________________________ -->
+			<formConfigLayout>
+				<zone titre="Identité" id="zone1">
+					<groupement alignement="vertical">
+						<input id="xcategorie" />
+						<input id="xsexe" />
+						<input id="xcivilite" />
+						<input id="prenom" taille ="moyen" />
+						<input id="nomusage" taille="large" />
+						<input id="nomnaissance" taille="large"/>
+						<input id="e_Cabinet" />
+						<input id="rs_commentaires" taille="xl" />
+					</groupement>
+				</zone>
+			</formConfigLayout>
+		</user>
+	</localhost>
+</form>

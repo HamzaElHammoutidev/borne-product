@@ -1,0 +1,522 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+<passageSession>
+  <nom></nom>
+  <valeur></valeur>
+</passageSession>
+
+<!-- _______________	Configuration Zend du formulaire 
+__________________________________________________________________ -->
+
+<formConfig>
+  <name>frm_CpPattern_CompleteRead</name>		<!-- L'id html du formulaire : <form id="...  -->
+  <method>post</method> <elements>
+<!--  ____________________________   ZONE DE TABLEAU CLIQUABLE 
+___________________________________ -->
+
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+
+    <!-- listeTableau1 va contenir par la suite le tableau.
+     Il faut toujours mettre une balise type, contenant l'information "textarea" -->
+    <e_listeEchFutures>
+      <type>textarea</type>
+    </e_listeEchFutures>
+    
+    <e_listeOpePassees>
+      <type>textarea</type>
+    </e_listeOpePassees>
+    
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Retour</label>
+      </options>
+    </submitAnnuler>
+
+<!--<submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Annuler</label>
+      </options>
+    </submitAnnuler>	-->
+  </elements>
+</formConfig>
+
+<!-- ______________________________________________________________________
+
+    Configuration "métier" spécifique du formulaire
+____________________________________________________________________________ -->
+
+<formConfigSql>
+  <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+  <defaultValues>
+    <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+          , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+          , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+          , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+          , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+      <!--		, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')	-->
+          , ' ; SESSION_PatternId=',IFNULL(%SESSION_PatternId%,'null')
+        ) AS variables_session;
+        </sql>
+      </defautValue>
+      <!-- Dans le cadre d'une liste, le tag "for" indiquant la zone où écrire est indispensable,
+       et le tag liste contenant "liste" permet d'indiquer qu'il s'agit d'une liste à afficher  -->
+
+      <defautValue for="e_listeEchFutures" liste="liste">
+        <sql>
+SELECT  pech.NumSeqPat                                                AS listeEchFutures
+      , pech.NumSeqPat                                                AS No
+      , DATE_FORMAT(pech.DateEffective,'%%d%/%%m%/%%y')               AS 'Date éch.'
+      , IFNULL(pech.MontantForce, pech.MontantInitial)                AS 'Montant'
+      , IF(pech.DateForcee IS NULL AND pech.MontantForce IS NULL
+          , '-'
+          , CONCAT_WS('\n'
+                    , IF( pech.DateForcee IS NOT NULL
+                        , CONCAT('Date forcée du ', DATE_FORMAT(pech.DateInitiale,'%%d%/%%m%/%%y')
+                                , ' au ', DATE_FORMAT(pech.DateForcee,'%%d%/%%m%/%%y'))
+                        , Null)
+                    , IF( pech.MontantForce IS NOT NULL
+                        , CONCAT('Montant forcé de ', FORMAT(pech.MontantInitial,2)
+                                , ' à ', FORMAT(pech.MontantForce,2)    )
+                        , Null)
+                    , pech.Commentaires
+                    )
+          )                                                           AS 'Forcée ?'
+      , CASE
+          WHEN pech.fkOp IS NULL    THEN  IF( IFNULL(pech.MontantForce, pech.MontantInitial)=0
+                                            , 'Annulée'
+                                            , CASE pech.xStatut
+                                                WHEN 'AVenir'   THEN 'AVenir'
+                                                WHEN 'Obsolete' THEN ''
+                                                ELSE pech.xStatut
+                                              END
+                                            )
+          WHEN pech.fkOp = 0        THEN  IF( IFNULL(pech.MontantForce, pech.MontantInitial)=0
+                                            , 'Annulée'
+                                            , 'Echec'
+                                            )
+          WHEN pech.fkOp > 0        THEN  IF( ope.Id IS NOT NULL
+                                            , 'Créée'
+                                            , 'Créée puis\n supprimée'
+                                            )
+          ELSE pech.xStatut
+        END                                                           AS 'Statut'
+      , DATE_FORMAT(ope.DateComptable,'%%d%/%%m%/%%y')                AS 'Date opé'
+      , vir.xStatut                                                   AS 'Situation'
+/*
+      , IF(pech.fkOp IS NULL, '', 'Oui')                              AS 'Créé'
+      , pech.CreaDT
+      , pech.CreaUser
+      , pech.MajDT
+      , pech.MajUser
+      , pech.Trace
+      , pech.DTMaj 
+*/
+      , IF(pech.xStatut='AVenir' AND pech.fkOp IS NULL
+          , CONCAT( '{'
+                  , Nav_ICON_ACTION_global( CONCAT(pech.fkPattern,'|',pech.NumSeqPat)
+                                          , Null      -- nca.act_Global
+                                          , Null      -- nca.act_Read
+                                          , Null      -- nca.act_Update
+                                          , Null
+                                          )
+                  , ','
+                  , '"icon":['
+                  <!-- 1ère colonne action = INFOS : toujours disponible -->
+                  , Nav_ICON_ACTION_Std(  CONCAT(pech.fkPattern,'|',pech.NumSeqPat)           -- in_objet_id BIGINT
+                                        , Null                    -- in_action VARCHAR(50)
+                                        , Null                    -- in_class VARCHAR(20)
+                                        , Null                    -- in_legend TEXT
+                                        , 'nopopup'   )           -- in_mode VARCHAR(20)
+                  <!-- 2nde colonne action = MODIFICATION : update complet, partiel ou interdit selon nature et statut -->
+                  @###PRE_XML_IF condition ="SELECT IFNULL(egd.ValeurConstante_v2(%SESSION_ClientId%, 'CptaVirPattern_Previsionnel'),0);" ###@
+                  , ','
+                  , Nav_ICON_ACTION_Std(  CONCAT(pech.fkPattern,'|',pech.NumSeqPat)           -- in_objet_id BIGINT
+                                        , 'act_CpPatEch_Forcer'                 -- in_action VARCHAR(50)
+                                        , 'iconUpdate'                          -- in_class VARCHAR(20)
+                                        , 'Modifier cette échéance'             -- in_legend TEXT
+                                        , Null        )                         -- in_mode VARCHAR(20)
+                  @###PRE_XML_END_IF ###@
+                  <!-- 3ème colonne action = SUPPRESSION ou REJET selon nature et statut -->
+                  , ','
+                  , Nav_ICON_ACTION_Std(  CONCAT(pech.fkPattern,'|',pech.NumSeqPat)           -- in_objet_id BIGINT
+                                        , Null                    -- in_action VARCHAR(50)
+                                        , Null                    -- in_class VARCHAR(20)
+                                        , 'Suppression'           -- in_legend TEXT
+                                        , Null        )           -- in_mode VARCHAR(20)
+                  <!-- fin des colonnes action -->
+                  , ']}'
+                  )
+          , '')                                       AS 'ICON_ACTION'
+  FROM cpta_pattern_ech pech
+    LEFT JOIN cpta_pattern pat
+        ON pat.fkClient = pech.fkClient
+        AND pat.fkDossier = pech.fkDossier
+        AND pat.Id = pech.fkPattern
+    LEFT JOIN cpta_ecriture ope
+        ON ope.fkClient = pech.fkClient
+        AND ope.fkDossier = pech.fkDossier
+        AND ope.Id = pech.fkOp
+    LEFT JOIN cpta_virement vir
+        ON vir.fkClient = ope.fkClient
+        AND vir.fkDossier = ope.fkDossier
+        AND vir.fkEcriture = ope.Id
+  WHERE pech.fkClient = %SESSION_ClientId% 
+    AND pech.fkDossier = %SESSION_DossierId%
+    AND pech.fkPattern = %SESSION_PatternId%
+    AND pech.DateEffective #sup# DATE(now())
+    AND pech.DateEffective #inf# ADDDATE(now(), 10*Date_NbJrsPeriodeFR(pat.Rec_PerNb,pat.Rec_PerUnite))
+  ORDER BY pech.NumSeqPat DESC
+  ;
+          </sql>
+        <liste>listeEchFutures</liste>
+      </defautValue>
+
+      <defautValue for="e_listeOpePassees" liste="liste">
+        <sql>
+SELECT  listeOpePassees
+      , EchNo                                   AS No
+      , DATE_FORMAT(EchDate,'%%d%/%%m%/%%y')    AS 'Ech\ndate'
+      , EchMontant                              AS 'Ech\nmontant'
+      , EchForcee                               AS 'Ech\nforcée ?'
+      , EchStatut                               AS 'Ech\nstatut'
+      , DATE_FORMAT(OpeDate,'%%d%/%%m%/%%y')    AS 'Opé\ndate'
+      , OpeMontant                              AS 'Opé\nmontant'
+      , OpeLibelle                              AS 'Opé\nlibellé'
+      , OpeSituation                            AS 'Opé\nsituation'
+      , ICON_ACTION                             AS ICON_ACTION
+FROM (
+(
+SELECT  CONCAT('Ech',pech.NumSeqPat)                                  AS listeOpePassees
+      , pech.NumSeqPat                                                AS EchNo
+      , pech.DateEffective                                            AS EchDate
+      , FORMAT(IFNULL(pech.MontantForce, pech.MontantInitial),2)      AS EchMontant
+      , IF(pech.DateForcee IS NULL AND pech.MontantForce IS NULL
+          , '-'
+          , CONCAT_WS('\n'
+                    , IF( pech.DateForcee IS NOT NULL
+                        , CONCAT('Date forcée du ', DATE_FORMAT(pech.DateInitiale,'%%d%/%%m%/%%y')
+                                , ' au ', DATE_FORMAT(pech.DateForcee,'%%d%/%%m%/%%y'))
+                        , Null)
+                    , IF( pech.MontantForce IS NOT NULL
+                        , CONCAT('Montant forcé de ', FORMAT(pech.MontantInitial,2)
+                                , ' à ', FORMAT(pech.MontantForce,2))
+                        , Null)
+                    , pech.Commentaires
+                    )
+          )                                                           AS EchForcee
+      , CASE
+          WHEN pech.fkOp IS NULL    THEN  IF( IFNULL(pech.MontantForce, pech.MontantInitial)=0
+                                            , 'Annulée'
+                                            , CASE pech.xStatut
+                                                WHEN 'AVenir'   THEN 'AVenir'
+                                                WHEN 'Obsolete' THEN ''
+                                                ELSE pech.xStatut
+                                              END
+                                            )
+          WHEN pech.fkOp = 0        THEN  IF( IFNULL(pech.MontantForce, pech.MontantInitial)=0
+                                            , 'Annulée'
+                                            , 'Echec'
+                                            )
+          WHEN pech.fkOp > 0        THEN  IF( ope.Id IS NOT NULL
+                                            , 'Créée'
+                                            , 'Créée puis\n supprimée'
+                                            )
+          ELSE pech.xStatut
+        END                                                           AS EchStatut
+      , ope.DateComptable                                             AS OpeDate
+      , FORMAT(ABS(ope.MontantCredit-ope.MontantDebit),2)             AS OpeMontant
+      , ope.Libelle                                                   AS OpeLibelle
+      , vir.xStatut                                                   AS OpeSituation
+      , IF(pech.xStatut='AVenir' AND pech.fkOp IS NULL
+          , CONCAT( '{'
+                  , Nav_ICON_ACTION_global( CONCAT(pech.fkPattern,'|',pech.NumSeqPat)
+                                          , Null      -- nca.act_Global
+                                          , Null      -- nca.act_Read
+                                          , Null      -- nca.act_Update
+                                          , Null
+                                          )
+                  , ','
+                  , '"icon":['
+                  <!-- 1ère colonne action = INFOS : toujours disponible -->
+                  , Nav_ICON_ACTION_Std(  CONCAT(pech.fkPattern,'|',pech.NumSeqPat)           -- in_objet_id BIGINT
+                                        , Null                    -- in_action VARCHAR(50)
+                                        , Null                    -- in_class VARCHAR(20)
+                                        , Null                    -- in_legend TEXT
+                                        , 'nopopup'   )           -- in_mode VARCHAR(20)
+                  <!-- 2nde colonne action = MODIFICATION : update complet, partiel ou interdit selon nature et statut -->
+                  @###PRE_XML_IF condition ="SELECT IFNULL(egd.ValeurConstante_v2(%SESSION_ClientId%, 'CptaVirPattern_Previsionnel'),0);" ###@
+                  , ','
+                  , Nav_ICON_ACTION_Std(  CONCAT(pech.fkPattern,'|',pech.NumSeqPat)           -- in_objet_id BIGINT
+                                        , 'act_CpPatEch_Forcer'                 -- in_action VARCHAR(50)
+                                        , 'iconUpdate'                          -- in_class VARCHAR(20)
+                                        , 'Modifier cette échéance'             -- in_legend TEXT
+                                        , Null        )                         -- in_mode VARCHAR(20)
+                  @###PRE_XML_END_IF ###@
+                  <!-- 3ème colonne action = SUPPRESSION ou REJET selon nature et statut -->
+                  , ','
+                  , Nav_ICON_ACTION_Std(  CONCAT(pech.fkPattern,'|',pech.NumSeqPat)           -- in_objet_id BIGINT
+                                        , Null                    -- in_action VARCHAR(50)
+                                        , Null                    -- in_class VARCHAR(20)
+                                        , 'Suppression'           -- in_legend TEXT
+                                        , Null        )           -- in_mode VARCHAR(20)
+                  <!-- fin des colonnes action -->
+                  , ']}'
+                  )
+          , '')                                       AS 'ICON_ACTION'
+  FROM cpta_pattern_ech pech
+    LEFT JOIN cpta_pattern pat
+        ON pat.fkClient = pech.fkClient
+        AND pat.fkDossier = pech.fkDossier
+        AND pat.Id = pech.fkPattern
+    LEFT JOIN cpta_ecriture ope
+        ON ope.fkClient = pech.fkClient
+        AND ope.fkDossier = pech.fkDossier
+        AND ope.Id = pech.fkOp
+    LEFT JOIN cpta_virement vir
+        ON vir.fkClient = ope.fkClient
+        AND vir.fkDossier = ope.fkDossier
+        AND vir.fkEcriture = ope.Id
+  WHERE pech.fkClient = %SESSION_ClientId% 
+    AND pech.fkDossier = %SESSION_DossierId%
+    AND pech.fkPattern = %SESSION_PatternId%
+    AND pech.DateEffective #inf# ADDDATE(DATE(now()),1)
+    AND pech.DateEffective #sup# ADDDATE( (SELECT MIN(ech.DateEffective)
+                                            FROM cpta_pattern_ech ech
+                                            WHERE ech.fkClient = %SESSION_ClientId% 
+                                              AND ech.fkDossier = %SESSION_DossierId%
+                                              AND ech.fkPattern = %SESSION_PatternId%
+                                              AND (   ech.fkOp IS NOT NULL
+                                                  OR IFNULL(ech.MontantForce, ech.MontantInitial)=0)   )
+                                        , -1)
+  ORDER BY pech.NumSeqPat DESC
+)
+UNION
+(
+SELECT  CONCAT('Ope',ope.Id)                                          AS listeOpePassees
+      , Null                                                          AS EchNo
+      , Null                                                          AS EchDate
+      , Null                                                          AS EchMontant
+      , Null                                                          AS EchForcee
+      , Null                                                          AS EchStatut
+      , ope.DateComptable                                             AS OpeDate
+      , ABS(ope.MontantCredit-ope.MontantDebit)                       AS OpeMontant
+      , ope.Libelle                                                   AS OpeLibelle
+      , vir.xStatut                                                   AS OpeSituation
+      , Null                                                          AS ICON_ACTION
+  FROM cpta_ecriture ope
+    LEFT JOIN cpta_virement vir
+        ON  vir.fkClient    = ope.fkClient
+        AND vir.fkDossier   = ope.fkDossier
+        AND vir.fkEcriture  = ope.Id
+    LEFT JOIN cpta_pattern_ech pech
+        ON  pech.fkClient   = ope.fkClient
+        AND pech.fkDossier  = ope.fkDossier
+        AND pech.fkOp       = ope.Id
+  WHERE ope.fkClient = %SESSION_ClientId% 
+    AND ope.fkDossier = %SESSION_DossierId%
+    AND ope.fkPattern = %SESSION_PatternId%
+    AND pech.NumSeqPat IS NULL
+)
+) tmp
+ORDER BY IFNULL(tmp.EchDate, tmp.OpeDate) DESC, No DESC;
+          </sql>
+        <liste>listeOpePassees</liste>
+      </defautValue>
+
+    </champsTexte>
+
+    <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+  
+  <defautValuesHtml>
+    <defautValue for="html_Pattern">
+      <sql>
+SELECT  IFNULL(p.Intitule,'')                                                         AS v_Intitule
+      , IFNULL(CONCAT('(',p.Commentaires,')'),'')                                     AS v_Commentaires
+      , DATE_FORMAT(p.DCreat, '%%d%/%%m%/%%y %%H:%%i')                                AS v_Creation
+      , DATE_FORMAT(GREATEST(p.DMaj,pop.DMaj,pec1.DMaj), '%%d%/%%m%/%%y %%H:%%i')     AS v_Maj
+      , IF(p.fkTiers IS NULL, '-', IFNULL(pe.Denomination,''))                        AS v_Tiers
+      , IFNULL(pop.op_virLibelleEmetteur_Valeur,'-')                                  AS v_VirLibelle
+      , IFNULL(pop.op_Libelle_Valeur,'-')                                             AS v_OpLibelle
+      , IFNULL(pop.op_Commentaires_Valeur,'-')                                        AS v_OpCommentaires
+      , GREATEST(SUM(pec1.ec_MontantDebit_Valeur), SUM(pec1.ec_MontantCredit_Valeur)) AS v_Montant
+      , IF(	COUNT(IF(pec1.ec_xCleComptable_Valeur LIKE'54___', pec1.Id, Null))=1
+          , GROUP_CONCAT(IF(pec1.ec_xCleComptable_Valeur LIKE'54___',IFNULL(CONCAT(pc.CleComptable, ' - ', pc.LibelleCourt),''),Null) SEPARATOR ',')
+          , GROUP_CONCAT(IF(  pec1.ec_xCleComptable_Valeur LIKE'54___' AND (pec1.ec_MontantCredit_Valeur - pec1.ec_MontantDebit_Valeur)>0
+                            , IFNULL(CONCAT(pc.CleComptable, ' - ', pc.LibelleCourt),'')
+                            ,Null)
+                        SEPARATOR ',')
+          )                                                                           AS v_Compte
+      , IF( p.TopRecurrence=1
+          , CONCAT('Récurent, ts les ', IFNULL(p.Rec_PerNb,0), ' ', IFNULL( p.Rec_PerUnite,''))
+          , CONCAT('Non récurrent -'
+                  , IFNULL(CONCAT(' Fin le ', DATE_FORMAT(p.Rec_DateFin,'%%d/%%m/%%Y')),'')
+                  )
+          )                                                                           AS v_Recurrence
+      , IF( p.TopRecurrence=1
+          ,	IF( IFNULL(p.Rec_DateFin,1)=1
+              , CONCAT('A partir du ', IFNULL(DATE_FORMAT(p.Rec_DateDeb,'%%d/%%m/%%Y'), ''))
+              , CONCAT('Du ', IFNULL(DATE_FORMAT(p.Rec_DateDeb,'%%d/%%m/%%Y'),''), ' au ', IFNULL(DATE_FORMAT(p.Rec_DateFin,'%%d/%%m/%%Y'),'-indéterminé-'))
+              )
+          , ''
+          )                                                                           AS v_Rec_DebutFin
+      , IFNULL(p.Rec_xActionEcheance,'')                                              AS v_Rec_xActionEcheance
+      , IFNULL(p.Rec_xMode,'')                                                        AS v_Rec_xMode
+      , IFNULL(patc.Opes_nb, '')                                                      AS v_NbOpe
+      , IFNULL(DATE_FORMAT(patc.DateDernOpe, '%%d/%%m/%%Y'),'')                       AS v_DerniereOpe
+
+      , IF( COUNT(IF(pec1.ec_xCleComptable_Valeur LIKE'54___', pec1.Id, Null))=1
+          , CONCAT( 'Catégorie : '
+                  , LEFT(IFNULL(GROUP_CONCAT(IF( pec1.ec_xCleComptable_Valeur NOT LIKE'54___'
+                                              , IFNULL(CONCAT(pc.CleComptable, ' - ', pc.LibelleCourt),'')
+                                              , Null) SEPARATOR ','),'')
+                        , 50)
+                  , '\nContrat : '
+                  , LEFT(IFNULL(GROUP_CONCAT(IF(pec1.ec_xCleComptable_Valeur NOT LIKE'54___',IFNULL(o.Intitule,'-'),Null) SEPARATOR ','),'')
+                        , 50)
+                  , '\nBien : '
+                  , LEFT(IFNULL(GROUP_CONCAT(IF(pec1.ec_xCleComptable_Valeur NOT LIKE'54___',IFNULL(b.Intitule,'-'), Null) SEPARATOR ','),'')
+                        , 50)
+                  )
+          , CONCAT( 'Cpte bénéf : '
+                  , LEFT(IFNULL(GROUP_CONCAT(IF(		(pec1.ec_xCleComptable_Valeur LIKE'54___')
+                                                AND (pec1.ec_MontantDebit_Valeur - pec1.ec_MontantCredit_Valeur)>0
+                                              , IFNULL(CONCAT(pc.CleComptable, ' - ', pc.LibelleCourt),'')
+                                              , Null) SEPARATOR ','),'')
+                        , 50)
+                  )
+          )                                                         AS v_Détail
+  FROM cpta_pattern p
+    LEFT JOIN cpta_pattern_c patc 
+      ON patc.fkClient=p.fkClient AND patc.fkDossier=p.fkDossier AND patc.Id=p.Id
+    LEFT JOIN cpta_pattern_op pop 
+      ON pop.fkClient=p.fkClient AND pop.fkDossier=p.fkDossier AND pop.fkPattern=p.Id
+    LEFT JOIN cpta_pattern_ec pec1 
+      ON pec1.fkClient=pop.fkClient AND pec1.fkDossier=pop.fkDossier AND pec1.fkPatternOp=pop.Id
+    LEFT JOIN pegenerique_shortread pe
+      ON ((pe.fkClient = p.fkClient OR pe.fkClient = 0) AND (pe.fkDossier = p.fkDossier OR pe.fkDossier = 0) AND (pe.Id = p.fkTiers))
+    LEFT JOIN bi_bien b 
+      ON b.fkClient=p.fkClient AND b.fkDossier=p.fkDossier AND b.Id=pec1.ec_fkBien_Valeur
+    LEFT JOIN obgenerique_shortread o 
+      ON o.fkClient=p.fkClient AND o.fkDossier=p.fkDossier AND o.Id=pec1.ec_fkObligation_Valeur
+    LEFT JOIN cpta_plancomptable_c pc 
+      ON pc.fkClient=p.fkClient AND pc.fkDossier=p.fkDossier AND pc.CleComptable=pec1.ec_xCleComptable_Valeur
+
+    WHERE p.fkClient=%SESSION_ClientId% 
+      AND p.fkDossier=%SESSION_DossierId%
+      AND p.Id = %SESSION_PatternId%
+  GROUP BY p.Id;
+      </sql>
+      <html>
+        <div class="font_default_color">
+          <fieldset id="Pattern">
+            <legend><strong>"<var>v_Intitule</var>"</strong> <var>v_Commentaires</var></legend>
+            <table>
+              <tr>
+                <td>Compte :</td><td><strong><var>v_Compte</var></strong></td>
+                <td></td><td></td>
+                <td>Modèle créé le : </td><td><var>v_Creation</var></td>
+              </tr>
+              <tr>
+                <td>Tiers : </td><td><strong><var>v_Tiers</var></strong></td>
+                <td></td><td></td>
+                <td>Dernière modification le : </td><td><var>v_Maj</var></td>
+              </tr>
+              <tr>
+                <td>Montant : </td><td colspan="5"><strong><var>v_Montant</var></strong></td>
+              </tr>
+              <tr>
+                <td>Libellé virt : </td><td colspan="3"><strong><var>v_VirLibelle</var></strong></td>
+                <td>(Libellé comptable : </td><td><strong><var>v_OpLibelle</var></strong>)</td>
+              </tr>
+              <tr>
+                <td>Commentaires : </td><td colspan="5"><strong><var>v_OpCommentaires</var></strong></td>
+              </tr>
+              <tr>
+                <td>Récurrence : </td><td><strong><var>v_Recurrence</var></strong></td>
+                <td>Action à écheance : </td><td><strong><var>v_Rec_xActionEcheance</var></strong></td>
+                <td></td><td></td>
+              </tr>
+              <tr>
+                <td></td><td><strong><var>v_Rec_DebutFin</var></strong></td>
+                <td>Mode : </td><td colspan="3"><strong><var>v_Rec_xMode</var></strong></td>
+              </tr>
+              <tr>
+                <td>Nb opérations : </td><td><strong><var>v_NbOpe</var></strong></td>
+                <td>Date dernière opé : </td><td><strong><var>v_DerniereOpe</var></strong></td>
+              </tr>
+            </table>
+          </fieldset>
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+  
+  <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+  <liens>
+  </liens>
+
+  <!-- _________________________________    SQL des actions     _____________________________________________ -->
+  <actions>
+    <submitValider>
+      <validation>
+        <sql>
+        </sql>            
+      </validation>
+    </submitValider>
+  </actions>
+</formConfigSql>
+
+<!-- ______________________________________________________________________
+        Mise en page du formulaire
+_________________________________________________________________________ -->
+<formConfigLayout>
+  <gauche>
+    <nouvellesActions>
+    </nouvellesActions>
+    <dossiers>
+    </dossiers>
+  </gauche>
+  <zone titre="Modèle d'opération" id="zone1">
+    <groupement type="static">
+<!--
+      <input id="variables_session" type="note" />
+-->
+      <html id="html_Pattern" />
+    </groupement>
+  </zone>
+  <zone titre="Echéances futures" id="zone2">
+    <groupement>
+      <input id="e_listeEchFutures" liste="liste" nom="listeEchFutures" />
+    </groupement>
+  </zone>
+  <zone titre="Opérations passées" id="zone3">
+    <groupement>
+      <input id="e_listeOpePassees" liste="liste" nom="listeOpePassees" />
+    </groupement>
+  </zone>
+<!--
+  <zone titre="Opérations associées" id="zone3">
+    <groupement>
+      <input id="listeTableau1" liste="liste" autoPagination="toutes" />
+    </groupement>
+  </zone>
+-->
+</formConfigLayout>
+
+</user></localhost></form>

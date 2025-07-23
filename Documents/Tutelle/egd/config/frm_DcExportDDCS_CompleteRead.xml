@@ -1,0 +1,252 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+	<passageSession>
+		<nom></nom>
+		<valeur></valeur>
+	</passageSession>
+
+		<!-- ****** Preambule : variables de session, etc. ****** -->
+			
+			<!-- ______________________________________________________
+						Configuration Zend du formulaire
+			___________________________________________________________ -->
+			<formConfig>
+				<name>frm_DcExportDDCS_CompleteRead</name><!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method>
+				<elements>
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+					<!-- ______________________________________________________
+								DESCRIPTION DE L'OBLIGATION
+					___________________________________________________________ -->
+					<listeTableau>
+						<type>textarea</type>
+					</listeTableau>
+					
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Retour</label>
+						</options>
+					</submitAnnuler>
+				</elements>
+			</formConfig>
+			
+			<!-- **************************************************************************
+			____________   Configuration "mtier" spcifique du formulaire    ___________
+			_______________________________________________________________________________ -->
+
+			<formConfigSql>
+				<defaultValues>
+					<!-- Lecture de l'objet prsent par le formulaire  -->
+					<champsTexte>
+						<defautValue>
+							<sql>
+							<!-- ATTENTION Tous les champs rapportes par le SELECT doivent avoir un element de meme nom -->
+							SELECT
+							CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+								, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+								, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+								, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+								, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+								, ' ; ObligationId=', IFNULL(%SESSION_ObligationId%,'null')
+								, ' ; DocumentId=', IFNULL(%SESSION_DocumentId%,'null')
+							) AS variables_session;
+							</sql>
+				 		</defautValue>
+
+	
+						<defautValue for="listeTableau" liste="liste">
+							<sql>
+SELECT mes.DossIdExt AS donneeListe
+      , CONCAT(IFNULL(mes.TribSIRET,''),'|',IFNULL(mes.NumRG,''))             AS 'Tribunal|N°RG'
+      , mes.Civilite
+      , mes.NomUsuel
+      , mes.NomNaissance
+      , CONCAT_WS(',', mes.Prenom1, mes.Prenom2, mes.Prenom3, mes.Prenom4)    AS 'Prénom(s)'
+      , CONCAT( IFNULL(mes.Adr_CP,'')
+              , '|', IFNULL(mes.Adr_Ville,'')                         )   AS 'Adr CP|Adr Ville'
+      , CONCAT( IFNULL(DATE_FORMAT(mes.DateNaissance,'%%d%/%%m%/%%Y'),'')
+              , '|', IFNULL(mes.LieuNaissance,'')                         )   AS 'Date naissance|Lieu'
+      , CONCAT( IFNULL(DATE_FORMAT(mes.DateJugt,'%%d%/%%m%/%%Y'), '')
+              , '|', IFNULL(DATE_FORMAT(mes.DateRenouv,'%%d%/%%m%/%%Y'), '')   )   AS 'Date 1er jugt|Dernier renouv'
+      , GROUP_CONCAT(DISTINCT 'Depuis le ', DATE_FORMAT(evt.DateLigne,'%%d%/%%m%/%%Y'), ' : '
+                            , evt.Evt_Mission
+                            , ' ', evt.Evt_Protection
+                            , ' ', evt.Evt_LieuDeVie
+                    ORDER BY evt.DateLigne DESC SEPARATOR '\n'           )   AS 'Historique situation'
+      , GROUP_CONCAT(DISTINCT YEAR(res.DateLigne), ' : '
+                            , IF(res.R_1_1=0,'',CONCAT('1.1=',res.R_1_1,' ; '))
+                            , IF(res.R_1_2=0,'',CONCAT('1.2=',res.R_1_2,' ; '))
+                            , IF(res.R_1_3=0,'',CONCAT('1.3=',res.R_1_3,' ; '))
+                            , IF(res.R_1_4=0,'',CONCAT('1.4=',res.R_1_4,' ; '))
+                            , IF(res.R_1_5=0,'',CONCAT('1.5=',res.R_1_5,' ; '))
+                            , IF(res.R_1_6=0,'',CONCAT('1.6=',res.R_1_6,' ; '))
+                            , IF(res.R_1_7=0,'',CONCAT('1.7=',res.R_1_7,' ; '))
+                            , IF(res.R_1_8=0,'',CONCAT('1.8=',res.R_1_8,' ; '))
+                            , IF(res.R_2_1=0,'',CONCAT('2.1=',res.R_2_1,' ; '))
+                            , IF(res.R_2_2=0,'',CONCAT('2.2=',res.R_2_2,' ; '))
+                            , IF(res.R_2_3=0,'',CONCAT('2.3=',res.R_2_3,' ; '))
+                            , IF(res.R_2_4=0,'',CONCAT('2.4=',res.R_2_4,' ; '))
+                            , IF(res.R_2_5=0,'',CONCAT('2.5=',res.R_2_5,' ; '))
+                            , IF(res.R_2_6=0,'',CONCAT('2.6=',res.R_2_6,' ; '))
+                            , IF(res.R_2_7=0,'',CONCAT('2.7=',res.R_2_7,' ; '))
+                            , IF(res.R_2_8=0,'',CONCAT('2.8=',res.R_2_8,' ; '))
+                            , IF(res.R_2_9=0,'',CONCAT('2.9=',res.R_2_9,' ; '))
+                            , IF(res.R_3_1=0,'',CONCAT('3.1=',res.R_3_1,' ; '))
+                            -- Selon instruction OCMI :
+                            -- ''pour les personnes sans aucune ressource ou exonérées de participation par décision du Préfet,
+                            --    pour l'instant, saisissez 0,01 dans une case [de ressource]; merci''
+                            -- La case R_4_1 est la plus appropriée puisqu'il y a au moins un compte de gection avec de l'argent non productif
+                            , '4.1='
+                            , IF( res.R_1_1 + res.R_1_2 + res.R_1_3 + res.R_1_4 + res.R_1_5 + res.R_1_6 + res.R_1_7 + res.R_1_8
+                                + res.R_2_1 + res.R_2_2 + res.R_2_3 + res.R_2_4 + res.R_2_5 + res.R_2_6 + res.R_2_7 + res.R_2_8 + res.R_2_9
+                                + res.R_3_1 + res.R_4_1 + res.R_4_2 + res.R_4_3 + res.R_4_4 + res.R_4_5
+                                + res.R_5_1 + res.R_6_1 + res.R_7_1 + res.R_8_1 + res.R_9_1 = 0
+                                , 0.01
+                                , res.R_4_1),' ; '
+                            , IF(res.R_4_2=0,'',CONCAT('4.2=',res.R_4_2,' ; '))
+                            , IF(res.R_4_3=0,'',CONCAT('4.3=',res.R_4_3,' ; '))
+                            , IF(res.R_4_4=0,'',CONCAT('4.4=',res.R_4_4,' ; '))
+                            , IF(res.R_4_5=0,'',CONCAT('4.5=',res.R_4_5,' ; '))
+                            , IF(res.R_5_1=0,'',CONCAT('5.1=',res.R_5_1,' ; '))
+                            , IF(res.R_6_1=0,'',CONCAT('6.1=',res.R_6_1,' ; '))
+                            , IF(res.R_7_1=0,'',CONCAT('7.1=',res.R_7_1,' ; '))
+                            , IF(res.R_8_1=0,'',CONCAT('8.1=',res.R_8_1,' ; '))
+                            , IF(res.R_9_1=0,'',CONCAT('9.1=',res.R_9_1,' ; '))
+                    ORDER BY res.DateLigne DESC SEPARATOR '\n'           )   AS 'Historique ressources'
+    FROM tr_document dc
+      JOIN asscon_dcexportddcs mes
+        ON  mes.fkClient = dc.fkclient
+        AND mes.fkDocExport = dc.Id
+        AND mes.xType = 'Mesure'
+        -- Filtre sur les auto-financées :
+        -- On prend la mesure si elle n'est pas auto-financée ou si param05 = 1 (on les prend toutes)
+        AND (mes.topAutoFin=0 OR dc.Rapport_param05 = 1) 
+      JOIN asscon_dcexportddcs evt
+        ON  evt.fkClient = mes.fkClient
+        AND evt.fkDossier = mes.fkDossier
+        AND evt.fkDocExport = mes.fkDocExport
+        AND evt.fkDossLigne = mes.fkDossLigne
+        AND evt.xType = 'EvtMission'
+      JOIN asscon_dcexportddcs res
+        ON  res.fkClient = mes.fkClient
+        AND res.fkDossier = mes.fkDossier
+        AND res.fkDocExport = mes.fkDocExport
+        AND res.fkDossLigne = mes.fkDossLigne
+        AND res.xType = 'Ressources'
+    WHERE dc.fkclient = %SESSION_ClientId%
+      AND dc.Id = %SESSION_DocumentId%
+    GROUP BY mes.DossIdExt
+    ORDER BY mes.NomUsuel, mes.NomNaissance ASC;
+                </sql>
+              <liste>donneeListe</liste>
+			  <tri>
+				<champ  libelle="Tribunal">
+					<champsql  ordre="croissant">mes.TribSIRET ASC</champsql>
+					<champsql  ordre="decroissant">mes.TribSIRET DESC</champsql>
+				</champ>
+				<champ  libelle="N°RG">
+					<champsql  ordre="croissant">mes.NumRG ASC</champsql>
+					<champsql  ordre="decroissant">mes.NumRG DESC</champsql>
+				</champ>
+				<champ  libelle="Date naissance">
+					<champsql  ordre="croissant">mes.DateNaissance ASC</champsql>
+					<champsql  ordre="decroissant">mes.DateNaissance DESC</champsql>
+				</champ>
+				<champ  libelle="Lieu">
+					<champsql  ordre="croissant">mes.LieuNaissance ASC</champsql>
+					<champsql  ordre="decroissant">mes.LieuNaissance DESC</champsql>
+				</champ>
+				<champ  libelle="Date 1er jugt">
+					<champsql  ordre="croissant">mes.DateJugt ASC</champsql>
+					<champsql  ordre="decroissant">mes.DateJugt DESC</champsql>
+				</champ>
+				<champ  libelle="Dernier renouv">
+					<champsql  ordre="croissant">mes.DateRenouv ASC</champsql>
+					<champsql  ordre="decroissant">mes.DateRenouv DESC</champsql>
+				</champ>
+				<champ  libelle="Adr CP">
+					<champsql  ordre="croissant">mes.Adr_CP ASC</champsql>
+					<champsql  ordre="decroissant">mes.Adr_CP DESC</champsql>
+				</champ>
+				<champ  libelle="Adr Ville">
+					<champsql  ordre="croissant">mes.Adr_Ville ASC</champsql>
+					<champsql  ordre="decroissant">mes.Adr_Ville DESC</champsql>
+				</champ>
+			</tri>			
+						
+						</defautValue>
+  	
+					</champsTexte>
+
+					<!-- _______  Liste de rfrences  _____________ -->
+					<listesReference><!-- Liste des champs devant faire l'objet d'une requte SQL pour alimentation -->
+					</listesReference>
+					
+				</defaultValues>
+				
+				<defautValuesHtml>
+					<defautValue for="e_Note">
+						<sql>SELECT ''
+						</sql>
+						<html>
+							<div class="font_default_color">
+								<p>Informations utiles :
+									<ul>
+										<li>Le tableau ci-dessous vous affiche les données présentes dans le fichier d'export sélectionné</li>
+										<li>Si vous corrigez des informations sur un dossier il sera nécessaire de générer un nouveau fichier d'export</li> 
+										
+									</ul>
+								</p>
+							</div>
+						</html>
+					</defautValue>
+				</defautValuesHtml>
+				
+				<liens>
+					<lien id="Download">
+						<sql>	SELECT doc.Doc_nom as nom, doc.URL_acces_doc as adresse, doc.xStockage, doc.TailleFichier, doc.Id FROM `tr_document` doc
+							WHERE doc.fkclient=%SESSION_ClientId% AND doc.Id=%SESSION_DocumentId%;</sql>
+					</lien>
+				</liens>
+
+	
+				<!-- ________	SQL des actions  ______________ -->
+				<actions>
+				</actions>
+			</formConfigSql>
+			
+			<!-- ______________________________________________________
+					Mise en page du formulaire
+			______________________________________________________ -->
+			<formConfigLayout delete="DOWN:act_DcExportDDCS_Delete?SESSION_HierarchiqueRetourN=1#et#POST_id2delete=%SESSION_DocumentId%">
+				<!--<zone titre="Caractéristiques du document" id="zone1">
+					<groupement type="static">
+						<input id="variables_session" type="note" />
+						
+					</groupement>
+				</zone>-->
+				<zone titre="Détail de l'export" id="zone1">
+					<groupement>
+					  <html id="e_Note" />
+					</groupement>
+					<groupement>
+						<liens libelle="Télécharger l'export >>> " id="Download" />
+					</groupement>
+					<groupement>
+						<input id="listeTableau" liste="liste" autoPagination="toutes"/>
+					</groupement>
+				</zone>
+			</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

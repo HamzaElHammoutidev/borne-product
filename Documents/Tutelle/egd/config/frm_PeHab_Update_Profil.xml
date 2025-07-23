@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><localhost><user>
+
+<!-- ___________________________________________________________
+    Configuration Zend du formulaire 
+__________________________________________________________________ -->
+
+<formConfig>
+  <name>frm_PeHab_Update_Profil</name>  <!-- Modifié -->
+  <method>post</method>
+  <elements>
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols>
+        <rows>1</rows>
+      </options>
+    </variables_session>
+
+  <!-- Critères organisationnels -->
+    <e_fkRole>
+      <type>Text</type>
+      <options>
+    <label>Test</label>
+    <!-- <type>hidden</type> -->
+      </options>
+    </e_fkRole>
+
+    <e_listeTableau>
+      <type>textarea</type>
+    </e_listeTableau>
+
+    <!-- <submitSauver> -->
+      <!-- <type>submit</type> -->
+      <!-- <options> -->
+        <!-- <label>Valider</label> -->
+      <!-- </options> -->
+    <!-- </submitSauver> -->
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Retour</label>
+      </options>
+    </submitAnnuler>
+
+  </elements>
+</formConfig>
+
+<!-- ______________________________________________________________________
+    Configuration "métier" spécifique du formulaire
+____________________________________________________________________________ -->
+
+<formConfigSql>
+  <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+  <defaultValues>
+    <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+            , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+            , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+            , ' ; Profil=',IFNULL(%SESSION_ProfilId%,'null')
+            ) AS variables_session;
+        </sql>
+      </defautValue>	  
+
+      <defautValue for="e_listeTableau" liste="liste" >
+        <sql>
+SELECT DISTINCT IFNULL(Categorie,'') as 'Catégorie'
+              , hr.LibelleLong as 'Rôle'
+              , IF (ISNULL(hpr.fkProfil),'Non','Oui') as 'Habilité'
+              , hr.id AS 'donneeListe'
+              , '&amp;nbsp;' AS '&amp;nbsp;'
+              , CONCAT('{'
+                ,'"icon":['
+                , IF (ISNULL(hpr.fkProfil)
+                  , IFNULL(CONCAT('{"type" : "UPDATE", "action" : "DOWN:act_PeHab_Update_Profil_Confirm?POST_RoleId=', hr.id, '&amp;POST_Status=2", "class":"iconDisabled", "legend" : "Ajouter le rôle pour ce profil" , "mode" : "popup"}'),'{}')
+                  , IFNULL(CONCAT('{"type" : "UPDATE", "action" : "DOWN:act_PeHab_Update_Profil_Confirm?POST_RoleId=', hr.id, '&amp;POST_Status=1", "class":"iconEnabled", "legend" : "Retirer le rôle pour ce profil" , "mode" : "popup"}'),'{}')
+                  )
+                ,']}') AS 'ICON_ACTION'
+                , CONCAT('{"Rôle" : "',IFNULL(hr.Description,''),'"}') AS 'INFO_BULLE'
+  FROM hab_role hr
+  LEFT JOIN hab_profil_role hpr 
+                ON hpr.xRole = hr.id
+                AND hpr.fkProfil = %SESSION_ProfilId%
+                AND hpr.fkClient = %SESSION_ClientId%
+  WHERE hr.fkclient = 0
+  AND hr.xNature='RoleDetaille'
+  ORDER BY IFNULL(hr.Categorie,'') ASC, hr.libelleLong ASC;
+        </sql>
+        <liste>donneeListe</liste>
+        <tri>
+          <champ libelle="Catégorie" >
+            <champsql  ordre="croissant">IFNULL(hr.Categorie,'') ASC, hr.libelleLong ASC</champsql>
+            <champsql ordre="decroissant">IFNULL(hr.Categorie,'') DESC, hr.libelleLong DESC</champsql>
+          </champ>
+          <champ libelle="Role" >
+            <champsql  ordre="croissant">hr.libelleLong ASC</champsql>
+            <champsql ordre="decroissant">hr.libelleLong DESC</champsql>
+          </champ>
+        </tri>
+      </defautValue>
+    </champsTexte>
+
+    <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+
+  <defautValuesHtml>
+    <defautValue for="profil_hab">
+      <sql>
+SELECT CONCAT('Habilitations du profil "&lt;b&gt;',hp.Name,'&lt;/b&gt;"') as v_profil_hab
+  FROM egd.hab_profil hp
+  WHERE hp.fkclient = %SESSION_ClientId%
+  AND hp.id = %SESSION_ProfilId%;
+      </sql>
+      <html>
+        <div class="font_default_color">
+          <var>v_profil_hab</var>
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+  <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+  <liens>
+  </liens>
+
+  <!-- _________________________________    SQL des actions     _____________________________________________ -->
+  <actions>
+    <submitSauver>
+      <validation>
+        <sql>
+<!-- A modifier -->
+
+        </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+<!-- ______________________________________________________________________
+
+        Mise en page du formulaire
+_________________________________________________________________________ -->
+<formConfigLayout>
+  <gauche>
+    <nouvellesActions>
+    </nouvellesActions>
+    <dossiers>
+    </dossiers>
+    <archives>
+    </archives>	
+  </gauche>
+  <zone titre="Gestion des habilitations" id="zone1">
+<!--      <groupement>
+      <input id="variables_session" type="note" />
+    </groupement>  -->
+    <!-- <groupement>	 -->
+	<!-- <input id="Valeur" taille="xl"/> -->
+    <!-- </groupement>	 -->
+  <groupement>
+    <html id="profil_hab" />
+    </groupement> 
+    <groupement>
+     <input id="e_listeTableau" liste="liste" espace="0" popup="false" droite="5" espaceColonne="0" iconeSelection="true" autoPagination="toutes"/>
+    </groupement>
+  </zone>
+</formConfigLayout>
+
+</user></localhost></form>

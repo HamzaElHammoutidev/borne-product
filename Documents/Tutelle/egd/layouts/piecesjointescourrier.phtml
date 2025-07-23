@@ -1,0 +1,357 @@
+<?php 
+echo $this->docType();
+include_once 'entete.phtml';
+include_once 'menu.phtml';
+?>
+<script type="text/javascript">
+function setidAjout(id)
+{
+	document.getElementById('idAjout').value = id;
+	document.forms[0].submit();
+	return false;
+}
+function setidEnleve(id)
+{
+	document.getElementById('idEnleve').value = id;
+	document.forms[0].submit();
+	return false;
+}
+function setCodeSubmit(valeur)
+{
+	document.getElementById('actionSubmit').value = valeur;
+	document.forms[0].submit();
+	return false;
+}
+
+function changeOrdre(element)
+{
+	document.getElementById('changeOrdre').value = element;
+	document.forms[0].submit();
+	return false;
+}
+
+function changeOrdrePJ(element)
+{
+	document.getElementById('changeOrdre_PJ').value = element;
+	document.forms[0].submit();
+	return false;
+}
+
+function testExt(element)
+{
+	if (element.value.split('.').reverse()[0].toLowerCase() != 'pdf')
+	{
+		alert("Le document sélectionné n'est pas un document pdf valide.");
+		element.value = "";
+	}
+	
+}
+</script>
+
+<?php 
+$icone = $this->icone;
+$decroissant = $this->decroissant;
+$croissant = $this->croissant;
+$actif = $this->actif;
+
+$icone_PJ = $this->icone_PJ;
+$decroissant_PJ = $this->decroissant_PJ;
+$croissant_PJ = $this->croissant_PJ;
+$actif_PJ = $this->actif_PJ;
+/*Zend_debug::dump($session->pieceJointes,"pj normale: ");
+Zend_debug::dump($session->pieceJointesAjout, "pj à ajouter: ");*/
+?>
+	<div id="corps">
+		<div id="colgauche">
+			<?php echo $this->render("gauche.phtml") ?>
+		</div>
+		<div id="colcentre">
+		<h3 class='vert'>pièces jointes du courrier</h3>
+		<form enctype="multipart/form-data"  method="post" action="" style="background:none;">
+		
+		<!-- Pour le tri des pièces jointes -->
+		<input type="hidden" name='decroissant' value="<?php echo $decroissant?>">
+		<input type="hidden" name='croissant' value="<?php echo $croissant?>">
+		<input type="hidden" name="actif" value="<?php echo $actif?>">
+		<input type="hidden" name="changeOrdre" id="changeOrdre" value="">
+		
+		<!-- Pour le tri des pièces à joindre -->
+		<input type="hidden" name='decroissant_PJ' value="<?php echo $decroissant_PJ?>">
+		<input type="hidden" name='croissant_PJ' value="<?php echo $croissant_PJ?>">
+		<input type="hidden" name="actif_PJ" value="<?php echo $actif_PJ?>">
+		<input type="hidden" name="changeOrdre_PJ" id="changeOrdre_PJ" value="">
+		
+		<input type='hidden' name='idAjout' id='idAjout' value=''>
+		<input type='hidden' name='idEnleve' id='idEnleve' value=''>
+		<input type="hidden" name="actionSubmit" id='actionSubmit' value=''>
+			<div class="zone">
+				<a href="#">
+					<img class="bouton" alt="Réduire" src="<?php echo $this->baseUrl() ?>/img/bt_moins.gif"/>
+				</a>
+				<h3>résumé du courrier</h3><div class="clear"></div>
+				<div class="intzone">
+					<?php 
+					$tableauInfos = $this->elements;
+					//zend_debug::dump($session->idEnleve,"Enlève = ");zend_debug::dump($session->idAjout,"Ajout = ");
+					//zend_debug::dump($session->pieceJointes,"pieceJointes = ");zend_debug::dump($session->pieceJointesAjout,"pieceJointesAjout = ");
+					?>
+					<div class="static">
+						<div class="zoneStatic">
+							<div style="font-family:arial;font-size:11px;width:500px;">
+								<?php echo $tableauInfos['courrier']['donnees']?>		
+							</div>
+						</div>
+					</div>
+					<div class="clear"></div>
+				</div>
+				</div>
+				<div id="zone1" class="zone">
+					<a href="#">
+					<img class="bouton" alt="Réduire" src="<?php echo $this->baseUrl() ?>/img/bt_moins.gif"/>
+					</a>
+					<h3>liste des pièces jointes du courrier</h3>
+					<div class="intzone">
+					<?php 
+						$listePJ = $this->pieceJointes;
+						if($listePJ['vide']!='oui')
+						{
+					?>
+							<table class='tableauReduit'>
+								<tr>
+									<th class='size50'><a href='#' onClick='javascript:changeOrdre("date_chgt");'>Date<br />chgt</a> <?php echo ($actif=='date_chgt'?$icone:'');?></th>
+									<th class='size80'><a href='#' onClick='javascript:changeOrdre("intitule");'>Intitulé</a> <?php echo ($actif=='intitule'?$icone:'');?></th>
+									<th class='size60'><a href='#' onClick='javascript:changeOrdre("nature");'>Nature doc.</a> <?php echo ($actif=='nature'?$icone:'');?></th>
+									<th class='size50'><a href='#' onClick='javascript:changeOrdre("date_reelle");'>Date réelle</a> <?php echo ($actif=='date_reelle'?$icone:'');?></th>
+									<th class='size70'><a href='#' onClick='javascript:changeOrdre("contrat");'>Contrat</a> <?php echo ($actif=='contrat'?$icone:'');?></th>
+									<th class='size85'><a href='#' onClick='javascript:changeOrdre("correspondant");'>Correspondant</a> <?php echo ($actif=='correspondant'?$icone:'');?></th>
+									<th class='size85'><a href='#' onClick='javascript:changeOrdre("bien");'>Bien</a> <?php echo ($actif=='bien'?$icone:'');?></th>
+									<!--  <th class='size40'>&nbsp;</th>-->
+								</tr>
+							</table>
+							<div class='heightTableau'>
+							<table>
+							<?php 
+								foreach ($listePJ as $donnees)
+								{
+									
+									echo "<tr><td class='size50'>";
+								echo $donnees['dateChgt'];
+								echo "</td><td class='size85'><span title=\"".$donnees['intitule']."\">";
+								
+								// Controle nombre caractère :
+								$taille = strlen($donnees['intitule']);
+								$nom = $donnees['intitule'];
+								if($taille > 13)
+								{
+									$nom=substr($donnees['intitule'],0,10);
+									$nom .= "...";
+								}
+								echo $nom;
+								echo "</span></td><td class='size60'><span title=\"".$donnees['nature']."\">";
+								// Controle nombre caractère :
+								$taille = strlen($donnees['nature']);
+								$nom = $donnees['nature'];
+								if($taille > 13)
+								{
+									$nom=substr($donnees['nature'],0,10);
+									$nom .= "...";
+								}
+								echo $nom;
+								echo "</span></td><td class='size50'>";
+								echo $donnees['dateReelle'];
+								echo "</td><td class='size80'><span title=\"".$donnees['contrat']."\">";
+								// Controle nombre caractère :
+								$taille = strlen($donnees['contrat']);
+								$nom = $donnees['contrat'];
+								if($taille > 13)
+								{
+									$nom=substr($donnees['contrat'],0,10);
+									$nom .= "...";
+								}
+								echo $nom;
+								echo "</span></td><td class='size90'><span title=\"".$donnees['correspondant']."\">";
+								// Controle nombre caractère :
+								$taille = strlen($donnees['correspondant']);
+								$nom = $donnees['correspondant'];
+								if($taille > 13)
+								{
+									$nom=substr($donnees['correspondant'],0,10);
+									$nom .= "...";
+								}
+								echo $nom;
+								echo "</span></td><td class='size70'><span title=\"".$donnees['bien']."\">";
+								// Controle nombre caractère :
+								$taille = strlen($donnees['bien']);
+								$nom = $donnees['bien'];
+								if($taille > 13)
+								{
+									$nom=substr($donnees['bien'],0,10);
+									$nom .= "...";
+								}
+								echo $nom;
+									/*echo "<tr><td class='size50'>";
+									echo $donnees['dateChgt'];
+									echo "</td><td class='size85'>";
+									echo $donnees['intitule'];
+									echo "</td><td class='size60'>";
+									echo $donnees['nature'];
+									echo "</td><td class='size50'>";
+									echo $donnees['dateReelle'];
+									echo "</td><td class='size80'>";
+									echo $donnees['contrat'];
+									echo "</td><td class='size90'>";
+									echo $donnees['correspondant'];
+									echo "</td><td class='size70'>";
+									echo $donnees['bien'];*/
+									echo "</span></td><td class='size40'><a onClick='setidEnleve(\"".$donnees['id']."\")' href='#'>Enlever</a></td></tr>";
+									
+								}
+								echo "</table></div><div class=\"clear\"></div>";
+							}
+							else
+							{
+								echo '<div class="static">Aucune pièce jointe</div><div class="clear"></div>';
+							}
+							?>
+					</div>
+				</div>
+
+				<div class="zone">
+					<a href="#">
+						<img class="bouton" alt="Réduire" src="<?php echo $this->baseUrl() ?>/img/bt_moins.gif"/></a>
+					<h3>Ajouter des documents</h3>
+					<div class="intzone">
+					<?php
+						$listePJAjout = $this->pieceJointesAjout;
+						if($listePJAjout['vide']!='oui')
+						{
+					?>
+						<table class='tableauReduit'>
+							<tr>
+								<th class='size50'><a href='#' onClick='javascript:changeOrdrePJ("date_chgt");'>Date<br />chgt</a> <?php echo ($actif_PJ=='date_chgt'?$icone_PJ:'');?></th>
+								<th class='size80'><a href='#' onClick='javascript:changeOrdrePJ("intitule");'>Intitulé</a> <?php echo ($actif_PJ=='intitule'?$icone_PJ:'');?></th>
+								<th class='size60'><a href='#' onClick='javascript:changeOrdrePJ("nature");'>Nature<br />doc.</a> <?php echo ($actif_PJ=='nature'?$icone_PJ:'');?></th>
+								<th class='size50'><a href='#' onClick='javascript:changeOrdrePJ("date_reelle");'>Date réelle</a> <?php echo ($actif_PJ=='date_reelle'?$icone_PJ:'');?></th>
+								<th class='size70'><a href='#' onClick='javascript:changeOrdrePJ("contrat");'>Contrat</a> <?php echo ($actif_PJ=='contrat'?$icone_PJ:'');?></th>
+								<th class='size85'><a href='#' onClick='javascript:changeOrdrePJ("correspondant");'>Corresp.</a> <?php echo ($actif_PJ=='correspondant'?$icone_PJ:'');?></th>
+								<th class='size85'><a href='#' onClick='javascript:changeOrdrePJ("bien");'>Bien</a> <?php echo ($actif_PJ=='bien'?$icone_PJ:'');?></th>
+									
+							</tr>
+						</table>
+						<div class='heightTableau'>
+						<table>
+						<?php 	
+							foreach ($listePJAjout as $donnees)
+							{
+								echo "<tr><td class='size50'>";
+								echo $donnees['dateChgt'];
+								echo "</td><td class='size85'><span title=\"".$donnees['intitule']."\">";
+								
+								// Controle nombre caractère :
+								$taille = strlen($donnees['intitule']);
+								$nom = $donnees['intitule'];
+								if($taille > 13)
+								{
+									$nom=substr($donnees['intitule'],0,10);
+									$nom .= "...";
+								}
+								echo $nom;
+								echo "</span></td><td class='size60'><span title=\"".$donnees['nature']."\">";
+								// Controle nombre caractère :
+								$taille = strlen($donnees['nature']);
+								$nom = $donnees['nature'];
+								if($taille > 13)
+								{
+									$nom=substr($donnees['nature'],0,10);
+									$nom .= "...";
+								}
+								echo $nom;
+								echo "</span></td><td class='size50'>";
+								echo $donnees['dateReelle'];
+								echo "</td><td class='size80'><span title=\"".$donnees['contrat']."\">";
+								// Controle nombre caractère :
+								$taille = strlen($donnees['contrat']);
+								$nom = $donnees['contrat'];
+								if($taille > 13)
+								{
+									$nom=substr($donnees['contrat'],0,10);
+									$nom .= "...";
+								}
+								echo $nom;
+								echo "</span></td><td class='size90'><span title=\"".$donnees['correspondant']."\">";
+								// Controle nombre caractère :
+								$taille = strlen($donnees['correspondant']);
+								$nom = $donnees['correspondant'];
+								if($taille > 13)
+								{
+									$nom=substr($donnees['correspondant'],0,10);
+									$nom .= "...";
+								}
+								echo $nom;
+								echo "</span></td><td class='size70'><span title=\"".$donnees['bien']."\">";
+								// Controle nombre caractère :
+								$taille = strlen($donnees['bien']);
+								$nom = $donnees['bien'];
+								if($taille > 13)
+								{
+									$nom=substr($donnees['bien'],0,10);
+									$nom .= "...";
+								}
+								echo $nom;
+								echo "</span></td><td class='size40'><a onClick='setidAjout(\"".$donnees['id']."\")' href='#'>Ajouter</a></td></tr>";
+								
+							}
+							echo "</table></div>";
+						}
+						else
+						{
+								echo '<div class="static">Aucune pièce jointe à ajouter</div><div class="clear"></div>';
+						}
+							?>	
+				
+					
+							
+					<div class="clear"></div>
+				</div>
+				</div>
+
+				<div class="zone">
+					<a href="#">
+						<img class="bouton" alt="Réduire" src="<?php echo $this->baseUrl() ?>/img/bt_moins.gif"/>
+					</a>
+					<h3>Télécharger un fichier</h3>
+					<div class="intzone">
+						<div class='static'>
+							Ajouter ce fichier : <br>
+							<input name="userfile" type="file" style='height:20px;width:200px;' onChange="javascript:testExt(this);"> 
+						</div><div class="clear"></div>
+					</div>
+					<div class="boutons">
+						<div class="bouton">
+							<input type="submit" name="ajout" id="ajout" value="Ajouter" onClick=""/>
+						</div>	
+					</div><!-- fin de <div class="boutons"> -->
+							
+					<div class="clear"></div><div class="clear"></div>
+					<div class="static">
+							<div class="boutonsCentre">
+								<div class="boutonsCen">
+									<a onClick='setCodeSubmit("annuler");' href="#">Annuler</a>
+								</div>
+								<div class="boutonsCen">
+									<a onClick='setCodeSubmit("suspendre");' href="#">Enregistrer</a>
+								</div>
+								<div class="boutonsCen">
+									<a onClick='setCodeSubmit("preparer");' href="#">Suivant (Options d'envoi)</a>
+								</div>
+							</div>
+					</div>	
+					<div class="clear"></div>
+				</div>
+				
+				</form>
+			</div>	
+		<?php include_once('lienEtPiedPage.phtml');?>
+</div>
+</body>
+</html>

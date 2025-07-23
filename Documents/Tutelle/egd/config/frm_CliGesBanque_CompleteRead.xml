@@ -1,0 +1,334 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><!-- Le nom de la balise principale n'a pas d'impact -->
+	<localhost><!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+		<user><!-- On pourra réduire d'un niveau ici -->
+			
+			<!-- ****** Preambule : variables de session, etc. ****** -->
+			<passageSession>
+				<nom>ECRAN_RETOUR,CompteBancaireId</nom>
+				<valeur>frm_GesBanque_List,%POST_donneeListe%</valeur>
+			</passageSession>
+	
+			<!-- ______________________________________________________
+						Configuration Zend du formulaire
+			___________________________________________________________ -->
+			<formConfig>
+				<name>frm_CliGesBanque_CompleteRead</name><!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method>
+				<elements>
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+					<e_clecomptable>
+						<type>textarea</type>
+					</e_clecomptable>
+					<!-- ______________________________________________________
+								ETABLISSEMENT BANCAIRE
+					___________________________________________________________ -->
+					<titre_du_compte>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<cols>100</cols> <rows>7</rows>
+						</options>
+					</titre_du_compte>
+					<!-- ______________________________________________________
+								ZONE RELEVES DE COMPTE
+					___________________________________________________________ -->
+
+					<listeEcritures>
+						<type>textarea</type>
+					</listeEcritures>
+					<ajoutEcriture>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<cols>100</cols><!-- KLEE: A ne pas changer -->
+							<rows>3</rows>
+						</options>
+					</ajoutEcriture>
+
+					<!-- <submitSauver>
+						<type>submit</type>
+						<options>
+							<label>Sauver</label>
+						</options>
+					</submitSauver> -->
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>
+				</elements>
+			</formConfig>
+			
+			<!-- **************************************************************************
+			____________   Configuration "métier" spécifique du formulaire    ___________
+			_______________________________________________________________________________ -->
+
+			<formConfigSql>
+				<defaultValues>
+					<!-- Lecture de l'objet présenté par le formulaire  -->
+					<champsTexte>
+						<defautValue>
+							<sql>
+							SELECT pc.CleComptable AS e_clecomptable FROM cpta_plancomptable pc WHERE pc.fkCompteBancaire=%POST_donneeListe%;
+							</sql>
+				 		</defautValue>
+						<defautValue>
+							<sql>
+							<!-- ATTENTION Tous les champs rapportes par le SELECT doivent avoir un element de meme nom -->
+							SELECT
+							CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+								, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+								, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+								, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+								, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+								, ' ; ObligationId=', IFNULL(%SESSION_ObligationId%,'null')
+								, ' ; CompteBancaireId=', IFNULL(%SESSION_CompteBancaireId%,'null')
+								, ' ; POST_donneeListe=', IFNULL(%POST_donneeListe%,'null')
+							) AS variables_session;
+							</sql>
+				 		</defautValue>
+						<defautValue>
+							<sql>
+							SELECT CONCAT('Compte "'
+								, IFNULL(c.Intitule, ' ? ')
+								, '" ('
+								, IFNULL(ct.LibelleLong, ' # Nature inconnue #'),') \n\n'
+								, IFNULL(c.Banque, 'Banque inconnue')
+								, ' - '
+								, IFNULL(c.Agence, 'Agence inconnue')
+								, '\nRIB : '
+								, Concat_RIB(c.CodeBanque, c.Indicatif, c.NumCompte, c.cle)
+								, '\nOuvert le '
+								, IFNULL(DATE_FORMAT(c.DateDebut, '%%d%/%%m%/%%Y'), '?')
+								, ' - '
+								, IFNULL(CONCAT('Cloturé le ', DATE_FORMAT(c.DateFin, '%%d%/%%m%/%%Y')), 'Actif')
+								, '\n\nCommentaire(s) : '
+								, IFNULL(c.Commentaires, ' Aucun ')) AS titre_du_compte
+							FROM    obcomptebancaire_completeread c
+       							LEFT JOIN nmcptebqtype ct	ON ct.Name = c.xNature
+							WHERE Id=%POST_donneeListe%;
+  							</sql>
+						</defautValue>
+
+						<defautValue for="listeEcritures" liste="liste">
+						<sql>
+<!--							SELECT Id AS donneeListe
+						     , DATE_FORMAT(DateComptable,'%%d%/%%m%/%%Y') AS Date
+						     , xCategorie AS 'Catégorie'
+						     , Libelle AS 'Libellé'
+						     , IF(MontantDebit=0,'-',MontantDebit) AS 'Débit'
+						     , IF(MontantCredit=0,'-',MontantCredit) AS 'Crédit'
+						     , xStatut AS 'Statut'
+							, Solde AS Solde
+						     , CONCAT('act_', xType, '_Update') AS 'ACTION_FORM'
+							  FROM ec_relevecompte_solde
+							WHERE (fkClient=%SESSION_ClientId% OR fkClient=0)
+								AND xCodeComptable= %FIELD_e_clecomptable%
+							ORDER BY DateComptable DESC, Id DESC ;
+-->
+SELECT ec1.Id AS donneeListe
+	, DATE_FORMAT(ec1.DateComptable,'%%d%/%%m%/%%Y') AS Date
+	, ec1.xCategorie AS 'Catégorie'
+	, ec1.Libelle AS 'Libellé'
+	, IF(ec1.MontantDebit=0,'-',ec1.MontantDebit) AS 'Débit'
+	, IF(ec1.MontantCredit=0,'-',ec1.MontantCredit) AS 'Crédit'
+	, ec1.xStatut AS 'Statut'
+	, sum((`ec2`.`MontantCredit` - `ec2`.`MontantDebit`)) AS `Solde`
+	, CONCAT('act_', ec1.xType, '_Update') AS 'ACTION_FORM'
+  FROM    (SELECT `e1`.`fkClient` AS `fkClient`
+                , `e1`.`fkDossier` AS `fkDossier`
+                , `e1`.`Id` AS `Id`
+                , CASE
+                     WHEN (`e1`.`xCleComptableSource` = %FIELD_e_clecomptable%) THEN
+                        'OK-Original'
+                     WHEN (`e1`.`xCleComptable` = %FIELD_e_clecomptable%) THEN
+                        'OK-Inverse'
+                     ELSE
+                        'KO'
+                  END
+                     AS `Sens`
+                , `e1`.`xType` AS `xType`
+                , `e1`.`DateComptable` AS `DateComptable`
+                , CASE
+                     WHEN (`e1`.`xCleComptableSource` = %FIELD_e_clecomptable%) THEN
+                        e1.`xCleComptableSource`
+                     WHEN (`e1`.`xCleComptable` = %FIELD_e_clecomptable%) THEN
+                        e1.xCleComptable
+                     ELSE
+                        NULL
+                  END
+                     AS `xCodeComptable`
+                , CASE
+                     WHEN (`e1`.`xCleComptableSource` = %FIELD_e_clecomptable%) THEN
+                        e1.`xCleComptable`
+                     WHEN (`e1`.`xCleComptable` = %FIELD_e_clecomptable%) THEN
+                        e1.xCleComptableSource
+                     ELSE
+                        NULL
+                  END
+                     AS `xCategorie`
+                , `e1`.`Libelle` AS `Libelle`
+                , CASE
+                     WHEN (`e1`.`xCleComptableSource` = `e1`.`xCleComptable`) THEN
+                        0
+                     WHEN (`e1`.`xCleComptableSource` = %FIELD_e_clecomptable%) THEN
+                        e1.`MontantDebit`
+                     WHEN (`e1`.`xCleComptable` = %FIELD_e_clecomptable%) THEN
+                        e1.MontantCredit
+                     ELSE
+                        NULL
+                  END
+                     AS `MontantDebit`
+                , CASE
+                     WHEN (`e1`.`xCleComptableSource` = `e1`.`xCleComptable`) THEN
+                        0
+                     WHEN (`e1`.`xCleComptableSource` = %FIELD_e_clecomptable%) THEN
+                        e1.`MontantCredit`
+                     WHEN (`e1`.`xCleComptable` = %FIELD_e_clecomptable%) THEN
+                        e1.MontantDebit
+                     ELSE
+                        NULL
+                  END
+                     AS `MontantCredit`
+                , `e1`.`xCodeDevise` AS `xCodeDevise`
+                , `e1`.`xModePaiement` AS `xModePaiement`
+                , `e1`.`NumPiece` AS `NumPiece`
+                , `e1`.`fkObligation` AS `fkObligation`
+                , `e1`.`fkTiers` AS `fkTiers`
+                , `e1`.`fkBien` AS `fkBien`
+                , `e1`.`Commentaires` AS `Commentaires`
+                , `e1`.`xStatut` AS `xStatut`
+             FROM `cpta_ecriture` `e1`
+             WHERE (e1.`xCleComptableSource` = %FIELD_e_clecomptable%) OR (e1.`xCleComptable` = %FIELD_e_clecomptable%)) AS ec1
+       LEFT JOIN
+          (SELECT e2.`fkClient` AS `fkClient`
+                , e2.`fkDossier` AS `fkDossier`
+                , e2.`Id` AS `Id`
+                , e2.`DateComptable` AS `DateComptable`
+                , CASE
+                     WHEN (e2.`xCleComptableSource` = %FIELD_e_clecomptable%) THEN
+                        e2.`xCleComptableSource`
+                     WHEN (e2.`xCleComptable` = %FIELD_e_clecomptable%) THEN
+                        e2.xCleComptable
+                     ELSE
+                        NULL
+                  END
+                     AS `xCodeComptable`
+                , CASE
+                     WHEN (e2.`xCleComptableSource` = e2.`xCleComptable`) THEN
+                        0
+                     WHEN (e2.`xCleComptableSource` = %FIELD_e_clecomptable%) THEN
+                        e2.`MontantDebit`
+                     WHEN (e2.`xCleComptable` = %FIELD_e_clecomptable%) THEN
+                        e2.MontantCredit
+                     ELSE
+                        NULL
+                  END
+                     AS `MontantDebit`
+                , CASE
+                     WHEN (e2.`xCleComptableSource` = e2.`xCleComptable`) THEN
+                        0
+                     WHEN (e2.`xCleComptableSource` = %FIELD_e_clecomptable%) THEN
+                        e2.`MontantCredit`
+                     WHEN (e2.`xCleComptable` = %FIELD_e_clecomptable%) THEN
+                        e2.MontantDebit
+                     ELSE
+                        NULL
+                  END
+                     AS `MontantCredit`
+             FROM `cpta_ecriture` `e2`
+             WHERE (e2.`xCleComptableSource` = %FIELD_e_clecomptable%) OR (e2.`xCleComptable` = %FIELD_e_clecomptable%)) AS ec2
+       ON (    (`ec2`.`fkClient` = `ec1`.`fkClient`)
+           AND(`ec2`.`fkDossier` = `ec1`.`fkDossier`)
+           AND(`ec2`.`xCodeComptable` = `ec1`.`xCodeComptable`)
+           AND(SIGN(DATEDIFF(`ec1`.`DateComptable` , `ec2`.`DateComptable`))=1
+               OR((`ec2`.`DateComptable` = `ec1`.`DateComptable`)
+                  AND (SIGN(`ec1`.`Id` - `ec2`.`Id`) IN (0,1)))))
+WHERE ec1.fkClient=%SESSION_ClientId% AND ec1.fkDossier=%SESSION_DossierId%
+GROUP BY `ec1`.`Id`
+ORDER BY `ec1`.`DateComptable` DESC
+       , `ec1`.`Id` DESC;
+
+						</sql>
+						<liste>donneeListe</liste>
+						</defautValue>
+
+
+
+					</champsTexte>
+
+					<!-- _______  Liste de références  _____________ -->
+					<listesReference><!-- Liste des champs devant faire l'objet d'une requête SQL pour alimentation -->
+					</listesReference>
+					
+				</defaultValues>
+
+
+				<!-- ________	SQL des actions  ______________ -->
+				<actions>
+					<submitSauver>
+						<validation>
+							<sql></sql>
+						</validation>
+					</submitSauver>
+				</actions>
+			</formConfigSql>
+			
+			<!-- ______________________________________________________
+					Mise en page du formulaire
+			______________________________________________________ -->
+			<formConfigLayout>
+				<gauche>
+					<nouvellesActions>
+						<input libelle="Saisir une nouvelle écriture" lien="act_EcGenerique_Create"/>
+						<input libelle="Télétrans. - Saisir un virement" lien="act_Virement_Create"/>
+					</nouvellesActions>
+				<dossiers>
+				</dossiers>
+	 			</gauche>
+				<zone titre="Caractéristiques du compte" id="zone1">
+					<groupement type="static">
+		<!--				<input id="variables_session" type="note" />
+		-->				<input id="titre_du_compte" bouton="zone">
+							<lienPopup libelle=">Modifier" url="#" idForm="frm_ObCompteBancaire_Update">
+								<params>
+									<param>
+										<paramName>id2update</paramName>
+										<paramValue>%POST_donneeListe%</paramValue>
+									</param>
+								</params>
+							</lienPopup>
+						</input>
+					</groupement>
+				</zone>
+				<zone titre="Ecritures passées sur le compte" id="zone3">
+					<groupement>
+						<input id="listeEcritures" liste="liste" />
+						<input id="ajoutEcriture" bouton="bas">
+							<!-- KLEE : Bouton qui permet l'ouverture du fichier destinataire dans une même page, sans popup : indiquer url="NOPOPUP" 
+									Fonctionne avec et sans passage de paramètres. -->
+							<lienPopup libelle="+ Saisir une nouvelle écriture" url="NOPOPUP" idForm="frm_EcGenerique_Create">
+								<params>
+									<param>
+										<paramName>compte_id</paramName>
+										<paramValue>%SESSION_ObligationId%</paramValue>
+									</param>
+								</params>
+							</lienPopup>
+						</input>
+					</groupement>
+				</zone>
+			</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

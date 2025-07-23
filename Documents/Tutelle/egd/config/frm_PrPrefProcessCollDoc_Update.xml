@@ -1,0 +1,226 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><localhost><user>
+
+<!-- ___________________________________________________________
+    Configuration Zend du formulaire 
+__________________________________________________________________ -->
+
+<formConfig>
+  <name>frm_PrPrefProcessCollDoc_Update</name>
+  <method>post</method>
+  <elements>
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols>
+        <rows>1</rows>
+      </options>
+    </variables_session>
+    <e_process>
+      <type>Text</type>
+      <options>
+        <label>Processus</label>
+      </options>
+    </e_process>
+    <e_type_obligation>
+      <type>text</type>
+      <options>
+        <label>Type de contrat</label>
+      </options>
+    </e_type_obligation>
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Valider</label>
+      </options>
+    </submitSauver>
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Retour</label>
+      </options>
+    </submitAnnuler>
+  </elements>
+</formConfig>
+<!-- ______________________________________________________________________
+    Configuration "métier" spécifique du formulaire
+____________________________________________________________________________ -->
+<formConfigSql>
+  <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+  <defaultValues>
+    <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+  SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+         , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+         , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+         , ' ; Id2Update=',IFNULL('%SESSION_Id2Update%','null')
+            ) AS variables_session;
+        </sql>
+      </defautValue>
+      <defautValue>
+        <sql>
+  SELECT p.ValeurTxt AS e_process
+    FROM tr_preference p
+    WHERE p.fkClient = %SESSION_ClientId%
+    AND p.Name = '%SESSION_Id2Update%'
+    AND p.xType = 'PrPrefCollDocProcess';
+        </sql>
+      </defautValue>
+      <defautValue>
+        <sql>
+  SELECT p.ValeurTxt AS e_type_obligation
+    FROM tr_preference p
+    WHERE p.fkClient = %SESSION_ClientId%
+    AND p.Name = '%SESSION_Id2Update%'
+    AND p.xType = 'PrPrefCollDocObNat';
+        </sql>
+      </defautValue>
+      <defautValue for="e_process" liste="liste" execution="noExecution">
+        <sql>
+        SELECT DISTINCT nm.Name AS Name, nm.LibelleLong AS LibelleLong
+          FROM nmdcprocesstype nm
+          WHERE nm.fkClient=%SESSION_ClientId% order by nm.LibelleLong;
+        </sql>
+        <valueCol>Name</valueCol>
+        <labelCol>LibelleLong</labelCol>
+        <pHolderLabel>-- Aucun --</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+      <defautValue for="e_type_obligation" liste="liste" execution="noExecution">
+        <sql>
+  SELECT UPPER(u.LibelleLong) AS Univers
+     , tmp.Groupe
+     , tmp.Name
+     , tmp.LibelleLong
+     , tmp.Ordre 
+     , tmp.Name AS JsBase_Compare
+     , IFNULL(p.Valeur, '') AS e_dureepreavis_input
+     , IFNULL(pr.Valeur, '') AS def_code_compta_input
+  FROM
+    (	SELECT nat.Name
+         , nat.LibelleLong
+         , nat.Groupe
+         , nat.Ordre
+         , UnivPub.Obj2_NameComp AS xUnivers
+      FROM nmobnature nat
+      LEFT JOIN tr_reglecompatibilite UnivPub
+        ON UnivPub.fkClient=0 AND UnivPub.xType='Rc2ObUniv' AND UnivPub.xNature='ObligUniv'
+        AND (UnivPub.Obj1_xTypeComp='ObGenerique' OR UnivPub.Obj1_xTypeComp='*')
+        AND (UnivPub.Obj1_xNatureComp=nat.Name OR UnivPub.Obj1_xNatureComp='*')
+      WHERE (nat.Filtre = "ObGenerique" OR Filtre = "*") AND TopObsolete = 0
+    ) tmp
+  LEFT JOIN tr_nomenclatures u
+    ON u.fkClient = 0 AND u.xType = 'NmDcUnivers' AND u.Name = tmp.xUnivers
+  LEFT JOIN tr_preference p
+    ON p.fkClient = %SESSION_ClientId% AND p.Name = tmp.Name AND p.xType = 'PrPrefContratPreavis'
+  LEFT JOIN tr_preference pr
+    ON pr.fkClient = %SESSION_ClientId% AND pr.Name = tmp.Name AND pr.xType = 'PrPrefContratCodeCmpt'
+  ORDER BY Univers, Groupe, Ordre, LibelleLong;
+        </sql>
+        <valueCol>Name</valueCol>
+        <labelCol>LibelleLong</labelCol>
+          <groupList>
+            <group>Univers</group>
+            <group>Groupe</group>
+          </groupList>
+      <pHolderLabel> --- Aucun --- </pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+    </champsTexte>
+    <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+  <defautValuesHtml>
+    <defautValue for="info">
+      <sql>
+        SELECT colDoc.LibelleLong AS v_Collecteur
+             , natDc.LibelleLong AS v_NatDc
+             , IFNULL(nmprocess.LibelleLong, 'Aucun') AS v_process
+             , IFNULL(nmcontrat.LibelleLong, 'Aucun') AS v_NatContrat
+          FROM nmcollecteurdocnatdc natDc
+          LEFT JOIN tr_preference pr
+            ON pr.name = natDc.name
+            AND pr.xType = 'PrPrefCollDocProcess'
+            AND pr.fkClient = %SESSION_ClientId%
+          LEFT JOIN tr_preference prct
+            ON prct.name = natDc.name
+            AND prct.xType = 'PrPrefCollDocObNat'
+            AND prct.fkClient = %SESSION_ClientId%
+          LEFT JOIN nmcollecteurdoc colDoc
+            ON colDoc.fkClient = natDc.fkClient
+            AND colDoc.Name = natDc.Groupe
+          LEFT JOIN nmdcprocesstype nmprocess
+            ON nmprocess.fkClient = %SESSION_ClientId%
+            AND nmprocess.Name = pr.ValeurTxt
+          LEFT JOIN nmobnature nmcontrat
+            ON nmcontrat.Name = prct.ValeurTxt
+          WHERE natDc.fkClient = 0
+          AND natDc.Name = '%SESSION_Id2Update%';
+        </sql>
+        <html>
+          <div style="width:100%;clear:both;" class="font_default_color">
+            <br/>
+            <fieldset>
+              <legend><strong>Valeur actuelle</strong></legend>
+              <table style="margin-bottom:0px;">
+                <tr><td valign="top" style="text-align:left;font-weight:bold;width:125px;">Nom du collecteur : </td><td><var>v_Collecteur</var></td></tr>
+                <tr><td valign="top" style="text-align:left;font-weight:bold;">Nature de documents : </td><td><var>v_NatDc</var></td></tr>
+                <tr><td valign="top" style="text-align:left;font-weight:bold;">Processus : </td><td><var>v_process</var></td></tr>
+                <tr><td valign="top" style="text-align:left;font-weight:bold;">Nature de contrat : </td><td><var>v_NatContrat</var></td></tr>
+              </table>
+            </fieldset>
+          </div>
+        </html>
+    </defautValue>
+  </defautValuesHtml>
+  <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+  <liens>
+  </liens>
+
+  <!-- _________________________________    SQL des actions     _____________________________________________ -->
+  <actions>
+    <submitSauver>
+      <validation>
+        <sql>
+        CALL PS_PrPrefCollDoc_Update_val( @xml
+                                        , %SESSION_UserId%
+                                        ,'frm_PrPrefProcessCollDoc_Update'
+                                        ,'act_PrPrefProcessCollDoc_Update'
+                                        , %SESSION_ClientId%
+                                        , '%SESSION_Id2Update%'
+                                        , %FIELD_e_process%
+                                        , %FIELD_e_type_obligation%
+                                        ,'1'
+                                        );
+    SELECT @xml;
+        </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+<!-- ______________________________________________________________________
+
+        Mise en page du formulaire 
+_________________________________________________________________________ -->
+<formConfigLayout>
+  <gauche>
+  </gauche>
+  <zone titre="Modification de la valeur de la préférence" id="zone1">
+    <groupement>
+      <html id="info" />
+    </groupement> 
+    <groupement>
+      <input id="e_process" taille="xlarge" class="ListeAutoComplete"/>
+    </groupement>
+    <groupement>
+      <input id="e_type_obligation" taille="xlarge" class="ListeAutoComplete"/>
+    </groupement>
+  </zone>
+</formConfigLayout>
+
+</user></localhost></form>

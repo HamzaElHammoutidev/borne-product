@@ -1,0 +1,385 @@
+<?php
+include_once("php2js.php");
+echo $this->docType();
+$session=Zend_Registry::get('session');
+$db = Zend_Db_Table_Abstract::getDefaultAdapter();
+$legends['cour_Ref'] = "R&eacute;f&eacute;rences";
+$legends['cour_Objet'] = "Objet";
+$legends['cour_Destinataire'] = "Destinataire";
+$legends['cour_LieuDate'] = "Lieu et date";
+$legends['cour_Corps1'] = "Contenu du courrier";
+$legends['cour_Signataire'] = "Signataire";
+$legends['cour_SignataireSup'] = "Signataire Hi&eacute;rarchique";
+$legends['cour_Annexe'] = "Annexes";
+$sign_val_resp = FALSE;
+$sign_val_sup = FALSE;
+if ($session->dcType == "")
+	$session->dcType = 'DcCourrierEmis';
+if ($session->dcType === 'DcCourrierEmis')
+{
+	$query = 'SELECT
+					dc.cour_Destinataire,
+					dc.cour_LieuDate,
+					dc.cour_Ref,
+					dc.cour_Objet,
+					dc.cour_Corps1,
+					dc.cour_Signataire,
+					IF(ISNULL(dc.Rapport_textelibre04) OR dc.Rapport_textelibre04=""
+						  , REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(v.DataSignataire, "{taq}EMETTEUR_PP_TITRE{/taq}",pp.EMETTEUR_PP_TITRE), "{taq}EMETTEUR_PP_FONCTION{/taq}", pp.EMETTEUR_PP_FONCTION),"\r\n","<br/>"),"{taq}EMETTEUR_PP_PRENOM{/taq}",pp.EMETTEUR_PP_PRENOM),"{taq}EMETTEUR_PP_NOM{/taq}",pp.EMETTEUR_PP_NOM),"{taq}EMETTEUR_PP_NOMUSAGE{/taq}",pp.EMETTEUR_PP_NOMUSAGE),"{taq}EMETTEUR_PP_DENOMINATION{/taq}",pp.EMETTEUR_PP_DENOMINATION)
+						  , dc.Rapport_textelibre04
+						) AS "cour_SignataireSup",
+					dc.cour_Annexe
+				FROM dccourrieremis dc
+				JOIN cor_ct_variante v ON v.Id=dc.Courrier_fkVariante
+				JOIN peusers pe ON pe.fkClient = dc.fkClient AND pe.jos_users_id='.$session->UserId.'
+				JOIN publi_emetteur_pp pp ON pp.fkClient=dc.fkClient AND pp.EMETTEUR_PP_ID=pe.uti_id
+				WHERE dc.fkClient='.$session->ClientId.' AND dc.fkDossier='.$session->DossierId.' AND dc.Id='.$session->DocumentId;
+
+	// BEGIN : OPTION SIGN_VAL
+	if ($session->ctxSignVal === 'SIGN_VAL_RESP')
+	{
+		$query3 = 'SELECT IF(FIND_IN_SET("SIGN_VAL", cc.Options) AND ce.xStatut="OkPourEnvoi", TRUE, FALSE) AS sign_val
+					FROM dccourrieremis ce
+					LEFT JOIN ecommerce.compte_client cc ON cc.ccl_id=ce.fkClient
+					WHERE ce.fkClient='.$session->ClientId.' AND ce.fkDossier='.$session->DossierId.' AND ce.Id='.$session->DocumentId;
+		$res3 = $db->fetchAll($query3);
+		$sign_val_resp = $res3[0]['sign_val'];
+	}
+	else if ($session->ctxSignVal === 'SIGN_VAL_SUP')
+	{
+		$query3 = 'SELECT IF(FIND_IN_SET("SIGN_VAL", cc.Options) AND ce.xStatut="SignatureResp", TRUE, FALSE) AS sign_val
+					FROM dccourrieremis ce
+					LEFT JOIN ecommerce.compte_client cc ON cc.ccl_id=ce.fkClient
+					WHERE ce.fkClient='.$session->ClientId.' AND ce.fkDossier='.$session->DossierId.' AND ce.Id='.$session->DocumentId;
+		$res3 = $db->fetchAll($query3);
+		$sign_val_sup = $res3[0]['sign_val'];
+	}
+	// vérifier si le courrier est signé pour le bloquer
+	$query4 = 'SELECT IF(((FIND_IN_SET("SIGN_VAL", cc.Options) AND ce.xStatut IN ("SignatureResp","SignatureSup")) OR ce.xStatut IN ("Envoye","EnvoyeManuellement")), TRUE, FALSE) AS sign_valOrSent
+			, IF(ce.xStatut IN ("Envoye","EnvoyeManuellement"), "envoyé", "signé")AS sign_valOrSent_statut
+				FROM dccourrieremis ce
+				LEFT JOIN ecommerce.compte_client cc ON cc.ccl_id=ce.fkClient
+				WHERE ce.fkClient='.$session->ClientId.' AND ce.fkDossier='.$session->DossierId.' AND ce.Id='.$session->DocumentId;
+	$res4 = $db->fetchAll($query4);
+	$doc_signeouenvoye = $res4[0]['sign_valOrSent'];
+	$doc_signeouenvoye_statut = $res4[0]['sign_valOrSent_statut'];
+
+	// END
+
+
+}
+else
+{
+	$query = 'SELECT
+					DataDestinataire AS cour_Destinataire
+					, DataRef AS cour_Ref
+					, DataObjet AS cour_Objet
+					, DataLieuDate AS cour_LieuDate
+					, DataCorps1 AS cour_Corps1
+					, DataSignataire AS cour_Signataire
+					, DataAnnexe AS cour_Annexe
+                    , AfficheEnTete
+                    , AffichePiedDePage
+				FROM cor_ct_variante
+				WHERE fkClient='.$session->ClientId.' AND Id='.$session->id2update;
+	$query2 = 'SELECT xModele, Intitule, Description FROM cor_ct_variante WHERE fkClient='.$session->ClientId.' AND Id='.$session->id2update;
+	$res = $db->fetchAll($query2);
+	$session->EditxModele = $res[0]['xModele'];
+	$EditIntitule = $res[0]['Intitule'];
+	$EditDescription = $res[0]['Description'];
+
+}
+
+	$logger = Zend_Registry::get('logger');
+	$logger->debug('Requete de creation de nouveau courrier : '.$query);
+    $infos = $db->fetchAll($query);
+    $AfficheEnTete = $infos[0]['AfficheEnTete']=='1'?'checked':'';
+    $AffichePiedDePage = $infos[0]['AffichePiedDePage']=='1'?'checked':'';
+// GBA 2011-03-17 Rustine Bug Jasper (ne restitue pas la taille de la police d�finie dans le texte html. On contourne cela par un replace des tailles � l enregistrement puis � l inverse a la restitution
+$pattern=Array("font-size: 7px;", "font-size: 8px;", "font-size: 9px;");
+$replace=Array("font-size: 10px;", "font-size: 11px;", "font-size: 12px;");
+foreach($infos as &$line)
+{
+    unset($line['AfficheEnTete']);
+    unset($line['AffichePiedDePage']);
+	$line = str_ireplace($pattern, $replace, $line);
+}
+
+?>
+
+<script type="text/javascript">
+function setCodeSubmit(valeur)
+{
+	document.getElementById('actionSubmit').value = valeur;
+	if (valeur == "Enregistrer")
+	document.getElementById('saveButton').innerHTML = document.getElementById('Loading').innerHTML;
+	//alert(document.getElementById('cour_Destinataire').value);
+	document.forms[0].submit();
+}
+</script>
+<script type="text/javascript" src="<?php echo $this->baseUrl() ?>/js/tiny_mce/tiny_mce.js"></script>
+<script type="text/javascript">
+<?php echo 'var autoSaveDelay = '.autoSaveDelay.';' ?>
+<?php echo 'var baseUrl = "'.$this->baseUrl().'";'?>
+</script>
+<script type="text/javascript">
+tinyMCE.init({
+		theme 							: "advanced",
+        mode 							: "textareas",
+		editor_selector 				: "mceEditor",
+		content_css 					: "<?php echo $this->baseUrl() ?>/css/custom_content_tinymce.css",
+		plugins 						: "autoresize, paste",
+		language 						: "fr",
+		gecko_spellcheck 				: true,
+		forced_root_block 				: false,
+		force_p_newlines 				: false,
+		force_br_newlines				: true,
+		theme_advanced_toolbar_location : "top",
+		theme_advanced_buttons1 		: "bold, italic, underline, |, bullist , numlist, removeformat, selectall, |, fontsizeselect, |, undo, redo",
+        theme_advanced_buttons2 		: "",
+        theme_advanced_buttons3 		: "",
+		theme_advanced_font_sizes 		: "petit=10px,moyen (defaut)=11px,grand=12px",
+		paste_auto_cleanup_on_past		: true,
+        paste_remove_styles				: true,
+        paste_remove_styles_if_webkit	: true,
+        paste_strip_class_attributes	: true,
+		paste_text_sticky				: true,
+		paste_text_sticky_default		: true
+});
+tinyMCE.init({
+		theme 							: "advanced",
+        mode 							: "textareas",
+		editor_selector 				: "mceNoEditor",
+		content_css 					: "<?php echo $this->baseUrl() ?>/css/custom_content_tinymce.css",
+		plugins 						: "autoresize, paste",
+		language 						: "fr",
+		gecko_spellcheck 				: true,
+		forced_root_block 				: false,
+		force_p_newlines 				: false,
+		force_br_newlines				: true,
+		theme_advanced_toolbar_location : "external",
+		theme_advanced_buttons1 		: "bold, italic, underline, selectall, |, fontsizeselect",
+        theme_advanced_buttons2 		: "",
+        theme_advanced_buttons3 		: "",
+		theme_advanced_font_sizes 		: "petit=10px,moyen (defaut)=11px,grand=12px",
+		paste_auto_cleanup_on_past		: true,
+        paste_remove_styles				: true,
+        paste_remove_styles_if_webkit	: true,
+        paste_strip_class_attributes	: true
+});
+
+function refreshThumbnails() {
+	$('.update_thumb').attr("src", "<?= $this->baseUrl()?>/img/loading.gif");
+	autoSave('Refresh');
+	updateThumbnails();
+	$('.update_thumb').attr("src", "<?= $this->baseUrl()?>/img/update.png");
+
+}
+
+function autoSave(customAction)
+{
+	var dcType = $("input#dcType").val();
+	var cour_Destinataire = $("textarea#cour_Destinataire").val();
+	var cour_LieuDate = tinyMCE.get("cour_LieuDate").getContent({format : 'raw'}).replace(/&nbsp;/ig, ' ').replace(/&/ig, '#AMP#');
+	var cour_Ref = tinyMCE.get("cour_Ref").getContent({format : 'raw'}).replace(/&nbsp;/ig, ' ').replace(/&/ig, '#AMP#');
+	var cour_Objet = tinyMCE.get('cour_Objet').getContent({format : 'raw'}).replace(/&nbsp;/ig, ' ').replace(/&/ig, '#AMP#');
+	var cour_Corps1 = tinyMCE.get("cour_Corps1").getContent({format : 'raw'}).replace(/&nbsp;/ig, ' ').replace(/&/ig, '#AMP#');
+	var cour_Signataire = tinyMCE.get("cour_Signataire").getContent({format : 'raw'}).replace(/&nbsp;/ig, ' ').replace(/&/ig, '#AMP#');
+	var cour_Annexe = tinyMCE.get("cour_Annexe").getContent({format : 'raw'}).replace(/&nbsp;/ig, ' ').replace(/&/ig, '#AMP#');
+	var data = 'actionSubmit='+(customAction || 'Autosave')+
+	'&dcType='+dcType+
+	'&cour_Destinataire='+cour_Destinataire+
+	'&cour_LieuDate='+cour_LieuDate+
+	'&cour_Ref='+cour_Ref+
+	'&cour_Objet='+cour_Objet+
+	'&cour_Corps1='+cour_Corps1+
+	'&cour_Signataire='+cour_Signataire+
+	'&cour_Annexe='+cour_Annexe+
+	'&Prm01='+<?php echo $session->DossierId?>+
+	'&Prm02='+<?php echo $session->DocumentId?>;
+
+	<?php
+		if ($sign_val_sup && $session->dcType == 'DcCourrierEmis')
+		{
+	?>
+			var cour_SignataireSup = tinyMCE.get("cour_SignataireSup").getContent({format : 'raw'}).replace(/&nbsp;/ig, ' ').replace(/&/ig, '#AMP#');
+			data = data+'&cour_SignataireSup='+cour_SignataireSup;
+	<?php
+		}
+	?>
+	$.ajax({
+	type: "POST",
+	url: "",
+	data: data,
+	success: function() {
+			var today=new Date();
+			var h=today.getHours();
+			var m=checkTime(today.getMinutes());
+			var s=checkTime(today.getSeconds());
+			function checkTime(i)
+			{
+				if (i<10)
+				  i="0" + i;
+				return i;
+			}
+			$("#autoSaved").html('(Enregistr&eacute; automatiquement &agrave; '+h+':'+m+':'+s+')');
+			$("#autoSaved").show("slow");
+		}
+	});
+}
+setInterval(autoSave,autoSaveDelay);
+
+</script>
+
+<div id="corps" onload="javascript:test()">
+	<div id="colgauche">
+			<?php echo $this->render("gauche.phtml") ?>
+	</div>
+	<div id="colcentre" style="padding-bottom:20px;padding-left: 5px;padding-top:10px;">
+		<div class="zone">
+		<a href="#"><img class="bouton" alt="R�duire" src="<?php echo $this->baseUrl() ?>/img/bt_moins.gif"/></a>
+		<h3>modification du <?php echo ($session->dcType==='DcCourrierEmis') ? 'courrier' : 'modele';?></h3><div class="clear"></div>
+		 <form enctype="multipart/form-data"  method="post" action="">
+			<input type="hidden" name="actionSubmit" id='actionSubmit' value=''>
+			<input type='hidden' name='dcType' id='dcType' value=<?php echo "'".$session->dcType."'"?>>
+			<input type='hidden' name='Prm01' value="<?php echo $session->DossierId?>">
+			<input type='hidden' name='Prm02' value="<?php echo $session->DocumentId?>">			
+			<?php
+			if ($doc_signeouenvoye && $session->dcType == 'DcCourrierEmis')
+				echo '<div id="banner-courrier" class="banner alert alert-danger">
+							<p>Attention : le courrier a déjà été '.$doc_signeouenvoye_statut.', toute modification de son contenu ne sera pas prise en compte</p>
+							<span class="close"><img src="/img/cross.png" data-id="courrier"></span>
+						</div>
+				';
+			?>
+			<div class="header_legend">
+            <?php
+            if ($session->dcType !== 'DcCourrierEmis')
+                echo '<input type="checkbox" name="AfficheEnTete" value="1" '.$AfficheEnTete.' style="float:right;margin: -5px 5px" title="Ins&eacute;rer l&#39;en-t&ecirc;te" />';
+            ?>
+            En-t&ecirc;te du courrier<br>
+                <span style="font-size:11px;font-style:italic;font-weight:normal">(sera ins&eacute;r&eacute;e dans le document final suivant le texte indiqu&eacute; dans vos pr&eacute;f&eacute;rences courriers)</span>
+
+            </div>
+			<div class="clear"></div>
+		<?php
+			if($session->dcType==='DcMoCoEmisVariante')
+			{
+				echo '<div class="EditIntitule update_courrier_div"><span class="textarea_legend">Intitul&eacute; du mod&egrave;le</span><br>';
+				echo '<textarea name="EditIntitule" id="EditIntitule" class="update_courrier_textarea mceNoEditor">'.$EditIntitule.'</textarea></div>';
+				echo '<div class="EditDescription update_courrier_div"><span class="textarea_legend">Description du mod&egrave;le</span><br>';
+				echo '<textarea name="EditDescription" id="EditDescription" class="update_courrier_textarea mceNoEditor">'.$EditDescription.'</textarea></div>';
+			}
+			foreach($infos[0] as $class => $value)
+			{
+				if ($class != 'cour_SignataireSup')
+				{
+					echo '<div class="'.$class.' update_courrier_div" ><span class="textarea_legend">'.$legends[$class].'</span><br>
+					<textarea name="'.$class.'" id="'.$class.'" class="update_courrier_textarea '
+					.(($class == 'cour_Corps1') ? 'mceEditor ' : '')
+					.(($class == 'cour_Destinataire') ? 'mceManualUpdate' : '')
+					.(($class != 'cour_Destinataire' && $class != 'cour_Corps1') ? 'mceNoEditor' : '')
+					.'" title="'.$legends[$class].'"'
+					.(($class == 'cour_Destinataire') ? '' : 'style="visibility:hidden"')
+					.'>'.$value.'</textarea>';
+
+					if ($class == 'cour_Signataire')
+						echo '<br><br><div  style="text-align:center;border:1px solid #998ca3;width:302px"><span style="font-size:13px;font-style:italic;font-weight:bold;color:#752e7b">Signature</span><br><span style="font-size:11px;font-style:italic;font-weight:normal;color:#752e7b">(sera ins&eacute;r&eacute;e dans le document final si vous l\'avez sp&eacute;cifi&eacute; dans vos pr&eacute;f&eacute;rences utilisateur)</span></div>';
+				}
+				else if($sign_val_sup && $session->dcType == 'DcCourrierEmis' && $class == 'cour_SignataireSup')
+				{
+					echo '<div class="'.$class.' update_courrier_div" ><span class="textarea_legend" style="color:red">'.$legends[$class].'</span><br>
+					<textarea name="'.$class.'" id="'.$class.'" class="update_courrier_textarea '
+					.(($class == 'cour_Corps1') ? 'mceEditor ' : '')
+					.(($class == 'cour_Destinataire') ? 'mceManualUpdate' : '')
+					.(($class != 'cour_Destinataire' && $class != 'cour_Corps1') ? 'mceNoEditor' : '')
+					.'" title="'.$legends[$class].'"'
+					.(($class == 'cour_Destinataire') ? '' : 'style="visibility:hidden"')
+					.'>'.$value.'</textarea>';
+
+					echo '<br><br><div  style="text-align:center;border:1px solid #998ca3;width:302px"><span style="font-size:13px;font-style:italic;font-weight:bold;color:red">Signature Hi&eacute;rarchique</span><br><span style="font-size:11px;font-style:italic;font-weight:normal;color:red">(sera ins&eacute;r&eacute;e dans le document final si vous l\'avez sp&eacute;cifi&eacute; dans vos pr&eacute;f&eacute;rences utilisateur)</span></div>';
+				}
+
+				if (($class != 'cour_SignataireSup') || ($sign_val_sup && $session->dcType == 'DcCourrierEmis' && $class == 'cour_SignataireSup'))
+					echo '</div>';
+			}
+		?>
+		<div class="clear"></div>
+        <div class="header_legend" style="margin-top:20px">
+        <?php
+        if ($session->dcType !== 'DcCourrierEmis')
+            echo '<input type="checkbox" name="AffichePiedDePage" value="1" '.$AffichePiedDePage.' style="float:right;margin: -5px 5px" title="Ins&eacute;rer le pied-de-page"/>';
+        ?>
+        Pied-de-page du courrier<br><span style="font-size:11px;font-style:italic;font-weight:normal">(sera ins&eacute;r&eacute; dans le document final suivant le texte indiqu&eacute; dans vos pr&eacute;f&eacute;rences courriers)</span></div>
+
+		<?php
+		if ($session->dcType == 'DcCourrierEmis')
+		{
+			echo '<div class="header_legend" style="margin:10px 0 0">
+					<img src="'.$this->baseUrl().'/img/update.png" class="update_thumb" style="float:right;cursor:pointer" alt="rafraichir" onClick="refreshThumbnails()" title="mettre &agrave; jour les miniatures">
+					Aper&ccedil;u<br>
+					<div id="vignettes_box" style="margin:10px 0 0"></div>
+				</div>';
+		}
+		?>
+
+
+		</form>
+		 </div>
+
+		 <div class="clear"></div>			
+			<div class="boutonsCentre" style="float:right;margin-right:15px;">
+			<?php
+			if ($sign_val_resp && $session->dcType == 'DcCourrierEmis')
+				echo '<div class="boutonsCen" id="saveButton"><a onClick=\'setCodeSubmit("Signer_Resp");\'>Signer et voir</a></div>';
+			if ($sign_val_sup && $session->dcType == 'DcCourrierEmis')
+				echo '<div class="boutonsCen" id="saveButton"><a onClick=\'setCodeSubmit("Signer_Sup");\'>Signer et voir</a></div>';
+			if ($session->dcType == 'DcCourrierEmis')
+				echo '<div class="boutonsCen" id="saveButton"><a onClick=\'setCodeSubmit("Voir");\'>Enregistrer et voir</a></div>';
+			?>
+				<div class="boutonsCen" id="saveButton">
+					<a onClick='setCodeSubmit("Enregistrer");'>Enregistrer et quitter</a>
+				</div>
+				<div class="boutonsCen">
+					<a onClick='setCodeSubmit("Annuler");'>Quitter</a>
+				</div>
+				<br><br><br><span id="autoSaved"></span>
+			</div>
+
+	</div>
+	<div id="Loading" style="display:none"><a><img src="<?php echo $this->baseUrl()?>/img/loading.gif" style='margin-right:10px'/>Enregistrement</a></div>
+
+
+	<script>
+	var total = 0;
+	function lightBox(elem, total)
+	{
+		$('body').append('<div id="lightbox"><div style="position:static"><img src="<?=$this->baseUrl()?>/img/fermer.png" style="float:right;cursor:pointer">'+
+		'<span>Page '+elem.attr('page')+' sur '+total+'</span><br>'+
+		'<img src="'+elem.attr('href')+'">'+
+		'<br><a style="cursor:pointer">Fermer</a>'+
+		'</div></div>');
+		$('body').addClass('noscroll');
+		$('#lightbox').click(function(){$('#lightbox').remove();$('body').removeClass('noscroll')});
+		$(document).keydown(function(e){if (e.keyCode == 27){$('#lightbox').remove();$('body').removeClass('noscroll');}});
+	}
+
+	function updateThumbnails()
+	{
+		$.get(baseUrl+'/preparationcourrier/vignette?Prm02=<?php echo urlencode(base64_encode($session->DocumentId))?>', function(data) {
+			$('#vignettes_box').html(data);
+			total = $('#vignettes a').length;
+			$('#vignettes').css('width', total * 110);
+			$('#vignettes a').click(function(e){e.preventDefault();lightBox($(this), total)});
+		});
+	}
+	updateThumbnails();
+	</script>
+
+</div>
+<!--<?php include_once('lienEtPiedPage.phtml');?>-->
+</body>
+</html>
+
+<!--
+-->

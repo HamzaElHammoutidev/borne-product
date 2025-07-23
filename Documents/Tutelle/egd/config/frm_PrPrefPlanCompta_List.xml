@@ -1,0 +1,325 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+<!-- Le nom de la balise principale n'a pas d'impact -->
+<localhost>
+<!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+<user>
+  <passageSession>
+  </passageSession>
+  <!-- _____________________	Configuration Zend du formulaire
+__________________________________________________________________ -->
+  <formConfig>
+      <name>frm_PrPrefPlanCompta_List</name>
+      <!-- L'id html du formulaire : <form id="...  -->
+      <method>post</method>
+      <elements>
+        <variables_session>
+          <type>textarea</type>
+          <options>
+            <readonly/>
+            <value>Var session = ?</value>
+            <cols>100</cols>
+            <rows>1</rows>
+          </options>
+        </variables_session>
+
+        <e_compte>
+            <type>Text</type>
+            <options>
+                <label>Compte :</label>
+            </options>
+        </e_compte>
+        <e_sous_compte>
+            <type>Text</type>
+            <options>
+                <label>Sous compte :</label>
+            </options>
+        </e_sous_compte>
+        <e_cle_comptable>
+            <type>Text</type>
+            <options>
+                <label>Catégorie comptable :</label>
+            </options>
+        </e_cle_comptable>
+        <e_visible>
+            <type>Text</type>
+            <options>
+                <label>Visible :</label>
+            </options>
+        </e_visible>
+        <e_Action>
+            <type>Text</type>
+            <options>
+                <label>Actions associées</label>
+                <required>Oui</required>
+            </options>
+        </e_Action>
+        <e_PrPrefPlanComptable_Filtre>
+            <type>textarea</type>
+            <options>
+                <readonly/>
+                <cols>100</cols>
+                <rows>3</rows>
+            </options>
+        </e_PrPrefPlanComptable_Filtre>
+
+        <!-- ______________________________   ZONE DE TABLEAU CLIQUABLE   ______________________________________ -->
+        <!-- ____ liste_tableau contiendra par la suite le tableau. Il faut toujours un type "textarea" _____-->
+        <liste_tableau>
+          <type>textarea</type>
+        </liste_tableau>
+
+        <selection>
+          <type>hidden</type>
+        </selection>
+        <submitSauver>
+          <type>submit</type>
+          <options>
+            <label>Valider</label>
+          </options>
+        </submitSauver>
+        <submitAnnuler>
+          <type>submit</type>
+          <options>
+            <label>Retour</label>
+          </options>
+        </submitAnnuler>
+      </elements>
+  </formConfig>
+  <!-- ______________________________________________________________________
+
+          Configuration "métier" spécifique du formulaire
+  ____________________________________________________________________________ -->
+  <formConfigSql>
+      <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+      <defaultValues>
+          <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+          <champsTexte>
+              <defautValue>
+                  <sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+                      , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+                      , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+                      , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+                      , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+                      , ' ; FiltreName=',IFNULL('%SESSION_ctxPrPrefPlanCompta_Filtre%','null')
+                      ) AS variables_session;
+                  </sql>
+              </defautValue>
+
+              <defautValue for="e_Action" liste="liste" execution="noExecution">
+                  <sql>
+                      SELECT 0 AS Visible_Val, 'Masquer les catégories comptables sélectionnées' AS Visible_Libelle
+                      UNION
+                      SELECT 1 AS Visible_Val, 'Afficher les catégories comptables sélectionnées' AS Visible_Libelle;
+                  </sql>
+                  <valueCol>Visible_Val</valueCol>
+                  <labelCol>Visible_Libelle</labelCol>
+                  <pHolderLabel>--- Sélectionner une action ---</pHolderLabel>
+                  <pHolderValue>null</pHolderValue>
+              </defautValue>
+
+              <defautValue for="liste_tableau" liste="liste">
+                  <sql>
+                      SELECT CleComptable as Cle
+                          , CONCAT(pcc.N1_Code, ' - ', pcc.N1_LibelleLong) AS 'Compte'
+                          , CONCAT(pcc.N2_Code, ' - ', pcc.N2_LibelleLong) AS 'Sous compte'
+                          , CONCAT(pcc.CleComptable, ' - ', pcc.LibelleLong) AS 'Catégorie comptable'
+                          , (CASE WHEN (pcc.Visible=1) THEN 'Oui' ELSE 'Non' END) AS 'Visible'
+                      FROM cpta_plancomptable_c pcc
+                      LEFT JOIN (
+                          SELECT fkClient, GROUP_CONCAT(REPLACE(ExtractString(parametres, '|', 2),'|',',') SEPARATOR ',') AS parametres
+                          FROM tt_a_executer
+                          WHERE fkClient = %SESSION_ClientId%  AND xType = 'visibiliteCleCompta' AND topTraite IN (0,2)
+                      ) tt ON pcc.fkClient = tt.fkClient
+                      LEFT JOIN tr_preference pr ON pr.fkClient=0 AND pr.Name = 'CodeCmptNoMask'
+                      WHERE pcc.fkClient = %SESSION_ClientId% 
+                      AND pcc.fkDossier = 0 
+                      AND pcc.CleComptable NOT LIKE '54___'
+                      <!-- Ne pas permettre de masquer les codes de niveau 1 et 2 -->
+                      AND pcc.CleComptable NOT LIKE '__000'
+                      <!-- Ne pas permettre de masquer les codes qui figure dans la préférence Name='CodeCmptNoMask' -->
+                      AND FIND_IN_SET(pcc.CleComptable, IFNULL(pr.ValeurTxt,0)) = 0
+                      <!-- Ne pas afficher les codes qui font l'objet d'un traitement qui n'est pas encore traité -->
+                      AND FIND_IN_SET(pcc.CleComptable, IFNULL(tt.parametres,0)) = 0
+                      <!-- Filtre Compte -->
+                      AND (CASE
+                      WHEN (ExtractString('%SESSION_ctxPrPrefPlanCompta_Filtre%', '|', 1) != -1 AND ExtractString('%SESSION_ctxPrPrefPlanCompta_Filtre%', '|', 1) != '')
+                      THEN
+                      pcc.N1_Code LIKE CONCAT(ExtractString('%SESSION_ctxPrPrefPlanCompta_Filtre%', '|', 1), '%%')
+                      ELSE
+                      1 = 1
+                      END)
+
+                      <!-- Filtre Sous compte -->
+                      AND (CASE
+                      WHEN (ExtractString('%SESSION_ctxPrPrefPlanCompta_Filtre%', '|', 2) != -1 AND ExtractString('%SESSION_ctxPrPrefPlanCompta_Filtre%', '|', 2) != '')
+                      THEN
+                      pcc.N2_Code LIKE CONCAT(ExtractString('%SESSION_ctxPrPrefPlanCompta_Filtre%', '|', 2), '%%')
+                      ELSE
+                      1 = 1
+                      END)
+
+                      <!-- Filtre Code comptable -->
+                      AND (CASE
+                      WHEN (ExtractString('%SESSION_ctxPrPrefPlanCompta_Filtre%', '|', 3) != -1 AND ExtractString('%SESSION_ctxPrPrefPlanCompta_Filtre%', '|', 3) != '')
+                      THEN
+                      pcc.CleComptable LIKE CONCAT(ExtractString('%SESSION_ctxPrPrefPlanCompta_Filtre%', '|', 3), '%%')
+                      ELSE
+                      1 = 1
+                      END)
+
+                      <!-- Filtre Visible -->
+                      AND (CASE
+                      WHEN (ExtractString('%SESSION_ctxPrPrefPlanCompta_Filtre%', '|', 4) != -1 AND ExtractString('%SESSION_ctxPrPrefPlanCompta_Filtre%', '|', 4) != '')
+                      THEN
+                      pcc.Visible = ExtractString('%SESSION_ctxPrPrefPlanCompta_Filtre%', '|', 4)
+                      ELSE
+                      1 = 1
+                      END)
+                      GROUP BY pcc.CleComptable
+                      ORDER BY pcc.CleComptable;
+                  </sql>
+                  <checktable id="unIdObligatoire" post="selection" libelle="Sél." position="gauche"/>
+                  <liste>Cle</liste>
+              </defautValue>
+          </champsTexte>
+          <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+          <listesReference/>
+      </defaultValues>
+
+      <defautValuesHtml>
+          <defautValue for="Filtre">
+              <sql>
+                SELECT
+                    IF( ExtractString('%SESSION_ctxPrPrefPlanCompta_Filtre%', '|', 1) IN ('',-1)
+                      , 'Tous'
+                      , (SELECT DISTINCT CONCAT(N1_Code, ' - ', N1_LibelleLong)
+                        FROM cpta_plancomptable_c
+                        WHERE (fkClient = %SESSION_ClientId% AND fkDossier=0 AND N1_Code = ExtractString('%SESSION_ctxPrPrefPlanCompta_Filtre%', '|', 1))
+                        )
+                      ) AS e_compte
+                  , IF( ExtractString('%SESSION_ctxPrPrefPlanCompta_Filtre%', '|', 2) IN ('',-1)
+                    , 'Tous'
+                    , (SELECT DISTINCT CONCAT(N2_Code, ' - ', N2_LibelleLong)
+                      FROM cpta_plancomptable_c
+                      WHERE (fkClient = %SESSION_ClientId% AND fkDossier=0 AND N2_Code = ExtractString('%SESSION_ctxPrPrefPlanCompta_Filtre%', '|', 2))
+                      )
+                    ) AS e_sous_compte
+                  , IF( ExtractString('%SESSION_ctxPrPrefPlanCompta_Filtre%', '|', 3) IN ('',-1)
+                    , 'Toutes'
+                    , (SELECT DISTINCT CONCAT(CleComptable, ' - ', LibelleLong)
+                      FROM cpta_plancomptable_c
+                      WHERE (fkClient = %SESSION_ClientId% AND fkDossier=0 AND CleComptable = ExtractString('%SESSION_ctxPrPrefPlanCompta_Filtre%', '|', 3))
+                      )
+                    ) AS e_cle_comptable
+                  , IF( ExtractString('%SESSION_ctxPrPrefPlanCompta_Filtre%', '|', 4) IN ('',-1)
+                      , 'Tous'
+                      , (CASE WHEN (ExtractString('%SESSION_ctxPrPrefPlanCompta_Filtre%', '|', 4)=1) THEN 'Oui' ELSE 'Non' END)
+                      ) AS e_visible;
+              </sql>
+              <html>
+                  <div class="font_default_color">
+                      <table style="width:80%;border-collapse:collapse; border: 0px solid; margin:auto;">
+                          <tr>
+                              <td style="width:50%;padding:5px;">Compte :
+                                  <b><var>e_compte</var></b>
+                              </td>
+                              <td style="width:50%;padding:5px;">Catégorie comptable :
+                                  <b><var>e_cle_comptable</var></b>
+                              </td>
+                          </tr>
+                          <tr>
+                              <td style="width:50%;padding:5px;">Sous compte :
+                                  <b><var>e_sous_compte</var></b>
+                              </td>
+                              <td style="width:50%;padding:5px;">Visible :
+                                  <b><var>e_visible</var></b>
+                              </td>
+                          </tr>
+                      </table>
+                  </div>
+              </html>
+          </defautValue>
+          <defautValue for="e_Note">
+              <html>
+                  <div class="font_default_color noteEncadre">
+                      <p>
+                          Vous pouvez afficher ou masquer une catégorie comptable.
+                          La valeur ainsi définie sera reprise automatiquement lors de l'utilisation des écrans utilisant les catégories comptables.<br/>
+                          Pour cela, il vous suffit de :<br/>
+                          <ul>
+                              <li>Modifier si besoin les critères de filtres ci-dessus pour limiter la liste affichée aux catégories comptables concernées.</li>
+                              <li>Cocher le ou les éléments du tableau souhaité(s).</li>
+                              <li>Indiquer l'action à appliquer par défaut dans la liste située en bas du tableau.</li>
+                          </ul>
+                          Une fois votre action confirmée, vous pouvez suivre l'exécution du traitement depuis le Menu violet > Assistant > Traitements différés.<br/><br/>
+                          
+                          <u>Remarque :</u><br/>
+                          Les catégories comptables déjà en cours de traitement ne sont pas affichées.
+                      </p>
+                  </div>
+              </html>
+          </defautValue>
+
+          <defautValue for="InfosActionsAssociees">
+              <html>
+                  <div class="font_default_color noteEncadre">
+                     Merci d'utiliser les "Actions associées" ci-dessous pour appliquer une action sur une sélection de catégories comptables.
+                  </div>
+                  <br/>
+              </html>
+          </defautValue>
+
+      </defautValuesHtml>
+
+      <!-- _________________________________    SQL des actions     _____________________________________________ -->
+      <actions>
+          <submitSauver>
+              <validation>
+                  <sql>
+                    CALL PS_CheckAndCharge_Val ( @xml
+                                      , 'frm_PrPrefPlanCompta_List'
+                                      , CONCAT_WS( '|'
+                                                  , 'ctxPrPrefPlanComptable_SelectedAction'
+                                                  , 'ctxPrPrefPlanComptable_selectedCodes'
+                                                  , IFNULL(%FIELD_e_Action%,'')
+                                                  , IFNULL(%FIELD_selection%,'')
+                                                  , %SESSION_ClientId%
+                                                  )
+                                      );
+                        SELECT @xml;
+                  </sql>
+              </validation>
+          </submitSauver>
+      </actions>
+  </formConfigSql>
+  <!--  _____________________________________________________________________
+                  Mise en page du formulaire
+  _____________________________________________________________________ -->
+  <formConfigLayout>
+      <zone titre="Préférences du plan comptable" id="zone2">
+          <groupement>
+              <html id="Filtre" />
+          </groupement>
+          <groupement type="static">
+              <input id="e_PrPrefPlanComptable_Filtre" bouton="bas">
+                  <lienPopup libelle="Modifier les filtres" url="NOPOPUP" idForm="DOWN:/act_PrPrefPlanCompta_Filtre" />
+              </input>
+          </groupement>
+          <groupement>
+              <html id="e_Note" />
+              <input id="selection"/>
+              <input id="liste_tableau" liste="liste" nom="Cle"/>
+          </groupement>
+      </zone>
+
+      <zone titre="Actions associées aux catégories comptables sélectionnées" id="zone3">
+          <groupement>
+              <html id="InfosActionsAssociees" />
+              <input id="e_Action" taille="large" class="ListeAutoComplete"/>
+          </groupement>
+      </zone>
+  </formConfigLayout>
+</user>
+</localhost>
+</form>

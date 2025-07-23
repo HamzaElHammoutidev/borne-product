@@ -1,0 +1,230 @@
+<?php 
+echo $this->docType();
+include_once 'entete.phtml';
+include_once 'menu.phtml';
+$session->nomFormulaire = "detailCourrierId";
+?>
+<script type="text/javascript">
+
+<?php 
+if($this->ouvrirNouvelleFenetre==1)
+{
+?>
+	window.open('<?php echo $this->lienZoho?>');
+<?php 
+}
+if($this->openNewPopup == 1)
+{
+?>
+window.open('<?php echo $this->url($this->openInPopup)?>','fenetre_popup','width=600,height=200,location=no,resizable=no,scrollbar=no,directories=no,menubar=no,status=no,toolbar=no');
+<?php 	
+}
+?>
+
+window.onload = Load;
+
+function Load() 
+{
+
+    var modifierClick = document.getElementById("modifierClick");
+  
+    if (modifierClick) 
+    {
+    	modifierClick.onclick = actionModifier;
+	}
+}
+
+function setActionSubmit(actionToDo)
+{
+	document.getElementById('actionToDo').value = actionToDo;
+	document.forms[0].submit();
+	return true;
+}
+
+function actionModifier()
+{
+	document.getElementById('actionModifier').value = "modifier";
+	document.forms[0].submit();
+	return true;
+}
+
+</script>
+	<div id="corps">
+		<div id="colgauche">
+			<?php echo $this->render("gauche.phtml") ?>
+		</div>
+		<div id="colcentre">
+		<form enctype="application/x-www-form-urlencoded" method="post" action="" id="detailCourrierId" name="detailCourrierId">
+			<input type='hidden' name='actionToDo' id='actionToDo' value="">
+			<input type="hidden" name='actionModifier' id='actionModifier'value="">
+			<div class="zone">
+				<a href="#">
+					<img class="bouton" alt="Réduire" src="<?php echo $this->baseUrl() ?>/img/bt_moins.gif"/>
+				</a>
+				<h3>courrier en préparation</h3>
+				<div class="intzone">
+					<?php 
+					$tableauInfos = $this->elements;
+					if($this->code=='Initialise' || $this->code=='OkPourFusion')
+					{
+						?>
+					<div class="static">
+						<div class="zoneStatic">
+							<input type='hidden' name='adresseFusion' value='<?php echo $tableauInfos['courrier']['adresseFusion']?>'>
+							
+							<table>
+								<tr>
+									<td style="font-family:arial;font-size:11px;width:120px;"><b><u>Modèle de courrier:</u></b></td>
+									<td style="font-family:arial;font-size:11px;width:250px;padding-left:40px;"><b><u>Données sélectionnées:</u></b></td>
+								</tr>
+								<tr>
+									<td style="font-family:arial;font-size:11px;width:120px;"><?php echo $tableauInfos['courrier']['modele']?></td>
+									<td colspan=2 style="font-family:arial;font-size:11px;width:250px;padding-left:40px;"><?php echo $tableauInfos['courrier']['donnees']?></td>
+								</tr>
+								<tr>
+									<td><img src="<?php echo $this->baseUrl()."/modeles/".$tableauInfos['courrier']['vignette'];?>"></td>
+								</tr>
+							</table>
+							<div class="btnmodif" id="toto">
+								<a href="#" id="modifierClick">>Modifier</a>
+							</div>
+						</div>
+					</div>
+					<div class="clear"></div>
+					<div class="boutons">
+						<div class="bouton">
+							<input type="submit" name="fusionner" id="fusionner" value="Fusionner pour générer le courrier" />
+						</div>	
+					</div><!-- fin de <div class="boutons"> -->	
+						<?php 
+					}
+					else
+					{
+						?>
+						<div class="static">
+						<div class="zoneStatic">
+						<input type='hidden' name='adresseModification' value='<?php echo $tableauInfos['courrier']['adresseModification']?>'>
+						<input type='hidden' name='adresseVisu' value='<?php echo $tableauInfos['courrier']['adresseVisu']?>'>
+						<input type='hidden' name='adresseOdt' value='<?php echo str_replace(".pdf",".odt",$tableauInfos['courrier']['adresseVisu'])?>'>
+								
+							<table>
+								<tr>
+									<?php 
+										$width=0;
+										$height=0;
+										//$tailleVignette=getimagesize("http://".$_SERVER['HTTP_HOST'].$tableauInfos['courrier']['vignetteGenere']);
+										$tailleVignette=getimagesize(path_racine.$tableauInfos['courrier']['vignetteGenere']);
+										if($tailleVignette)	
+										{
+											$width=$tailleVignette[0]*0.15;
+											$height=$tailleVignette[1]*0.15;
+										}
+									?>
+									
+									<td style="width:120px;"><a href="<?php echo path_racine.$tableauInfos['courrier']['vignetteGenere'];?>" target="_blank"><img src="<?php echo $tableauInfos['courrier']['vignetteGenere']?>" width="<?php echo $width; ?>" height="<?php echo $height; ?>"></a></td>
+									<td style="font-family:arial;font-size:11px;width:250px;"><?php echo $tableauInfos['courrier']['donnees']?></td>
+								</tr>
+							</table>
+					
+						</div>
+					</div>
+					<div class="clear"></div>
+					<div class="boutons">
+						<div class="bouton">
+							<input type="submit" name="modifier" id="modifier" value="Télécharger la version modifiable" />
+						</div>	
+						<div class="bouton">
+							<input type="submit" name="visualiser" id="visualiser" value="Visualiser au format définitif (pdf)" />
+						</div>	
+					</div><!-- fin de <div class="boutons"> -->
+					 <div style="clear:both"></div>
+					<div>
+					<p>Si vous utilisez la fonction <em>Télécharger la version modifiable</em>, le document pourra être modifié avec votre traitement de texte local (nécessite <a href='http://fr.openoffice.org/about-downloads.html' target="_blank" style="text-decoration:underline">OpenOffice 3.0</a> minimum ou Microsoft Word 2007 minimum). Ces modifications ne seront donc pas enregistrées sur le logiciel. La fonction d'envoi postal en ligne utilise quant à elle la version pdf non modifiable</p>
+					</div>
+						<?php 
+					}
+					?>
+					
+							
+					<div class="clear"></div>
+				</div>
+				</div>
+				<div id="zone1" class="zone zoneStatic" style="position:static;">
+					<a href="#">
+					<img class="bouton" alt="Réduire" src="<?php echo $this->baseUrl() ?>/img/bt_moins.gif"/>
+					</a>
+					<h3><div id="boutonPopupzone1" class="btnmodif" style="float:right;position:static;text-transform:none;margin-top:-2px;margin-right:3px;">
+								<a onclick="javascript:setActionSubmit('pieceJointe');return false;" href="#">>Modifier</a>
+							</div>documents à joindre</h3>
+					<div class="intzone">
+						<div>
+							<!-- <div id="boutonPopupzone1" class="btnmodif">
+								<a onclick="javascript:setActionSubmit('pieceJointe');return false;" href="#">>Modifier</a>
+							</div> -->
+						</div>
+						<?php 
+						$listePJ = $this->listePJ;
+						if(!empty($listePJ))
+						{
+							$nombre = count($listePJ);
+							$i =0;
+							foreach ($listePJ as $PJ)
+							{
+								$i ++;
+								echo $PJ['intitule'];
+								if($i != $nombre)
+								{
+									echo "<br>";
+								}
+							}
+						}
+						else
+						{
+							echo "<div class='static'>Pas de pièces jointes pour ce courrier.</div>";
+						}
+						?>
+					</div>
+				</div>
+				
+				<div id="zone2" class="zone zoneStatic" style="position:static;">
+					<a href="#">
+						<img class="bouton" alt="Réduire" src="<?php echo $this->baseUrl() ?>/img/bt_moins.gif"/>
+					</a>
+					<h3><div id="boutonPopupzone2" class="btnmodif" style="float:right;position:static;text-transform:none;margin-top:-2px;margin-right:3px;">
+								<a onclick="javascript:setActionSubmit('optionEnvoi');return false;" href="#">>Modifier</a>
+							</div>Option d'envoi</h3>
+					<div class="intzone">
+						<div>
+							<!-- <div id="boutonPopupzone2" class="btnmodif">
+								<a onclick="javascript:setActionSubmit('optionEnvoi');return false;" href="#">>Modifier</a>
+							</div> -->
+						</div>
+						<?php 
+						if(!empty($this->vide))
+						{
+							echo "<div class='static'>".$this->vide."</div>";
+						}
+						else 
+						{
+							echo $this->info_typeEnvoi."<br>";
+							echo $this->info_couleur."<br>";
+							echo $this->info_dureeArchLegal."<br>";
+							echo $this->info_dureeArchDuree;
+						}?>
+					</div>
+				</div>
+					<div class="boutons">
+						<div class="bouton">
+							<input type="submit" name="retour" id="retour" value="Retour" />
+						</div>	
+					</div><!-- fin de <div class="boutons"> -->
+							
+					<div class="clear"></div>
+				</form>
+				</div>
+				
+
+			<?php include_once('lienEtPiedPage.phtml');?>
+</div>
+</body>
+</html>

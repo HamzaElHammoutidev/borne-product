@@ -1,0 +1,269 @@
+<?xml version="1.0" encoding="utf-8"?>
+<form>
+  <localhost>
+    <user>
+      <formConfig>
+        <name>frm_DcCourrierEmis_CreateCopyMAIL</name>
+        <method>post</method>
+        <elements>
+          <variables_session>
+            <type>textarea</type>
+            <options>
+              <readonly/>
+              <value>Var session = ?</value>
+              <cols>100</cols>
+              <rows>1</rows>
+            </options>
+          </variables_session>
+
+          <e_dest_pm_objet_id>
+            <type>text</type>
+            <options>
+              <readonly/>
+            </options>
+          </e_dest_pm_objet_id>
+
+          <e_dest_pm_adresse_id>
+            <type>text</type>
+            <options>
+              <label>Destinataire + adr.</label>
+            </options>
+          </e_dest_pm_adresse_id>
+
+          <e_type_envoi>
+            <type>select</type>
+            <options>
+            <label>Type d'Envoi</label>
+            </options>
+          </e_type_envoi>
+
+          <e_mail_to>
+            <type>text</type>
+            <options>
+            <label>Mail</label>
+            </options>
+          </e_mail_to>
+
+          <adresse_visu>
+            <type>textarea</type>
+            <options>
+              <readonly/>
+              <cols>170</cols>
+              <rows>1</rows>
+            </options>
+          </adresse_visu>
+
+          <changementDate>
+            <type>checkbox</type>
+            <options>
+              <label>Mettre à jour la date d'en-tête</label>
+              <infoBulle>Cochez la case pour indiquer que vous souhaitez que la date d'en-tête du courrier soit remplacée par la date du jour</infoBulle>
+            </options>
+          </changementDate>
+          
+          <e_CopyPJ>
+          <type>checkbox</type>
+          <options>
+            <label>Inclure les PJ</label>
+            <infoBulle>Si la case est cochée, les pièces-jointes seront incluses.</infoBulle>
+          </options>
+          </e_CopyPJ>
+
+          <!-- <note_01> -->
+            <!-- <type>textarea</type> -->
+            <!-- <options> -->
+              <!-- <readonly/> -->
+              <!-- <value>Si les pièces-jointes ont été supprimées, elles ne seront pas reprises dans le courrier copié. -->
+              <!-- </value> -->
+              <!-- <cols>170</cols> -->
+              <!-- <rows>1</rows> -->
+            <!-- </options> -->
+          <!-- </note_01> -->
+          
+          
+          <submitSauver>
+            <type>submit</type>
+            <options>
+              <label>Valider</label>
+            </options>
+          </submitSauver>
+          <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Annuler</label>
+            </options>
+          </submitAnnuler>
+        </elements>
+      </formConfig>
+
+      <!-- ****** Configuration métier du formulaire ******* -->
+      <formConfigSql>
+        <defaultValues>
+
+          <!-- SQL de lecture du (ou des) objet(s) existant -->
+          <champsTexte>
+            <defautValue>
+              <sql>SELECT c.TypeEnvoi AS e_type_envoi
+                        , c.mail_To   AS e_mail_to
+              FROM dccourrieremis_shortread c
+              LEFT JOIN nmdccoemisstatut n ON c.xStatut=n.Name
+              WHERE c.fkClient=%SESSION_ClientId% AND c.fkDossier=%SESSION_DossierId% AND c.Id=%POST_id2update%;
+              </sql>
+            </defautValue>
+            <defautValue>
+              <sql>
+                SELECT 1 AS changementDate, 0 AS e_dest_pm_adresse_id, CONCAT( 'ClientId=',IFNULL(%SESSION_ClientId%,'null')
+                             , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+                             , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+                             , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+                             , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+                             , ' ; ObligationId=', IFNULL(%SESSION_ObligationId%,'null')
+                             , ' ; SESSION_DocumentId=', IFNULL(%SESSION_DocumentId%,'null')
+                             ) AS variables_session;
+              </sql>
+            </defautValue>
+
+            <defautValue for="e_dest_pm_adresse_id" liste="liste" execution="noExecution">
+              <sql>	
+              (SELECT 
+                 'Protégée' AS Categorie
+                 , ad.ID AS Id, ad.ID AS JsBase_Compare, p.Id AS e_dest_pm_objet_id_input
+                 , CONCAT(p.Denomination_NP, ' --- ', IFNULL(ad.adresseligne, 'ATTENTION ! Aucune adresse')) AS Denomination
+               FROM
+                 peprotegee_shortread p
+                 LEFT JOIN tr_adresse ad ON (ad.fkClient = p.fkClient AND ad.fkDossier = p.fkDossier AND ad.fkPers = p.ID)
+               WHERE
+                 p.fkClient = %SESSION_ClientId%
+                 AND p.fkDossier = %SESSION_DossierId%
+               )
+               UNION
+               (SELECT 
+                 IF(p.xType = 'PeFournisseur', c.LibelleLong, e.LibelleCourt) AS Categorie
+                 , ad.ID AS Id, ad.ID AS JsBase_Compare, p.Id AS e_dest_pm_objet_id_input
+                 , CONCAT(p.Denomination_NP, ' --- ', IFNULL(ad.adresseligne, 'ATTENTION ! Aucune adresse')) AS Denomination
+               FROM
+                 pegenerique_shortread p 
+                 LEFT JOIN pe_relationsociale rs ON ((p.fkClient = rs.fkClient OR p.fkClient = 0) AND (p.fkDossier = rs.fkDossier OR p.fkDossier = 0) AND (p.ID = rs.fkPE1))
+                 LEFT JOIN tr_adresse ad ON ((ad.fkClient = %SESSION_ClientId% OR ad.fkClient = 0) AND (ad.fkDossier = p.fkDossier OR ad.fkDossier = 0) AND (ad.fkPers = p.ID))
+                 LEFT JOIN nmcatfournastel c ON (c.Name = p.xCategorie)
+                 LEFT JOIN mm_entite e ON (e.Name = p.xType)
+               WHERE
+                 (rs.fkClient = %SESSION_ClientId% OR rs.fkClient = 0)
+                 AND rs.fkDossier = %SESSION_DossierId%
+               GROUP BY (CONCAT(IFNULL(p.Id,''), IFNULL(ad.Id,'')))
+               )
+               ORDER BY Categorie, Denomination;
+              </sql>
+              <group>Categorie</group>
+              <valueCol>Id</valueCol>
+              <labelCol>Denomination</labelCol>
+              <RefCols>
+                <RefCol>e_dest_pm_objet_id_input</RefCol>
+              </RefCols>
+              <pHolderLabel>NE PAS CHANGER LE DESTINATAIRE</pHolderLabel>
+              <pHolderValue>0</pHolderValue>
+            </defautValue>
+
+            <defautValue for="e_mail_to" liste="liste" execution="noExecution">
+              <sql>
+                SELECT c.Valeur AS Id, CONCAT(n.LibelleLong,' : ',c.Valeur,IF(c.Commentaires IS NOT NULL,CONCAT(' (',c.Commentaires,')'),'')) AS LIBELLE
+                  FROM pe_coordonnee c LEFT JOIN nmcoordtype n ON (c.xNature = n.Name)
+                  LEFT JOIN tr_document t ON t.fkPersonne = c.fkPers
+                  WHERE c.fkClient = %SESSION_ClientId%
+                    AND (c.xNature='EmailPro' OR c.xNature='EmailPerso')
+                    AND IF( ISNULL('@refList')
+                          , c.fkPers = t.fkPersonne AND t.id = %SESSION_DocumentId%
+                          , c.fkPers = '@refList'
+                          )
+                    GROUP BY Id
+                  ORDER BY LIBELLE;
+              </sql>
+              <valueCol>Id</valueCol>
+              <labelCol>LIBELLE</labelCol>
+              <pHolderLabel>Veuillez choisir une adresse mail</pHolderLabel>
+              <pHolderValue>0</pHolderValue>
+            </defautValue>
+          </champsTexte>
+
+          <!-- SQL d'alimentation des listes deroulantes  -->
+          <listesReference>
+          <e_type_envoi>
+            <sql>
+              SELECT 'Lettre' as Id, 'Lettre' as Libelle
+              UNION SELECT 'Mail' as Id,   'Mail' as Libelle;
+            </sql>
+            <valueCol>Id</valueCol>
+            <labelCol>Libelle</labelCol>
+          </e_type_envoi>
+          </listesReference>
+
+        </defaultValues>
+        <defautValuesHtml>
+          <defautValue for="e_info">
+            <html>
+              <div class="zoneInfo font_default_color">
+                <p>Ce courrier contient des données personnelles de la personne protégée. Il ne peut pas être copié ni transféré vers un autre dossier. Si vous voulez réutiliser le texte de ce courrier, vous devez créer un modèle de courrier privé. Ce modèle pourra être utilisé dans tous les dossiers.</p>
+              </div>
+            </html>
+          </defautValue>
+          <defautValue for="InfoPJ">
+            <html>
+              <div class="font_default_color" style="padding-left:54px;">
+                <i>Si les pièces-jointes ont été supprimées, elles ne seront pas reprises dans le courrier copié.</i>
+              </div>
+            </html>
+          </defautValue>
+        </defautValuesHtml>
+        <actions>
+          <submitSauver>
+            <validation>
+              <sql>CALL PS_DcCourrierEmis_CreateCopy_Val_v3(@Xml, %SESSION_UserId%, %SESSION_ClientId%
+              , %SESSION_DocumentId%
+              , %SESSION_DossierId%
+              , null
+              , RIGHT(%FIELD_e_dest_pm_adresse_id%, 10)
+              , %FIELD_changementDate%
+              , %FIELD_e_type_envoi%
+              , %FIELD_e_mail_to%
+              , %FIELD_e_CopyPJ% 
+              );
+              SELECT @Xml;
+              </sql>
+            </validation>
+          </submitSauver>
+        </actions>
+      </formConfigSql>
+      <formConfigLayout>
+        <zone titre="Copie d'un courrier" id="zone1">
+          <groupement>
+            <html id="e_info" />
+          </groupement>
+          <groupement alignement="vertical">
+            <input id="e_dest_pm_adresse_id" taille="xl" class="ListeAutoComplete" addPopup="iconAdd" nom="act_RsCommerce_Create" ascenseur="non"/>
+          </groupement>
+          <groupement>
+            <input id="e_type_envoi"/>
+          </groupement>
+          <groupement alignement="vertical">
+            <input id="e_mail_to"
+              reference="e_dest_pm_adresse_id"
+              reference_col="e_dest_pm_objet_id_input"
+              taille="xl"
+              class="ListeAutoComplete"
+              ascenseur="non"
+              addPopup="iconAdd"
+              nom="TRANS:act_CoCoordonnee_CreateMAIL"
+              addPopupTarget="e_dest_pm_adresse_id|dest"/>
+          
+            <!--remplissage auto ne fonctionne pas avec listes liées<input id="e_dest_pm_objet_id" />-->
+            <input id="changementDate"/>
+            <input id="e_CopyPJ" />
+          </groupement>
+          <groupement>
+            <html id="InfoPJ" />
+          </groupement>
+        </zone>
+      </formConfigLayout>
+    </user>
+  </localhost>
+</form>

@@ -1,0 +1,236 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+  <localhost>
+    <user>
+
+	<passageSession>
+		<nom>BienId,CompteBancaireId</nom>
+		<valeur>0,0</valeur>
+	</passageSession>
+
+<!-- ****************************************************
+*********  Configuration Zend du formulaire  ************
+********************************************************* -->
+<formConfig>
+	<name>frm_FlEmolument_Update</name>
+	<method>post</method>
+	<elements>
+		<!-- Elements -->
+		<e_resume_facture>
+			<type>textarea</type>
+			<options>
+				<readonly/>
+				<cols>99</cols><rows>1</rows>
+			</options>
+		</e_resume_facture>
+		<e_void>
+			<type>hidden</type>
+			<options>
+				<readonly/>
+				<cols>99</cols><rows>1</rows>
+			</options>
+		</e_void>
+		<e_resume_ligne>
+			<type>textarea</type>
+			<options>
+				<readonly/>
+				<cols>99</cols><rows>1</rows>
+			</options>
+		</e_resume_ligne>
+		
+		<e_AnneePrestation>
+			<type>hidden</type>
+		</e_AnneePrestation>
+		<e_MoisPrestation>
+			<type>select</type>
+			<options>
+				<label>Mois facturé</label>
+			</options>
+		</e_MoisPrestation>
+		<e_xNature>
+			<type>select</type>
+			<options>
+				<label>Nature</label>
+			</options>
+		</e_xNature>
+		<e_Intitule>
+			<type>text</type>
+			<options>
+				<label>Intitulé</label>
+			</options>
+		</e_Intitule>
+		<e_Description>
+			<type>text</type>
+			<options>
+				<label>Description</label>
+			</options>
+		</e_Description>
+		<e_Montant>
+            <type>text</type>
+            <options>
+              <label>Montant</label>
+              <validators>
+      					<nomdufiltre>
+				        	<validator>Float</validator>
+<options>
+	<locale>en_US</locale>
+</options>
+<options>
+	<locale>en_US</locale>
+</options>
+      					</nomdufiltre>
+    					</validators>
+            </options>
+		</e_Montant>
+		<e_Commentaires>
+			<type>text</type>
+			<options>
+				<label>Commentaires</label>
+			</options>
+		</e_Commentaires>
+
+		<e_xStatut>
+            <type>select</type>
+            <options>
+              <label>Statut</label>
+            </options>
+		</e_xStatut>
+
+		<!-- Boutons action -->
+		<submitSauver>
+			<type>submit</type>
+			<options>
+				<label>Valider</label>
+			</options>
+		</submitSauver>
+		<submitAnnuler>
+			<type>submit</type>
+			<options>
+				<label>Annuler</label>
+			</options>
+		</submitAnnuler>
+
+	</elements>
+</formConfig>
+
+
+<!-- **************************************************
+*******  Comportement "métier" du formulaire    *******
+******************************************************* -->
+<formConfigSql>
+
+	<defaultValues>
+		<!-- ______  SQL de lecture de l'objet affiche  ___________ -->
+		<champsTexte>
+			<defautValue>
+				<sql> 
+				   SELECT CONCAT("Facture n°", IFNULL(fkFacture,"-")
+								, " portant sur les prestations de l'année ", IFNULL(AnneePrestation,'-')
+								) AS e_resume_facture
+						, CONCAT( "LigneId=", IFNULL(Id,"-")
+								, ' ; fkDossConcerne=', IFNULL(fkDossConcerne,'-')
+								, ' ; AnneeAssiette=', IFNULL(AnneeAssiette,'-')
+								, ' ; DCalcul=', IFNULL(DCalcul,'-')
+								) AS e_resume_ligne
+						, PerPrestMoisDebInc AS e_MoisPrestation
+						, AnneePrestation AS e_AnneePrestation
+						, xNature AS e_xNature
+						, Intitule AS e_Intitule
+						, Description AS e_Description
+						, Montant AS e_Montant
+						, Commentaires AS e_Commentaires
+						, Statut AS e_xStatut
+					<!-- MAN_202005006_Optimisation_Fcpe_flemolument mjpm_factligne au lieu de fmemolument -->
+					FROM mjpm_factligne fl
+					WHERE fl.fkClient=%SESSION_ClientId% AND fl.Id=%POST_donneeListe%;
+				</sql>
+			</defautValue>
+      	</champsTexte>
+
+          	<!-- _______  SQL d'alimentation des listes deroulantes  ________ -->
+       	<listesReference>
+			<e_xNature>
+				<sql>	SELECT Name AS Name1, LibelleLong AS Libelle1 
+					FROM nmflnature 
+					ORDER BY Groupe, Ordre;
+				</sql>
+              <valueCol>Name1</valueCol>
+              <labelCol>Libelle1</labelCol>
+            </e_xNature>
+			<e_MoisPrestation>
+              <sql>SELECT RIGHT(Name,2) AS Mois2, LibelleLong AS Libelle2 FROM nmmois ORDER BY Ordre;</sql>
+              <valueCol>Mois2</valueCol>
+              <labelCol>Libelle2</labelCol>
+            </e_MoisPrestation>
+            <e_xStatut>
+              <sql>	SELECT Name, LibelleLong 
+					FROM nmstatutinfo
+					ORDER BY Ordre, Name;
+              </sql>
+              <valueCol>Name</valueCol>
+              <labelCol>LibelleLong</labelCol>
+            </e_xStatut>
+		</listesReference>
+	</defaultValues>
+
+	<!-- ________  SQL de definition des listes de liens  _____ -->
+	<liens>
+	</liens>
+
+	<!-- ________   SQL des actions   _________ -->
+	<actions>
+		<submitSauver>
+			<validation>
+				<sql>CALL PS_FlMensuelle_Update_Val(@xml
+												, %SESSION_UserId%, %SESSION_ClientId% 
+												, %POST_donneeListe%, %FIELD_e_xNature%
+												, %FIELD_e_Intitule%
+												, %FIELD_e_Description%
+												, %FIELD_e_Montant%
+												, %FIELD_e_Commentaires%
+												, %FIELD_e_AnneePrestation%
+												, %FIELD_e_MoisPrestation%
+												, 'Valide');
+					SELECT @xml;
+				</sql>
+			</validation>
+		</submitSauver>
+	</actions>
+
+</formConfigSql>
+
+
+<!-- ****************************************************
+*************  Mise en page du formulaire  **************
+********************************************************* -->
+<formConfigLayout>
+	 <gauche>
+		<nouvellesActions>
+		</nouvellesActions>
+		<dossiers>
+		</dossiers>
+	 </gauche>
+	<zone titre="Ligne de facture" id="zone1">
+		<groupement type="vertical">
+            <input id="e_resume_facture" type="note" />
+		</groupement>
+	</zone>
+	<zone titre="Détail" id="zone2">
+		<groupement type="vertical">
+			<input id="e_AnneePrestation" />
+		</groupement>
+		<groupement alignement="vertical">
+			<input id="e_xNature" taille="moyen"/>
+			<input id="e_MoisPrestation" taille="moyen" />
+			<input id="e_Intitule" taille="xl" />
+			<input id="e_Description" taille="xl" />
+			<input id="e_Montant" taille="xl" />
+			<input id="e_Commentaires" taille="xl" />
+		</groupement>
+	</zone>
+</formConfigLayout>
+
+
+    </user>
+  </localhost>
+</form>

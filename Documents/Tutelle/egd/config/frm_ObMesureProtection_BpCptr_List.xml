@@ -1,0 +1,178 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+	<passageSession>
+		<nom>PersonneId,ObligationId,BienId,CompteBancaireId</nom>
+		<valeur>0,0,0,0</valeur>
+	</passageSession>
+
+      <!-- ________________________________________________________________
+						Configuration Zend du formulaire
+			__________________________________________________________________ -->
+      <formConfig>
+        <name>frm_ObMesureProtection_BpCptr_List</name>
+        <!-- L'id html du formulaire : <form id="...  -->
+        <method>post</method>
+        <elements>
+          <!-- ______________________________   ZONE DE TABLEAU CLIQUABLE   ______________________________________ -->
+          <!-- ____	liste_tableau contiendra par la suite le tableau. Il faut toujours un type "textarea"	_____-->
+          <liste_tableau>
+            <type>textarea</type>
+          </liste_tableau>
+
+          <!-- <submitSauver>
+            <type>submit</type>
+            <options>
+              <label>Sauver</label>
+            </options>
+          </submitSauver>
+          <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Annuler</label>
+            </options>
+          </submitAnnuler>	-->
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Retour</label>
+						</options>
+					</submitAnnuler>
+        </elements>
+      </formConfig>
+      <!-- ______________________________________________________________________
+
+					Configuration "métier" spécifique du formulaire
+			____________________________________________________________________________ -->
+      <formConfigSql>
+        <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+        <defaultValues>
+          <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+          <champsTexte>
+            <!-- Pour une liste, le tag "for" indiquant la zone où écrire est indispensable,
+						 et le tag "liste" contenant 'liste' permet d'indiquer qu'il s'agit d'une liste à afficher  -->
+            <defautValue for="liste_tableau" liste="liste">
+              <sql>SELECT ob.ID AS donneeListe
+				, CONCAT(IFNULL(ob.Intitule,''),IFNULL(CONCAT('\n(',ob.CouvertureLibLong,')'),''),'|',IFNULL(ob.RG,''),'|',IFNULL(ob.NumPortalis,'')) AS 'Type|Référence RG|N° Portalis'
+				, CONCAT(ob.Tribunal,'\n', IFNULL(CONCAT('Cabinet ',ob.Cabinet),'')) AS 'Tribunal'
+				, CONCAT(IFNULL(DATE_FORMAT(ob.DateAudience,'%%d/%%m/%%Y'),'-'),' (',IFNULL(DATE_FORMAT(ob.DateDebutLRAR,'%%d/%%m/%%Y'),'-'),')|',IFNULL(ob.MotifDebutLibCourt,'')) AS 'Audience (LRAR)|Motif début'
+				, CONCAT(IFNULL(DATE_FORMAT(ob.DateEcheance,'%%d/%%m/%%Y'),'-'), '\n',IFNULL(CONCAT('(',ob.DureePreavis,' mois)'),'')) AS 'Echéance\n(Préavis)'
+				, CONCAT(IFNULL(DATE_FORMAT(ob.DateLevee,'%%d/%%m/%%Y'),'-'),' (',IFNULL(DATE_FORMAT(ob.DateFin,'%%d/%%m/%%Y'),'-'),')|',IFNULL(ob.MotifFinLibCourt,'')) AS 'Levée (LRAR)|Motif levée'
+				, ob.xEnChargeLibCourt AS 'En charge'
+				, (CASE ob.droitVote WHEN 1 THEN 'Oui' WHEN 0 THEN 'Non' ELSE '' END) AS 'Vote'
+				, ob.Commentaires AS 'Commentaires'
+				, CONCAT('{'
+					,IFNULL(CONCAT('"globalAction":"DOWN:act_ObMesureProtection_CompleteRead?POST_donneeListe=', ob.Id,'&amp;SESSION_ObligationId=', ob.Id, '&amp;SESSION_PersonneId=', ob.fkTribunal, '&amp;SESSION_AdresseId=', IFNULL(ad.Id,0),'",'), '')
+					,'"icon":['
+					,IFNULL(CONCAT('{"type" : "READ" , "action" : "DOWN:act_ObMesureProtection_CompleteRead?POST_donneeListe=', ob.Id, '&amp;SESSION_ObligationId=', ob.Id, '&amp;SESSION_PersonneId=', ob.fkTribunal, '&amp;SESSION_AdresseId=', IFNULL(ad.Id,0), '", "legend" : "Afficher le détail de la mesure" , "mode" : "nopopup"}'),'{}')
+					,IFNULL(CONCAT(',{"type" : "UPDATE" , "action" : "DOWN:act_ObMesureProtection_Update?SESSION_id2update=', ob.Id, '", "legend" : "Modifier" , "mode" : "popup"}'),'{}')
+					,IFNULL(CONCAT(',{"type" : "DELETE" , "action" : "DOWN:act_ObMesureProtection_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', ob.Id, '", "legend" : "Supprimer" , "mode" : "popup"}'),'{}')
+					,']}'		) AS 'ICON_ACTION'
+			FROM obmesureprotection_completeread ob
+      LEFT JOIN adadresse ad
+			ON (ad.fkPers=ob.fkTribunal)
+
+			WHERE ob.fkClient=%SESSION_ClientId% AND ob.fkDossier=%SESSION_DossierId%
+      GROUP BY ob.Id
+			ORDER BY IF(ob.xType='ObTpsa',1,0), ob.DateAudience DESC;</sql>
+              <liste>donneeListe</liste>
+			  <tri>
+				<champ libelle="Type">
+					<champsql  ordre="croissant">Intitule ASC</champsql>
+					<champsql ordre="decroissant">Intitule DESC</champsql>
+				</champ>
+				<champ libelle="Référence RG">
+					<champsql  ordre="croissant">RG ASC</champsql>
+					<champsql ordre="decroissant">RG DESC</champsql>
+				</champ>
+				<champ libelle="N° Portalis">
+					<champsql  ordre="croissant">NumPortalis ASC</champsql>
+					<champsql ordre="decroissant">NumPortalis DESC</champsql>
+				</champ>
+				<champ libelle="Tribunal">
+					<champsql  ordre="croissant">Tribunal ASC</champsql>
+					<champsql ordre="decroissant">Tribunal DESC</champsql>
+				</champ>
+				<champ libelle="Cabinet">
+					<champsql  ordre="croissant">Cabinet ASC</champsql>
+					<champsql ordre="decroissant">Cabinet DESC</champsql>
+				</champ>
+				<champ libelle="Audience (LRAR)">
+					<champsql  ordre="croissant">DateAudience ASC</champsql>
+					<champsql ordre="decroissant">DateAudience DESC</champsql>
+				</champ>
+				<champ libelle="Motif début">
+					<champsql  ordre="croissant">MotifDebutLibCourt ASC</champsql>
+					<champsql ordre="decroissant">MotifDebutLibCourt DESC</champsql>
+				</champ>
+				<champ libelle="Echéance\n(Préavis)">
+					<champsql  ordre="croissant">DateEcheance ASC</champsql>
+					<champsql ordre="decroissant">DateEcheance DESC</champsql>
+				</champ>
+				<champ libelle="Levée (LRAR)">
+					<champsql  ordre="croissant">DateLevee ASC</champsql>
+					<champsql ordre="decroissant">DateLevee DESC</champsql>
+				</champ>
+				<champ libelle="Motif levée">
+					<champsql  ordre="croissant">MotifFinLibCourt ASC</champsql>
+					<champsql ordre="decroissant">MotifFinLibCourt DESC</champsql>
+				</champ>
+			  </tri>
+              <!-- Indiquer la donnée que l'on veut passer en paramètre au formulaire
+						indiqué dans ConfigLayout sous le tag 'lien' (elle sera récupérée sous la forme %POST_donneeListe%) ,
+						 ET QUI NE SERA PAS AFFICHEE dans le tableau ( par exemple l'ID d'une personne) -->
+            </defautValue>
+          </champsTexte>
+          <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+          <listesReference></listesReference>
+        </defaultValues>
+        <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+        <liens></liens>
+        <!-- _________________________________    SQL des actions     _____________________________________________ -->
+        <actions>
+          <submitSauver>
+            <validation></validation>
+          </submitSauver>
+        </actions>
+      </formConfigSql>
+      <!-- 	_____________________________________________________________________
+							Mise en page du formulaire
+			_____________________________________________________________________ -->
+      <formConfigLayout>
+      	<gauche>
+					<sql>
+					SELECT
+					  'Nouvelles actions' AS groupement
+					  ,'Créer une mesure de protection'  AS libelle
+					  ,'DOWN://act_ObMesureProtection_Create'  AS lien
+					  , 0 AS popup
+					UNION
+					SELECT
+					  'Nouvelles actions' AS groupement
+					  , 'Renouvellement mesure active' AS libelle
+					  , CONCAT('DOWN://act_ObMesureProtection_Renouv?POST_id2update=', dc.Miss_FinObId) AS lien
+					  , 0 AS popup
+					FROM do_dossier_c dc
+					WHERE 	dc.fkClient=%SESSION_ClientId%
+						 AND dc.Id=%SESSION_DossierId%;
+					</sql>
+      		<nouvellesActions>
+				<input libelle="Créer une mesure de protection" lien="act_ObMesureProtection_Create" />
+				<input libelle="Renouvellement mesure active" lien="DOWN:act_ObMesureProtection_Renouv" infoBulle="Permet de renouveler la mesure de protection active" />
+			</nouvellesActions>
+			<dossiers>
+			</dossiers>
+			<archives>
+			</archives>
+		</gauche>
+        <zone titre="Historique des mesures de protection" id="zone1">
+          <groupement>
+            <!-- Il faut indiquer que l'on traite une liste (par  liste="liste" )
+						 et le nom du fichier vers lequel on va se rediriger grace au tag "lien" -->
+            <input id="liste_tableau" liste="liste" />
+          </groupement>
+        </zone>
+      </formConfigLayout>
+    </user>
+  </localhost>
+</form>

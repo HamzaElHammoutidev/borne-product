@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+<passageSession>
+  <nom></nom>
+  <valeur></valeur>
+</passageSession>
+
+<!-- _______________	Configuration Zend du formulaire 
+__________________________________________________________________ -->
+
+<formConfig>
+  <name>frm_BpAgenda_List</name>   <!-- L'id html du formulaire : <form id="...  --> 
+  <method>post</method>
+  <elements>
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+    
+    <listeTableau>
+      <type>textarea</type>
+    </listeTableau>
+
+    
+  </elements>
+</formConfig>
+
+<!--  **********  Configuration "métier" spécifique du formulaire  **********  -->
+
+<formConfigSql>
+  <!--  ******   Alimentation des champs   ******  -->
+  <defaultValues>
+    <!--  ******    SQL de lecture de l'objet affiche  ******  -->
+    <champsTexte>
+      <defautValue>
+        <sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+          , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+          , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+          , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+          , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+        ) AS variables_session;
+        </sql>
+      </defautValue>
+      
+      <defautValue for="listeTableau" liste="liste">
+        <sql>
+SELECT  agd.Id AS ListeId
+      , agd.Intitule AS Agenda
+      , CONCAT('DOWN:act_BpAgdEntree_List?SESSION_AgendaId=',agd.Id) AS 'META_NAVIGATION'
+  FROM  bp_agenda agd
+  WHERE  agd.fkclient=%SESSION_ClientId%
+    AND (agd.fkUserOwner=%SESSION_UserId% OR agd.fkUserOwner=0)
+    AND agd.topSuppr=0;
+        </sql>
+        <liste>ListeId</liste>
+      </defautValue>
+    </champsTexte>
+
+    <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+  
+  <defautValuesHtml>
+    <defautValue for="html_Introduction">
+      <sql>SELECT "Choisissez votre agenda" AS v_intro;
+      </sql>
+      <html>
+        <div class="font_default_color">
+          <p><var>v_intro</var></p>
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+
+  <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+  <liens>
+  </liens>
+
+  <!-- _________________________________    SQL des actions     _____________________________________________ -->
+  <actions>
+    <submitSauver>
+      <validation>
+        <sql>
+        CALL PS_Charge_4_VariableSession_Val(@xml
+        , 'FiltreName'
+        , CONCAT_WS('|'
+                ,IFNULL(%FIELD_e_fkEntite%,'')
+                ,IFNULL(%FIELD_e_fkUser%,'')
+                ,IFNULL(%FIELD_e_fkOwner%,'')
+                ,IFNULL(%FIELD_e_xNature%,'')
+                ,IFNULL(%FIELD_e_xStatut%,'')
+                ,IFNULL(%FIELD_e_Importance%,'')
+                ,IFNULL(%FIELD_e_DateMin%,'')
+                ,IFNULL(%FIELD_e_DateMax%,'')
+                ,IFNULL(%FIELD_e_FullDisplay%,'')
+                )
+        , NULL, NULL
+        , NULL, NULL
+        , NULL, NULL);
+        SELECT @xml;
+        </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+<!-- ______________________________________________________________________
+
+        Mise en page du formulaire
+_________________________________________________________________________ -->
+<formConfigLayout>
+  <gauche>
+    <actions>
+    </actions>
+    <nouvellesActions>
+    </nouvellesActions>
+    <dossiers>
+      <input libelle="Agendas" lien="frm_BpAgenda_List" />
+      <input libelle="Vue jour" lien="frm_BpAgdEntree_ListJour" />
+      <input libelle="Vue hebdo" lien="frm_BpAgdEntree_ListHebdo" />
+      <input libelle="---------------" lien="frm_BpAgenda_List" />
+      <input libelle="Messagerie" lien="frm_BpMessage_List" />
+      <input libelle="Brouillons" lien="frm_BpMsgBrouillon_List" />
+      <input libelle="Envoyés" lien="frm_BpMsgEnvoye_List" />
+      <input libelle="Reçus" lien="frm_BpMsgRecu_List" />
+    </dossiers>
+    <archives>
+    </archives>
+  </gauche>
+  
+  <zone titre="Agendasss" id="zone1">
+    <groupement>
+      <input id="listeTableau" liste="liste" nom="ListeId" /> 
+    </groupement> 
+  </zone>
+</formConfigLayout>
+
+</user>
+</localhost>
+</form>

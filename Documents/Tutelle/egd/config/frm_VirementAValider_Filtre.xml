@@ -1,0 +1,338 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><localhost><user>
+
+<!-- ****************************************************
+*********  Configuration Zend du formulaire  ************
+********************************************************* -->
+<formConfig>
+	<name>frm_VirementAValider_Filtre</name>
+	<method>post</method>
+	<elements>
+		<!-- Elements -->
+		<variables_session>
+			<type>textarea</type>
+			<options>
+				<readonly/>
+				<value>Var session = ?</value>
+				<cols>100</cols> <rows>1</rows>
+			</options>
+		</variables_session>
+
+		<e_fkEntite>
+			<type>Text</type>
+			<options>
+				<label>Entité</label>
+			</options>
+		</e_fkEntite>
+
+		<e_fkUser>
+			<type>Text</type>
+			<options>
+				<label>En charge</label>
+			</options>
+		</e_fkUser>
+
+		<e_VirementInterne>
+			<type>Text</type>
+			<options>
+				<label>Internes / Vers des tiers</label>
+			</options>
+		</e_VirementInterne>
+
+		<e_VirementPeriodique>
+			<type>Text</type>
+			<options>
+				<label>Périodiques / Manuels</label>
+			</options>
+		</e_VirementPeriodique>
+
+		<e_Periode>
+		  <type>Text</type>
+		  <options>
+			<label>Date maximum </label>
+		  </options>
+		</e_Periode>
+
+		<e_SoldeComptaVirInclus>
+			<type>Text</type>
+			<options>
+				<label>Solde compta vir. inclus</label>
+			</options>
+		</e_SoldeComptaVirInclus>
+
+		<e_Montant>
+		  <type>text</type>
+		  <options>
+			<label>Montant fixe</label>
+			<validators>
+			  <nomdufiltre>
+				<validator>Float</validator>
+				<options>
+				  <locale>en_US</locale>
+				</options>
+			  </nomdufiltre>
+			</validators>
+		  </options>
+		</e_Montant>
+		<e_MontantMin>
+		  <type>text</type>
+		  <options>
+			<label>ou compris entre</label>
+			<validators>
+			  <nomdufiltre>
+				<validator>Float</validator>
+				<options>
+				  <locale>en_US</locale>
+				</options>
+			  </nomdufiltre>
+			</validators>
+		  </options>
+		</e_MontantMin>
+		<e_MontantMax>
+		  <type>text</type>
+		  <options>
+			<label>et</label>
+			<validators>
+			  <nomdufiltre>
+				<validator>Float</validator>
+				<options>
+				  <locale>en_US</locale>
+				</options>
+			  </nomdufiltre>
+			</validators>
+		  </options>
+		</e_MontantMax>
+
+		<e_Banque>
+			<type>Text</type>
+			<options>
+				<label>Banque</label>
+			</options>
+		</e_Banque>
+
+		<submitSauver>
+			<type>submit</type>
+			<options>
+				<label>Filtrer</label>
+			</options>
+		</submitSauver>
+
+		<submitAnnuler>
+			<type>submit</type>
+			<options>
+				<label>Annuler</label>
+			</options>
+		</submitAnnuler>
+
+	</elements>
+</formConfig>
+
+
+<!-- **************************************************
+*******  Comportement "metier" du formulaire    *******
+******************************************************* -->
+
+<formConfigSql>
+  <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+  <defaultValues>
+    <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+						SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+            , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+            , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+            ) AS variables_session;
+        </sql>
+      </defautValue>
+      <!-- Dans le cadre d'une liste, le tag "for" indiquant la zone où écrire est indispensable,
+       et le tag liste contenant "liste" permet d'indiquer qu'il s'agit d'une liste à afficher  -->
+
+			<defautValue>
+				<sql>
+					SELECT 	ExtractString('%SESSION_ctxActVirementAValiderFiltre%', '|', 1) AS e_fkEntite
+								, ExtractString('%SESSION_ctxActVirementAValiderFiltre%', '|', 2) AS e_fkUser
+								, ExtractString('%SESSION_ctxActVirementAValiderFiltre%', '|', 3) AS e_VirementInterne
+								, ExtractString('%SESSION_ctxActVirementAValiderFiltre%', '|', 4) AS e_VirementPeriodique
+								, ExtractString('%SESSION_ctxActVirementAValiderFiltre%', '|', 5) AS e_SoldeComptaVirInclus
+								, ExtractString('%SESSION_ctxActVirementAValiderFiltre%', '|', 6) AS e_Banque
+								, ExtractString('%SESSION_ctxActVirementAValiderFiltre%', '|', 7) AS e_Montant
+								, ExtractString('%SESSION_ctxActVirementAValiderFiltre%', '|', 8) AS e_MontantMin
+								, ExtractString('%SESSION_ctxActVirementAValiderFiltre%', '|', 9) AS e_MontantMax
+								, ExtractString('%SESSION_ctxActVirementAValiderFiltre%', '|', 10) AS e_Periode;;
+				</sql>
+			</defautValue>
+
+			<defautValue for="e_fkEntite" liste="liste" execution="noExecution">
+				<sql>
+					SELECT en.Id AS id, en.LibelleCourt AS Libelle
+					FROM do_entite en
+					WHERE en.fkClient= %SESSION_ClientId%;
+				</sql>
+				<valueCol>id</valueCol>
+				<labelCol>Libelle</labelCol>
+				<pHolderLabel>TOUS</pHolderLabel>
+				<pHolderValue>null</pHolderValue>
+			</defautValue>
+
+			<defautValue for="e_fkUser" liste="liste" execution="noExecution">
+				<sql>
+					SELECT j.jos_users_id AS id, j.denomination_NP AS Name, j.fon_libelle AS cadregroup
+					FROM peusers_shortread_profil j
+					WHERE j.fkClient=%SESSION_ClientId% ORDER BY j.fon_id,j.name;</sql>
+				<valueCol>id</valueCol>
+				<labelCol>Name</labelCol>
+				<group>cadregroup</group>
+				<pHolderLabel>TOUS</pHolderLabel>
+				<pHolderValue>null</pHolderValue>
+			</defautValue>
+
+			<defautValue for="e_VirementInterne" liste="liste" execution="noExecution">
+				<sql>
+					SELECT  Name, LibelleLong
+					FROM tr_nomenclatures
+					WHERE fkClient = 0
+						AND xType = 'NmVirementFiltre'
+						AND Filtre = 'VI'
+					ORDER BY Ordre, LibelleLong;
+				</sql>
+				<valueCol>Name</valueCol>
+				<labelCol>LibelleLong</labelCol>
+				<pHolderLabel>TOUS</pHolderLabel>
+				<pHolderValue>null</pHolderValue>
+			</defautValue>
+
+			<defautValue for="e_VirementPeriodique" liste="liste" execution="noExecution">
+				<sql>
+					SELECT  Name, LibelleLong
+					FROM tr_nomenclatures
+					WHERE fkClient = 0
+						AND xType = 'NmVirementFiltre'
+						AND Filtre = 'VP'
+					ORDER BY Ordre, LibelleLong;
+				</sql>
+				<valueCol>Name</valueCol>
+				<labelCol>LibelleLong</labelCol>
+				<pHolderLabel>TOUS</pHolderLabel>
+				<pHolderValue>null</pHolderValue>
+			</defautValue>
+
+			<defautValue for="e_Periode" liste="liste" execution="noExecution">
+				<sql>
+					SELECT '0' AS Name, 'J' AS LibelleLong UNION
+					SELECT '1' AS Name, 'J+1' AS LibelleLong UNION
+					SELECT '2' AS Name, 'J+2' AS LibelleLong UNION
+					SELECT '3' AS Name, 'J+3' AS LibelleLong UNION
+					SELECT '4' AS Name, 'J+4' AS LibelleLong UNION
+					SELECT '5' AS Name, 'J+5' AS LibelleLong UNION
+					SELECT '6' AS Name, 'J+6' AS LibelleLong UNION
+					SELECT '7' AS Name, 'J+7' AS LibelleLong UNION
+					SELECT '31' AS Name, 'J+31' AS LibelleLong
+				</sql>
+				<valueCol>Name</valueCol>
+				<labelCol>LibelleLong</labelCol>
+			</defautValue>
+
+			<defautValue for="e_SoldeComptaVirInclus" liste="liste" execution="noExecution">
+				<sql>
+					SELECT 0 AS Name, 'Négatif' AS LibelleLong
+					UNION
+					SELECT 1 AS Name, 'Positif' AS LibelleLong;
+				</sql>
+				<valueCol>Name</valueCol>
+				<labelCol>LibelleLong</labelCol>
+				<pHolderLabel>TOUS</pHolderLabel>
+				<pHolderValue>null</pHolderValue>
+			</defautValue>
+      
+			<defautValue for="e_Banque" liste="liste" execution="noExecution">
+				<sql>
+					SELECT ID AS Id, CONCAT(IFNULL(denomination,''),IFNULL(CONCAT(' (',codebanque,')'),'')) as Libelle, Categorie_LibelleLong AS Categorie
+					FROM pebanque_shortread
+					ORDER BY Categorie_Ordre, denomination;
+				</sql>
+				<valueCol>Id</valueCol>
+				<labelCol>Libelle</labelCol>
+				<group>Categorie</group>
+				<pHolderLabel>TOUS</pHolderLabel>
+				<pHolderValue>null</pHolderValue>
+			</defautValue>
+
+    </champsTexte>
+
+    <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+
+  <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+  <liens>
+  </liens>
+
+  <!-- _________________________________    SQL des actions     _____________________________________________ -->
+  <actions>
+    <submitSauver>
+      <validation>
+			<sql> CALL PS_Charge_5_VariableSession_Val(@xml
+              						, 'ctxActVirementAValiderFiltre', CONCAT_WS('|'
+										, IFNULL(%FIELD_e_fkEntite%,'')
+										, IFNULL(%FIELD_e_fkUser%,'')
+										, IFNULL(%FIELD_e_VirementInterne%,'')
+										, IFNULL(%FIELD_e_VirementPeriodique%,'')
+										, IFNULL(%FIELD_e_SoldeComptaVirInclus%,'')
+										, IFNULL(%FIELD_e_Banque%,'')
+										, IFNULL(%FIELD_e_Montant%,'')
+										, IFNULL(%FIELD_e_MontantMin%,'')
+										, IFNULL(%FIELD_e_MontantMax%,'')
+										, IFNULL(%FIELD_e_Periode%,'1')
+										)
+									  , NULL, NULL
+									  , NULL, NULL
+									  , NULL, NULL
+									  , 'ctxActVirementAValiderFiltre_sqlString', fn_Cpta_ExtractStringToSQL('frm_VirementAValider_Filtre', CONCAT_WS('|'
+										, IFNULL(%FIELD_e_fkEntite%,'')
+										, IFNULL(%FIELD_e_fkUser%,'')
+										, IFNULL(%FIELD_e_VirementInterne%,'')
+										, IFNULL(%FIELD_e_VirementPeriodique%,'')
+										, IFNULL(%FIELD_e_SoldeComptaVirInclus%,'')
+										, IFNULL(%FIELD_e_Banque%,'')
+										, IFNULL(%FIELD_e_Montant%,'')
+										, IFNULL(%FIELD_e_MontantMin%,'')
+										, IFNULL(%FIELD_e_MontantMax%,'')
+										, IFNULL(%FIELD_e_Periode%,'1')
+																			))
+									  ); SELECT @xml;
+			</sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+<!-- ****************************************************
+*************  Mise en page du formulaire  **************
+********************************************************* -->
+<formConfigLayout>
+  <zone titre="Critères de filtre des virements à valider" id="zone1">
+		<groupement>
+			<input id="e_fkEntite" taille="large" class="ListeAutoComplete"/>
+			<input id="e_fkUser" taille="large" class="ListeAutoComplete"/>
+		</groupement>
+		<groupement>
+			<input id="e_Banque" taille="large" class="ListeAutoComplete"/>
+			<input id="e_VirementInterne" taille="large" class="ListeAutoComplete"/>
+		</groupement>
+		<groupement>
+			<input id="e_VirementPeriodique" taille="large" class="ListeAutoComplete"/>
+			<input id="e_SoldeComptaVirInclus" taille="large" class="ListeAutoComplete"/>
+		</groupement>
+		<groupement>
+			<input id="e_Periode" taille="moyen" class="ListeAutoComplete"/>
+		</groupement>
+		<groupement libelle="Montant" alignement="horizontal" position="top">
+			<input id="e_Montant" taille="moyen" />
+			<input id="e_MontantMin" taille="moyen" />
+			<input id="e_MontantMax" taille="moyen" />
+		</groupement>
+	</zone>
+</formConfigLayout>
+</user></localhost></form>

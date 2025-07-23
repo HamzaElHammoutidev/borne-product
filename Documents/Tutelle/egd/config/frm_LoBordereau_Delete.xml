@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+		
+			<!-- ______________________________________________________
+
+						Configuration Zend du formulaire
+			______________________________________________________ -->
+			
+	<formConfig>
+		<name>frm_LoBordereau_Delete</name><!-- L'id html du formulaire : <form id="...  -->
+		<method>post</method>
+		<elements>
+
+			<variables_session>
+				<type>textarea</type>
+				<options>
+					<readonly/>
+					<value>Var session = ?</value>
+					<cols>100</cols> <rows>1</rows>
+				</options>
+			</variables_session>
+
+          
+		<!-- Les boutons de niveau formulaire -->
+			<submitValider>
+				<type>submit</type>
+				<options>
+					<label>Supprimer</label>
+				</options>
+			</submitValider>
+			<submitAnnuler>
+				<type>submit</type>
+				<options>
+					<label>Annuler</label>
+				</options>
+			</submitAnnuler>
+		</elements>
+	</formConfig>
+			
+			<!-- ________________ Configuration "métier" spécifique du formulaire ______________________ -->
+			<formConfigSql>
+				<defaultValues>
+					<!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+					<champsTexte>
+					</champsTexte>
+					<!-- _________________ SQL d'alimentation des listes de références _________________________ -->
+					<listesReference>
+					</listesReference>
+				</defaultValues>
+
+				<defautValuesHtml>
+				  <defautValue for="e_SyntheseBordereau">
+				    <sql>
+SELECT DISTINCT l.ExerciceCptaPub AS b_ExerciceCptaPub
+							, l.Ref AS b_Ref
+							, l.NatLibelleCourt AS b_xNature
+							, l.Commentaires AS b_Objet
+							, COUNT(pi.Id) AS b_Nb
+							, SUM(IFNULL(pi.montant,0)) AS b_MontantTotal
+							, IF(l.xStatut='Envoye'
+									, CONCAT('Envoyé le ', IFNULL(DATE_FORMAT(l.DateEmission,'%%d/%%m/%%Y'),''))
+									,'En préparation') AS b_Statut
+							, u.denomination AS b_Signataire
+			FROM lobordereau l
+				LEFT JOIN cpta_virement pi ON (pi.fkClient = l.fkClient AND pi.fkLotId = l.Id)
+				LEFT JOIN peusers u ON u.fkClient=l.fkClient AND u.jos_users_id=l.fkSignataire
+			WHERE l.fkclient=%SESSION_ClientId%
+				AND l.xType='LoBordereau'
+				AND l.Id=%POST_id2delete%
+			GROUP BY l.Id;
+						</sql>
+				    <html>
+				      <div class="font_default_color">
+								<fieldset id="Bordereau">
+									<legend>Bordereau</legend>
+									<table style="width:500px;">
+										<tr>
+											<td>Exercice</td><td><strong><var>b_ExerciceCptaPub</var></strong></td>
+											<td>Nature</td><td><strong><var>b_xNature</var></strong></td>
+										</tr>
+										<tr>
+											<td>Bordereau n°</td><td><strong><var>b_Ref</var></strong></td>
+											<td>Objet</td><td><strong><var>b_Objet</var></strong></td>
+										</tr>
+										<tr>
+											<td>Statut</td><td><strong><var>b_Statut</var></strong></td>
+											<td>Nombre de pièces</td><td><strong><var>b_Nb</var></strong></td>
+										</tr>
+										<tr>
+											<td>Signataire</td><td><strong><var>b_Signataire</var></strong></td>
+											<td>Montant total </td><td><strong><var>b_MontantTotal</var></strong></td>
+										</tr>
+									</table>
+	<!--						<p><em>Réf internes : <var>v_LesIds</var></em></p>		-->
+								</fieldset>
+				      </div>
+				    </html>
+				  </defautValue>
+				</defautValuesHtml>
+
+				<!-- ______________________	SQL d'alimentation des liens __________________________________ -->
+			<!--	<liens>
+				</liens>		-->
+
+				<!-- ______________________	SQL d'execution des actions ___________________________________ -->
+				<actions>
+					<submitValider>
+						<validation>
+              <sql>
+							CALL PS_LoBordereau_Delete_Val(@xml, %SESSION_UserId%, %SESSION_ClientId%
+																					, %POST_id2delete% );
+							SELECT @xml;
+							</sql>
+						</validation>
+					</submitValider>
+				</actions>
+			</formConfigSql>
+			
+			<!-- _________________________________________________________________________
+							Mise en page du formulaire
+			______________________________________________________________________________ -->
+			<formConfigLayout>
+				<zone titre="Suppression" id="zone1">
+	<!--				<groupement>
+						<input id="e_variables_session" type="note" />
+					</groupement>
+				-->
+					<groupement>
+						<html id="e_SyntheseBordereau" />  
+					</groupement>
+				</zone>
+			</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

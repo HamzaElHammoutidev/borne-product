@@ -1,0 +1,235 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+<!-- Le nom de la balise principale n'a pas d'impact -->
+<localhost>
+<!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+<user>
+<passageSession>
+  <nom>PersonneId,ObligationId,BienId,CompteBancaireId</nom>
+  <valeur>0,0,0,0</valeur>
+</passageSession>
+      <!-- _____________________	Configuration Zend du formulaire
+	__________________________________________________________________ -->
+<formConfig>
+  <name>frm_PeHab_List_Profil</name>
+  <!-- L'id html du formulaire : <form id="...  -->
+  <method>post</method>
+  <elements>
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+      
+    <e_ModifFiltre>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>100</cols>
+        <rows>3</rows>
+      </options>
+    </e_ModifFiltre>
+    
+    <e_CreationProfil>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>100</cols>
+        <rows>3</rows>
+      </options>
+    </e_CreationProfil>
+
+    <e_listeTableau>
+      <type>textarea</type>
+    </e_listeTableau>
+
+    <!-- <e_listeTableau2> -->
+      <!-- <type>textarea</type> -->
+    <!-- </e_listeTableau2> -->
+
+<!--    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Valider</label>
+      </options>
+    </submitSauver>   -->
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Retour</label>
+      </options>
+    </submitAnnuler>
+  </elements>
+</formConfig>
+      <!-- ______________________________________________________________________
+					Configuration "métier" spécifique du formulaire
+			____________________________________________________________________________ -->
+<formConfigSql>
+  <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+  <defaultValues>
+    <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+          , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+          , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+          , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+          , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+        <!--	, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')	-->
+          ) AS variables_session;
+        </sql>
+      </defautValue>
+      
+      <!-- Pour une liste, le tag "for" indiquant la zone où écrire est indispensable,
+       et le tag "liste" contenant 'liste' permet d'indiquer qu'il s'agit d'une liste à afficher  -->
+    <defautValue for="e_listeTableau" liste="liste" >
+      <sql>
+SELECT  CONCAT(hp.Name, IF(COUNT(pe.jos_users_id)=0, ' &lt;i&gt;(Non utilisé)&lt;/i&gt;', '')) as 'Profil'
+      , COUNT(DISTINCT hr.ID) as 'Nb. rôles autorisés'
+      , hp.id AS 'donneeListe'
+      , CONCAT( '{'
+              , IFNULL(CONCAT( '"globalAction":"DOWN:act_PeHab_Update_Profil?SESSION_ProfilId=', hp.id, '",'), '')	
+              , '"icon":['
+              , IFNULL(CONCAT('{"type" : "READ" , "action" : "DOWN:act_PeHab_Update_Profil?SESSION_ProfilId=', hp.id, '", "legend" : "Gestion des habilitations du profil" , "mode" : "nopopup"}'),'{}')	
+              , IFNULL(CONCAT(',{"type" : "UPDATE" , "action" : "DOWN:act_PeHab_ModifProfil?SESSION_ProfilId=', hp.id, '", "legend" : "Modification du profil" , "mode" : "nopopup"}'),'{}')
+              , IF( COUNT(pe.jos_users_id)=0
+                  , IFNULL(CONCAT(',{"type" : "DELETE" , "action" : "DOWN:act_PeHab_Delete_Profil?SESSION_Id2Delete=',hp.id, '", "legend" : "Suppression du profil" , "mode" : "nopopup"}'),'{}')
+                  , ''
+                  )
+              ,']}'
+              ) AS 'ICON_ACTION'
+  FROM hab_profil hp
+  LEFT JOIN hab_profil_role hpr 
+    ON hp.fkclient = hpr.fkClient
+    AND hp.id = hpr.fkProfil
+  LEFT JOIN hab_role hr 
+    ON hpr.xRole = hr.Id
+    AND hr.xNature='RoleDetaille'
+  LEFT JOIN peusers_shortread pe
+    ON hp.fkClient = pe.fkClient AND hp.Id = pe.fkProfil
+  WHERE hp.fkClient = %SESSION_ClientId%
+  AND IF( ExtractString('%SESSION_ctxActPeHabListFiltre%', '|', 2) = '', 1, ExtractString('%SESSION_ctxActPeHabListFiltre%', '|', 2) = hp.id)
+  GROUP BY hp.Id
+  ORDER BY hp.Name ASC, COUNT(hr.ID) ASC;
+      </sql>
+      <liste>donneeListe</liste>
+      <tri>
+        <champ libelle="Profil" >
+          <champsql  ordre="croissant">hp.Name ASC, COUNT(hr.ID) ASC</champsql>
+          <champsql ordre="decroissant">hp.Name DESC, COUNT(hr.ID) DESC</champsql>
+        </champ>
+        <champ  libelle="Nombre de rôles autorisés">
+          <champsql  ordre="croissant">COUNT(hr.ID) ASC</champsql>
+          <champsql  ordre="decroissant">COUNT(hr.ID) DESC</champsql>
+        </champ>
+      </tri>
+      </defautValue>
+
+
+    </champsTexte>
+    <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+    <listesReference>
+      <!-- Liste des champs devant faire l'objet d'une requête SQL pour alimentation -->
+    </listesReference>
+  </defaultValues>
+  
+  <defautValuesHtml>
+    <defautValue for="Filtre">
+      <sql>
+	  <!-- A modifier -->
+SELECT IF( ExtractString('%SESSION_ctxActPeHabListFiltre%', '|', 2) = ''
+       , 'Tous'
+       , (SELECT hp.Name
+            FROM egd.hab_profil hp
+            WHERE hp.Id = ExtractString('%SESSION_ctxActPeHabListFiltre%', '|', 2))
+       ) AS v_Profil;
+      </sql>
+      <html>
+        <div class="font_default_color">
+
+          <table style="width:80%;border-collapse:collapse; border: 0px solid; margin:auto;">
+            <tr>
+              <!--<td style="width:30%;padding:5px;">Profil : <b><var>v_Statut</var></b></td> -->
+			  <td style="width:30%;padding:5px;">Profil : <b><var>v_Profil</var></b></td>
+            </tr>
+          </table>
+		<!--<p><var>v_session</var></p>-->
+        </div>
+      </html>
+    </defautValue>
+    <defautValue for="e_Note">
+      <html>
+        <div class="font_default_color" align="center">
+          <p><b>Si un utilisateur devient référent (MJPM, administratif, comptable...) sur des dossiers sur lequels des mots de passe sécurisés ont été enregistrés, il ne les verra pas dans son porte-clés sécurisé.</b></p>
+          <p><b>Pour cela <u>l'administrateur sécurité/RGPD</u> (qui est le seul à pouvoir déplacer des mots de passe enregistrés d'un porte-clés à un autre) doit lancer une mise à jour à l'aide du bouton ci-dessous.</b></p>
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+  
+  <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+  <liens></liens>
+  <!-- _________________________________    SQL des actions     _____________________________________________ -->
+  <actions>
+  </actions>
+</formConfigSql>
+
+<!-- ___________   Mise en page du formulaire  ______________________ -->
+<formConfigLayout>
+  <gauche>
+    <sql>
+SELECT
+  "Nouvelles actions" AS groupement
+  , CONCAT('Retour Administration utilisateurs') AS libelle
+  , 'TRANS:/act_CliPreferences/act_PeUser_List' AS lien
+  , '' AS infoBulle
+  , 0 AS popup
+UNION
+SELECT
+  "Nouvelles actions" AS groupement
+  , CONCAT('Habilitations par rôle') AS libelle
+  , 'TRANS:/act_CliPreferences/act_PeUser_List/act_PeHab_List_Role' AS lien
+  , '' AS infoBulle
+  , 0 AS popup
+  FROM (SELECT 1) a
+  WHERE IF(FIND_IN_SET('HAB','%SESSION_Options%') > 0, 1, 0);
+    </sql>
+    <nouvellesActions>
+      <input libelle="Administrer utilisateurs" lien="DOWN:act_PeUser_List" />
+      <input libelle="Habilitations par profil" lien="TRANS:/act_CliPreferences/act_PeUser_List/act_PeHab_List_Profil" />
+      <input libelle="Habilitations par rôle" lien="TRANS:/act_CliPreferences/act_PeUser_List/act_PeHab_List_Role" />
+    </nouvellesActions>
+    <dossiers>
+    </dossiers>
+    <archives>
+    </archives>	
+  </gauche>
+  <zone titre="CRITÈRES DE FILTRE APPLIQUÉS" id="zone1">
+    <groupement>
+      <html id="Filtre" />
+    </groupement>	
+    <groupement type="static">
+      <input id="e_ModifFiltre" bouton="bas">
+        <lienPopup libelle="Modifier les filtres" url="NOPOPUP" idForm="DOWN:/act_PeHab_Filtre_Profil" />
+      </input>
+    </groupement>	
+  </zone>	
+  <zone titre="Gestion des habilitations" id="zone2">
+    <groupement>
+     <input id="e_listeTableau" liste="liste" espace="0" popup="false" droite="5" espaceColonne="0" iconeSelection="true" autoPagination="toutes"/>
+    </groupement>
+  <groupement type="static">
+    <input id="e_CreationProfil" bouton="bas">
+      <lienPopup libelle="+ Nouveau profil" url="NOPOPUP" idForm="DOWN:/act_PeHab_CreationProfil" />
+    </input>
+  </groupement>
+  </zone>
+ 
+</formConfigLayout>
+
+    </user>
+  </localhost>
+</form>

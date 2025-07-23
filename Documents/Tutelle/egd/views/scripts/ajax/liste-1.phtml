@@ -1,0 +1,169 @@
+<?php
+class   Attributes {
+    public $label;
+    public $value;
+    public $ref;
+};
+
+function    renderItem($item, $group, $padding) {
+    $link = '';
+    $padding += 10;
+    $ref = '';
+    if (isset($item->ref))
+        foreach ($item->ref as $key => $value)
+            $ref .= $key . '="'. $value.'" ';
+
+    if ($item->label)
+        $link = "<a>" . $item->label."</a>";
+    $li = '<li id="'.$item->value.'" '.$ref.' class="hidden" style="padding-left:'.$padding.'px" >'.$link.'</li>';
+    if ($group == 'placeHolder')
+        $li = '<li id="'.$item->value.'" '.$ref.' class="hidden" placeHolder="true" style="padding-left:'.$padding.'px">'.$link.'</li>';
+    return $li;
+}
+
+function createListeWithTab($items, $group, $color, $padding) {
+    $color[0] += 10; $color[1] += 10; $color[2] += 10;
+    $ul = '<ul style="padding:0;margin:0;" class="ul-autocomplete-category">';
+    $i = 0;
+    if ($group && $group != 'placeHolder') {
+            $padding += 10;
+        $ul = '<ul class="ul-autocomplete-category"><span style="background-color: rgb('
+            .$color[0].','.$color[1].','.$color[2].'); padding-left:'.$padding.'px;">'.$group.'</span>';
+            }
+    foreach ($items as $key => $item) {
+        if (is_array($item))
+            $ul .= createListeWithTab($item, $key, $color, $padding);
+        else {
+           $ul .= renderItem($item, $group, $padding);
+           $i++;
+       }
+    }
+    $ul .= '</ul>';
+    return $ul;
+}
+
+function    findArrayByKey(&$tab, &$key, &$col, &$attrib){
+    foreach ($tab as $clef => &$val) {
+        if (is_array($val))
+            findArrayByKey($val, $key, $col, $attrib);
+        if ($clef == $key) {
+            $val[$col][] = $attrib;
+        }
+    }
+}
+
+if ($this->donnees != null)
+{
+    $color[0] = 205; $color[1] = 201; $color[2] = 217;
+    $padding = -8;
+	$baseUrl = $this->baseUrl();
+	$logger = Zend_Registry::get('logger');
+    $valCol =(empty($this->defautValue->valueCol)?'Cle':(string)$this->defautValue->valueCol);
+    $labelCol =(empty($this->defautValue->labelCol)?'Libelle':(string)$this->defautValue->labelCol);
+    $refCols = $this->defautValue->RefCols[0];//(empty($this->defautValue->refCols)?'':$this->defautValue->refCols[0]);
+    $groupCol = (empty($this->defautValue->group)?'cadre':(string)$this->defautValue->group);
+    
+    $pHolder = new Attributes();
+    $pHolder->label = (empty($this->defautValue->pHolderLabel)?'':(string)$this->defautValue->pHolderLabel);
+    if (isset($this->defautValue->pHolderValue) && $pHolder->label == '') /** place un placeholder vide */
+        $pHolder->label = "&nbsp;";
+    $pHolder->value = (empty($this->defautValue->pHolderValue)?'':((strtolower((string)$this->defautValue->pHolderValue) == 'null')?'':(string)$this->defautValue->pHolderValue));
+    $groupList = $this->defautValue->groupList[0];
+    if ($groupList)
+        foreach($groupList as $clef => $value)
+            $groupTab[] = (string)$value;
+    else
+        $groupTab[] = $groupCol;
+    if ($refCols)
+        foreach ($refCols as $key => $value) {
+            $refTab[] = (string)$value;//['placeHolder']
+        }
+    $res = array();
+    $remplissage = array();
+    // if ($pHolder->label || $pHolder->value)
+    //     $res['placeHolder'][] = $pHolder;
+    if ($pHolder->label || $pHolder->value) {
+        $attrib = new Attributes();
+        $attrib->label = $pHolder->label;
+        $attrib->value = $pHolder->value;
+        if (isset($refTab)) {
+            foreach ($refTab as $value) {
+                $attrib->ref[$value] = 'null';
+            }
+        }
+        $res[] = $attrib;
+    }
+	while ($entree = mysqli_fetch_array($this->donnees, MYSQLI_ASSOC))
+	{
+	   foreach($entree AS $cle => $valeur)
+		{
+			$pos = strpos($cle, 'JsBase_Compare');
+			if ($pos !== false)
+				$idComparaison = $valeur;
+            $pos = strpos($cle, '_input');
+			if ($pos !== false)
+			{
+				$cle = str_replace('_input','',$cle);
+				$remplissage[$cle][$idComparaison] = $valeur;
+			}
+		}
+        $attrib = new Attributes();
+        $attrib->label = $entree[$labelCol];
+        $attrib->value = $entree[$valCol];
+        // if ($refCol)
+        //     $attrib->ref = $entree[$refCol];
+        $tmp =& $res;
+        foreach($groupTab as $val) {
+            $tmp =& $tmp[$entree[$val]];
+        }
+        if (isset($refTab)) {
+            foreach ($refTab as $value) {
+                $attrib->ref[$value] = $entree[$value];
+            }
+        }
+        $tmp[] = $attrib;
+	}
+
+    $list = createListeWithTab($res,'',$color, $padding);
+	$result['index'] = $this->index;
+	$result['data'] = $list;
+    $result['remplissage'] = $remplissage;
+    $result['placeHolder'] = $pHolder;
+    $result['searchMinChar'] = ((int)$this->searchMinChar == 0) ? 1 : (int)$this->searchMinChar;
+    $result['id'] = $this->idform;
+    $result['linked'] = $this->linked;
+    $result['value'] = $this->listeValue;
+    //echo '<pre>';
+    //print_r($this->tmp);
+    //echo '</pre>';
+	echo json_encode($result);
+}
+elseif ($this->searchMinChar) {
+    $color[0] = 205; $color[1] = 201; $color[2] = 217;
+    $padding = -8;
+    $pHolder->label = (empty($this->defautValue->pHolderLabel)?'':(string)$this->defautValue->pHolderLabel);
+    $pHolder->value = (empty($this->defautValue->pHolderValue)?'':((strtolower((string)$this->defautValue->pHolderValue) == 'null')?'':(string)$this->defautValue->pHolderValue));
+    if ($pHolder->label || $pHolder->value) {
+        $attrib = new Attributes();
+        $attrib->label = $pHolder->label;
+        $attrib->value = $pHolder->value;
+        if (isset($refTab)) {
+            foreach ($refTab as $value) {
+                $attrib->ref[$value] = 'null';
+            }
+        }
+        $res[] = $attrib;
+    }
+    $result['searchMinChar'] = ((int)$this->searchMinChar == 0) ? 1 : (int)$this->searchMinChar;
+   // $res['placeHolder'][] = $pHolder; 
+    $result['data'] = createListeWithTab($res,'',$color,$padding);
+    $result['index'] = $this->index;
+    $result['placeHolder'] = $pHolder;
+    $result['id'] = $this->idform;
+    $result['linked'] = $this->linked;
+    $result['value'] = $this->listeValue;
+    echo json_encode($result);
+}
+else
+	echo -1;
+?>

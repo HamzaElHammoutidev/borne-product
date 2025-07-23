@@ -1,0 +1,240 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+<passageSession>
+  <nom></nom>
+  <valeur></valeur>
+</passageSession>
+
+<!-- _______________	Configuration Zend du formulaire 
+__________________________________________________________________ -->
+
+<formConfig>
+  <name>frm_BpMsgTchat_UserList</name>   <!-- L'id html du formulaire : <form id="...  --> 
+  <method>post</method>
+  <elements>
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+    
+    <listeTableau>
+      <type>textarea</type>
+    </listeTableau>
+    
+  </elements>
+</formConfig>
+
+<!--  **********  Configuration "métier" spécifique du formulaire  **********  -->
+
+<formConfigSql>
+  <!--  ******   Alimentation des champs   ******  -->
+  <defaultValues>
+    <!--  ******    SQL de lecture de l'objet affiche  ******  -->
+    <champsTexte>
+      <defautValue>
+        <sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+          , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+          , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+          , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+          , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+        ) AS variables_session;
+        </sql>
+      </defautValue>
+      
+      <defautValue for="listeTableau" liste="liste">
+        <sql>
+SELECT  CONCAT(mu.fkClient,'|',mu.fkUser,'|',mu.fkMsg)       AS id2update
+      , CONCAT(IFNULL(DATE_FORMAT(mu.DTRecu,'%%d%/%%m%/%%y %%H:%%i'),'')
+              , '|', IFNULL(usr.Trigramme,'')
+              , '|', IF(mu.topCC=1,'Pour info','Pour action'))              AS 'Le|De|Pour'
+      , CONCAT(IFNULL(pp.Denomination_Courante_NP,'')
+              , '|', IFNULL(dc.Intitule,''), ' (', IFNULL(dc.ChronoClientType,''),')'
+              )                                             AS 'Pers.Prot.|Document'
+      , CONCAT(LEFT(IFNULL(m.Message,''),50),IF(LENGTH(m.Message) #sup# 50,'[...]','')) AS 'Message'
+      
+      , CONCAT( '{'
+              , '"icon":['
+              , Nav_ICON_ACTION(IF( tch.Id IS NULL
+                                  -- En l'absence de BpTacheDoc% au nom du User on ouvre le document
+                                  , CONCAT('DOWN:act_DcDocRecus_CompleteRead?POST_donneeListeDoc=', dc.Id, '&amp;SESSION_DocumentId=', dc.Id, '&amp;SESSION_ProcessName=')
+                                  -- En présence d'une BpTacheDoc% au nom du User on ouvre la tâche
+                                  , CONCAT('DOWN:act_', tch.xType, '_CompleteRead?SESSION_BpId=', tch.Id, '&amp;SESSION_DocumentId=', dc.Id, '&amp;SESSION_ProcessName=')
+                                  )                                 -- in_action VARCHAR(50)
+                               , 'iconRead'                         -- in_class VARCHAR(20)
+                               , 'Permanent'                        -- in_comportement ENUM('Permanent','Fixe','Amovible')
+                               , 'Détail'                           -- in_legend TEXT
+                               , 'nopopup'                          -- in_mode VARCHAR(20)
+                               )
+              , ','
+              , Nav_ICON_ACTION( CONCAT('DOWN:act_BpMsg_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', mu.fkMsg)    -- in_action VARCHAR(50)
+                               , 'iconDelete'                   -- in_class VARCHAR(20)
+                               , 'Permanent'                    -- in_comportement ENUM('Permanent','Fixe','Amovible')
+                               , 'Supprimer'                    -- in_legend TEXT
+                               , 'popup'                        -- in_mode VARCHAR(20)
+                               )
+              , ']}'
+              ) AS 'ICON_ACTION'
+      , CONCAT('{"all" : "',IF(mu.topLu=0,'font-weight:800',''),'"}') AS 'CSS_STYLE'
+      , CONCAT('{"Détail" : "',REPLACE(m.Message,'"',"''"),'"}') AS 'INFO_BULLE'
+  FROM bp_msguser mu
+    LEFT JOIN bp_message m
+      ON (m.fkClient=mu.fkClient AND m.Id=mu.fkMsg)
+    LEFT JOIN ecommerce.utilisateur usr
+      ON usr.ccl_id=m.fkClient AND usr.jos_users_id=m.fkUserAuteur
+    LEFT JOIN tr_document dc
+      ON dc.fkClient = m.fkClient
+      AND dc.Id = m.fkDoc
+    LEFT JOIN peprotegee_shortread pp
+      ON pp.fkClient = dc.fkClient
+      AND pp.fkDossier = dc.fkDossier
+    LEFT JOIN bp_tache tch
+      ON tch.fkClient = dc.fkClient
+      AND tch.xType IN ('BpTacheDoc', 'BpTacheDocWkf', 'BpTacheDocFacWkf')
+      AND tch.fkDocument = dc.Id
+      -- AND tch.fkUserOwner = mu.fkUser
+      AND tch.fkUserEnCharge = mu.fkUser      
+      AND tch.xStatut != 'Traite'
+
+  WHERE mu.fkclient = %SESSION_ClientId%
+    AND mu.fkUser = %SESSION_UserId%
+    AND mu.xType = 'msgRecu'
+    AND mu.topSuppr = 0
+    AND m.xType = 'BpMsgTchatDoc'
+    AND dc.TopSuppr = 0
+  GROUP BY mu.fkClient, mu.fkUser, mu.fkMsg
+  ORDER BY mu.DTRecu DESC;
+      </sql>
+      <liste>id2update</liste>
+      </defautValue>
+    </champsTexte>
+
+    <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+  
+  <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+  <liens>
+  </liens>
+
+  <!-- _________________________________    SQL des actions     _____________________________________________ -->
+  <actions>
+    <submitSauver>
+      <validation>
+        <sql>
+        CALL PS_Charge_4_VariableSession_Val(@xml
+        , 'FiltreName'
+        , CONCAT_WS('|'
+                ,IFNULL(%FIELD_e_fkEntite%,'')
+                ,IFNULL(%FIELD_e_fkUser%,'')
+                ,IFNULL(%FIELD_e_fkOwner%,'')
+                ,IFNULL(%FIELD_e_xNature%,'')
+                ,IFNULL(%FIELD_e_xStatut%,'')
+                ,IFNULL(%FIELD_e_Importance%,'')
+                ,IFNULL(%FIELD_e_DateMin%,'')
+                ,IFNULL(%FIELD_e_DateMax%,'')
+                ,IFNULL(%FIELD_e_FullDisplay%,'')
+                )
+        , NULL, NULL
+        , NULL, NULL
+        , NULL, NULL);
+        SELECT @xml;
+        </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+<!-- ______________________________________________________________________
+
+        Mise en page du formulaire
+_________________________________________________________________________ -->
+<formConfigLayout>
+  <gauche>
+<!--
+    <sql>
+      SELECT
+        "Filtrer" AS groupement
+        , CONCAT('Tous',' (', COUNT(*), ')') AS libelle
+        , 'TRANS://act_AssTr_BpTacheDocUser_List?SESSION_FiltreName=NonTraite|#et#SESSION_TriName=#et#SESSION_ProcessName=' AS lien
+        , 'Tous les doc. non-traités' AS infoBulle
+        , 0 AS popup
+      FROM bp_tache bp
+      LEFT JOIN tr_document d ON (d.fkClient=bp.fkClient AND d.Id=bp.fkDocument AND d.TopSuppr=0)
+      WHERE bp.fkClient=%SESSION_ClientId%
+        AND bp.xType IN ('BpTacheDoc', 'BpTacheDocWkf', 'BpTacheDocFacWkf')
+        AND bp.fkUserEnCharge=%SESSION_UserId%
+        AND bp.xStatut = 'NonTraite'
+  UNION
+      SELECT
+        "Filtrer" AS groupement
+        , CONCAT(pt.LibelleCourt,' (', COUNT(d.Id), ')') AS libelle
+        , CONCAT("TRANS://act_AssTr_BpTacheDocUser_List?SESSION_ProcessName=#et#SESSION_TriName=#et#SESSION_FiltreName=NonTraite|", IF(pt.Name='', 'None', pt.Name), "") AS lien
+        , pt.LibelleLong AS infoBulle
+        , 0 AS popup
+      FROM (SELECT
+          LibelleCourt
+          ,LibelleLong
+          ,Name
+          ,fkClient
+        FROM nmdcprocesstype
+        UNION
+        SELECT
+          '[Indéfini]' AS LibelleCourt
+          ,'' AS LibelleLong
+          ,'' AS Name
+          ,%SESSION_ClientId% AS fkClient) pt
+      LEFT JOIN bp_tache bp ON pt.fkClient = bp.fkClient
+      LEFT JOIN tr_document d ON (d.fkClient=bp.fkClient AND d.Id=bp.fkDocument AND d.TopSuppr=0 AND d.xProcessType=pt.Name)
+      WHERE pt.fkClient=%SESSION_ClientId%
+        AND bp.xType IN ('BpTacheDoc', 'BpTacheDocWkf', 'BpTacheDocFacWkf')
+        AND bp.fkUserEnCharge=%SESSION_UserId%
+        AND bp.xStatut = 'NonTraite'
+      GROUP BY pt.Name
+  UNION
+      SELECT
+        'actions' AS groupement
+        ,'Nouveau message'  AS libelle
+        ,'DOWN:/act_BpMsg_Create?SESSION_actBpMsgCreateMode=#et#SESSION_ctxBpMsgId=0'  AS lien
+        ,''  AS infoBulle
+        , 0 AS popup
+  UNION
+      SELECT
+        'Dossiers' AS groupement
+        ,'Tous les doc. non-traités'  AS libelle
+        ,'TRANS://..//act_AssTr_BpTacheDoc_List?SESSION_ProcessName=prc_DcDocRecus_ClassementAll#et#SESSION_ctxActAssTrBpTacheDocListFiltre=||NonTraite|%SESSION_ctxDate1mois%|%SESSION_ctxDateToday%'  AS lien
+        ,'Tous les doc. non-traités'  AS infoBulle
+        ,  0 AS popup
+
+    </sql>
+  </gauche>
+-->
+    <actions>
+    </actions>
+    <nouvellesActions>
+      <!-- <input libelle="Nouveau message" lien="DOWN:/act_BpMsg_Create?SESSION_actBpMsgCreateMode=#et#SESSION_ctxBpMsgId=0" /> -->
+    </nouvellesActions>
+    <dossiers>
+      <!-- <input libelle="Boîte de réception" lien="TRANS:/act_BpMsgRecu_List" /> -->
+      <!-- <input libelle="Brouillons" lien="TRANS:/act_BpMsgBrouillon_List" /> -->
+      <!-- <input libelle="Envoyés" lien="TRANS:/act_BpMsgEnvoye_List" /> -->
+    </dossiers>
+    <archives>
+      <input libelle="-" lien="TRANS:/act_BpWkfProcess_List?SESSION_FiltreName=||||||%SESSION_ctxDateYesterday%|%SESSION_ctxDateToday%||#et#SESSION_FiltreName_sqlString=AND doc.DCreation BETWEEN %SESSION_ctxDateYesterday% AND %SESSION_ctxDateToday% " />
+    </archives>
+  </gauche>
+  <zone titre="Messagerie : messages reçus" id="zone1">
+    <groupement>
+      <input id="listeTableau" liste="liste" />
+    </groupement>
+  </zone>
+</formConfigLayout>
+
+</user>
+</localhost>
+</form>

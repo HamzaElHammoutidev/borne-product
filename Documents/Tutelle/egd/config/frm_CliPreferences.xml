@@ -1,0 +1,316 @@
+<?xml version="1.0" encoding="utf-8"?>
+<form>
+  <localhost>
+    <user>
+
+      <passageSession>
+        <nom>PersonneId,ObligationId,BienId,CompteBancaireId</nom>
+        <valeur>null,null,null,null</valeur>
+      </passageSession>
+
+      <!-- ______________________________________________________
+            Configuration Zend du formulaire
+      ______________________________________________________ -->
+      <formConfig>
+        <name>frm_CliPreferences</name>
+        <!-- L'id html du formulaire : <form id="...  -->
+        <method>post</method>
+        <elements>
+          <!-- Eléments de la zone ZONE1  -->
+          <variables_session>
+            <type>textarea</type>
+            <options>
+              <readonly />
+              <value>Var session = ?</value>
+              <cols>100</cols>
+              <rows>1</rows>
+            </options>
+          </variables_session>
+
+          <note_01>
+            <type>textarea</type>
+            <options>
+              <readonly />
+              <value>Utilisez le menu de gauche pour naviguer dans les différents écrans
+              </value>
+              <cols>100</cols>
+              <rows>1</rows>
+            </options>
+          </note_01>
+          <note_02>
+            <type>textarea</type>
+            <options>
+              <readonly />
+              <value></value>
+              <cols>100</cols>
+              <rows>10</rows>
+            </options>
+          </note_02>
+
+        </elements>
+      </formConfig>
+      <!-- ________________ Configuration "métier" spécifique du formulaire ________________________ -->
+      <formConfigSql>
+        <defaultValues>
+          <!-- _________________ SQL de lecture du (ou des) objet(s) existant
+          __________________________ -->
+          <champsTexte>
+            <defautValue>
+              <sql>
+                <!-- ATTENTION Tous les champs rapportes par le SELECT doivent avoir un element de
+                meme nom --> SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null') , ' ;
+                UserId=',IFNULL(%SESSION_UserId%,'null') , ' ;
+                DossierId=',IFNULL(%SESSION_DossierId%,'null') , ' ;
+                PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null') , ' ;
+                PersonneId=',IFNULL(%SESSION_PersonneId%,'null') , ' ; ObligationId=',
+                IFNULL(%SESSION_ObligationId%,'null') ) AS variables_session; </sql>
+            </defautValue>
+          </champsTexte>
+          <!-- _________________ SQL d'alimentation des listes de références
+          _________________________ -->
+
+        </defaultValues>
+        <!-- ______________________  SQL d'alimentation des liens __________________________________ -->
+        <!--  <liens>
+        </liens>    -->
+        <!-- ______________________  SQL d'execution des actions ___________________________________ -->
+        <actions>
+          <submitValider>
+            <validation>
+            </validation>
+          </submitValider>
+        </actions>
+      </formConfigSql>
+      <!-- _________________________________________________________________________
+              Mise en page du formulaire
+      ______________________________________________________________________________ -->
+      <formConfigLayout>
+        <gauche>
+      <!-- <nouvellesActions> -->
+        <!-- <input libelle="Administrer les utilisateurs" lien="DOWN:/act_PeUser_List" /> -->
+        <!-- <input libelle="Dossiers favoris" lien="DOWN:/act_PrPrefAccueilListDos_List" /> -->
+      <!-- </nouvellesActions> -->
+      <!-- <dossiers> -->
+        <!--<input libelle="Préf. du compte" lien="DOWN:/act_CliPrefGeneral" />-->
+        <!-- <input libelle="Préf. des utilisateurs" lien="DOWN:/act_PeUser_Select" /> -->
+        <!-- <input libelle="Préf. des courriers" lien="DOWN:/act_EnEntite_Select" /> -->
+        <!-- <input libelle="Préf. DIPM" lien="DOWN:/act_PrPrefGenerique_List" /> -->
+        <!-- <input libelle="Préf. des check-lists" lien="DOWN:/act_PrPrefBpCptr_Select" /> -->
+        <!-- <input libelle="Préf. préavis contrats" lien="DOWN:/act_PrPrefPreaContrats_List" /> -->
+        <!-- <input libelle="Préf. tâches avancées" lien="DOWN:/act_PrPrefTachesAvancees_List" /> -->
+      <!-- </dossiers> -->
+     <sql>
+   SELECT  'Préférences utilisateurs'              AS groupement
+         , 'Administrer utilisateurs'              AS libelle
+         , 'DOWN:/act_PeUser_List'                 AS lien
+         , ''                                      AS infoBulle
+         ,  0                                      AS popup
+   UNION
+   SELECT  'Préférences utilisateurs'              AS groupement
+         , 'Dossiers favoris'                      AS libelle
+         , 'DOWN:/act_PrPrefAccueilListDos_List'   AS lien
+         , ''                                      AS infoBulle
+         ,  0                                      AS popup
+   UNION
+   SELECT  'Préférences utilisateurs'              AS groupement
+         , 'Administrer groupes messagerie'        AS libelle
+         , 'DOWN:/act_PrPrefMsgGrp_List'           AS lien
+         , ''                                      AS infoBulle
+         ,  0                                      AS popup
+     FROM (SELECT 1) a
+     WHERE IF(FIND_IN_SET('AGDMSG','%SESSION_Options%') > 0, 1, 0)
+   UNION
+   SELECT  'Préférences utilisateurs'              AS groupement
+         , 'Agenda'                                AS libelle
+         , 'DOWN:/act_BpAgdEntree_ListJour'        AS lien
+         , ''                                      AS infoBulle
+         ,  0                                      AS popup
+     FROM (SELECT 1) a
+     WHERE IF(FIND_IN_SET('AGDMSG','%SESSION_Options%') > 0, 1, 0)
+   UNION
+   SELECT  'Préférences utilisateurs'              AS groupement
+         , 'Préf. des utilisateurs'                AS libelle
+         , 'DOWN:/act_PeUser_Select'               AS lien
+         , ''                                      AS infoBulle
+         ,  0                                      AS popup
+   UNION
+    SELECT  'Préférences utilisateurs'             AS groupement
+          , 'Délégations'                          AS libelle
+          , 'DOWN:/act_BpOrgUsrUsr_List'           AS lien
+          , ''                                     AS infoBulle
+          ,  0                                     AS popup
+   UNION
+   SELECT  'Préférences compte client'             AS groupement
+         , 'Appels téléphoniques'                  AS libelle
+         , 'act_AssTr_TelAppelIn_List'             AS lien
+         , ''                                      AS infoBulle
+         ,  0                                      AS popup
+     FROM (SELECT 1) a
+     WHERE IF(FIND_IN_SET('TELPH','%SESSION_Options%') > 0, 1, 0)
+   UNION
+   SELECT  'Préférences compte client'             AS groupement
+         , 'Préf. rglt participations'             AS libelle
+         , 'DOWN:/act_EnEntite_Select?SESSION_ProcessName=prc_PrefAssConRglt'  AS lien
+         , ''                                      AS infoBulle
+         ,  0                                      AS popup
+   UNION
+   SELECT  'Préférences compte client'             AS groupement
+         , 'Préf. des check-lists'                 AS libelle
+         , 'DOWN:/act_PrPrefBpCptr_Select'         AS lien
+         , ''                                      AS infoBulle
+         ,  0                                      AS popup
+   UNION                                           
+      SELECT  'Préférences compte client'          AS groupement
+         , 'Préf. contrats'                        AS libelle
+         , 'DOWN:/act_PrPrefPreaContrats_List'     AS lien
+         , ''                                      AS infoBulle
+         ,  0                                      AS popup
+   UNION
+      SELECT  'Préférences compte client'          AS groupement
+         , 'Préf. collecteur documents'            AS libelle
+         , 'DOWN:/act_PrPrefProcessCollDoc_List'   AS lien
+         , ''                                      AS infoBulle
+         ,  0                                      AS popup
+      FROM (SELECT 1) a
+      WHERE IF(FIND_IN_SET('CXDOC','%SESSION_Options%') > 0, 1, 0) AND %SESSION_UserId% IN (721, 1780, 5307, 3946, 3950)
+   UNION
+   SELECT  'Préférences compte client'             AS groupement
+         , 'Préf. tâches avancées'                 AS libelle
+         , 'DOWN:/act_PrPrefTachesAvancees_List'   AS lien
+         , ''                                      AS infoBulle
+         ,  0                                      AS popup
+    FROM (SELECT 1) a
+    WHERE IF(FIND_IN_SET('TACHEV2','%SESSION_Options%') > 0, 1, 0)
+    UNION
+    SELECT "Préférences compte client"             AS groupement
+         , 'Préf. jours fériés'                    AS libelle
+         , 'DOWN:act_PrPrefGestJourFerie_List'     AS lien
+         , ''                                      AS infoBulle
+         , 0                                       AS popup
+    UNION
+    SELECT 'Préférences compte client'             AS groupement
+         , 'Préf. liens utiles'                    AS libelle
+         , 'DOWN:/act_PrPrefLiensUtiles_List'      AS lien
+         , ''                                      AS infoBulle
+         ,  0                                      AS popup
+    UNION
+    SELECT  'Préférences compte client'            AS groupement
+          , 'Liste des options'                    AS libelle
+          , 'DOWN:/act_PrPrefInfoClient_List?SESSION_FiltreName=%SESSION_ClientId%'   AS lien
+          , ''                                     AS infoBulle
+          ,  0                                     AS popup
+      FROM (SELECT 1) a
+      WHERE %SESSION_AfficheEcranConfigClient% = 1
+   UNION
+   SELECT  'Préférences compte client'             AS groupement
+         , 'Liste des constantes'                  AS libelle
+         , 'DOWN:/act_PrPrefConstantesClient_List?SESSION_ctxActPrPrefConstanceFiltre=%SESSION_ClientId%'   AS lien
+         , ''                                      AS infoBulle
+         ,  0                                      AS popup
+      FROM (SELECT 1) a
+      WHERE %SESSION_AfficheEcranConfigClient% = 1
+   UNION
+   SELECT  'Préférences compte client'             AS groupement
+         , 'Liste des préférences'                 AS libelle
+         , 'DOWN:/act_PrPrefPreference_List?SESSION_ctxActPrPrefPreferenceFiltre=%SESSION_ClientId%|||'   AS lien
+         , ''                                      AS infoBulle
+         ,  0                                      AS popup
+      FROM (SELECT 1) a
+      WHERE %SESSION_AfficheEcranConfigClient% = 1
+    <!-- DKH 11/05/2023 -->
+    UNION
+      SELECT 'Préférences compte client'           AS groupement
+         , 'Préf. participation'                   AS libelle
+         , 'DOWN:/act_PrPrefParticipation_List'    AS lien
+         , ''                                      AS infoBulle
+         ,  0                                      AS popup
+    <!-- FIN DKH -->
+   UNION
+   SELECT  'Préférences compte client'             AS groupement
+         , 'Préf. processus GED'                   AS libelle
+         , 'DOWN:/act_PrPrefProcGED_List'          AS lien
+         , ''                                      AS infoBulle
+         ,  0                                      AS popup
+      FROM (SELECT 1) a
+      WHERE IF(FIND_IN_SET('GED','%SESSION_Options%') > 0, 1, 0) AND IF(FIND_IN_SET('GED_WF','%SESSION_Options%') > 0, 0, 1)
+   <!-- DKH 01/08/2024 -->
+   UNION
+   SELECT 'Préférences compte client'              AS groupement
+        , 'Préf. plan comptable'                   AS libelle
+        , 'DOWN:/act_PrPrefPlanCompta_List?SESSION_ctxPrPrefPlanCompta_Filtre=||||'      AS lien
+        , ''                                       AS infoBulle
+        ,  0                                       AS popup
+   FROM (SELECT 1) a
+   WHERE %SESSION_UserId% IN (1780, 5307, 4452)
+    <!-- FIN DKH -->
+   UNION
+   SELECT  'Courriers / Rapports'                  AS groupement
+         , 'Préf. Courriers Entités'               AS libelle
+         , 'DOWN:/act_EnEntite_Select'             AS lien
+         , ''                                      AS infoBulle
+         ,  0                                      AS popup
+   UNION
+   SELECT  'Courriers / Rapports'                  AS groupement
+         , 'Préf. Rapports Entités'                AS libelle
+         , 'DOWN:/act_EnEntite_Select'             AS lien
+         , ''                                      AS infoBulle
+         ,  0                                      AS popup
+   UNION
+   SELECT  'Courriers / Rapports'                  AS groupement
+         , 'Préf. Chapitre DIPM'                   AS libelle
+         , 'DOWN:/act_PrPrefChapitreRapport_List?SESSION_ctxActPrPrefChapitreRapport=|1|'                    AS lien
+         , ''                                      AS infoBulle
+         ,  0                                      AS popup
+   UNION
+   SELECT  'Courriers / Rapports'                  AS groupement
+         , 'Préf. texte DIPM'                      AS libelle
+         , 'DOWN:/act_PrPrefGenerique_List'        AS lien
+         , ''                                      AS infoBulle
+         ,  0                                      AS popup
+  UNION
+   SELECT  'Courriers / Rapports'                  AS groupement
+         , 'Préf. Chapitre CRG'                    AS libelle
+         , 'DOWN:/act_PrPrefChapitreRapport_List?SESSION_ctxActPrPrefChapitreRapport=|2|'                    AS lien
+         , ''                                      AS infoBulle
+         ,  0                                      AS popup
+  UNION
+   SELECT  'Courriers / Rapports'                  AS groupement
+         , 'Préf. Chapitre IP'                     AS libelle
+         , 'DOWN:/act_PrPrefChapitreRapport_List?SESSION_ctxActPrPrefChapitreRapport=|3|'                   AS lien
+         , ''                                      AS infoBulle
+         ,  0                                      AS popup
+  UNION
+    SELECT 'Courriers / Rapports'                     AS groupement
+    , 'Préf. Rapports publics'                        AS libelle
+    , 'DOWN:/act_PrPrefRapportPub_List'               AS lien
+    , 'Préférences des modèles de rapports publics'   AS infoBulle
+    , 0 AS popup
+  UNION
+   (SELECT 'Workflow courriers sortants'              AS groupement
+         , 'Liste des règles de diffusion'            AS libelle
+         , 'DOWN:/act_PrPrefProfilDiffCourWkf_List'   AS lien
+         , ''                                         AS infoBulle
+         ,  0                                         AS popup
+     FROM bp_wkf_run_abonnement
+     WHERE fkClient = %SESSION_ClientId%
+     AND xType = 'WkfAbtEvtNewObj'
+     AND Evt_xType = 'BpEvtSurDoc'
+     AND Evt_xNature = 'Create'
+     AND Evt_Obj_xType = 'DcCourrierEmis'
+     AND Evt_Obj_xNature = 'CourrierEmis'
+     AND IF(FIND_IN_SET('GED_WF','%SESSION_Options%') > 0, 1, 0)
+     LIMIT 1);
+    </sql>
+    </gauche>
+        <zone titre="Préférences" id="zone1">
+          <groupement alignement="vertical">
+            <!--   <input id="variables_session" type="note" /> -->
+            <input id="note_01" type="note" />
+            <!--   <input id="note_02" type="note"/>  -->
+          </groupement>
+        </zone>
+
+      </formConfigLayout>
+    </user>
+  </localhost>
+</form>

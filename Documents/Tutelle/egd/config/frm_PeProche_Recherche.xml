@@ -1,0 +1,309 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+      <passageSession>
+        <nom></nom>
+        <valeur></valeur>
+      </passageSession>
+
+      <!-- _______________	Configuration Zend du formulaire 
+      __________________________________________________________________ -->
+
+      <formConfig>
+        <name>frm_PeProche_Recherche</name>		<!-- L'id html du formulaire : <form id="...  -->
+        <method>post</method>
+        <elements>
+        <!-- ____________________________   ZONE DE TABLEAU CLIQUABLE ___________________________________ -->
+
+          <variables_session>
+            <type>textarea</type>
+            <options>
+              <readonly/>
+              <value>Var session = ?</value>
+              <cols>100</cols> <rows>1</rows>
+            </options>
+          </variables_session>
+
+          <!-- listeTableau va contenir par la suite le tableau.
+           Il faut toujours mettre une balise type, contenant l'information "textarea" -->
+          <note_01>
+            <type>textarea</type>
+              <options>
+                <readonly/>
+                <value>Entrez dans l'un des champs ci-dessous une chaîne de caractères à rechercher</value>
+                <cols>100</cols>
+                <rows>1</rows>
+              </options>
+          </note_01>
+          <e_nom_recherche>
+            <type>text</type>
+            <options>
+              <label>Nom/Prénom</label>
+            </options>
+          </e_nom_recherche>
+          <e_adresse_recherche>
+            <type>text</type>
+            <options>
+              <label>Adresse</label>
+            </options>
+          </e_adresse_recherche>
+          <e_rib>
+            <type>text</type>
+            <options>
+              <label>IBAN</label>
+            </options>
+          </e_rib>
+          <e_commentaires>
+            <type>text</type>
+            <options>
+              <label>Commentaires</label>
+            </options>
+          </e_commentaires>
+          <e_tel>
+            <type>text</type>
+            <options>
+              <label>Tél.</label>
+            </options>
+          </e_tel>
+          <e_mail>
+            <type>text</type>
+            <options>
+              <label>Mail</label>
+            </options>
+          </e_mail>
+          
+          <e_fkDossier>
+            <type>Text</type>
+            <options>
+              <label>Dossier</label>
+            </options>
+          </e_fkDossier>
+
+          <e_fkUser>
+            <type>text</type>
+            <options>
+              <label>En charge</label>
+            </options>
+          </e_fkUser>
+          
+          <e_lien_xnature>
+            <type>Text</type>
+            <options>
+              <label>Lien</label>
+            </options>
+          </e_lien_xnature>
+          
+          <e_date_naissance>
+            <type>customElement</type>
+            <options>
+              <validators>
+                      <isDate>
+                          <validator>Date</validator>
+                      </isDate>
+                      </validators>
+              <label>Date de naissance</label>
+            </options>
+          </e_date_naissance>
+          <e_date_deces>
+            <type>customElement</type>
+            <options>
+              <validators>
+                      <isDate>
+                          <validator>Date</validator>
+                      </isDate>
+                      </validators>
+              <label>Date de décès</label>
+            </options>
+          </e_date_deces>
+          <submitSauver>
+            <type>submit</type>
+            <options>
+              <label>Rechercher</label>
+            </options>
+          </submitSauver>
+          <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Annuler</label>
+            </options>
+          </submitAnnuler>
+        </elements>
+      </formConfig>
+      
+      <!-- ______________________________________________________________________
+
+          Configuration "métier" spécifique du formulaire
+      ____________________________________________________________________________ -->
+
+      <formConfigSql>
+        <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+        <defaultValues>
+          <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+          <champsTexte>
+            <defautValue>
+              <sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+                , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+                , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+                , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+                , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+                , ' ; ctxActPeProcheRecherche=',IFNULL('%SESSION_ctxActPeProcheRecherche%','null')
+            <!--    , ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')  -->
+              ) AS variables_session;
+              </sql>
+            </defautValue>
+            <defautValue>
+              <sql>
+                SELECT ExtractString('%SESSION_ctxActPeProcheRecherche%', '|', 1) AS e_nom_recherche,
+                      ExtractString('%SESSION_ctxActPeProcheRecherche%', '|', 2) AS e_adresse_recherche,
+                      ExtractString('%SESSION_ctxActPeProcheRecherche%', '|', 3) AS e_rib,
+                      ExtractString('%SESSION_ctxActPeProcheRecherche%', '|', 4) AS e_commentaires,
+                      ExtractString('%SESSION_ctxActPeProcheRecherche%', '|', 5) AS e_tel,
+                      ExtractString('%SESSION_ctxActPeProcheRecherche%', '|', 6) AS e_mail,
+                      DATE_FORMAT(ExtractString('%SESSION_ctxActPeProcheRecherche%', '|', 7),'%%d/%%m/%%Y') AS e_date_naissance,
+                      DATE_FORMAT(ExtractString('%SESSION_ctxActPeProcheRecherche%', '|', 8),'%%d/%%m/%%Y') AS e_date_deces,
+                      ExtractString('%SESSION_ctxActPeProcheRecherche%', '|', 9) AS e_lien_xnature,
+                      ExtractString('%SESSION_ctxActPeProcheRecherche%', '|', 10) AS e_fkDossier,
+                      ExtractString('%SESSION_ctxActPeProcheRecherche%', '|', 11) AS e_fkUser;
+              </sql>
+            </defautValue>
+      
+            <defautValue for="e_lien_xnature" liste="liste" execution="noExecution">
+              <sql>
+                SELECT Name, LibelleLong, Groupe FROM nmlienprochetype ORDER BY Ordre, Groupe, LibelleLong;
+              </sql>
+              <valueCol>Name</valueCol>
+              <labelCol>LibelleLong</labelCol>
+              <group>Groupe</group>
+            </defautValue>
+          
+            <defautValue for="e_fkUser" liste="liste" execution="noExecution">
+              <sql>
+                (SELECT j.jos_users_id AS id
+                , j.denomination_NP_initiale AS Name
+                , j.fon_libelle AS cadregroup
+                  FROM peusers_shortread_profil j
+                  WHERE j.fkClient=%SESSION_ClientId% order by j.fon_id,j.name);
+              </sql>
+              <valueCol>id</valueCol>
+              <labelCol>Name</labelCol>
+              <group>cadregroup</group>
+              <pHolderLabel>TOUS</pHolderLabel>
+              <pHolderValue>null</pHolderValue>
+            </defautValue>
+
+            <defautValue for="e_fkDossier" liste="liste">
+              <sql>
+                SELECT do.Id AS Id
+                  , CONCAT(pe.Denomination_NP, IFNULL(CONCAT(' (',do.ref,')'),'')) AS Intitule
+                  , IF(do.TopArchive=0,'Actif','Archivé') AS cadregroup
+                FROM peprotegee_shortread pe
+                JOIN do_dossier do ON (do.fkClient=pe.fkClient AND do.Id=pe.fkDossier)
+                JOIN hab_user_acces_c hab ON hab.fkClient=do.fkClient AND hab.fkUser=%SESSION_UserId% AND hab.xType='habUsrDosAcces' AND topListeTrans='1' AND hab.fkDossier=do.Id
+                WHERE pe.fkClient=%SESSION_ClientId%
+                ORDER BY cadregroup, Intitule;
+              </sql>
+              <valueCol>Id</valueCol>
+              <labelCol>Intitule</labelCol>
+              <group>cadregroup</group>
+              <pHolderLabel>TOUS</pHolderLabel>
+              <pHolderValue>null</pHolderValue>
+            </defautValue>
+          </champsTexte>
+
+          <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+          <listesReference>
+          </listesReference>
+        </defaultValues>
+        
+        <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+        <liens>
+        </liens>
+
+        <!-- _________________________________    SQL des actions     _____________________________________________ -->
+        <actions>
+          <submitSauver>
+            <prevalidation></prevalidation>
+            <validation>
+              <sql>
+                CALL PS_Charge_5_VariableSession_Val(@xml
+                    , 'ctxActPeProcheRecherche', CONCAT_WS('|'
+                    ,IFNULL(%FIELD_e_nom_recherche%,'')
+                    ,IFNULL(%FIELD_e_adresse_recherche%,'')
+                    ,IFNULL(%FIELD_e_rib%,'')
+                    ,IFNULL(%FIELD_e_commentaires%,'')
+                    ,IFNULL(%FIELD_e_tel%,'')
+                    ,IFNULL(%FIELD_e_mail%,'')
+                    ,IFNULL(%FIELD_e_date_naissance%,'')
+                    ,IFNULL(%FIELD_e_date_deces%,'')
+                    ,IFNULL(%FIELD_e_lien_xnature%,'')
+                    ,IFNULL(%FIELD_e_fkDossier%,'')
+                    ,IFNULL(%FIELD_e_fkUser%,'')
+                    )
+                    , NULL, NULL
+                    , NULL, NULL
+                    , NULL, NULL
+                    , 'ctxActPeProcheRecherche_sqlString', fn_Pe_ExtractStringToSQL('frm_PeProche_Recherche', CONCAT_WS('|'
+                    ,IFNULL(%FIELD_e_nom_recherche%,'')
+                    ,IFNULL(%FIELD_e_adresse_recherche%,'')
+                    ,IFNULL(%FIELD_e_rib%,'')
+                    ,IFNULL(%FIELD_e_commentaires%,'')
+                    ,IFNULL(%FIELD_e_tel%,'')
+                    ,IFNULL(%FIELD_e_mail%,'')
+                    ,IFNULL(%FIELD_e_date_naissance%,'')
+                    ,IFNULL(%FIELD_e_date_deces%,'')
+                    ,IFNULL(%FIELD_e_lien_xnature%,'')
+                    ,IFNULL(%FIELD_e_fkDossier%,'')
+                    ,IFNULL(%FIELD_e_fkUser%,'')
+                    ))
+                    );
+                SELECT @xml;
+              </sql>
+            </validation>
+          </submitSauver>
+        </actions>
+      </formConfigSql>
+      
+      <!-- ______________________________________________________________________
+
+              Mise en page du formulaire
+      _________________________________________________________________________ -->
+      <formConfigLayout>
+        <gauche>
+          <dossiers>
+          <input libelle="Tous les proches" lien="DOWN:act_PeProche_RechercheResult?SESSION_ctxActPeProcheRecherche=#et#SESSION_ctxActPeProcheRecherche_sqlString=" />
+          </dossiers>
+        </gauche>
+        <zone titre="Rechercher un proche" id="zone1">
+          <groupement>
+            <input id="note_01" type="note"/>
+          </groupement>
+          
+          <groupement>
+          <input id="e_fkDossier" taille="large" class="ListeAutoComplete" />
+           <input id="e_fkUser" taille="large" class="ListeAutoComplete"/>
+          </groupement>
+          
+          <groupement>
+            <input id="e_nom_recherche" taille="xl" />
+            <input id="e_tel" taille="xl" />
+          </groupement>
+          <groupement>
+            <input id="e_adresse_recherche" taille="xl" />
+            <input id="e_mail" taille="xl" />
+          </groupement>
+          <groupement>
+            <input id="e_rib" taille="xl" />
+            <input id="e_date_naissance" date="both" />
+          </groupement>
+          <groupement>
+            <input id="e_lien_xnature" taille="large" class="ListeAutoComplete"/>
+            <input id="e_date_deces" date="both" />
+          </groupement>
+          <groupement>
+            <input id="e_commentaires" taille="xl" />
+          </groupement>
+        </zone>
+      </formConfigLayout>
+    </user>
+  </localhost>
+</form>

@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+			<!-- ______________________________________________________
+
+						Configuration Zend du formulaire
+			______________________________________________________ -->
+
+			<formConfig>
+				<name>frm_PrPrefDossCptesSoldeMax_Delete</name><!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method>
+				<elements>
+
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+
+					<e_Denomination>
+            <type>textarea</type>
+            <options>
+              <readonly/>
+              <cols>100</cols><!-- KLEE: A ne pas changer -->
+							<rows>6</rows>
+            </options>
+          </e_Denomination>
+
+					<xType>
+						<type>hidden</type>
+					</xType>
+
+				<!-- Les boutons de niveau formulaire -->
+					<submitValider>
+						<type>submit</type>
+						<options>
+							<label>Valider</label>
+						</options>
+					</submitValider>
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>
+				</elements>
+			</formConfig>
+
+			<!-- ________________ Configuration "métier" spécifique du formulaire ______________________ -->
+			<formConfigSql>
+				<defaultValues>
+					<!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+					<champsTexte>
+						<defautValue>
+							<sql>
+							   SELECT CONCAT('Voulez-vous vraiment supprimer la préférence de seuil suivant ?\n\n- Dossier : ',v_dossier,'\n- Type mesure : ',v_Mesure,'\n- Type compte bancaire : ',v_Compte_Bancaire,'\n- Valeur : ',e_Seuil) AS e_Denomination FROM (
+										SELECT
+											IF( ExtractString('%POST_id2delete%', '|', 2) = '0'
+												, 'Tous'
+												, (
+														SELECT if(t.fkuser is not null
+																,replace(ifnull(pp_Concat_Denomination_NP_v2(pe.xCivilite,pe.Prenom,pe.Nom,pe.NomUsage),''),' ','#et#nbsp;')
+																,'Accès Non Autorisé')
+														 FROM do_dossier d
+														 LEFT JOIN pe_personne pe ON pe.fkclient=d.fkClient AND pe.ID=d.fkPersProtegee
+														 LEFT JOIN (
+																	SELECT fkclient,fkdossier,fkuser FROM hab_user_acces_c
+																	WHERE fkclient=%SESSION_ClientId%
+																	AND xType='habUsrDosAcces' AND fkdossier>0 AND toparchive=0 AND fkuser=%SESSION_UserId%
+														 )t  ON (t.fkclient=d.fkclient AND t.fkdossier=d.id)
+														 WHERE d.fkClient=%SESSION_ClientId%
+															AND d.id = ExtractString('%POST_id2delete%', '|', 2)
+												)
+											) AS v_dossier,
+											IF( ExtractString('%POST_id2delete%', '|', 3) = '*'
+												, 'Tous'
+												, (
+													SELECT Libelle  FROM mm_entite mes
+													WHERE ((EstFilleDe(mes.Name, 'ObMesureProtection') AND mes.Name !='ObMesureProtection') or mes.Name is null)
+													and  mes.Name=ExtractString('%POST_id2delete%', '|', 3)
+												)
+											) AS v_Mesure,
+											IF( ExtractString('%POST_id2delete%', '|', 4) = '*'
+												, 'Tous'
+												, (
+													SELECT LibelleLong  FROM nmcptebqtype cpte
+													WHERE cpte.Groupe='Compte bancaire'
+													 and  cpte.Name=ExtractString('%POST_id2delete%', '|', 4)
+												)
+											) AS v_Compte_Bancaire,(
+					              SELECT valeur
+					              FROM tr_preference p
+					              where p.fkClient       = ExtractString('%POST_id2delete%', '|', 1)
+					              AND p.fkDossier        = ExtractString('%POST_id2delete%', '|', 2)
+					              AND p.Validite_xType   = ExtractString('%POST_id2delete%', '|', 3)
+					              AND p.Validite_xNature = ExtractString('%POST_id2delete%', '|', 4)
+					              AND p.Name='CpteBanqueSoldeMax'
+					            ) AS e_Seuil
+										)t;
+							</sql>
+						</defautValue>
+					</champsTexte>
+					<!-- _________________ SQL d'alimentation des listes de références _________________________ -->
+					<listesReference>
+					</listesReference>
+				</defaultValues>
+
+				<!-- ______________________	SQL d'alimentation des liens __________________________________ -->
+			<!--	<liens>
+				</liens>		-->
+
+				<!-- ______________________	SQL d'execution des actions ___________________________________ -->
+				<actions>
+					<submitValider>
+						<validation>
+              <sql>
+								 CALL PS_PrPrefDossCptesSoldeSeuil_Delete_Val(@xml, %SESSION_UserId%, %SESSION_ClientId%, ExtractString('%POST_id2delete%', '|', 2),ExtractString('%POST_id2delete%', '|', 3),ExtractString('%POST_id2delete%', '|', 4),'CpteBanqueSoldeMax');
+                 	 SELECT @xml;									 									 
+							</sql>
+						</validation>
+					</submitValider>
+				</actions>
+			</formConfigSql>
+
+			<!-- _________________________________________________________________________
+							Mise en page du formulaire
+			______________________________________________________________________________ -->
+			<formConfigLayout>
+				<zone titre="Suppression" id="zone1">
+					<groupement type="static">
+						<input id="e_Denomination"/>
+					</groupement>
+				</zone>
+			</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

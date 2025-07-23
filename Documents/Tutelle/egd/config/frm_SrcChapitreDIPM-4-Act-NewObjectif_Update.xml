@@ -1,0 +1,194 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+			<passageSession>
+				<nom></nom>
+				<valeur></valeur>
+			</passageSession>
+			
+		<!--*****************************************************************************
+			*********  Partie 1 (formConfig): Configuration Zend du formulaire  *********-->
+			<formConfig>
+				<name>frm_SrcChapitreDIPM-4-Act-NewObjectif_Update</name>
+				<method>post</method>
+				<elements>
+
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+					
+					<Intitule>
+						<type>text</type>
+						<options>
+							<label>Intitulé</label>
+						</options>
+					</Intitule>
+
+					<Avancement>
+						<type>textarea</type>
+						<options>
+							<label>Avancement</label>
+							<cols>75</cols> <rows>5</rows>
+						</options>
+					</Avancement>
+
+					<xDecision>
+						<type>Select</type>
+						<options>
+							<label>Décision</label>
+						</options>
+					</xDecision>
+
+					<Ordre>
+						<type>text</type>
+						<options>
+							<label>Ordre</label>
+						</options>
+					</Ordre>
+
+					<Objectif>
+						<type>textarea</type>
+						<options>
+							<label>Objectif</label>
+							<cols>75</cols> <rows>5</rows>
+						</options>
+					</Objectif>
+
+					<ActionsMP>
+						<type>textarea</type>
+						<options>
+							<label>Actions MP</label>
+							<cols>75</cols> <rows>5</rows>
+						</options>
+					</ActionsMP>
+
+					<ActionsMJPM>
+						<type>textarea</type>
+						<options>
+							<label>Actions MJPM</label>
+							<cols>75</cols> <rows>5</rows>
+						</options>
+					</ActionsMJPM>
+
+					<Commentaires>
+						<type>textarea</type>
+						<options>
+							<label>Actions à mener</label>
+							<cols>75</cols> <rows>5</rows>
+						</options>
+					</Commentaires>
+					
+				<!-- Les boutons de niveau formulaire -->
+					<submitSauver>
+						<type>submit</type>
+						<options>
+							<label>Valider</label>
+						</options>
+					</submitSauver>
+					
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>
+
+				</elements>
+			</formConfig>
+			
+		<!--*******************************************************************************************
+			*******  Partie 2 (formConfigSql): Configuration "métier" spécifique du formulaire  *******-->
+			<formConfigSql><!-- Exemple d'architecture pour les requêtes SQL -->
+			<!--******** Si aiguillage statique **********-->
+			<!--****** SQL d'alimentation des champs *****-->
+				<defaultValues>
+					<!-- Lecture de l'objet présenté par le formulaire  -->
+					<champsTexte>
+						<defautValue>
+							<sql>
+							SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+								, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+								, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+								, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+								, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+								, ' ; POST_id2update=',IFNULL(%POST_id2update%,'null')
+							) AS variables_session ;
+							</sql>
+						</defautValue>
+						<defautValue>
+							<sql>
+								SELECT  Intitule		AS Intitule
+									  , Avancement		AS Avancement
+									  , xDecision		AS xDecision
+									  , Ordre			AS Ordre
+									  , Objectif		AS Objectif
+									  , ActionsMP		AS ActionsMP
+									  , ActionsMJPM		AS ActionsMJPM
+									  , Commentaires	AS Commentaires
+								FROM assdipm_objectif
+								WHERE fkClient = %SESSION_ClientId%
+								  AND fkDossier = %SESSION_DossierId%
+								  AND Id=%POST_id2update%;
+							</sql>
+						</defautValue>
+					</champsTexte>
+
+					<!-- 	Contenu des listes de références -->
+					<listesReference>
+						<!-- Liste des champs devant faire l'objet d'une requête SQL pour alimentation -->
+					</listesReference>
+				</defaultValues>
+
+			<!--********** SQL des actions **********-->
+				<actions>
+					<submitSauver>
+						<prevalidation>
+						</prevalidation>
+						<validation>
+							<sql>
+								CALL PS_SrcChapitreDIPM4Act_Objectif_Update_val(@xml, %SESSION_UserId%, %SESSION_ClientId%, %SESSION_DossierId%
+																				, %POST_id2update%
+																				, %FIELD_Intitule%
+																				, %FIELD_Objectif%
+																				, %FIELD_xDecision%
+																				, %FIELD_Ordre%
+																				, %FIELD_Avancement%
+																				, %FIELD_ActionsMP%
+																				, %FIELD_ActionsMJPM%
+																				, %FIELD_Commentaires%
+								);
+							 	SELECT @xml;
+							</sql>
+						</validation>
+					</submitSauver>
+				</actions>
+			</formConfigSql>
+
+		<!--*****************************************************************************
+			*********  Partie 3 (formConfigLayout): Mise en page du formulaire  *********-->
+			<formConfigLayout>
+				<zone titre="DIPM - Nouvel objectif">
+			<!--		<groupement>
+						<input id="variables_session" type="note" />
+					</groupement>		-->
+					<groupement>
+						<input id="Intitule" taille="xl"/>
+						<input id="Ordre" taille="xs"/>
+					</groupement>
+					<groupement>
+						<input id="Objectif" taille="xl"/>
+					</groupement>
+					<groupement>
+						<input id="Commentaires" taille="xl"/>
+					</groupement>
+				</zone>
+			</formConfigLayout>
+			
+		</user>
+	</localhost>
+</form>

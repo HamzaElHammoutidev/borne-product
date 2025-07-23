@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+		
+			<!-- ______________________________________________________
+
+						Configuration Zend du formulaire
+			______________________________________________________ -->
+			
+			<formConfig>
+				<name>frm_BpTacheV2_UpdateStatut</name><!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method>
+				<elements>
+
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+
+				<!-- Les boutons de niveau formulaire -->
+					<submitValider>
+						<type>submit</type>
+						<options>
+							<label>Valider</label>
+						</options>
+					</submitValider>
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>
+				</elements>
+			</formConfig>
+			
+			<!-- ________________ Configuration "métier" spécifique du formulaire ______________________ -->
+			<formConfigSql>
+				<defaultValues>
+					<!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+					<champsTexte>
+					</champsTexte>
+					<!-- _________________ SQL d'alimentation des listes de références _________________________ -->
+					<listesReference>
+					</listesReference>
+				</defaultValues>
+		
+				<defautValuesHtml>		  
+					<defautValue for="e_Info">
+						<sql>   SELECT
+									CONCAT (
+											  'Toute clôture est définitive&lt;br/&gt;&lt;br/&gt;Voulez-vous vraiment clôturer l''étape "'
+											, IFNULL(te.Intitule,'')
+											, '" ?'
+										) AS e_verrou
+									,  'Rq : Vous serez indiqué comme l''utilisateur ayant fait la tâche.' AS e_conditions
+								FROM bp_tacheetape te
+								WHERE te.fkClient = %SESSION_ClientId% AND te.fkDossier = %SESSION_DossierId% AND te.Id=%POST_id2update%;
+							</sql>
+						<html>
+							<div class="font_default_color">
+								<fieldset title="">
+								  <b>
+									  <p style="color:red">
+										<var>e_verrou</var><br/>
+									  </p><br/>
+								  </b>
+								  <p><var>e_conditions</var></p><br/>
+								  <!-- <b><p>Si vous souhaitez la modifier, merci de la changer ci-dessous :</p></b>	 -->
+								</fieldset>
+							</div>
+						</html>
+					</defautValue>
+				</defautValuesHtml>
+
+				<!-- ______________________	SQL d'alimentation des liens __________________________________ -->
+			<!--	<liens>
+				</liens>		-->
+
+				<!-- ______________________	SQL d'execution des actions ___________________________________ -->
+				<actions>
+					<submitValider>
+						<validation>
+							<sql>
+								CALL PS_BpTacheV2_UpdateStatut_Val(@xml
+									, %SESSION_UserId%
+									, %SESSION_ClientId%
+									, %SESSION_DossierId%
+									, %POST_id2update%); 
+								SELECT @xml;
+							</sql>
+						</validation>
+					</submitValider>
+				</actions>
+			</formConfigSql>
+			
+			<!-- _________________________________________________________________________
+							Mise en page du formulaire
+			______________________________________________________________________________ -->
+			<formConfigLayout>
+				<zone titre="Validation" id="zone1">
+					<groupement type="vertical">
+						<html id="e_Info" />
+					</groupement>
+				</zone>
+			</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

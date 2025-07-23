@@ -1,0 +1,275 @@
+<?php
+echo $this->docType();
+// Base de l'url pour les images
+$baseUrl = $this->baseUrl();
+?>
+<script type="text/javascript"> 
+	function souligne(element)
+	{
+		//element.style.textDecoration = "underline";
+		//if(element.style.textDecoration == "underline"?"none":"underline";
+		switch (element.style.textDecoration)
+		{
+			case "underline": element.style.textDecoration = "none";
+			break;
+			
+			case "none": element.style.textDecoration = "underline";
+			break;
+			default: element.style.textDecoration = "underline";
+		}
+	}
+	
+	/* Génération du poup de zoom pour la vignette du document */
+	function popvignette(nom,adresse){
+		var nompopup = 'Vignette';
+		if (/Firefox[\/\s](\d+\.\d+)/.test(navigator.userAgent)){
+			nompopup = 'popup'+nom;
+		}
+		w=open("",nompopup,'width=800,height=800,directories=no,menubar=no,toolbar=no,location=no,status=no,scrollbars=yes,resizable=no,top=50,left=700');	
+		w.document.write("<TITLE>Vignette : "+nom+"</TITLE>");
+		w.document.write("<BODY>");
+		w.document.write("<img src=\"<?php echo repertoire_client_court?>"+adresse+"\" alt=\""+nom+"\" border=\"0px\" />");
+		w.document.write("</BODY>");
+		w.document.close();
+
+	}
+
+	/* soumission du formulaire */
+	function subfusion(etat){
+		document.getElementById('etatfusion').value = etat;
+		document.getElementById('formfusion').submit();
+	}
+
+	/* Contrôle des doublons sur l'ordre des documents à fusionner boite d'alert javascript d'avertissement */
+	<?php $json = Zend_Json::encode($this->javasession); ?>
+	function ordrecontrole(valordre,id)
+	{
+		//alert(valordre);
+		var flag = 0;
+		var select = document.getElementsByTagName('select');
+		var tabsession = <?php echo $json; ?>;
+		//alert(tabsession);
+		if('' != valordre)
+		{
+			if(null != tabsession)
+			{
+				var lgth = tabsession.length;
+				for(var i=0;i<lgth;i++)
+				{
+					if(tabsession[i] == valordre)
+					{
+						flag++;
+					}
+				}
+			}
+			for (var i=0; i<select.length; i++) 
+			{
+				if (select[i].name=="select[]")
+				{
+					if(select[i].value == valordre)
+					{
+						flag++;
+					}
+				}
+			}
+			if(flag > 1)
+			{
+				alert('Cet ordre est déjà sélectionné !');
+				document.getElementById(id).value='';
+			}
+		}
+	}
+</script>
+<?php 
+include_once 'entete.phtml';
+
+if(strtolower($session->typeAction) != "monbureau")
+{
+	include_once 'menu.phtml';
+}
+else
+{
+?>
+</div><!-- a enlever si rajout menu.phtml-->
+<?php
+}
+?>
+
+	<div id="corps">
+	<div class="englobeFormulaire">
+	  <div id="colgauche">
+		<div class="zone">
+			<div class="debut"></div>
+			<h3 class="vert"> Actions</h3>
+			<?php 
+			$actionFusion = base64_encode(urlencode('TRANS:/act_DcDocRecus_Fusion'));
+			$actionClassement = base64_encode(urlencode('TRANS:/act_DcDocRecus_Classement'));
+			$actionChargement = base64_encode(urlencode('TRANS:/act_DcDocRecus_Chargement'));	
+			?>
+			<h4><a href="<?php echo $this->url(array('action'=>'index', 'controller'=>'index', 'xml'=>$actionClassement),null,true);?>">Classement de documents</a></h4>
+			<h4><a href="<?php echo $this->url(array('action'=>'index', 'controller'=>'index', 'xml'=>$actionChargement),null,true);?>">Chargement de documents</a></h4>
+			<h4><a href="<?php echo $this->url(array('action'=>'index', 'controller'=>'index', 'xml'=>$actionFusion),null,true);?>">Fusion de documents</a></h4>
+		</div>
+	</div>
+	</div>
+		<!-- <div id="colcentre">-->
+		<div id="colcentre">
+		<h3 class="vert">Fusion de documents</h3>
+			<form id="formfusion" style="background-image:none;" method="POST" action="">				
+			<div class="zone">
+				<div class="intzone">
+					<div class="clear debutDeZone"/></div>
+					
+							<input type="hidden" id="etatfusion" name="etatfusion" value="<?php echo $this->etatfusion; ?>" />
+							<div style="display:block;float:left;width:540px;">
+								<div style="display:block;float:left;margin-top:3px;">Filtre :</div>
+								<div style="display:block;float:left;margin-left:10px;">
+									<select name="filtre" onchange="javascript:subfusion('filtre');" >
+										<option value="tous" <?php if($this->filtrecheck == 'tous') echo 'selected=selected'; ?>>Tous les documents</option>
+										<option value="classe" <?php if($this->filtrecheck == 'classe') echo 'selected=selected'; ?>>Documents classés</option>
+										<option value="parclasse" <?php if($this->filtrecheck == 'parclasse') echo 'selected=selected'; ?>>Documents partiellements classés</option>
+										<option value="noclasse" <?php if($this->filtrecheck == 'noclasse') echo 'selected=selected'; ?>>Document non classés</option>
+									</select>
+								</div><div class="clear"></div>
+							</div>
+						<?php if(empty($this->messageretour)){ ?>
+							<div style="display;block;float:left;width:540px;margin-top:10px;">
+								<div style="display:block;float:left;margin-top:3px;">Nom du document de fusion (sans l'extension ".pdf") :</div>
+								<input type="text" id="nomdocfusion" name="nomdocfusion" value="<?php if(!empty($session->navpaginator['nomfusion'])){ echo $session->navpaginator['nomfusion']; } ?>" style="margin-left:10px;width:120px;" />
+								<input type="button" id="fusion" name="fusion" value="Fusionner" style="margin-left:10px;height:23px;text-align:center;" onclick="javascript:subfusion('fusion');" />
+							</div>
+							<?php 
+							$nbligne = $this->nbligne;
+							$style='';
+							$style_nomFichier = "";
+							if($nbligne < 10)
+							{
+								$style = " style='width:46px;'";
+							}
+							elseif($nbligne < 100)
+							{
+								$style = " style='width:49px;'";
+							}
+							elseif($nbligne < 1000)
+							{
+								$style = " style='width:50px;'";
+							}
+							elseif($nbligne < 10000)
+							{
+								$style = " style='width:53px;'";
+								$style_nomFichier = " style='width:287px;'";
+							}
+							elseif($nbligne < 100000)
+							{
+								$style = " style='width:59px;'";
+								$style_nomFichier = " style='width:281px;'";
+							}
+							// Pagination
+							echo "<div style=\"display;block;float:left;width:540px;margin-top:20px;text-align:center;\">".$this->paginator."</div>";
+							?>
+							<div class="listefusion">
+								<div class="t01pc"<?php echo $style?>>Sélection et ordre</div>
+								<div class="t02pc">Date</div>
+								<div class="t03pc"<?php echo $style_nomFichier?>>Nom du fichier</div>
+								<div class="t04pc">Vignette<br/> (cliquez pour zoomer)</div>
+							</div>
+							<?php
+							$affiche = '';
+							
+							$compte = 0;
+							//$this->listedoc
+							foreach ($this->paginator as $result)
+							{
+								$compte ++;
+								$affiche .= '<div class="lignefusion">';
+								if($nbligne<10)
+								{
+									$style="style='padding-left:5px;' ";
+								}
+								elseif($nbligne < 100)
+								{
+									$style = "style='padding-left:5px;padding-right:3px;' ";
+								}
+								elseif($nbligne < 1000)
+								{
+									$style = "style='padding-left:3px;padding-right:6px;' ";
+								}
+								elseif($nbligne < 10000)
+								{
+									$style = "style='padding-left: 1px; padding-right: 11px;' ";
+								}
+								elseif($nbligne < 100000)
+								{
+									$style = "style='padding-left: 1px; padding-right: 17px;' ";
+								}
+								$affiche .= '<div class="t05pc" '.$style.'><select name="select[]" id="select'.$compte.'"onchange="javascript:ordrecontrole(this.value, \'select'.$compte.'\');"><option value=""> - - </option>';
+								for ($i=1;$i<=$nbligne;$i++){
+									$affiche .= '<option value="'.$i.'"';
+									if(!empty($session->navpaginator['select'])){
+										foreach ($session->navpaginator['iddoc'] as $k => $v){
+											if($result[0]['id'] == $v){
+												if($i == $session->navpaginator['select'][$k]){
+													$affiche .= ' selected=selected ';
+												}	
+											}
+										}
+									}
+									$affiche .= '>'.$i.'</option>';	
+								}							
+								$affiche .= '</select><input type="hidden" id="iddoc[]" name="iddoc[]" value="'.$result[0]['id'].'" /></div>';
+								// affiche de la date et pas de l'heure
+								$tabdate = explode(' ',$result[0]['date']);
+								$nom_vignette = str_replace('.pdf','_vignette.jpg',$result[0]['nom']);
+								$adresse_vignette = $session->ClientId.DIRECTORY_SEPARATOR.'vignette'.DIRECTORY_SEPARATOR.$result[1]['nom'];
+								$affiche .= '<div class="t06pc">'.$tabdate[0].'<input type="hidden" id="datedoc[]" name="datedoc[]" value="'.$tabdate[0].'" /></div>';
+								$affiche .= '<div class="t07pc"'.$style_nomFichier.'>'.$result[0]['nom'].'<input type="hidden" id="nomdoc[]" name="nomdoc[]" value="'.$result[0]['nom'].'" /></div>';
+								$affiche .= '<div class="t08pc"><a href="javascript:popvignette(\''.str_replace(" ", "%20", htmlentities($nom_vignette, ENT_QUOTES, "UTF-8")).'\',\''.$adresse_vignette.'\');"><img src="'.root_lien_image_client.$adresse_vignette.'" alt="'.$nom_vignette.'" style="border:1px solid #bab69c;" width="50" height="60" vspace="5px" hspace="45px" /></a></div>';
+								$affiche .= '</div>';
+								
+							}
+							echo $affiche;
+							?>
+							<?php 
+							// Pagination
+							echo "<div style=\"display;block;float:left;width:540px;margin-top:5px;text-align:center;\">".$this->paginator."</div>";
+							?>
+							</form>
+							<div class="clear"></div>
+					<?php } else { ?>
+					<div id="messageged">
+						<?php
+						// Message
+						echo "<br /><br />".$this->messageretour;
+						
+						// Tableau
+						if(!empty($this->tabretour))
+						{
+						?>
+						<br />
+						<ul COMPACT TYPE=square>
+						<?php 
+						foreach ($this->tabretour as $key => $val)
+						{
+							echo '<li>'.$val;
+						}
+						?>
+						</ul>
+						<?php }
+						if(empty($this->retour))
+						{
+						?> 
+						<br /><br />
+						
+						<a href="<?php echo $this->baseUrl()?>/fusion" style="color:blue;" title="retour à la page de fusion de documents">Retour...</a>
+						<?php 
+						}?>
+					</div>
+					<?php } ?>
+				</div></form>
+			</div>
+	</div>
+<?php include_once('lienEtPiedPage.phtml');?>
+</div>
+
+</body>
+</html>

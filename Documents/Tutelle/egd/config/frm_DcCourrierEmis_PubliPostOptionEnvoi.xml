@@ -1,0 +1,426 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+			<!-- ___________________________________________________________
+
+					Configuration Zend du formulaire
+			__________________________________________________________________ -->
+
+			<formConfig>
+		 		<name>frm_DcCourrierEmis_PubliPostOptionEnvoi</name>
+				<method>post</method>
+				<elements>
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+
+					<Signataire>
+						<type>text</type>
+						<options>
+							<label>Signataire</label>
+						</options>
+					</Signataire>
+					<!-- Options d'envoi en ligne -->
+					<Affranchissement>
+						<type>Select</type>
+						<options>
+							<label>Affranchissement</label>
+							<!--<required>True</required>-->
+						</options>
+					</Affranchissement>
+					<Couleur>
+						<type>Select</type>
+						<options>
+							<label>Couleur</label>
+						<!--<required>True</required>-->
+						</options>
+					</Couleur>
+
+				<!--_________________   ZONE DE TABLEAU CLIQUABLE _____________________ -->
+					<!-- listeTableau va contenir par la suite le tableau.
+					 Il faut toujours mettre une balise <type>, contenant l'information "textarea" -->
+					<listeTableau>
+						<type>textarea</type>
+					</listeTableau>
+
+					<selection>
+						<type>hidden</type>
+					</selection>
+					<submitValider>
+						<type>submit</type>
+						<options>
+							<label>Suivant</label>
+						</options>
+					</submitValider>
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>
+				</elements>
+			</formConfig>
+
+			<!-- ______________________________________________________________________
+
+					Configuration "métier" spécifique du formulaire
+			____________________________________________________________________________ -->
+
+			<formConfigSql>
+				<!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+				<defaultValues>
+					<!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+					<champsTexte>
+						<defautValue>
+							<sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+								, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+								, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+								, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+								, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+								, ' ; ProcessName=',IF('%SESSION_ProcessName%'='','null','%SESSION_ProcessName%')
+						<!--		, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')	-->
+							) AS variables_session;
+							 <!--ValeurConstante_v2(%SESSION_ClientId%, 'Envoi_Affr') AS Affranchissement;-->
+							<!--ValeurConstante_v2(%SESSION_ClientId%, 'Envoi_NB_Couleur') As Couleur;-->
+							</sql>
+						</defautValue>
+						<!-- Dans le cadre d'une liste, le tag "for" indiquant la zone où écrire est indispensable,
+						 et le tag liste contenant "liste" permet d'indiquer qu'il s'agit d'une liste à afficher  -->
+
+						 <!--
+
+						  	SELECT valeur as Affranchissement FROM (
+						 		 FROM (
+						 SELECT valeur,fkClient
+						 FROM tr_constante
+						 WHERE fkClient=0 AND name = 'Envoi_Affr'
+						 UNION
+						 SELECT valeur,fkClient
+						 FROM tr_constante
+						 WHERE fkClient=3445543 AND name = 'Envoi_Affr'
+						 ) t ORDER BY fkClient DESC LIMIT 1;
+								  SELECT 'ERER' as Affranchissement;
+					 -->
+
+ 						<defautValue>
+ 							<sql>
+									SELECT valeur as Affranchissement FROM (
+							 SELECT valeur,fkClient,0 as ordre
+							 FROM tr_constante
+							 WHERE fkClient=0 AND name = 'Envoi_Affr'
+							 UNION
+							 SELECT valeur,fkClient,2 as ordre
+							 FROM tr_constante
+							 WHERE fkClient=%SESSION_ClientId% AND name = 'Envoi_Affr'
+               union
+							 SELECT '' as valeur,%SESSION_ClientId% as fkClient,1 as ordre
+							 ) t ORDER BY fkClient DESC, ordre desc LIMIT 1;
+ 						 	</sql>
+ 						</defautValue>
+
+ 						<defautValue>
+ 							<sql>
+									SELECT valeur as Couleur FROM (
+							 SELECT valeur,fkClient,0 as ordre
+							 FROM tr_constante
+							 WHERE fkClient=0 AND name = 'Envoi_NB_Couleur'
+							 UNION
+							 SELECT valeur,fkClient,2 as ordre
+							 FROM tr_constante
+							 WHERE fkClient=%SESSION_ClientId% AND name = 'Envoi_NB_Couleur'
+               union
+							 SELECT '' as valeur,%SESSION_ClientId% as fkClient,1 as ordre
+							 ) t ORDER BY fkClient DESC, ordre desc LIMIT 1;
+ 						 	</sql>
+ 						</defautValue>
+
+						<defautValue>
+							<sql>
+                -- SELECT  uti.uti_id AS Signataire -- , uti.jos_users_id
+	                SELECT  uti.jos_users_id AS Signataire -- , uti.jos_users_id
+                FROM ecommerce.utilisateur uti
+                JOIN do_dossier do on do.fkUserTuteur=uti.jos_users_id and do.fkClient=uti.ccl_id
+  							WHERE do.Id=%SESSION_DossierId% and do.fkClient=%SESSION_ClientId% ;
+						 	</sql>
+						</defautValue>
+
+						<defautValue for="Signataire" liste="liste" execution="noExecution">
+							<sql>
+								SELECT -- j.uti_id AS id
+										 j.jos_users_id AS id
+									 , j.denomination_NP AS Name
+									 , j.fon_libelle AS cadregroup
+								  FROM lst_peusers j
+								  WHERE j.fkClient=%SESSION_ClientId% order by j.fon_id,j.name;
+							</sql>
+							<valueCol>id</valueCol>
+							<labelCol>Name</labelCol>
+							<group>cadregroup</group>
+							<pHolderLabel/>
+							<pHolderValue>null</pHolderValue>
+						</defautValue>
+
+						<defautValue for="listeTableau" liste="liste">
+
+						<sql>
+							(
+							SELECT DISTINCT d.ID AS donneeListeDoc
+									, (IF(d.fkDossier=0,'Client','MP')) AS 'Dossier'
+									, DATE_FORMAT(IFNULL(d.DateReelle, d.DCreation), '%%d%/%%m%/%%y') AS 'Date'
+									, e.LibelleCourt AS 'Type'
+									, n.LibelleCourt AS 'Nature'
+									, CONCAT(IF(d.xType LIKE 'DcRp%%' AND d.xStatut='Initialise','[!] Fichier illisible [!]\nLe document n''a pas été produit correctement\nMerci de le produire à nouveau\n','')
+											, d.Intitule
+											) AS 'Intitulé'
+									, CONCAT(IFNULL(ob.Intitule,'-'),' ',IFNULL(ob.Reference,''),'|',IFNULL(pe.Denomination_NP,'-'),'|',IFNULL(bi.Intitule,'-')) AS 'Contrat|Correspondant|Bien'
+									, IF(d.Favori=1,'',NULL) AS '_'
+									<!-- , CONCAT('DOWN:act_', IF(LEFT(d.xType,4)='DcRp','DcRapport',d.xType), '_CompleteRead',IF(d.xType='DcCourrierEmis',CONCAT('?SESSION_CourrierId=', d.Id),'')) AS 'META_NAVIGATION' -->
+									, CONCAT('DOWN:act_', IF(LEFT(d.xType,4)='DcRp','DcRapport',d.xType), '_CompleteRead', '?SESSION_DocumentId=', d.Id) AS 'META_NAVIGATION'
+									, CONCAT('DOWN:act_DownloadFile?SESSION_id2download=',d.Id) AS 'META_NAVIGATION_DOWNLOAD'
+									, CONCAT('{"all" : "'
+										,CASE
+											WHEN (d.xType LIKE 'DcRp%%' AND d.xStatut='Initialise') THEN 'color:red@ font-weight:bold'
+											WHEN (d.Favori=1) THEN 'font-weight:bold'
+											ELSE ''
+										END
+									,'"}'
+									) AS 'CSS_STYLE'
+							FROM tr_document d
+								JOIN hab_user_acces_c hab ON hab.fkClient=d.fkClient AND hab.fkUser=%SESSION_UserId% AND hab.xType='habUsrDosAcces' AND topListeTrans='1' AND hab.fkDossier=d.fkDossier
+								LEFT JOIN mm_entite e ON (e.Name=d.xType)
+								LEFT JOIN nmdocnature n ON (n.Name=d.xNature)
+								LEFT JOIN ob_obligation ob ON (ob.fkClient=d.fkClient AND ob.fkDossier=d.fkDossier AND ob.Id=d.fkOblig)
+								LEFT JOIN pegenerique_shortread pe ON (pe.Id=d.fkPersonne)
+								LEFT JOIN bi_bien bi ON (bi.fkClient=d.fkClient AND bi.fkDossier=d.fkDossier AND bi.Id=d.fkBien)
+							WHERE d.fkclient=%SESSION_ClientId%
+							<!-- pour le moment on n'affiche pas les courriers émis, il faudra le faire à terme lorsque le filtre sur les documents sera présent (le même que le filtre sur le menu vert des documents) -->
+							AND ((d.fkDossier =%SESSION_DossierId%
+								<!-- AND EstFilleDe(d.xType,'DcGenerique') -->
+								AND d.xType IN ( SELECT fille_name
+													FROM mm_entite_estfillede
+													WHERE Mere_Name = 'DcGenerique'
+													AND EstFilleDe = 1
+											  )
+								<!-- AND d.xType!='DcCourrierEmis'-->)
+								OR (d.fkDossier = 0 AND d.xType='DcDocRecus' AND  d.xProcessType is null)
+								)
+							AND (IF('%SESSION_FiltreName%'='',1,n.LibelleCourt LIKE '%%%SESSION_FiltreName%%%' OR d.Intitule LIKE '%%%SESSION_FiltreName%%%' OR e.LibelleCourt LIKE '%%%SESSION_FiltreName%%%'))
+							AND d.xFormatFichier='pdf' AND d.TopSuppr=0
+							)
+							UNION
+							(
+								SELECT d.Id AS donneeListeDoc
+									, 'MP' AS 'Dossier'
+									, DATE_FORMAT(IFNULL(d.DateReelle, d.DCreation), '%%d%/%%m%/%%y') AS 'Date'
+									, 'Facture' AS 'Type'
+									, 'Participation' AS 'Nature'
+									, f.Intitule AS 'Intitulé'
+									, NULL AS 'Contrat|Correspondant|Bien'
+									, NULL AS '_'
+									, NULL AS 'META_NAVIGATION'
+									, CONCAT('DOWN:act_DownloadFile?SESSION_id2download=',d.Id) AS 'META_NAVIGATION_DOWNLOAD'
+									, NULL AS 'CSS_STYLE'
+								FROM fcpeprotegee f
+									LEFT JOIN tr_document d ON d.fkclient=f.fkclient AND d.xType='DcRpChoixMPFacture' AND d.Rapport_param02=f.Id
+								WHERE f.fkClient=%SESSION_ClientId% AND f.p_fkDossier=%SESSION_DossierId%
+							)
+							ORDER BY `_` DESC, Type, `Intitulé`, STR_TO_DATE(Date,'%%d%/%%m%/%%y') DESC
+							;
+						</sql>
+						<tri>
+								<!--<champ  libelle="Dossier">
+									<champsql  ordre="croissant">Dossier ASC</champsql>
+									<champsql  ordre="decroissant">Dossier DESC</champsql>
+								</champ>-->
+								<champ libelle="Date" >
+									<champsql  ordre="croissant">STR_TO_DATE(Date,'%%d%/%%m%/%%y') ASC</champsql>
+									<champsql ordre="decroissant">STR_TO_DATE(Date,'%%d%/%%m%/%%y') DESC</champsql>
+								</champ>
+								<champ  libelle="Contrat">
+									<champsql  ordre="croissant">`Contrat|Correspondant|Bien` ASC</champsql>
+									<champsql  ordre="decroissant">`Contrat|Correspondant|Bien` DESC</champsql>
+								</champ>
+								<champ  libelle="Correspondant">
+									<champsql  ordre="croissant">`Contrat|Correspondant|Bien` ASC</champsql>
+									<champsql  ordre="decroissant">`Contrat|Correspondant|Bien` DESC</champsql>
+								</champ>
+								<champ  libelle="Bien">
+									<champsql  ordre="croissant">`Contrat|Correspondant|Bien` ASC</champsql>
+									<champsql  ordre="decroissant">`Contrat|Correspondant|Bien` DESC</champsql>
+								</champ>
+							</tri>
+						<!-- Il faut mettre encore deux balises "liste" la donnée que l'on veut passer en paramètre pour plus tard
+						 ET QUI NE SERA PAS AFFICHEE dans le tableau ( par exemple l'ID d'une personne)
+						Cette donnée servira dans le fichier XML indiqué dans la mise en page du formulaire sous le tag 'lien' (cf plus bas),
+						 et sera récupérée sous la forme %POST_donneeListe% -->
+						<liste>donneeListeDoc</liste>
+						<checktable id="unIdObligatoire" post="selection" libelle="Sél." position="gauche"/>
+						</defautValue>
+					</champsTexte>
+
+					<!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+					<listesReference>
+
+						<Affranchissement>
+								<sql>
+									-- Affichage soir juste de la ligne vide, soit des choix possibles en fonction de l'option Envoi Postal en ligne
+									SELECT distinct '' as Name, '' as LibelleLong FROM `nmdccoemisaffr`
+									WHERE ''= ( SELECT valeur as Affranchissement
+	                      FROM (
+	             							 SELECT valeur,fkClient
+	             							 FROM tr_constante
+	             							 WHERE fkClient=0 AND name = 'Envoi_Affr'
+	             							 UNION
+	             							 SELECT valeur,fkClient
+	             							 FROM tr_constante
+	             							 WHERE fkClient=%SESSION_ClientId% AND name = 'Envoi_Affr'
+	                            union
+	             							 SELECT '' as valeur, %SESSION_ClientId% as fkClient
+	       							     ) t ORDER BY fkClient DESC LIMIT 1
+	                     )
+	                UNION
+									SELECT Name, LibelleLong FROM `nmdccoemisaffr`
+	               /* WHERE ''!= ( SELECT valeur as Affranchissement
+	                      FROM (
+	             							 SELECT valeur,fkClient
+	             							 FROM tr_constante
+	             							 WHERE fkClient=0 AND name = 'Envoi_Affr'
+	             							 UNION
+	             							 SELECT valeur,fkClient
+	             							 FROM tr_constante
+	             							 WHERE fkClient=%SESSION_ClientId% AND name = 'Envoi_Affr'
+	                            union
+	             							 SELECT '' as valeur, %SESSION_ClientId% as fkClient
+	       							     ) t ORDER BY fkClient DESC LIMIT 1
+	                     )*/;
+								</sql>
+								<valueCol>Name</valueCol><!-- indique la colonne dont la valeur sera postée -->
+								<labelCol>LibelleLong</labelCol><!-- indique la colonne dont la valeur sera affichée -->
+							</Affranchissement>
+							<Couleur>
+								<sql>
+									-- Affichage soir juste de la ligne vide, soit des choix possibles en fonction de l'option Envoi Postal en ligne
+								 -- SELECT '' as Name, '' as LibelleLong UNION SELECT Name, LibelleLong FROM `nmdccoemisnb_c`;
+ 									-- Affichage soir juste de la ligne vide, soit des choix possibles en fonction de l'option Envoi Postal en ligne
+ 									SELECT distinct '' as Name, '' as LibelleLong FROM `nmdccoemisnb_c`
+ 									WHERE ''= ( SELECT valeur as Affranchissement
+ 	                      FROM (
+ 	             							 SELECT valeur,fkClient
+ 	             							 FROM tr_constante
+ 	             							 WHERE fkClient=0 AND name = 'Envoi_Affr'
+ 	             							 UNION
+ 	             							 SELECT valeur,fkClient
+ 	             							 FROM tr_constante
+ 	             							 WHERE fkClient=%SESSION_ClientId% AND name = 'Envoi_Affr'
+ 	                            union
+ 	             							 SELECT '' as valeur, %SESSION_ClientId% as fkClient
+ 	       							     ) t ORDER BY fkClient DESC LIMIT 1
+ 	                     )
+ 	                UNION
+ 									SELECT Name, LibelleLong FROM `nmdccoemisnb_c`
+									/*
+ 	                WHERE ''!= ( SELECT valeur as Affranchissement
+ 	                      FROM (
+ 	             							 SELECT valeur,fkClient
+ 	             							 FROM tr_constante
+ 	             							 WHERE fkClient=0 AND name = 'Envoi_Affr'
+ 	             							 UNION
+ 	             							 SELECT valeur,fkClient
+ 	             							 FROM tr_constante
+ 	             							 WHERE fkClient=%SESSION_ClientId% AND name = 'Envoi_Affr'
+ 	                            union
+ 	             							 SELECT '' as valeur, %SESSION_ClientId% as fkClient
+ 	       							     ) t ORDER BY fkClient DESC LIMIT 1
+ 	                     )*/
+									;
+								</sql>
+								<valueCol>Name</valueCol><!-- indique la colonne dont la valeur sera postée -->
+								<labelCol>LibelleLong</labelCol><!-- indique la colonne dont la valeur sera affichée -->
+							</Couleur>
+					</listesReference>
+				</defaultValues>
+
+				<!--<defautValuesHtml>
+					<defautValue for="e_Note">
+						<html>
+							<div class="font_warning_color noteEncadre">
+								<p>Cette étape permet de choisir les options d'envoi (affranchissement et couleur) dans le cas de l'envoi postal en ligne (option facturée à la page).
+									<br/><b>Si vous n'utilisez pas cette option, passez cette étape en cliquant sur le bouton "Suivant"</b>.
+								</p>
+							</div>
+						</html>
+					</defautValue>
+				</defautValuesHtml>-->
+
+				<defautValuesHtml>
+					<defautValue for="e_Note">
+						<sql>
+							SELECT "Cette étape permet de choisir les options d'envoi (affranchissement et couleur) dans le cas de l'envoi postal en ligne (option facturée à la page).
+							&lt;br/&gt;&lt;b&gt;Si vous n'utilisez pas cette option, passez cette étape en cliquant sur le bouton \"Suivant\"&lt;/b&gt;."
+							AS v_note;
+						</sql>
+						<html>
+							<div class="font_warning_color noteEncadre">
+								<p><var>v_note</var></p>
+							</div>
+						</html>
+					</defautValue>
+				</defautValuesHtml>
+
+				<!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+				<liens>
+			</liens>
+
+				<!-- _________________________________    SQL des actions     _____________________________________________ -->
+				<actions>
+					<submitValider>
+						<validation>
+							<sql>
+								 CALL PS_void_RetourOk_Val(@xml);
+								 SELECT @xml;
+							</sql>
+						</validation>
+					</submitValider>
+				</actions>
+			</formConfigSql>
+
+			<!-- ______________________________________________________________________
+
+							Mise en page du formulaire
+			_________________________________________________________________________ -->
+			<formConfigLayout>
+				<gauche>
+					<nouvellesActions>
+						<input libelle="Rechercher un document" lien="DOWN:act_Recherche?SESSION_Recherche=act_RechercheDcCourrierEmis_ChoixPJ" />
+					</nouvellesActions>
+					<dossiers>
+					</dossiers>
+	 			</gauche>
+				<zone titre="CHOIX DU SIGNATAIRE" id="zone0">
+					<groupement>
+            			<input id="Signataire" taille="large" class="ListeAutoComplete"/>
+					</groupement>
+					<!--<displayButtons position="bottom">true</displayButtons>-->
+					<!--<groupement alignement="vertical"><input id="variables_session" /></groupement>-->
+				</zone>
+				<zone titre="(Etape optionnelle) : ENVOI POSTAL EN LIGNE" id="zone1">
+				<!--<zone titre="Choisissez les options d'envoi postal en ligne" id="zone1">-->
+				<!--<groupement alignement="vertical"><input id="variables_session" /></groupement>-->
+					<groupement>
+						<html id="e_Note" />
+					</groupement>
+					<groupement alignement="vertical">
+						<input id="Affranchissement" />
+						<input id="Couleur" />
+					</groupement>
+				</zone>
+			</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

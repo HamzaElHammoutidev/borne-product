@@ -1,0 +1,258 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+  <localhost>
+    <user>
+
+<!-- ****************************************************
+*********  Configuration Zend du formulaire  ************
+********************************************************* -->
+<formConfig>
+	<name>frm_AssCon_Facturer1Org</name>
+	<method>post</method>
+	<elements>
+		<!-- Elements -->
+
+		<e_note1>
+			<type>textarea</type>
+            <options>
+              <readonly/>
+              <value>1) INDIQUER LA PERIODE A FACTURER
+Vous pouvez facturer un mois, un trimestre, une année complète, ou une période quelconque : l'assistant calculera automatiquement le montant à facturer.
+- Pour les mesures qui ont commencé ou se sont terminées en cours de période comme pour les changements de mode d'hébergement, les minima garantis seront calculés selon un prorata temporis.
+- Si des sommes ont déjà été facturées pour cette même période elles seront déduits. Par conséquent cet assistant permet aussi de réajuster les financement demandés en cas de modification de l'assiette de calcul ou de changement de financeur.</value>
+              <cols>100</cols><rows>8</rows>
+            </options>
+		</e_note1>
+		
+		<e_fkPeFinanceur>
+			<type>select</type>
+			<options>
+				<label>Organisme à facturer</label>
+				<required>true</required>
+			</options>
+		</e_fkPeFinanceur>
+		<e_NatureFacture>
+			<type>select</type>
+			<options>
+				<label>Nature</label>
+				<required>true</required>
+			</options>
+		</e_NatureFacture>
+		<e_AnneePrestation>
+			<type>select</type>
+			<options>
+				<label>Année de prestation</label>
+				<required>true</required>
+			</options>
+		</e_AnneePrestation>
+		
+		<e_PerPrestMoisDebInc>
+			<type>select</type>
+			<options>
+				<label>Début (inclus)</label>
+				<required>true</required>
+			</options>
+		</e_PerPrestMoisDebInc>
+		<e_PerPrestMoisFinInc>
+			<type>select</type>
+			<options>
+				<label>Fin (inclus)</label>
+				<required>true</required>
+			</options>
+		</e_PerPrestMoisFinInc>
+		<e_note2>
+			<type>textarea</type>
+			<options>
+				<readonly/>
+				<value>
+
+2) CHOISIR L'ORGANISME A FACTURER
+- Emettez une facture pour chaque entité des organismes financeurs. Ainsi si les CAF de 2 départements sont concernées, faites 2 factures distinctes.
+- Ensuite, selon les conventions signées avec chaque organisme, vous pourrez éventuellement envoyer toutes les factures des CAF à votre CAF "référente".
+				</value>
+				<cols>100</cols><rows>6</rows>
+			</options>
+		</e_note2>
+		<e_note3>
+			<type>textarea</type>
+			<options>
+				<readonly/>
+				<value>
+
+3) CHOISIR LA NATURE DE LA FACTURE
+- Si vous choisissez de facturer une "Provision sur financement", alors le calcul sera réalisé sur la base des provisions sur contribution qui vous sont dûes par les majeurs protégés. Pour cela, seule l'assiette (ressources) de l'année passée est nécessaire.
+- En revanche si vous choisissez de facturer les "Financements complémentaires définitifs", alors le calcul sera basé sur les contributions définitives des majeurs. Ce qui nécessite d'avoir renseigné correctement l'assiette de l'année des prestations.
+				</value>
+				<cols>100</cols>
+				<rows>8</rows>
+			</options>
+		</e_note3>
+		<e_note4>
+			<type>textarea</type>
+			<options>
+				<readonly/>
+				<value>
+
+4) PRODUIRE LA FACTURE
+Si vous validez vos choix l'assistant calculera automatiquement le montant à facturer et produira une facture provisoire que vous pourrez modifier ou annuler en cas de besoin. </value>
+				<cols>100</cols>
+				<rows>3</rows>
+			</options>
+		</e_note4>
+
+		<!-- Boutons action -->
+		<submitSauver>
+			<type>submit</type>
+			<options>
+				<label>Produire la facture</label>
+			</options>
+		</submitSauver>
+		<submitAnnuler>
+			<type>submit</type>
+			<options>
+				<label>Annuler</label>
+			</options>
+		</submitAnnuler>
+
+	</elements>
+</formConfig>
+
+
+<!-- **************************************************
+*******  Comportement "métier" du formulaire    *******
+******************************************************* -->
+<formConfigSql>
+
+	<defaultValues>
+		<!-- ______  SQL de lecture de l'objet affiche  ___________ -->
+		<champsTexte>
+      	</champsTexte>
+
+          	<!-- _______  SQL d'alimentation des listes deroulantes  ________ -->
+       	<listesReference>
+			<e_fkPeFinanceur>
+				<sql> SELECT DISTINCT p.Id AS Id
+										, p.Denomination AS Libelle
+										, IFNULL(n.LibelleLong,'-') AS Categorie
+						FROM ((asscon_situation s
+								LEFT JOIN vprolight_financeurs p ON (p.Id=s.fkPeFinanceur))
+								LEFT JOIN nmpenature n ON (n.Name=p.xNature))
+						WHERE s.fkClient=%SESSION_ClientId% AND s.xType='SitAssiette' AND p.Id IS NOT NULL
+						ORDER BY n.LibelleLong, p.Denomination;
+				</sql>
+				<group>Categorie</group>
+				<valueCol>Id</valueCol>
+				<labelCol>Libelle</labelCol>
+			</e_fkPeFinanceur>
+			<e_NatureFacture>
+				<sql> SELECT Name, LibelleLong, Libelle, Filtre 
+						FROM nmfcnature
+						WHERE (Filtre='*' OR Filtre='FcFinComp')
+						ORDER BY Groupe, Ordre;
+				</sql>
+				<valueCol>Name</valueCol>
+				<labelCol>LibelleLong</labelCol>
+			</e_NatureFacture>
+			<e_AnneePrestation>
+				<sql>(	SELECT Null AS e_annee, "-- Choisir l'année des prestations à facturer --" AS Libelle, 0 AS Ordre
+					)
+					UNION
+					(	SELECT Annee AS e_annee, Annee AS Libelle, Annee AS Ordre
+						FROM tr_cal_an
+						WHERE 	(Annee #sup# (YEAR(now())-2))
+								AND (Annee #inf# (YEAR(now())+3))
+					)
+					ORDER BY Ordre;
+				</sql>
+				<valueCol>e_annee</valueCol>
+				<labelCol>Libelle</labelCol>
+			</e_AnneePrestation>
+			<e_PerPrestMoisDebInc>
+              <sql>SELECT RIGHT(Name,2) AS Mois1, LibelleLong AS Libelle1 FROM nmmois ORDER BY Ordre;</sql>
+              <valueCol>Mois1</valueCol>
+              <labelCol>Libelle1</labelCol>
+            </e_PerPrestMoisDebInc>
+            <e_PerPrestMoisFinInc>
+              <sql>SELECT RIGHT(Name,2) AS Mois2, LibelleLong AS Libelle2 FROM nmmois ORDER BY Ordre;</sql>
+              <valueCol>Mois2</valueCol>
+              <labelCol>Libelle2</labelCol>
+            </e_PerPrestMoisFinInc>		
+		</listesReference>
+	</defaultValues>
+
+	<!-- ________  SQL de definition des listes de liens  _____ -->
+	<liens>
+	</liens>
+
+	<!-- ________   SQL des actions   _________ -->
+	<actions>
+		<submitSauver>
+			<validation>
+				<sql>CALL PS_asscon_Facturer1Org_Val(@xml, %SESSION_UserId%, %SESSION_ClientId%, 'Automatique'
+									, 'FcFinComp', %FIELD_e_NatureFacture%, 0, %FIELD_e_fkPeFinanceur%, 0
+									, (CASE %FIELD_e_NatureFacture%
+										WHEN 'FinCompProv' THEN CONCAT('Provisions sur financement : '
+																	, %FIELD_e_PerPrestMoisDebInc%, '/', %FIELD_e_AnneePrestation%
+																	, ' - '
+																	, %FIELD_e_PerPrestMoisFinInc%, '/', %FIELD_e_AnneePrestation%
+																	)
+										WHEN 'FinCompDef' THEN CONCAT('Ajustement sur financement : '
+																	, %FIELD_e_PerPrestMoisDebInc%, '/', %FIELD_e_AnneePrestation%
+																	, ' - '
+																	, %FIELD_e_PerPrestMoisFinInc%, '/', %FIELD_e_AnneePrestation%
+																	)
+										ELSE 'Mesure de protection'
+										END)
+									, %FIELD_e_AnneePrestation%
+									, %FIELD_e_PerPrestMoisDebInc%, %FIELD_e_PerPrestMoisFinInc%
+									, Null); 
+					SELECT @xml; 
+				</sql>
+			</validation>
+		</submitSauver>
+	</actions>
+
+</formConfigSql>
+
+
+<!-- ****************************************************
+*************  Mise en page du formulaire  **************
+********************************************************* -->
+<formConfigLayout>
+	 <gauche>
+		<nouvellesActions>
+		</nouvellesActions>
+		<dossiers>
+		</dossiers>
+	 </gauche>
+<!--	<zone titre="Factures déjà émises pour les prestations 2009" id="zone1">
+		<groupement>
+			<input id="e_ListeFacture" liste="liste" espace="0" popup="true" espaceColonne="1" iconeSelection="true" />
+		</groupement>
+	</zone>		-->
+	<zone titre="Assistant de facturation des financements complémentaires" id="zone2">
+		<groupement>
+			<input id="e_note1" type="note" />
+		</groupement>
+		<groupement>
+			<input id="e_AnneePrestation" />
+		</groupement>
+		<groupement libelle="Période facturée" alignement="horizontal" position="top">
+			<input id="e_PerPrestMoisDebInc" taille="moyen" />
+			<input id="e_PerPrestMoisFinInc" taille="moyen" />
+		</groupement>
+		<groupement alignement="vertical">
+			<input id="e_note2" type="note" />
+			<input id="e_fkPeFinanceur" />
+			<input id="e_note3" type="note" />
+			<input id="e_NatureFacture" />
+		</groupement>
+		<groupement alignement="vertical">
+			<input id="e_note4" type="note" />
+		</groupement>
+	</zone>
+</formConfigLayout>
+
+    </user>
+  </localhost>
+</form>

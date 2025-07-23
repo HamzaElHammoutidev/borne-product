@@ -1,0 +1,193 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+	<localhost>
+		<user>
+<!-- ****************************************************
+*********  Configuration Zend du formulaire  ************
+********************************************************* -->
+			<formConfig>
+				<name>frm_exempleListeLieeComplexe</name>
+				<method>post</method>
+				<elements>
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+
+					<!-- __________  ELEMENTS DE LA ZONE "Choix des Tiers"  _______________ -->
+					
+					
+					<e_fkBien>
+						<type>text</type>
+						<options>
+							<label>Bien concerné</label>
+							<infoBulle>Vous pouvez rattacher ce contrat à un bien du patrimoine</infoBulle>
+						</options>
+					</e_fkBien>
+					
+					<listeLiee01>
+						<type>text</type>
+						<options>
+							<label>Liste liée 01</label>
+						</options>
+					</listeLiee01>
+					
+					<listeLiee02>
+						<type>text</type>
+						<options>
+							<label>Liste liée 02</label>
+						</options>
+					</listeLiee02>
+					
+					<listeLiee03>
+						<type>text</type>
+						<options>
+							<label>Liste avec garnissage valeur par défaut</label>
+						</options>
+					</listeLiee03>
+							
+					<!-- _______  BOUTONS ACTIONS DU FORMULAIRE  ________ -->
+					<submitSauver>
+						<type>submit</type>
+						<options>
+							<label>Valider</label>
+						</options>
+					</submitSauver>
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>
+				</elements>
+			</formConfig>
+
+
+<!-- **************************************************
+*******  Comportement "metier" du formulaire    *******
+******************************************************* -->
+			<formConfigSql>
+				<defaultValues>
+					<!-- ______  SQL de lecture de l'objet affiche  ___________ -->
+					<champsTexte>
+						<defautValue>
+							<sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+							, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+							, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+							, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+							, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+					<!--		, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')	-->
+							) AS variables_session
+							;
+							
+							</sql>
+						</defautValue>
+					  
+			<defautValue for="e_fkBien" liste="liste" execution="noExecution">
+				<sql>
+					SELECT b.Id AS Id, CONCAT(IFNULL(n.LibelleLong,''),' - ',IFNULL(b.Intitule,'')) AS Libelle, xType AS xType, xNature AS xNature
+					, b.Id AS JsBase_Compare, 1 AS listeLiee03_input 
+					FROM bi_bien b LEFT JOIN nmbiennature n ON (b.xNature=n.Name)
+					WHERE b.fkClient=%SESSION_ClientId% AND b.fkDossier=%SESSION_DossierId%
+				 </sql>
+			  <valueCol>Id</valueCol>
+			  <labelCol>Libelle</labelCol>
+			  <!-- Permet de spécifier au moteur qu'elles sont les colonnes de références utilisées pour des listes liées ne voulant pas faire référence à la colonne par défaut -->
+			  <RefCols>
+			  	<RefCol>xType</RefCol>
+			  	<RefCol>xNature</RefCol>
+			  </RefCols>
+			  <pHolderLabel></pHolderLabel>
+	          <!-- en mettant null ou vide dans le pHolderValue, le moteur n'essaie pas construire les listes liées et donc elles restent grisées
+			  en mettant 0 (ou autre chose différent de vide/null) dans le pHolderValue cela permet de dégriser les listes liées car le moteur essaie de les garnir
+			  Dans ces listes liées on fait appel aux refcol xType et xNature qui sont elles à null car la ligne de données du placeholder est garnie comme ceci Id=0/Libelle=''/xType=null/xNature=null
+			  -->
+			  <pHolderValue>0</pHolderValue>
+			</defautValue>
+			
+			<defautValue for="listeLiee01" liste="liste" execution="noExecution">
+				<sql>
+					 <!-- comme le placeholder est à 0 le moteur execute le garnissage de la liste et va donc la dégriser. Attention dans cette requete la valeur de référence de @refList est e_fkBien.xType qui elle est a null.
+					 C est pour cela que l'on teste la chaine null -->
+					 select name, Libelle FROM egd.mm_entite do WHERE IF(''@refList''='null',1,name=''@refList'')
+				 </sql>
+			  <valueCol>name</valueCol>
+			  <labelCol>Libelle</labelCol>
+			  <pHolderLabel></pHolderLabel>
+			  <pHolderValue>null</pHolderValue>
+			</defautValue>
+			
+			<defautValue for="listeLiee02" liste="liste" execution="noExecution">
+				<sql>
+					 select name, LibelleLong FROM tr_nomenclatures WHERE xtype='NmBienNature' AND IF(''@refList''='null',1,name=''@refList'')
+				 </sql>
+			  <valueCol>name</valueCol>
+			  <labelCol>LibelleLong</labelCol>
+			  <pHolderLabel></pHolderLabel>
+			  <pHolderValue>null</pHolderValue>
+			</defautValue>
+			
+			<defautValue for="listeLiee03" liste="liste" execution="noExecution">
+				<sql>
+					 select 1 AS name, 'Valeur 1' AS LibelleLong
+					 UNION
+					 select 2 AS name, 'Valeur 2' AS LibelleLong
+				 </sql>
+			  <valueCol>name</valueCol>
+			  <labelCol>LibelleLong</labelCol>
+			  <pHolderLabel></pHolderLabel>
+			  <pHolderValue>null</pHolderValue>
+			</defautValue>
+			
+
+					</champsTexte>
+
+       				<!-- _______ SQL d'alimentation des listes deroulantes __________ -->
+	</defaultValues>
+								
+				
+				<!-- ________   SQL des actions   ___________ -->
+				<actions>
+					<submitSauver>
+						<validation>
+							<sql>CALL PS_Charge_4_VariableSession_Val(@xml
+					, 'FiltreName'
+					, CONCAT_WS('|'
+									,%FIELD_e_fkBien%
+									,%FIELD_listeLiee01%
+									,%FIELD_listeLiee02%
+									)
+					, NULL, NULL
+					, NULL, NULL
+					, NULL, NULL);
+					SELECT @xml;
+							</sql>
+						</validation>
+					</submitSauver>
+				</actions>
+			</formConfigSql>
+
+
+
+<!-- ****************************************************
+*************  Mise en page du formulaire  **************
+********************************************************* -->
+			<formConfigLayout>
+				<zone titre="Test listes liées" id="zone3">
+				  <groupement alignement="vertical" >
+					<input id="e_fkBien"  taille="xl" class="ListeAutoComplete" />
+					<!-- on indique en paramètre reference_col si l'on veut faire reference à une autre colonne que celle par défaut -->
+					<input id="listeLiee01"  taille="xl" reference="e_fkBien" reference_col="xType" class="ListeAutoComplete" />
+					<input id="listeLiee02"  taille="xl" reference="e_fkBien" reference_col="xNature" class="ListeAutoComplete" />
+					<input id="listeLiee03"  taille="xl" class="ListeAutoComplete" />
+				  </groupement>
+				</zone>
+			</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

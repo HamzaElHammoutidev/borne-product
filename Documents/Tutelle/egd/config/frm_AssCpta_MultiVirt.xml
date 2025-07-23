@@ -1,0 +1,549 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+  <localhost>
+    <user>
+
+<!-- __________ Configuration Zend du formulaire  ______________ -->
+<formConfig>
+  <name>frm_AssCpta_MultiVirt</name>
+  <!-- L'id html du formulaire : <form id="...  -->
+  <method>post</method>
+  <elements>
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols>
+        <rows>1</rows>
+      </options>
+    </variables_session>
+
+    <e_ModifFiltre>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>100</cols>
+        <rows>3</rows>
+      </options>
+    </e_ModifFiltre>
+
+    <e_listeTableau>
+      <type>textarea</type>
+    </e_listeTableau>
+    <e_selection>
+      <type>hidden</type>
+    </e_selection>
+
+    
+    
+    <e_fkCptePass>
+      <type>text</type>
+      <options>
+        <label>Bénéficiaire</label>
+        <required>True</required>
+      </options>
+    </e_fkCptePass>
+    <e_DateEmission>
+      <type>customElement</type>
+      <options>
+        <validators>
+          <isDate>
+            <validator>Date</validator>
+          </isDate>
+        </validators>
+        <label>Date</label>
+        <required>True</required>
+      </options>
+    </e_DateEmission>
+    <e_LibelleEmetteur>
+      <type>text</type>
+      <options>
+        <label>Libellé Emetteur</label>
+      </options>
+    </e_LibelleEmetteur>
+    <e_LibelleBeneficiaire>
+      <type>text</type>
+      <options>
+        <label>Libellé</label>
+        <required>True</required>
+      </options>
+    </e_LibelleBeneficiaire>
+    <e_Montant>
+      <type>text</type>
+      <options>
+        <label>Montant</label>
+        <required>True</required>
+        <validators>
+          <isBetween>
+            <validator>Between</validator>
+            <options>
+              <min>0.01</min>
+              <max>100000000</max>
+            </options>    
+          </isBetween>
+          <isFloat>
+            <validator>Float</validator>
+            <options>
+              <locale>en_US</locale>
+            </options>
+          </isFloat>
+        </validators>
+      </options>
+    </e_Montant>
+    
+    <e_NumPiece>
+      <type>text</type>
+      <options>
+        <label>N° de pièce</label>
+      </options>
+    </e_NumPiece>
+
+    <e_Commentaires>
+      <type>text</type>
+      <options>
+        <label>Commentaires</label>
+      </options>
+    </e_Commentaires>
+
+    <e_xCleComptable>
+      <type>text</type>
+      <options>
+        <label>Catégorie</label>
+        <required>True</required>
+      </options>
+    </e_xCleComptable>
+
+    <!-- Les boutons de niveau formulaire -->
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Préparer les virements</label>
+      </options>
+    </submitSauver>
+
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Retour</label>
+      </options>
+    </submitAnnuler>
+  </elements>
+</formConfig>
+
+<!-- ___ Configuration "métier" spécifique du formulaire ___ -->
+
+<formConfigSql>
+  <!-- ________   Alimentation des champs   _______ -->
+  <defaultValues>
+    <!-- _______ SQL de lecture de l'objet affiche  _______ -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+          , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+          , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+          , ' ; ctxActAssCptaMultiVirtFiltre=',IFNULL('%SESSION_ctxActAssCptaMultiVirtFiltre%','null')
+              ) AS variables_session;
+        </sql>
+      </defautValue>
+
+      <defautValue for="e_xCleComptable" liste="liste" execution="noExecution">
+        <sql>
+SELECT CleComptable AS Cle
+      , CONCAT(CleComptable, ' - ', LibelleLong) AS Libelle
+  FROM cpta_plancomptable_histo
+  WHERE fkClient = 0 AND fkDossier = 0 AND xPlanType='GestionMajeurProtege' AND Visible=1
+ORDER BY Cle;
+        </sql>
+        <valueCol>Cle</valueCol>
+        <labelCol>Libelle</labelCol>
+      </defautValue>
+      
+      <defautValue for="e_fkCptePass" liste="liste" execution="noExecution">
+        <sql>
+( SELECT '-- Correspondant --' AS Categorie
+        , 0 AS Cle
+        , 'Correspondant de chaque contrat' AS Libelle
+)
+UNION
+( SELECT '-- Tuteur --' AS Categorie
+        , cp.ID AS Cle
+        , CONCAT('TUTEUR',' - ', IFNULL(cp.Intitule,'Pas de compte'),' - ',IFNULL(cp.RIB,'RIB ABSENT')) AS Libelle
+  FROM obcomptebancaire_completeread cp
+  WHERE cp.fkClient = %SESSION_ClientId% AND cp.fkDossier = 0
+)
+ORDER BY Categorie,Libelle;
+        </sql>
+        <valueCol>Cle</valueCol>
+        <labelCol>Libelle</labelCol>
+        <group>Categorie</group>
+        <pHolderLabel>Préciser ici la destination des virements</pHolderLabel>
+        <pHolderValue>Null</pHolderValue>
+      </defautValue>
+      
+      <defautValue for="e_listeTableau" liste="liste" >
+        <sql>
+SELECT CONCAT(tmp.fkDossier,'|',tmp.obId) AS donneeListe
+    , CONCAT( IFNULL(tmp.e_LibelleCourt,' ')
+            , '|', IFNULL(tmp.mjpm_trigramme,''),' ') AS 'Entité|MJPM'
+    , CONCAT(IFNULL(tmp.pp_Denomination_NP,'-'),'|',IFNULL(tmp.d_Ref,'')) AS 'Personne protégée|Réf dossier'
+    ,  ( SELECT CASE
+                WHEN (mp.DateLevee IS NULL AND mp.xType='ObCurSimple' AND IFNULL(mp.fkTiersEnCharge,0)=0 ) THEN 'CS'
+                WHEN (mp.DateLevee #inf# DATE_ADD(now(), INTERVAL 1 DAY)) THEN
+                  CASE 
+                  WHEN mp.MotifFin ='Décès' THEN 'DCD'
+                  WHEN mp.MotifFin ='ChgtTuteur' THEN 'Dessaisi'
+                  WHEN mp.MotifFin IN ('NonJustifie','NonRenouvele','Caduque','NonLieu') THEN 'Levee'
+                  ELSE 'OK'
+                  END
+                ELSE 'OK'
+                END AS SitMesure
+		  <!-- MAN 202106007_Optim_MultiVirt -->	
+		  <!-- Utilisation de shortread -->		
+          FROM obmesureprotection_shortread mp
+          WHERE mp.fkClient=tmp.fkClient AND mp.fkDossier=tmp.fkDossier
+          ORDER BY mp.DateDebutLRAR DESC
+          LIMIT 1
+        ) 'Sit. mesure'
+    , CONCAT(IFNULL(tmp.obIntitule,'-')
+            ,'|',IFNULL(tmp.obReference,'')
+            ,'|',IFNULL(tmp.obTiers_Denomination_NP,'-')
+            ) AS 'Contrat|Référence|Correspondant'
+    , IF( tmp.obTiers_RIBxStatut = 'Valide'
+        , IFNULL(tmp.obTiers_RIB,'-')
+        , 'RIB non validé'
+        ) AS 'RIB corresp.'
+    ,   ( SELECT CONCAT('Virement eBics possible','\n',c.CleComptable, '-', c.Intitule,'\n', c.RIB_Concat) AS SitBq
+		  <!-- MAN 202106007_Optim_MultiVirt -->	
+		  <!-- Utilisation de shortread -->		
+          FROM obcomptebancaire_shortread c
+            JOIN ob_obligation_caract oc
+              ON (oc.fkClient=c.fkClient AND oc.fkDossier=c.fkDossier
+              AND oc.xType='OcTeletransCpteVirt' AND oc.fkObligation=c.Id AND oc.NUM02=1)
+          WHERE c.fkClient=tmp.fkClient AND c.fkDossier=tmp.fkDossier
+            AND c.xType='ObCompteBancaire' AND c.xNature='CpteCourant'
+          ORDER BY c.Favori DESC, c.FavoriPoids
+          LIMIT 1
+        ) AS 'Sit. télétrans.'
+
+
+FROM (
+    SELECT d.fkClient AS fkClient
+        , d.Id AS fkDossier
+        , e.LibelleCourt AS e_LibelleCourt
+        , mjpm.trigramme AS mjpm_trigramme
+        , pp.Denomination_NP AS pp_Denomination_NP
+        , d.Ref AS d_Ref
+        , ob.Id AS obId
+        , ob.Intitule AS obIntitule
+        , ob.Reference AS obReference
+        , pe.Denomination_NP AS obTiers_Denomination_NP
+		<!-- MAN 202106007_Optim_MultiVirt -->	
+		<!-- Evite l'appel à la fonction FormaterIBAN -->	
+        , IF(ISNULL(pe.IbanBrut)
+            , 'RIB ABSENT'
+            , CONCAT(pe.Iban,' (',IFNULL(pe.BIC,'BIC NON VALIDE'),') ')
+            ) AS obTiers_RIB
+        , pe.xRibStatut AS obTiers_RIBxStatut
+              
+    FROM do_dossier d
+      LEFT JOIN peprotegee_shortread pp
+        ON pp.fkClient=d.fkClient AND pp.Id=d.fkPersProtegee
+      LEFT JOIN do_entite e
+          ON e.fkClient=d.fkClient AND e.Id=d.fkEntite
+      LEFT JOIN peusers_shortread mjpm
+          ON mjpm.fkClient=d.fkClient AND mjpm.jos_users_id = d.fkUserTuteur
+      LEFT JOIN ob_obligation ob
+          ON ob.fkClient=d.fkClient AND ob.fkDossier=d.Id
+      LEFT JOIN pe_relationsociale rs ON (rs.fkClient=ob.fkClient AND rs.fkDossier=ob.fkDossier AND rs.Id=ob.fkIdRelation)
+      LEFT JOIN pegenerique_shortread_rib pe ON (pe.ID = rs.fkPE1 AND (pe.fkClient = rs.fkClient OR pe.fkClient = 0) AND (pe.fkDossier = rs.fkDossier OR pe.fkDossier = 0))
+
+    WHERE d.fkClient = %SESSION_ClientId%
+      AND d.topArchive=0
+     
+	%SESSION_ctxActAssCptaMultiVirtFiltre_sqlString%
+) tmp
+
+	%SESSION_ctxActAssCptaMultiVirtFiltreHaving_sqlString%	
+
+ORDER BY tmp.pp_Denomination_NP ASC;
+
+        </sql>
+        <liste>donneeListe</liste>
+		<tri>
+			<champ libelle="Contrat" >
+				<champsql  ordre="croissant">tmp.obIntitule ASC</champsql>
+				<champsql ordre="decroissant">tmp.obIntitule DESC</champsql>
+			</champ>
+			<champ libelle="Référence" >
+				<champsql  ordre="croissant">tmp.obReference ASC</champsql>
+				<champsql ordre="decroissant">tmp.obReference DESC</champsql>
+			</champ>
+			<champ libelle="Correspondant" >
+				<champsql  ordre="croissant">tmp.obTiers_Denomination_NP ASC</champsql>
+				<champsql ordre="decroissant">tmp.obTiers_Denomination_NP DESC</champsql>
+			</champ>
+		</tri>
+        <checktable id="unIdObligatoire" post="e_selection" libelle="Sél." />
+      </defautValue>
+
+    </champsTexte>
+
+    <!-- _____  SQL d'alimentation des listes deroulantes ________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+
+  <defautValuesHtml>
+    <defautValue for="Filtre">
+      <sql>
+SELECT IF( ExtractString('%SESSION_ctxActAssCptaMultiVirtFiltre%', '|', 1) = ''
+         , 'Toutes'
+         , (SELECT en.LibelleCourt
+              FROM do_entite en
+              WHERE en.fkClient = %SESSION_ClientId%
+                AND en.Id = ExtractString('%SESSION_ctxActAssCptaMultiVirtFiltre%', '|', 1))
+         ) AS v_Entite
+     , IF( ExtractString('%SESSION_ctxActAssCptaMultiVirtFiltre%', '|', 2) = ''
+         , 'Tous'
+         , (SELECT CONCAT(IFNULL(usr.trigramme,''), ' (', IFNULL(usr.denomination_NP,'-'),')')
+              FROM peusers usr
+              WHERE usr.fkClient = %SESSION_ClientId%
+                AND usr.jos_users_id = ExtractString('%SESSION_ctxActAssCptaMultiVirtFiltre%', '|', 2))
+         ) AS v_MJPM
+     , IF( ExtractString('%SESSION_ctxActAssCptaMultiVirtFiltre%', '|', 4) = ''
+         , 'Tous'
+         , (SELECT nat.LibelleLong
+              FROM nmobnature nat
+              WHERE nat.Name = ExtractString('%SESSION_ctxActAssCptaMultiVirtFiltre%', '|', 4))
+          ) AS v_ObNature
+	 , IF( ExtractString('%SESSION_ctxActAssCptaMultiVirtFiltre%', '|', 6) = ''
+         , 'Tous'
+         , (SELECT pe.Denomination_NP
+              FROM pegenerique pe
+              WHERE pe.Id = ExtractString('%SESSION_ctxActAssCptaMultiVirtFiltre%', '|', 6) AND pe.fkClient IN(0,%SESSION_ClientId%))
+          ) AS v_Tiers	  
+     , IF( ExtractString('%SESSION_ctxActAssCptaMultiVirtFiltre%', '|', 5) = ''
+         , 'Tous'
+         , (SELECT LibelleLong 
+              FROM nmassconrgltsitdoss 
+              WHERE Name=ExtractString('%SESSION_ctxActAssCptaMultiVirtFiltre%', '|', 5))
+         ) AS v_SitDossier
+         
+      , CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+          , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+          , ' ; ctxActAssConFlReglerFiltre=', IFNULL('%SESSION_ctxActAssCptaMultiVirtFiltre%','null')
+          ) AS v_session
+;
+      </sql>
+      <html>
+        <div class="font_default_color">
+          <p>Critères de filtre :</p>
+          <table style="width:80%;border-collapse:collapse; border: 0px solid; margin:auto;">
+            <tr>
+              <td style="width:30%;padding:5px;">Entité : <b><var>v_Entite</var></b></td>
+              <td style="width:30%;padding:5px;">Dossiers suivi par : <b><var>v_MJPM</var></b></td>
+            </tr>
+            <tr>
+              <td style="width:30%;padding:5px;">Type de contrat : <b><var>v_ObNature</var></b></td>
+              <td style="width:30%;padding:5px;">Situation : <b><var>v_SitDossier</var></b></td>
+            </tr>
+			<tr>
+              <td style="width:30%;padding:5px;">Correspondant : <b><var>v_Tiers</var></b></td>
+            </tr>
+          </table>
+    <!--      <p><var>v_session</var></p>   -->
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+
+  <!-- ______  SQL de definition des listes de liens ________ -->
+  <liens>
+  </liens>
+
+  <!-- ______    SQL des actions     __________________ -->
+  <actions>
+    <submitSauver>
+      <validation>
+        <sql>
+CALL PS_AssCpta_MultiVirt_Val( @xml, %SESSION_UserId%, %SESSION_ClientId%
+                              , %FIELD_e_selection%           -- IN in_DossObId_List        TEXT
+                              , %FIELD_e_fkCptePass%          -- IN in_fkCptePass           TEXT
+                              , %FIELD_e_DateEmission%        -- IN in_DateEmission          DATE
+                              , %FIELD_e_Montant%             -- IN in_Montant               DECIMAL(10, 2)
+                              , %FIELD_e_LibelleBeneficiaire% -- IN in_Libelle               VARCHAR(50)
+                              , %FIELD_e_NumPiece%            -- IN in_NumPiece              VARCHAR(20)
+                              , %FIELD_e_xCleComptable%       -- IN in_xCleComptable         VARCHAR(5)
+                              , %FIELD_e_Commentaires%        -- IN in_Commentaires          VARCHAR(255)
+                              );
+SELECT @xml;
+
+        </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+<!-- ________   Mise en page du formulaire   _____________________ -->
+<formConfigLayout>
+        <gauche>
+					<sql>
+						SELECT 'Retour' AS groupement
+							, "Retour à l'écran télétransmission" AS libelle
+							, 'TRANS://..//act_CliGestionTeletrans' AS lien
+							, '' AS infoBulle
+							, 0 AS popup
+						UNION  
+						SELECT 'Saisie de virements' 							AS groupement
+							, 'Virmt. - Saisir des virements'				AS libelle
+							, 'TRANS://..//act_VirementChoixCpte_List' 		AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						UNION
+						SELECT 'Saisie de virements' 							AS groupement
+							, 'Virmt. - Virement multiple'					AS libelle
+							, 'TRANS://..//act_AssCpta_MultiVirt' 			AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						UNION
+						SELECT 'Validation de virements'						AS groupement
+							, 'Virmt. - A Valider MJPM'						AS libelle
+							, 'TRANS://..//act_VirementAValiderMjpm_List' 	AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						FROM (SELECT 1) a 
+						WHERE IF(FIND_IN_SET('100605','%SESSION_Options%') > 0, 1, 0)
+						UNION
+						SELECT 'Validation de virements' 							AS groupement
+							, 'Virmt. - A Valider hiérarchie'				AS libelle
+							, 'TRANS://..//act_VirementAValiderSup_List' 	AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup	
+						UNION
+						SELECT 'Validation de virements' 							AS groupement
+							, 'Virmt. - A Valider pour envoi'				AS libelle
+							, 'TRANS://..//act_VirementAValider_List' 		AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup	
+						UNION
+						SELECT 'Validation de virements' 							AS groupement
+							, 'Virmt. - Fax à envoyer'						AS libelle
+							, 'TRANS://..//act_VirementFaxAEnvoyer_List' 		AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						UNION
+						SELECT 'Affichage de virements' 									AS groupement
+							, 'Virmt. - Saisis'								AS libelle
+							, 'TRANS://..//act_VirementSaisi_List' 			AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						UNION
+						SELECT 'Affichage de virements' 									AS groupement
+							, 'Virmt. - Validés'							AS libelle
+							, 'TRANS://..//act_VirementValide_List' 		AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						UNION
+						SELECT 'Affichage de virements' 									AS groupement
+							, 'Virmt. - Envoyés (par remise)'				AS libelle
+							, 'TRANS://..//act_LoRemiseVirt_List' 			AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						UNION
+						SELECT 'Affichage de virements' 									AS groupement
+							, 'Virmt. - Envoyés (tous)'						AS libelle
+							, 'TRANS://..//act_VirementEnvoye_List' 		AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						UNION
+						SELECT 'Affichage de virements' 									AS groupement
+							, 'Virmt. - Non reçus en banque'				AS libelle
+							, 'TRANS://..//act_VirementNonRecu_List' 		AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						UNION
+						SELECT 'Affichage de virements' 									AS groupement
+							, 'Virmt. - Délégations'						AS libelle
+							, 'TRANS://act_CliGestionTeletrans//act_BpOrgUsrUsr_List' 			AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						UNION
+						SELECT 'Relevés de télétransmission' 									AS groupement
+							, 'Rlv. - Opérations en attente'				AS libelle
+							, 'TRANS://..//act_ImpEcEtape2_ListKO' 			AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						UNION
+						SELECT 'Relevés de télétransmission' 									AS groupement
+							, 'Rlv. - Libellés non enrichis'				AS libelle
+							, 'TRANS://..//act_CliGesBq_NonEnrichi_List' 			AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup 
+						UNION
+						SELECT 'Virements périodiques' 									AS groupement
+							, "Vir.Pér. - Suivi d'avancement"				AS libelle
+							, 'frm_AssTr_CpPat_SyntList' 					AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						UNION
+						SELECT 'Virements périodiques' 									AS groupement
+							, 'Vir.Pér. - Liste sur mes dossiers'			AS libelle
+							, 'frm_AssTr_CpPat_UserList' 					AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup	
+						UNION
+						SELECT 'Comptabilité/Participation' 									AS groupement
+							, 'Comptabilité Publique'						AS libelle
+							, 'TRANS://act_CliGestionTeletrans//act_CliGestionCptaPub' 			AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup
+						UNION
+						SELECT 'Comptabilité/Participation' 									AS groupement
+							, 'Participation - Virt à valider'				AS libelle
+							, 'TRANS:/../act_VirementAValider_List_AssCon' 	AS lien
+							, '' 											AS infoBulle
+							, 0												AS popup  			
+						;
+					</sql>
+					
+	 			</gauche>
+  <zone titre="Emettre un même virement pour plusieurs majeurs protégés"  id="zone1">
+    <groupement>
+<!--      <input id="variables_session" type="note" /> -->
+      <html id="Filtre" />
+    </groupement>
+    <groupement type="static">
+      <input id="e_ModifFiltre" bouton="bas">
+        <lienPopup libelle="Modifier le filtre" url="#" idForm="frm_AssCpta_MultiVirt_filtre" />
+      </input>
+    </groupement>
+    <groupement>
+      <input id="e_selection" />
+      <input id="e_listeTableau" liste="liste" espace="0" popup="false" espaceColonne="0" iconeSelection="true" />
+    </groupement>
+  </zone>
+  <zone titre="Indiquer les caractéristiques du virement"  id="zone2">
+    <groupement>
+      <input id="e_fkCptePass" taille="xl" class="ListeAutoComplete"/>
+    </groupement>
+    <groupement libelle="Virement" alignement="horizontal" position="top">
+      <input id="e_DateEmission" date="both" />
+      <input id="e_Montant"   taille="moyen" />
+      <input id="e_LibelleBeneficiaire" taille="xl" />
+      <input id="e_NumPiece" />
+    </groupement>
+    <groupement>
+      <input id="e_xCleComptable" taille="xl" class="ListeAutoComplete"/>
+    </groupement>
+    <groupement alignement="vertical">
+      <input id="e_Commentaires"  taille="xl" />
+    </groupement>
+  </zone>
+    
+</formConfigLayout>
+
+    </user>
+  </localhost>
+</form>

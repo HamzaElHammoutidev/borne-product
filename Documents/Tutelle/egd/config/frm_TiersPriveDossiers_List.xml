@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+			<passageSession>
+				<nom></nom>
+				<valeur></valeur>
+			</passageSession>
+
+			<!-- _______________	Configuration Zend du formulaire
+			__________________________________________________________________ -->
+
+			<formConfig>
+				<name>frm_TiersPriveDossiers_List</name>		<!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method>
+				<elements>
+				<!-- ____________________________   ZONE DE TABLEAU CLIQUABLE   ___________________________________ -->
+
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+
+					<!-- listeTableau va contenir par la suite le tableau.
+					 Il faut toujours mettre une balise type, contenant l'information "textarea" -->
+					<listeTableau>
+						<type>textarea</type>
+					</listeTableau>
+
+					<e_Informations>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</e_Informations>
+
+          <submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Retour</label>
+						</options>
+					</submitAnnuler>	
+				</elements>
+			</formConfig>
+
+			<!-- ______________________________________________________________________
+
+					Configuration "métier" spécifique du formulaire
+			____________________________________________________________________________ -->
+
+			<formConfigSql>
+				<!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+				<defaultValues>
+					<!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+					<champsTexte>
+			   <defautValue>
+        <sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+          , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+          , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+          , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+          , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+        <!--	, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')		-->
+                                                 , ' ; SESSION_PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+          ) AS variables_session;
+        </sql>
+      </defautValue>
+		  <defautValue>
+        <sql>SELECT 'Veuillez noter que la liste est limitée à 30 000 lignes.' AS e_Informations;
+        </sql>
+      </defautValue>
+
+						<defautValue for="listeTableau" liste="liste">
+        <sql>
+						SELECT 
+							temp.donneeListe,
+							temp.Dossier,
+							temp.Archivé,
+							temp.Type,
+							temp.`Intitulé|Référence`,
+							temp.META_NAVIGATION
+						FROM 
+						(
+							SELECT
+								IFNULL(CONCAT('c_',o.Id),CONCAT('ld_',rs.Id)) AS donneeListe
+								, s.DenominationNP AS 'Dossier'
+								, IF(s.TopArchive=0,'Non','Oui') AS 'Archivé'
+								, o.Type_LibelleCourt AS 'Type'
+								, IF(ISNULL(o.Id), "Il n'existe pas de contrat entre ce dossier\net le correspondant mais une relation directe", CONCAT(IFNULL(o.Intitule,''),'|',IFNULL(o.reference,''))) 'Intitulé|Référence'
+								, IF(ISNULL(o.Id)
+									, CONCAT('TRANS:DossierMP?SESSION_DossierId=', s.Id, '#et#SESSION_PersonneProtegeeId=', s.fkPersProtegee, '/act_PeGenerique_List')
+									, CONCAT('TRANS:DossierMP?SESSION_DossierId=', s.Id, '#et#SESSION_PersonneProtegeeId=', s.fkPersProtegee, '/act_', o.xType, '_CompleteRead?POST_donneeListe=',o.Id,'&amp;SESSION_ObligationId=',o.Id)) AS META_NAVIGATION
+								FROM
+								pe_relationsociale rs
+								LEFT JOIN obgenerique o ON (o.fkClient = rs.fkClient AND o.fkIdRelation = rs.Id)
+								JOIN hab_user_acces_c hab ON hab.fkClient=rs.fkClient AND hab.fkUser=%SESSION_UserId% AND hab.xType='habUsrDosAcces' AND topListeTrans='1' AND hab.fkDossier=IFNULL(rs.fkDossier,0)
+								LEFT JOIN synt_liste_dossiers s ON (s.fkClient = rs.fkClient AND s.Id = rs.fkDossier)
+								WHERE
+								rs.fkClient = %SESSION_ClientId% AND rs.fkPE1 = %SESSION_PersonneId% AND rs.xType NOT IN ('RsLienProche','RsHierarchique')
+								ORDER BY s.TopArchive, s.DenominationNP
+								LIMIT 30000
+						) AS temp;
+        </sql>
+        <liste>donneeListe</liste>
+						</defautValue>
+					</champsTexte>
+
+					<!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+					<listesReference>
+					</listesReference>
+				</defaultValues>
+
+				<!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+				<liens>
+				</liens>
+
+				<!-- _________________________________    SQL des actions     _____________________________________________ -->
+				<actions>
+					<submitSauver>
+						<validation>
+						</validation>
+					</submitSauver>
+				</actions>
+			</formConfigSql>
+
+			<!-- ______________________________________________________________________
+
+							Mise en page du formulaire
+			_________________________________________________________________________ -->
+			<formConfigLayout>
+				<gauche>
+					<nouvellesActions>
+						<input libelle="Nouveau correspondant" lien="act_PeFournisseur_Create" />
+						<input libelle="Nouvelle agence bancaire" lien="act_PeAgenceBancaire_Create" />
+					</nouvellesActions>
+					<dossiers>
+						<input libelle="- MON ANNUAIRE -" lien="TRANS://act_TiersPriveParNom_List?SESSION_ProcessName=#et#SESSION_FiltreName=" />
+						<input libelle="Tous les correspondants" lien="TRANS://act_TiersPriveParNom_List??SESSION_ProcessName=#et#SESSION_FiltreName=" />
+						<input libelle="Toutes les agences" lien="TRANS://act_PeAgenceBancaire_List?SESSION_ProcessName=" />
+						<input libelle="Filtrer par catégorie" lien="TRANS://act_TiersPriveFiltre_List?SESSION_ProcessName=" />
+						<input libelle="Rechercher" lien="TRANS://act_TiersPriveRecherche?SESSION_ProcessName=" />
+						<input libelle="- ANNUAIRE PROXIMA -" lien="TRANS://act_TiersPublic_List?SESSION_ProcessName="/>
+						<!--<input libelle="Tous les correspondants" lien="TRANS://act_TiersPublic_List" />
+						<input libelle="Copier dans l'annuaire privé" lien="TRANS://act_TiersPublicMovePrive_List"/>-->
+					</dossiers>
+	 			</gauche>
+				<zone titre="Liste des dossiers" id="zone5">
+					<groupement>
+		<!--				<input id="variables_session" type="note" />
+		-->				<input id="e_Informations"  type="note" />
+						<input id="listeTableau" liste="liste" />
+					</groupement>
+				</zone>
+			</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

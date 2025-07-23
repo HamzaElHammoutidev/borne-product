@@ -1,0 +1,251 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><!-- Le nom de la balise principale n'a pas d'impact -->
+	<localhost><!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+		<user><!-- On pourra réduire d'un niveau ici -->
+			
+			<!-- ****** Preambule : variables de session, etc. ****** -->
+	
+			<!-- ______________________________________________________
+						Configuration Zend du formulaire
+			___________________________________________________________ -->
+			<formConfig>
+				<name>frm_CpPassageLettrer</name><!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method>
+				<elements>
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+					<!-- ______________________________________________________
+								ETABLISSEMENT BANCAIRE
+					___________________________________________________________ -->
+					<titre_du_compte>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<cols>100</cols> <rows>8</rows>
+						</options>
+					</titre_du_compte>
+					<!-- ______________________________________________________
+								ZONE RELEVES DE COMPTE
+					___________________________________________________________ -->
+
+					<listeEcritures>
+						<type>textarea</type>
+					</listeEcritures>
+					<ajoutEcriture>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<cols>100</cols><!-- KLEE: A ne pas changer -->
+							<rows>3</rows>
+						</options>
+					</ajoutEcriture>
+										
+					<SelectionEcritures>
+						<type>hidden</type>
+					</SelectionEcritures>
+
+					<submitSauver>
+						<type>submit</type>
+						<options>
+							<label>Lettrer</label>
+						</options>
+					</submitSauver>
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Retour</label>
+						</options>
+					</submitAnnuler>
+				</elements>
+			</formConfig>
+			
+			<!-- **************************************************************************
+			____________   Configuration "métier" spécifique du formulaire    ___________
+			_______________________________________________________________________________ -->
+
+			<formConfigSql>
+				<defaultValues>
+					<!-- Lecture de l'objet présenté par le formulaire  -->
+					<champsTexte>
+						<defautValue>
+							<sql>
+							<!-- ATTENTION Tous les champs rapportes par le SELECT doivent avoir un element de meme nom -->
+							SELECT
+							CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+								, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+								, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+								, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+								, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+								, ' ; ObligationId=', IFNULL(%SESSION_ObligationId%,'null')
+								, ' ; CompteBancaireId=', IFNULL(%SESSION_CompteBancaireId%,'null')
+							) AS variables_session;
+							</sql>
+				 		</defautValue>
+
+						<defautValue for="listeEcritures" liste="liste">
+						<!-- Les opérations bancaires sont représentées ainsi :
+									op1 = crédit du virt  ec1 =	54xx1				0		200 => elle-même lettrée vers l'OpTransfertVirtEbics
+                                        ec2	=	54xx0			200			0
+									op2 = débit du chq    ec3	=	54xx0				0		200
+																				ec4	=	54xx1			200			0 => elle-même lettrée vers l'OpReglementCheque
+							On veut lettrer ec2 et ec3 pour indiquer qu'elles se compensent   -->
+							<sql>
+SELECT ec.Id AS donneeListe
+	, CONCAT(	IFNULL(DATE_FORMAT(ec.DateComptable,'%%d%/%%m%/%%Y'),''),	'|'
+					,	IFNULL(CAST(ec.fkEcriturePrincipale AS SIGNED),''),	' - ',	IFNULL(CAST(ec.Id AS SIGNED),'')) AS 'Date|#Op - #Ec'
+	, CONCAT(IFNULL(op.xModePaiement,''),'|', IFNULL(op.NumPiece,'')) AS 'Paiement|N° pièce'
+	, IFNULL(ec.xCleComptable,'') AS 'Clé comptable'
+	, CONCAT(IFNULL(ec.Libelle,''),'|', IFNULL(op.Commentaires,'')) AS 'Libellé|Détail'
+	, IF(ec.MontantDebit=0,'-',ec.MontantDebit) AS 'Débit'
+	, IF(ec.MontantCredit=0,'-',ec.MontantCredit) AS 'Crédit'
+	, GROUP_CONCAT(IFNULL(ec2.xCleComptable,'') ORDER BY ec2.xCleComptable) AS 'Correspondances'
+  FROM ((cpta_ecriturecomptable ec
+		LEFT JOIN cpta_ecriturecomptable ec2 ON (		ec2.fkClient=ec.fkClient
+																						AND ec2.fkDossier=ec.fkDossier
+																						AND ec2.fkEcriturePrincipale=ec.fkEcriturePrincipale
+																						AND ec2.Id!=ec.Id	)				)
+		LEFT JOIN cpta_ecriture op ON ((op.fkClient=ec.fkClient) AND (op.fkDossier=ec.fkDossier) AND (op.Id=ec.fkEcriturePrincipale)))
+	WHERE ec.fkClient=%SESSION_ClientId% AND ec.fkDossier=%SESSION_DossierId% 
+		AND ec.xCleComptable=CONCAT(LEFT(%SESSION_CompteBancaireCle%,4),'0')
+		AND ISNULL(ec.fkLettrage)
+	GROUP BY ec.Id
+	ORDER BY ABS(ec.MontantCredit - ec.MontantDebit) DESC
+	, ec.DateComptable DESC
+        , ec.Id DESC;
+							</sql>						
+							<tri>
+								<champ  libelle="Date">
+									<champsql  ordre="croissant">IFNULL(DATE_FORMAT(ec.DateComptable,'%%d%/%%m%/%%Y'),'') ASC</champsql>
+									<champsql  ordre="decroissant">IFNULL(DATE_FORMAT(ec.DateComptable,'%%d%/%%m%/%%Y'),'') DESC</champsql>
+								</champ>
+								<champ  libelle="#Op - #Ec">
+									<champsql  ordre="croissant">IFNULL(CAST(ec.fkEcriturePrincipale AS SIGNED),'') ASC</champsql>
+									<champsql  ordre="decroissant">IFNULL(CAST(ec.fkEcriturePrincipale AS SIGNED),'') DESC</champsql>
+								</champ>
+								<champ  libelle="Paiement">
+									<champsql  ordre="croissant">IFNULL(op.xModePaiement,'') ASC</champsql>
+									<champsql  ordre="decroissant">IFNULL(op.xModePaiement,'') DESC</champsql>
+								</champ>
+								<champ  libelle="N° pièce">
+									<champsql  ordre="croissant">IFNULL(op.NumPiece,'') ASC</champsql>
+									<champsql  ordre="decroissant">IFNULL(op.NumPiece,'') DESC</champsql>
+								</champ>	
+								<champ  libelle="Clé comptable">
+									<champsql  ordre="croissant">IFNULL(ec.xCleComptable,'') ASC</champsql>
+									<champsql  ordre="decroissant">IFNULL(ec.xCleComptable,'') DESC</champsql>
+								</champ>	
+								<champ  libelle="Libellé">
+									<champsql  ordre="croissant">IFNULL(ec.Libelle,'') ASC</champsql>
+									<champsql  ordre="decroissant">IFNULL(ec.Libelle,'') DESC</champsql>
+								</champ>	
+								<champ  libelle="Détail">
+									<champsql  ordre="croissant">IFNULL(op.Commentaires,'') ASC</champsql>
+									<champsql  ordre="decroissant">IFNULL(op.Commentaires,'') DESC</champsql>
+								</champ>	
+								<champ  libelle="Débit">
+									<champsql  ordre="croissant">IF(ec.MontantDebit=0,'-',ec.MontantDebit) ASC</champsql>
+									<champsql  ordre="decroissant">IF(ec.MontantDebit=0,'-',ec.MontantDebit) DESC</champsql>
+								</champ>	
+								<champ  libelle="Crédit">
+									<champsql  ordre="croissant">IF(ec.MontantCredit=0,'-',ec.MontantCredit) ASC</champsql>
+									<champsql  ordre="decroissant">IF(ec.MontantCredit=0,'-',ec.MontantCredit) DESC</champsql>
+								</champ>	
+								<champ  libelle="Correspondances">
+									<champsql  ordre="croissant">Correspondances ASC</champsql>
+									<champsql  ordre="decroissant">Correspondances DESC</champsql>
+								</champ>	
+							</tri>
+							<liste>donneeListe</liste>
+							<checktable id="unIdObligatoire" post="SelectionEcritures" libelle="Sél." />
+						</defautValue>
+						
+					</champsTexte>
+
+					<!-- _______  Liste de références  _____________ -->
+					<listesReference><!-- Liste des champs devant faire l'objet d'une requête SQL pour alimentation -->
+					</listesReference>
+					
+				</defaultValues>
+				<defautValuesHtml>
+				  <defautValue for="Intitule_du_compte">
+				    <sql>SELECT CONCAT(IFNULL(pc.CleComptable,'-----'), ' - ', IFNULL(pc.LibelleCourt, ' ? ')) AS pc_Intitule
+							, IFNULL(pc.LibelleLong, ' - ') AS pc_LibelleLong
+				      , IFNULL(c.Intitule, ' ? ') AS c_Intitule
+				      , IFNULL(ct.LibelleLong, ' # Nature inconnue #') AS c_Libelle
+				      , IFNULL(c.Banque, 'Banque inconnue') AS c_Bank
+				      , IFNULL(c.Agence, 'Agence inconnue') AS c_Agence
+				      , Concat_RIB(c.CodeBanque, c.Indicatif, c.NumCompte, c.cle) AS c_Rib
+				      FROM cpta_plancomptable pc
+										LEFT JOIN obcomptebancaire_shortread_rib c ON c.fkClient=pc.fkClient AND c.Id=pc.fkCompteBancaire
+       				      LEFT JOIN nmcptebqtype ct	ON ct.Name = c.xNature
+				      WHERE pc.fkClient=%SESSION_ClientId% AND pc.fkCompteBancaire=%SESSION_CompteBancaireId%;
+				    </sql>
+				    <html>
+				      <div class="font_default_color">
+								<fieldset id="Intitule_du_compte">
+									<legend><strong>"<var>pc_Intitule</var>"</strong> (<var>pc_LibelleLong</var>)</legend><br/>
+									<strong>Compte "<var>c_Intitule</var>"</strong> (<var>c_Libelle</var>)<br/>
+									<strong>Banque :</strong> <var>c_Bank</var> - <var>c_Agence</var><br/>
+									<strong>RIB :</strong> <var>c_Rib</var><br/>
+								</fieldset>
+				      </div>
+				    </html>
+				  </defautValue>
+				</defautValuesHtml>
+
+
+				<!-- ________	SQL des actions  ______________ -->
+				<actions>
+					<submitSauver>
+						<validation>
+							<sql>CALL PS_CpPassageLettrer_Val(@xml, %SESSION_UserId%, %SESSION_ClientId%, %SESSION_DossierId%
+																				, IFNULL(%FIELD_SelectionEcritures%, Null)
+																				, 0);
+										SELECT @xml;</sql>
+						</validation>
+					</submitSauver>
+				</actions>
+			</formConfigSql>
+			
+			<!-- ______________________________________________________
+					Mise en page du formulaire
+			______________________________________________________ -->
+			<formConfigLayout delete="DOWN:act_ObCompteBancaire_Delete?SESSION_HierarchiqueRetourN=1#et#POST_id2delete=%SESSION_CompteBancaireId%" update="DOWN:act_ObCompteBancaire_Update?POST_id2update=%SESSION_CompteBancaireId%" >
+				<gauche>
+					<nouvellesActions>
+						<input libelle="Saisir une écriture" lien="act_EcGenerique_Create"/>
+						<input libelle="Saisir des écritures en continu" lien="DOWN:act_EcGenerique_Create?SESSION_ProcessName=prc_EcGenerique_SaisieKm"/>
+						<input libelle="Télétrans. - Saisir un virement" lien="act_Virement_Create"/>
+						<!--<input libelle="Saisir une écriture bancaire (V2)" lien="act_CpTrGenerique_Create_SaisieBancaire"/>-->
+						<input libelle="Importer des écritures (QIF, CSV)" lien="DOWN:act_DcImport_List?SESSION_ObligationId=%SESSION_CompteBancaireId%"/>
+					</nouvellesActions>
+					<dossiers>
+					</dossiers>
+	 			</gauche>
+				<zone titre="Caractéristiques du compte" id="zone1">
+					<groupement type="static">
+		<!--				<input id="variables_session" type="note" />
+		  -->				<!-- <input id="titre_du_compte" /> -->
+		        <html id="Intitule_du_compte" />
+					</groupement>
+				</zone>
+				<zone titre="Ecritures bancaires non lettrées" id="zone2">
+					<groupement>
+						<input id="listeEcritures" liste="liste" popup="false" />
+						<input id="SelectionEcritures" />
+						<input id="ajoutEcriture" bouton="bas">
+							<lienPopup libelle="+ Saisir une nouvelle écriture" url="#" idForm="act_EcGenerique_Create" />
+						</input>
+					</groupement>
+				</zone>
+			</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

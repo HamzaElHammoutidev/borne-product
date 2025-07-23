@@ -1,0 +1,170 @@
+<?php 
+echo $this->docType();
+// Base de l'url pour les images
+$baseUrl = $this->baseUrl();
+
+include_once 'entete.phtml';
+include_once 'menu.phtml';
+?>
+
+
+	<div id="corps">
+		<div id="colgauche">
+			<?php echo $this->render("gauche.phtml") ?>
+		</div>
+		<div id="colcentre">
+			<h3 class="vert">Situation globale</h3>
+			<form id="dossier_caracteristiques" action="<?php echo $this->baseUrl(); ?>/dossier/sql/" method="post" enctype="application/x-www-form-urlencoded">
+				<!--L'assistant de constitution du dossier vous guidera dans les diff&eacute;rentes d&eacute;marches &agrave; r&eacute;aliser.<br>
+				Pour cela il a besoin de diverses informations cl&eacute;s sur la situation du majeur prot&eacute;g&eacute;.
+				<br>
+				<br>-->
+				<table width="100%">
+					<tr>
+						<td><b><u>Situation prof.</u></b></td>
+						<td><b><u>Logement</u></b></td>
+						<td><b><u>Patrimoine</u></b></td>
+					</tr>
+					<tr>
+						<td valign="top">
+							<?php
+								$checked = 0;
+								if(!empty($this->layout()->xSitProfession))
+								{
+									$checked = (int)$this->layout()->xSitProfession;
+								}
+							?>
+							<input type="radio" name="situationProf" value="0"<?php echo $checked==0?' checked':''?>> Ignor&eacute;<br>
+							<input type="radio" name="situationProf" value="1"<?php echo $checked==1?' checked':''?>> Actif(ve)<br>
+							<input type="radio" name="situationProf" value="4"<?php echo $checked==4?' checked':''?>> Scolaris&eacute;(e)<br>
+							<input type="radio" name="situationProf" value="5"<?php echo $checked==5?' checked':''?>> En apprentissage<br>
+							<input type="radio" name="situationProf" value="6"<?php echo $checked==6?' checked':''?>> En formation
+						</td>
+						<td valign="top">
+							<?php
+								$checked = 0;
+								if(!empty($this->layout()->xSitLogement))
+								{
+									$checked = (int)$this->layout()->xSitLogement;
+								}
+							?>
+							<input type="radio" name="logement" value="0"<?php echo $checked==0?' checked':''?>> Ignor&eacute;<br>
+							<input type="radio" name="logement" value="6"<?php echo $checked==6?' checked':''?>> Au domicile des parents<br>
+							<input type="radio" name="logement" value="7"<?php echo $checked==7?' checked':''?>> Au domicile du père<br>
+							<input type="radio" name="logement" value="8"<?php echo $checked==8?' checked':''?>> Au domicile de la mère<br>
+							<input type="radio" name="logement" value="9"<?php echo $checked==9?' checked':''?>> Au domicile d'un tiers<br>
+							<input type="radio" name="logement" value="10"<?php echo $checked==10?' checked':''?>> Placement ASE <br>
+							<input type="radio" name="logement" value="11"<?php echo $checked==11?' checked':''?>> Autres
+						</td>
+						<td>
+							<?php
+								$checked = "";
+								if(!empty($this->layout()->PatAucun) && $this->layout()->PatAucun!= 0 )
+								{
+									$checked = ' checked';
+								}
+							?>
+							<input type="checkbox" name="patrimoine[]" value="aucun"<?php echo $checked;?>> Aucun<br>
+							<?php
+								$checked = "";
+								if(!empty($this->layout()->PatImmo) && $this->layout()->PatImmo!= 0 )
+								{
+									$checked = ' checked';
+								}
+							?>
+							<input type="checkbox" name="patrimoine[]" value="biens"<?php echo $checked;?>> Biens immobiliers hors r&eacute;s. princip.<br>
+							<?php
+								$checked = "";
+								if(!empty($this->layout()->PatValMob) && $this->layout()->PatValMob!= 0 )
+								{
+									$checked = ' checked';
+								}
+							?>
+							<input type="checkbox" name="patrimoine[]" value="valeurs"<?php echo $checked;?>> Valeurs mobili&egrave;res<br>
+							<?php
+								$checked = "";
+								if(!empty($this->layout()->PatPartsSociales) && $this->layout()->PatPartsSociales!= 0 )
+								{
+									$checked = ' checked';
+								}
+							?>
+							<input type="checkbox" name="patrimoine[]" value="parts"<?php echo $checked;?>> Parts sociales<br>
+							<?php
+								$checked = "";
+								if(!empty($this->layout()->PatVehicule) && $this->layout()->PatVehicule!= 0 )
+								{
+									$checked = ' checked';
+								}
+							?>
+							<input type="checkbox" name="patrimoine[]" value="vehicules"<?php echo $checked;?>> V&eacute;hicule(s)<br>
+							<?php
+								$checked = "";
+								if(!empty($this->layout()->PatObjPrecieux) && $this->layout()->PatObjPrecieux!= 0 )
+								{
+									$checked = ' checked';
+								}
+							?>
+							<input type="checkbox" name="patrimoine[]" value="precieux"<?php echo $checked;?>> Objets pr&eacute;cieux ou autres<br>
+							<i>(Plusieurs r&eacute;ponses possibles)</i>
+						</td>
+					</tr>	
+				</table>
+				<br><br>
+				<table width="100%">
+					<tr>
+						<td><b><u>Composition de la famille</u></b></td>
+						<td></td>
+					</tr>
+					<tr>
+						<td valign="top">
+							<table>
+								<tr>
+									<td>P&egrave;re : </td>
+									<?php
+										$checked = "";
+										if(!empty($this->layout()->FamPereDecede) && $this->layout()->FamPereDecede!= 0 )
+										{
+											$checked = ' checked';
+										}
+									?>
+									<td><input type="checkbox" name="deces[]" value="pere"<?php echo $checked;?>> D&eacute;c&eacute;d&eacute;</td>
+								</tr>
+								<tr>
+									<td>M&egrave;re : </td>
+									<?php
+										$checked = "";
+										if(!empty($this->layout()->FamMereDecedee)  && $this->layout()->FamMereDecedee!= 0)
+										{
+											$checked = ' checked';
+										}
+									?>
+									<td><input type="checkbox" name="deces[]" value="mere"<?php echo $checked;?>> D&eacute;c&eacute;d&eacute;e</td>
+								</tr>
+							</table>
+							<table width="100%">
+								<tr>
+									<td width="26%">Nb fr&egrave;res et soeurs : </td>
+									<td width="10%"><input  TYPE="text" NAME="fraterie" SIZE="2" MAXLENGTH="2" VALUE='<?php echo $this->layout()->FamNbFratrie?>'></td>
+									<td rowspan="3" width="40%">(Y compris les membres de la famille qui sont d&eacute;j&agrave; d&eacute;c&eacute;d&eacute;s)</td>
+								</tr>
+								<tr>
+									<td>Nb d'enfants : </td>
+									<td><input  TYPE="text" NAME="enfants" SIZE="2" MAXLENGTH="2" VALUE='<?php echo $this->layout()->FamNbEnfants?>'></td>
+								</tr>
+							</table>
+						</td>
+						<td width="40%"></td>
+					</tr>
+				</table>
+				<div class="boutons">
+					<div class="bouton">
+						<input type="submit" name="submitSauver_dossier_caracteristiques" id="submitSauver_dossier_caracteristiques" value="Valider" />
+					</div>
+				</div>
+			</form>
+		</div>
+		
+	<?php include_once('lienEtPiedPage.phtml');?>
+</div>
+</body>
+</html>

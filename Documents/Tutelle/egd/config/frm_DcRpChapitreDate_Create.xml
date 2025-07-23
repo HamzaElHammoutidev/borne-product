@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+  <localhost>
+    <user>
+      <passageSession>
+        <nom></nom>
+        <valeur></valeur>
+      </passageSession>
+      
+      <formConfig>
+        <name>frm_DcRpChapitreDate_Create</name>
+        <method>post</method>
+        <elements>
+          <variables_session>
+            <type>textarea</type>
+            <options>
+              <readonly/>
+              <value>Var session = ?</value>
+              <cols>100</cols> <rows>1</rows>
+            </options>
+          </variables_session>
+          
+          <e_NomRapport>
+            <type>textarea</type>
+            <options> 
+              <readonly/>
+              <cols>100</cols>
+              <rows>1</rows>
+            </options>
+          </e_NomRapport>
+          
+          <note_generer>
+            <type>textarea</type>
+            <options>
+              <readonly/>
+              <value>Veuillez remplir les champs ci-dessous :</value>
+              <cols>100</cols>
+              <rows>1</rows>
+            </options>
+          </note_generer>
+
+          <e_fkDossier>
+            <type>Select</type>
+            <options>
+              <label>Protégé</label>
+            </options>
+          </e_fkDossier>
+          
+          <e_DateDebut>
+            <type>customElement</type>
+            <options>
+              <validators>
+                <isDate>
+                  <validator>Date</validator>
+                </isDate>
+              </validators>
+              <label>Date</label>
+            </options>
+          </e_DateDebut>
+          
+          <e_pagination>
+            <type>checkbox</type>
+            <options>
+              <label>Retirer la pagination</label>
+              <infoBulle>La mise en page liée à ce document peut dans de rares cas inclure des pages blanches à tord. En retirant la pagination ce problème ne survient plus.</infoBulle>
+            </options>
+          </e_pagination>
+          <submitSauver>
+            <type>submit</type>
+            <options>
+              <label>Valider</label>
+            </options>
+          </submitSauver>
+          
+          <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Annuler</label>
+            </options>
+          </submitAnnuler>
+        </elements>
+      </formConfig>
+  
+      <formConfigSql>
+        <defaultValues>
+          <champsTexte>
+            <defautValue>
+              <sql>
+                SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+                  , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+                  , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+                  , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+                  , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+                ) AS variables_session ;
+              </sql>
+            </defautValue>
+            <defautValue>
+              <sql>	
+                SELECT NomVisuel AS e_NomRapport 
+                FROM report_modele
+                WHERE Name='%POST_donneeListe%';
+              </sql>
+            </defautValue>
+            <defautValue>
+              <sql>
+                SELECT %SESSION_DossierId% AS e_fkDossier
+                      ,0 AS e_pagination FROM report_modele;
+              </sql>
+            </defautValue>
+          </champsTexte>
+          <listesReference>
+            <e_fkDossier>
+              <sql>	
+                (SELECT fkDossier AS Id, Denomination_NP AS Intitule 
+                FROM peprotegee_shortread 
+                WHERE fkClient=%SESSION_ClientId% ORDER BY Denomination_NP);
+              </sql>
+              <valueCol>Id</valueCol>
+              <labelCol>Intitule</labelCol>
+            </e_fkDossier>
+          </listesReference>
+        </defaultValues>
+        
+        <actions>
+          <submitSauver>
+            <prevalidation>
+            </prevalidation>
+            <validation>
+              <sql>
+                CALL PS_DcRp4P2T_Create_Val_v2( @xml,%SESSION_UserId%, 'frm_DcRpChapitreDate_Create', 'act_%POST_donneeListe%_Create_v2', %SESSION_ClientId%, %SESSION_DossierId%
+                                                 , '%POST_donneeListe%'
+                                                 , %SESSION_ClientId%, %FIELD_e_fkDossier%
+                                                 , IFNULL(DATE_FORMAT(%FIELD_e_DateDebut%,'%%Y%%m%%d'),'19000101')
+                                                 , NULL
+                                                 , %FIELD_e_pagination%, NULL, NULL, NULL, NULL
+                                                 , NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL);
+                SELECT @xml;
+              </sql>
+            </validation>
+          </submitSauver>
+        </actions>
+      </formConfigSql>
+
+    <!--*****************************************************************************
+      *********  Partie 3 (formConfigLayout): Mise en page du formulaire  *********-->
+      <formConfigLayout>
+        <zone titre="Identité du protégé">
+        <!--	<groupement>
+            <input id="variables_session" type="note" />
+          </groupement>	-->
+          <groupement alignement="vertical">
+            <input id="e_NomRapport" type="note" />
+            <input id="note_generer" type="note" />
+          </groupement>
+<!--					<groupement>
+            <input id="note_generer" type="note"/>
+          </groupement> -->
+          <groupement alignement="vertical">
+            <input id="e_fkDossier" />
+            <input id="e_DateDebut" date="both"/>
+          </groupement>
+          <groupement alignement="vertical">
+            <input id="e_pagination"/>
+          </groupement>
+        </zone>
+      </formConfigLayout>
+      
+    </user>
+  </localhost>
+</form>

@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+  <!-- Le nom de la balise principale n'a pas d'impact -->
+  <localhost>
+    <!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+    <user>
+	<passageSession>
+		<nom>PersonneId,ObligationId,BienId,CompteBancaireId</nom>
+		<valeur>0,0,0,0</valeur>
+	</passageSession>
+      <!-- ______________________________________________________
+						Configuration Zend du formulaire
+			______________________________________________________ -->
+      <formConfig>
+        <name>frm_EcComptable_Verrou</name>
+        <!-- L'id html du formulaire : <form id="...  -->
+        <method>post</method>
+        <elements>
+          <!-- Eléments de la zone ZONE1  -->
+
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+
+					<dateVerrou>
+						<type>customElement</type>
+						<options>
+							<validators>
+								<isDate>
+									<validator>Date</validator>
+								</isDate>
+							</validators>
+							<label>Date d'arrêté des comptes</label>
+						</options>
+					</dateVerrou>
+
+          <!-- Les boutons de niveau formulaire -->
+					<submitSauver>
+						<type>submit</type>
+						<options>
+							<label>Valider</label>
+						</options>
+					</submitSauver>
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>
+        </elements>
+      </formConfig>
+      <!-- ________________ Configuration "métier" spécifique du formulaire ________________________ -->
+      <formConfigSql>
+        <defaultValues>
+          <!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+          <champsTexte>
+						<defautValue>
+							<sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+								, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+								, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+								, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+								, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+								, ' ; CompteBancaireId=',IFNULL(%SESSION_CompteBancaireId%,'null')	
+							) AS variables_session;
+							</sql>
+						</defautValue>
+						<!-- Dans le cadre d'une liste, le tag "for" indiquant la zone où écrire est indispensable,
+						 et le tag liste contenant "liste" permet d'indiquer qu'il s'agit d'une liste à afficher  -->
+
+						<defautValue>
+							<sql>SELECT CptaVerrou AS DATECONVERT_dateVerrou
+								 FROM do_dossier
+								 WHERE fkClient=%SESSION_ClientId% AND Id=%SESSION_DossierId%;</sql>
+						</defautValue>
+						
+					</champsTexte>
+          <!-- _________________ SQL d'alimentation des listes de références _________________________ -->
+          <listesReference>
+          </listesReference>
+        </defaultValues>
+		
+		<defautValuesHtml>		  
+			<defautValue for="e_Info">
+				<sql>SELECT IFNULL(CONCAT("La date d'arrêté des comptes a été positionnée au ", DATE_FORMAT(CptaVerrou,'%%d/%%m/%%Y')), "Aucune date d'arrêté des comptes n'a été positionnée") AS d_CptaVerrou
+					 FROM do_dossier
+					 WHERE fkClient=%SESSION_ClientId% AND Id=%SESSION_DossierId%;
+				</sql>
+				<html>
+					<div class="font_default_color">
+						<fieldset title="">
+						  <b><p style="color:red"><var>d_CptaVerrou</var></p><br/></b>			  
+						  <p>En indiquant une date d'arrêté des comptes (à faire une fois que le compte-rendu de gestion a été effectué), aucune opération antérieure ou égale à cette date ne pourra être créée, modifiée ou supprimée.</p>
+						  <p>Si toutefois vous souhaitez modifier une opération antérieure, il faudra alors retirer la date d'arrêté des comptes.</p><br/>
+						  <!-- <b><p>Si vous souhaitez la modifier, merci de la changer ci-dessous :</p></b>	 -->
+						</fieldset>
+					</div>
+				</html>
+			</defautValue>
+		</defautValuesHtml>
+        <!-- ______________________	SQL d'alimentation des liens __________________________________ -->
+        <!--	<liens>
+		</liens>		-->
+        <!-- ______________________	SQL d'execution des actions ___________________________________ -->
+		<actions>
+			<submitSauver>
+				<validation>
+					<sql>
+						CALL egd.PS_EcComptable_Verrou(@xml,%SESSION_UserId%, %SESSION_ClientId%, %SESSION_DossierId%, %FIELD_dateVerrou%);
+						SELECT @xml;
+					</sql>
+				</validation>
+			</submitSauver>
+		</actions>
+      </formConfigSql>
+      <!-- _________________________________________________________________________
+							Mise en page du formulaire
+			______________________________________________________________________________ -->
+      <formConfigLayout>
+	 <gauche>
+	 </gauche>
+        <zone titre="Date d'arrêté des comptes" id="zone1">
+<!--		<groupement alignement="vertical">
+						<input id="variables_session" type="note" />
+		</groupement>		-->
+				<groupement type="vertical">
+					<html id="e_Info" />
+					<input id="dateVerrou" date="both"/>
+				</groupement>
+        </zone>
+      </formConfigLayout>
+    </user>
+  </localhost>
+</form>

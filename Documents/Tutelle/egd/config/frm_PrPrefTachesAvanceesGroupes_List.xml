@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+<!-- Le nom de la balise principale n'a pas d'impact -->
+<localhost>
+<!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+<user>
+  <passageSession>
+    <nom>PersonneId,ObligationId,BienId,CompteBancaireId</nom>
+    <valeur>0,0,0,0</valeur>
+  </passageSession>
+      <!-- _____________________	Configuration Zend du formulaire
+	__________________________________________________________________ -->
+<formConfig>
+  <name>frm_PrPrefTachesAvanceesGroupes_List</name>
+  <!-- L'id html du formulaire : <form id="...  -->
+  <method>post</method>
+  <elements>
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+      
+    <e_CreateGroupe>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>100</cols>
+        <rows>3</rows>
+      </options>
+    </e_CreateGroupe>
+
+    <e_listeTableau>
+      <type>textarea</type>
+    </e_listeTableau>
+    
+  <!--    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Valider</label>
+      </options>
+    </submitSauver>   -->
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Retour</label>
+      </options>
+    </submitAnnuler>
+  </elements>
+</formConfig>
+      <!-- ______________________________________________________________________
+					Configuration "métier" spécifique du formulaire
+			____________________________________________________________________________ -->
+<formConfigSql>
+  <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+  <defaultValues>
+    <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+  , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+  , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+  , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+  , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+<!--	, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')	-->
+  ) AS variables_session;
+        </sql>
+      </defautValue>
+      <defautValue for="e_listeTableau" liste="liste" >
+        <sql>
+SELECT g.Name AS donneeListe
+     , g.Groupe AS 'Intitulé du groupe'
+     , IFNULL(COUNT(n.Name),0) AS 'Nombre de tâches avancées'
+     , CONCAT('{'
+           <!-- , IFNULL(CONCAT( '"globalAction":"DOWN:act_PrPrefTachesAvanceesTaches_List?SESSION_id2update=', g.Name, '",') -->
+           <!-- , '') -->
+           , '"icon":['
+           <!-- , IFNULL(CONCAT('{"type" : "READ" , "action" : "DOWN:act_PrPrefTachesAvanceesTaches_List?SESSION_id2update=', g.Name, '", "legend" : "Gestion des tâches pour ce groupe" , "mode" : "nopopup"}'),'{}') -->
+           , IFNULL(CONCAT('{"type" : "UPDATE" , "action" : "DOWN:act_PrPrefTachesAvanceesGroupes_Update?SESSION_id2update=', g.Name, '", "legend" : "Modification du nom du groupe" , "mode" : "nopopup"}'),'{}')
+           , IFNULL(CONCAT(',{"type" : "DELETE" , "action" : "DOWN:act_PrPrefTachesAvanceesGroupes_Delete?SESSION_id2update=', g.Name, '", "legend" : "Suppression du groupe" , "mode" : "nopopup"}'),'{}')
+           ,']}')AS 'ICON_ACTION'
+     , CONCAT('{"Nombre de tâches" : "',GROUP_CONCAT( n.LibelleLong SEPARATOR '\n' ),'"}') AS 'INFO_BULLE'
+  FROM nmbptachegroupe g
+  LEFT JOIN nmbptachenature n
+    ON n.fkClient = g.fkClient
+    AND n.Groupe = g.Name
+  LEFT JOIN bp_tache_modele m
+    ON m.fkClient = n.fkClient
+    AND m.xType='BpTchMod'
+    AND m.xType_value='BpTache'
+    AND m.xNature_value=n.Name
+  WHERE g.fkClient = %SESSION_ClientId%
+  AND g.TopObsolete=0
+  GROUP BY g.Groupe
+  ORDER BY g.Groupe;
+        </sql>
+        <liste>donneeListe</liste>
+      </defautValue>
+    </champsTexte>
+    <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+    <listesReference>
+      <!-- Liste des champs devant faire l'objet d'une requête SQL pour alimentation -->
+    </listesReference>
+  </defaultValues>
+  
+  <defautValuesHtml>
+  </defautValuesHtml>
+  
+  <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+  <liens></liens>
+  <!-- _________________________________    SQL des actions     _____________________________________________ -->
+  <actions>
+  </actions>
+</formConfigSql>
+
+<!-- ___________   Mise en page du formulaire  ______________________ -->
+<formConfigLayout>
+  <gauche>
+    <nouvellesActions>
+      <input libelle="Gestion des tâches avancées" lien="TRANS:/act_CliPreferences/act_PrPrefTachesAvancees_List" />
+    </nouvellesActions>
+    <dossiers>
+    </dossiers>
+    <archives>
+    </archives>	
+  </gauche>
+  <zone titre="Gestion des groupes de tâches avancées" id="zone1">
+    <groupement>
+     <input id="e_listeTableau" liste="liste" espace="0" popup="false" droite="5" espaceColonne="0" iconeSelection="true" autoPagination="toutes"/>
+    </groupement>
+    <groupement type="static">
+      <input id="e_CreateGroupe" bouton="bas">
+        <lienPopup libelle="+ Créer un groupe" url="NOPOPUP" idForm="DOWN:/act_PrPrefTachesAvanceesGroupes_Create" />
+      </input>
+    </groupement>	
+  </zone>
+</formConfigLayout>
+</user>
+</localhost>
+</form>

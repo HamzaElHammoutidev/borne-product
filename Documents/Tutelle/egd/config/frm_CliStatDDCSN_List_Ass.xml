@@ -1,0 +1,316 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+	<!-- Le nom de la balise principale n'a pas d'impact -->
+	<localhost>
+		<!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+		<user>
+<!-- _______________     Configuration Zend du formulaire    _______________ -->
+<formConfig>
+  <name>frm_CliStatDDCSN_List_Ass</name>
+  <!-- L'id html du formulaire : <form id="...  -->
+  <method>post</method>
+  <elements>
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols>
+        <rows>1</rows>
+      </options>
+    </variables_session>
+
+    <!-- ________________________   ZONE DE TABLEAU CLIQUABLE   _______________________________ -->
+    <!-- ____	liste_tableau contiendra par la suite le tableau. Il faut toujours un type "textarea"	_____-->
+    
+    <Flux>
+      <type>textarea</type>
+    </Flux>
+
+    <Ressources>
+      <type>textarea</type>
+    </Ressources>
+    <Financeurs>
+      <type>textarea</type>
+    </Financeurs>
+
+    <!-- <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Annuler</label>
+      </options>
+    </submitAnnuler>	-->
+  </elements>
+</formConfig>
+
+<!-- __________    Configuration "métier" spécifique du formulaire     _________ -->
+<formConfigSql>
+  <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+  <defaultValues>
+    <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+          , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+          , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+          , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+          , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+          <!--	, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')	-->
+          ) AS variables_session;
+        </sql>
+      </defautValue>
+
+      <defautValue for="Flux" liste="liste">
+        <sql>
+SELECT NatureMesure AS liste_Flux
+  , NatureMesure AS 'Nature des mesures'
+--  , AnN2  AS 'Année\nN-2'
+--  , SUM(DebN2) AS 'Mesures au\n01/01/N-2'
+--  , SUM(Nouv1ereN2) AS 'Nouv. N-2\n1ère ord.' 
+--  , SUM(NouvChgtN2) AS 'Nouv. N-2\nliées autre mes.'
+--  , SUM(SortDefN2) AS 'Sorties N-2\ndéfinitive'
+--  , SUM(SortChgtN2) AS 'Sorties N-2\nchgt de mes.'
+--  , SUM(FinN2) AS 'Mesures au\n31/12/N-2'
+  
+  , AnN1 AS 'Année\nN-1'
+  , SUM(DebN1) AS 'Mesures au\n01/01/N-1'
+  , SUM(Nouv1ereN1) AS 'Nouv. N-1\n1ère ord.'
+  , SUM(NouvChgtN1) AS 'Nouv. N-1\nliées'
+  , SUM(SortDefN1) AS 'Sorties N-1\ndéfinitive'
+  , SUM(SortChgtN1) AS 'Sorties N-1\nchgt de mes.'
+  , SUM(FinN1) AS 'Mesures au\n31/12/N-1'
+
+  , AnN AS 'Année\nN'
+  , SUM(DebN) AS 'Mesures au\n01/01/N'
+  , SUM(Nouv1ereN) AS 'Nouv. N\n1ère ord.'
+  , SUM(NouvChgtN) AS 'Nouv. N\nliées'
+  , SUM(SortDefN) AS 'Sorties N\ndéfinitive'
+  , SUM(SortChgtN) AS 'Sorties N\nchgt de mes.'
+  , SUM(FinN) AS 'Mesures \nà ce jour'
+
+FROM (
+(
+SELECT da.Deb_NatureMesure AS NatureMesure
+  , da.Deb_OrdreNatureMesure AS OrdreNatureMesure
+  , YEAR(now())-2 AS AnN2
+  , COUNT(DISTINCT IF(da.Annee=YEAR(now())-2 AND da.TopDebut=1,da.fkDossier,Null)) AS DebN2
+  , COUNT(DISTINCT IF(da.Annee=YEAR(now())-2 AND FluxDebNat_TopNouv1ere=1,da.fkDossier,Null)) AS Nouv1ereN2
+  , 0 AS NouvChgtN2
+  , 0 AS SortDefN2
+  , COUNT(DISTINCT IF(da.Annee=YEAR(now())-2 AND FluxDebNat_TopSortChgt=1,da.fkDossier,Null)) AS SortChgtN2
+  , 0 AS FinN2
+  
+  , YEAR(now())-1 AS AnN1
+  , COUNT(DISTINCT IF(da.Annee=YEAR(now())-1 AND da.TopDebut=1,da.fkDossier,Null)) AS DebN1
+  , COUNT(DISTINCT IF(da.Annee=YEAR(now())-1 AND FluxDebNat_TopNouv1ere=1,da.fkDossier,Null)) AS Nouv1ereN1
+  , 0 AS NouvChgtN1
+  , 0 AS SortDefN1
+  , COUNT(DISTINCT IF(da.Annee=YEAR(now())-1 AND FluxDebNat_TopSortChgt=1,da.fkDossier,Null)) AS SortChgtN1
+  , 0 AS FinN1
+
+  , YEAR(now()) AS AnN
+  , COUNT(DISTINCT IF(da.Annee=YEAR(now()) AND da.TopDebut=1,da.fkDossier,Null)) AS DebN
+  , COUNT(DISTINCT IF(da.Annee=YEAR(now()) AND FluxDebNat_TopNouv1ere=1,da.fkDossier,Null)) AS Nouv1ereN
+  , 0 AS NouvChgtN
+  , 0 AS SortDefN
+  , COUNT(DISTINCT IF(da.Annee=YEAR(now()) AND FluxDebNat_TopSortChgt=1,da.fkDossier,Null)) AS SortChgtN
+  , 0 AS FinN
+
+FROM ddcsstats_asscptadm2012 da
+WHERE da.fkClient = %SESSION_ClientId%
+--    AND da.Deb_IndMiss_Valeur!='ObMasp'
+    AND da.Annee #sup# YEAR(now())-2
+GROUP BY da.Deb_NatureMesure
+)
+UNION
+(
+SELECT da.Fin_NatureMesure AS NatureMesure
+  , da.Fin_OrdreNatureMesure AS OrdreNatureMesure
+  , YEAR(now())-2 AS AnN2
+  , 0 AS DebN2
+  , 0 AS Nouv1ereN2
+  , COUNT(DISTINCT IF(da.Annee=YEAR(now())-2 AND FluxFinNat_TopNouvChgt=1,da.fkDossier,Null)) AS NouvChgtN2
+  , COUNT(DISTINCT IF(da.Annee=YEAR(now())-2 AND FluxFinNat_TopSortDef=1,da.fkDossier,Null)) AS SortDefN2
+  , 0 AS SortChgtN2
+  , COUNT(DISTINCT IF(da.Annee=YEAR(now())-2 AND da.TopFin=1,da.fkDossier,Null)) AS FinN2
+  
+  , YEAR(now())-1 AS AnN1
+  , 0 AS DebN1
+  , 0 AS Nouv1ereN1
+  , COUNT(DISTINCT IF(da.Annee=YEAR(now())-1 AND FluxFinNat_TopNouvChgt=1,da.fkDossier,Null)) AS NouvChgtN1
+  , COUNT(DISTINCT IF(da.Annee=YEAR(now())-1 AND FluxFinNat_TopSortDef=1,da.fkDossier,Null)) AS SortDefN1
+  , 0 AS SortChgtN1
+  , COUNT(DISTINCT IF(da.Annee=YEAR(now())-1 AND da.TopFin=1,da.fkDossier,Null)) AS FinN1
+
+  , YEAR(now()) AS AnN
+  , 0 AS DebN
+  , 0 AS Nouv1ereN
+  , COUNT(DISTINCT IF(da.Annee=YEAR(now()) AND FluxFinNat_TopNouvChgt=1,da.fkDossier,Null)) AS NouvChgtN
+  , COUNT(DISTINCT IF(da.Annee=YEAR(now()) AND FluxFinNat_TopSortDef=1,da.fkDossier,Null)) AS SortDefN
+  , 0 AS SortChgtN
+  , COUNT(DISTINCT IF(da.Annee=YEAR(now()) AND da.TopFin=1,da.fkDossier,Null)) AS FinN
+
+FROM ddcsstats_asscptadm2012 da
+WHERE da.fkClient = %SESSION_ClientId%
+    AND da.Fin_IndMiss_Valeur!='ObMasp'
+    AND da.Annee #sup# YEAR(now())-2
+GROUP BY da.Fin_NatureMesure
+)
+      ) tmp
+
+GROUP BY NatureMesure
+ORDER BY OrdreNatureMesure
+;
+        </sql>
+        <liste>liste_Flux</liste>
+      </defautValue>
+      
+      <defautValue for="Ressources" liste="liste">
+        <sql>
+SELECT CONCAT(da.Annee, ':', da.RessourcesTranche) AS liste_Ressources
+    , da.Annee AS 'Ressources pour\n participation année'
+    , IFNULL(da.RessourcesTranche,'DONNEE MANQUANTE') AS 'Tranche de\n ressources'
+    , SUM(IF(Fin_xNatureMesure ='Tutelle', 1, 0)) AS 'Tutelle'
+    , SUM(IF(Fin_xNatureMesure ='CurSimple', 1, 0)) AS 'Curatelle\nsimple'
+    , SUM(IF(Fin_xNatureMesure ='CurRenf', 1, 0)) AS 'Curatelle\nrenforcée'
+    , SUM(IF(Fin_xNatureMesure NOT IN('Tutelle','CurSimple','CurRenf','Tpsa','Maj','HorsStats'), 1, 0)) AS 'Sauvegarde et\nautres mesures\n(ad hoc, aux biens,...)'
+    , SUM(IF(Fin_xNatureMesure IN('Tpsa','Maj'), 1, 0)) AS 'TPSA \nou MAJ'
+           
+FROM ddcsstats_asscptadm2012 da
+  WHERE da.fkClient = %SESSION_ClientId%
+    AND da.Annee #sup# YEAR(now())-3
+    AND da.Annee #sup# ValeurConstante_v2(%SESSION_ClientId%, 'AssConAnDebCalcInc')-1
+    AND da.TopFin=1
+    
+  GROUP BY da.Annee, da.RessourcesTranche
+	ORDER BY da.Annee DESC, da.RessourcesTranche ASC;
+        </sql>
+        <liste>liste_Ressources</liste>
+      </defautValue>
+      
+      <defautValue for="Financeurs" liste="liste">
+        <sql>
+SELECT CONCAT(da.Annee, ':'
+            , IF( ISNULL(da.Fin_SitFin_fkPeFinanceur)
+                , 'DONNEE MANQUANTE'
+                , CONCAT(IFNULL(da.Fin_Financeur,''),':',IFNULL(da.Fin_Motif,''))
+                )
+            ) AS liste_Financeurs
+    , da.Annee AS 'Année N'
+    , IF( ISNULL(da.Fin_SitFin_fkPeFinanceur)
+        , 'DONNEE MANQUANTE'
+        , IFNULL( IF(Fin_xNatureMesure IN('Tpsa','Maj')
+                    , 'Département'
+                    , da.Fin_Financeur)
+                , 'DONNEE MANQUANTE')
+        ) AS 'Financeur'
+    , IF( ISNULL(da.Fin_SitFin_fkPeFinanceur)
+        , 'DONNEE MANQUANTE'
+        , IFNULL(da.Fin_Motif,'DONNEE MANQUANTE')
+        ) AS 'Prestation sociale'
+    , COUNT(DISTINCT da.fkDossier) AS 'Nb personnes\n au 31/12/N'
+           
+FROM ddcsstats_asscptadm2012 da
+  WHERE da.fkClient = %SESSION_ClientId%
+    AND da.Annee #sup# YEAR(now())-3
+    AND da.Annee #sup# ValeurConstante_v2(%SESSION_ClientId%, 'StatsDDCSAnDebCalcIn')-1
+    AND da.TopFin=1
+    AND da.Fin_xNatureMesure !='HorsStats'
+
+
+  GROUP BY da.Annee, `Financeur`, da.Fin_Motif
+	ORDER BY da.Annee DESC, `Financeur` ASC, da.Fin_Motif ASC;
+        </sql>
+        <liste>liste_Financeurs</liste>
+      </defautValue>
+    </champsTexte>
+    <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+    <listesReference/>
+  </defaultValues>
+        
+  <defautValuesHtml>
+    <defautValue for="html_Introduction">
+      <sql>SELECT 'e' AS void;</sql>
+      <html>
+        <div class="font_default_color">
+          <p>Les tableaux ci-dessous fournissent les informations nécessaires pour renseigner le fichier "activité-indicateurs" à transmettre avec le Budget Prévisionnel.</p>
+          <p>  - NB : Si le libellé "DONNEE MANQUANTE" ou un libellé vide apparaît alors référez-vous au tableau "Données détaillées" pour trouver les dossiers qui ne sont pas complets.</p>
+          <p>  Une fois identifiée l'information manquante il vous suffit d'aller la compléter dans le dossier concerné.</p>
+        </div>
+      </html>
+    </defautValue>
+    <defautValue for="html_Activite2">
+      <sql>SELECT YEAR(now())-1 AS v_Annee;</sql>
+      <html>
+        <h4>2 - Flux des mesures</h4>
+      </html>
+    </defautValue>
+    <defautValue for="html_Revenus1">
+      <sql>SELECT 'e' AS void;</sql>
+      <html>
+        <h4>Tableau n°1 - Estimation de la répartition des personnes selon leur niveau de ressources et la nature de la mesure au 31/12</h4>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+  <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+  <liens/>
+  <!-- _________________________________    SQL des actions     _____________________________________________ -->
+  <actions>
+    <submitSauver>
+      <validation/>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+<!-- _________   Mise en page du formulaire     ______________ -->
+<formConfigLayout>
+  <gauche>
+    <nouvellesActions>
+       <input libelle="Retour Tableau de Bord" lien="TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_CliTableauBord" />
+    </nouvellesActions>
+    <dossiers>
+      <input libelle="--------  STATISTIQUES  ------------" lien="TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_CliTableauBord" />
+      <input libelle="Anomalies mesures" lien="frm_AssTr_DossMesAno_List" />
+      <input libelle="DGF - Points" lien="TRANS:/../act_CliStatDDCS_List" />
+      <input libelle="DGF - Activité - Revenus" lien="frm_CliStatDDCSN_List_Ass" />
+      <input libelle="DGF - Données de détail" lien="frm_CliStatDDCSDet_List_Ass" />
+      <input libelle="Statistiques DDETS Enquête" lien="frm_CliStatDDCS_AssEnquete" />
+<!--		<input libelle="Statistiques diverses" lien="frm_CliStatDiverses" />
+-->
+    </dossiers>
+  </gauche>
+  
+  <zone titre="Dotation Globale de Financement" id="zone1">
+    <groupement>
+      <html id="html_Introduction" />  
+    </groupement>
+  </zone>
+  <zone titre='Onglet "Activité"' id="zone2">
+    <groupement>
+<!--	<input id="variables_session" type="note" />        
+      <html id="html_Points1" />
+    </groupement>
+    <groupement>    -->
+      <html id="html_Activite2" />
+    </groupement>
+    <groupement>
+      <input id="Flux" liste="liste" nom="liste_Flux" droite="2,3,4,5,6,7,8,9,10,11,12,13,14,15" />
+    </groupement>
+  </zone>
+  <zone titre='Onglet "Revenus et prélèvements"' id="zone3">
+    <groupement>
+      <html id="html_Revenus1" />
+    </groupement>
+    <groupement>
+      <input id="Ressources" liste="liste" nom="liste_Ressources" droite="3,4,5,6,7" />
+    </groupement>
+  </zone>
+  <zone titre='Onglet "Quote-part financeurs"' id="zone4">
+    <groupement>
+      <input id="Financeurs" liste="liste" nom="liste_Financeurs" droite="4" />
+    </groupement>
+  </zone>
+</formConfigLayout>
+		</user>
+	</localhost>
+</form>

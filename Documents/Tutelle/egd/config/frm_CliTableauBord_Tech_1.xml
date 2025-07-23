@@ -1,0 +1,179 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+  <localhost>
+    <user>
+
+	<passageSession>
+		<nom>PersonneId,ObligationId,BienId,CompteBancaireId</nom>
+		<valeur>0,0,0,0</valeur>
+	</passageSession>
+
+<!-- ****************************************************
+*********  Configuration Zend du formulaire  ************
+********************************************************* -->
+<formConfig>
+	<name>frm_CliTableauBord_Tech_1</name>
+	<method>post</method>
+	<elements>
+		<!-- Elements -->
+		<variables_session>
+			<type>textarea</type>
+			<options>
+				<readonly/>
+				<value>Var session = ?</value>
+				<cols>100</cols> <rows>1</rows>
+			</options>
+		</variables_session>
+		
+		<liste_tableau>
+			<type>textarea</type>
+		</liste_tableau>
+		
+		<e_ClientId>
+            <type>text</type>
+            <options>
+				<label>N° Client</label>
+				<required>True</required>
+            </options>
+        </e_ClientId>
+		
+		<e_Date>
+			<type>customElement</type>
+			<options>
+				<validators>
+					<isDate>
+					<validator>Date</validator>
+					</isDate>
+				</validators>
+				<label>Date de prolongation</label>
+				<required>True</required>
+			</options>
+		</e_Date>
+
+		<submitSauver>
+			<type>submit</type>
+			<options>
+				<label>Valider</label>
+			</options>
+		</submitSauver>
+		
+		<submitAnnuler>
+			<type>submit</type>
+			<options>
+				<label>Annuler</label>
+			</options>
+		</submitAnnuler>
+		 
+	</elements>
+</formConfig>
+
+
+<!-- **************************************************
+*******  Comportement "metier" du formulaire    *******
+******************************************************* -->
+<formConfigSql>
+
+	<defaultValues>
+		<!-- ______  SQL de lecture de l'objet affiche  ___________ -->
+		<champsTexte>
+			<!-- "for" indique la zone a ecrire (indispensable) et le tag "liste" (='liste') indique qu'il s'agit d'une liste a afficher  -->
+			<defautValue>
+				<sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+					, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+					, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+					, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+					, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+					) AS variables_session;
+				</sql>
+            </defautValue>
+
+			<defautValue for="liste_tableau" liste="liste">
+				<sql>
+					SELECT equ.equ_id AS equ_id,
+									 ccl.ccl_id,
+									 -- ccl.uti_id,
+									 pro.pro_reference,
+									 -- gpr.gpr_code,
+									 ccl.ccl_prelevement_automatique_cb AS PrlvtCB,
+									 ccl.ccl_autorisation_prelevement AS PrlvtAutoris, 
+									 ccl.ccl_prelevement_automatique AS PrlvtAuto,
+								   
+									 liequ.liequ_date_fin AS date_fin,
+							liequ.liequ_date_modification AS date_modif,
+							equ.equ_motifrenouvauto AS Motif
+							  FROM ecommerce.equipement equ
+							  JOIN ecommerce.type_equipement tequ ON equ.type_equ_id = tequ.type_equ_id
+							  JOIN ecommerce.produit pro ON equ.pro_id = pro.pro_id
+							  JOIN ecommerce.gamme_produit gpr ON gpr.gpr_id = pro.gpr_id
+							  JOIN ecommerce.ligne_equipement liequ ON equ.equ_id = liequ.equ_id
+							  JOIN ecommerce.compte_client ccl ON equ.ccl_id = ccl.ccl_id
+							  WHERE ((ccl.ccl_autorisation_prelevement=1 AND 
+									  ccl.ccl_prelevement_automatique=1) OR
+									  ccl.ccl_prelevement_automatique_cb = 1
+									)
+								AND ccl.futur_abonnement IS NULL
+								AND liequ.liequ_id IN (SELECT MAX(liequ.liequ_id) AS liequ_id 
+														FROM ecommerce.ligne_equipement liequ 
+														JOIN ecommerce.equipement equ ON equ.equ_id = liequ.equ_id 
+														JOIN ecommerce.type_equipement tequ ON equ.type_equ_id = tequ.type_equ_id 
+														WHERE tequ.type_equ_libelle LIKE 'ABO'
+														GROUP BY ccl_id)
+					 AND equ.equ_renouvauto = 0
+								AND liequ.liequ_date_fin IS NOT NULL
+								AND liequ.liequ_date_fin &lt;=DATE(NOW())
+								AND liequ.liequ_date_fin &gt;='2015-01-01'
+					 AND equ.equ_motifrenouvauto LIKE 'ERREUR_PAYBOX%%'
+					 AND DATEDIFF(liequ.liequ_date_fin,liequ.liequ_date_modification) &gt; 21
+					 ORDER BY liequ.liequ_date_fin DESC;
+				</sql>
+				<liste>equ_id</liste>
+			</defautValue>
+		</champsTexte>
+
+          	<!-- _______  SQL d'alimentation des listes deroulantes  ________ -->
+       	<listesReference>
+		</listesReference>
+	</defaultValues>
+
+	<!-- ________  SQL de definition des listes de liens  _____ -->
+	<liens>
+	</liens>
+
+	<!-- ________   SQL des actions   _________ -->
+	<actions>
+		<submitSauver>
+			<validation>
+              <sql>
+				CALL ecommerce.PS_Tech_EnAttenteDeReconductionTF(@xml
+										, %FIELD_e_ClientId%
+										, %FIELD_e_Date%)
+				; SELECT @xml;
+              </sql>				
+			</validation>
+		</submitSauver>
+	</actions>
+
+</formConfigSql>
+
+
+<!-- ****************************************************
+*************  Mise en page du formulaire  **************
+********************************************************* -->
+<formConfigLayout>
+	<zone titre="En attente de reconduction d'un TF" id="zone1">
+		<groupement>
+			<input id="liste_tableau" liste="liste" />
+		</groupement>
+		<groupement  alignement="vertical">
+            <input id="e_ClientId" />
+            <input id="e_Date" date="both"/>
+		</groupement>
+	</zone>
+</formConfigLayout>
+
+
+
+
+    </user>
+  </localhost>
+</form>

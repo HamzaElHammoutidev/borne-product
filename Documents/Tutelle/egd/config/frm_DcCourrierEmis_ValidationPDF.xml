@@ -1,0 +1,182 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><!-- Le nom de la balise principale n'a pas d'impact -->
+<localhost><!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+<user><!-- On pourra réduire d'un niveau ici -->
+
+<!-- ****** Preambule : variables de session, etc. ****** -->
+<passageSession>
+  <nom></nom>
+  <valeur></valeur>
+</passageSession>
+
+<!-- ______________________________________________________
+      Configuration Zend du formulaire
+___________________________________________________________ -->
+<formConfig>
+  <name>frm_DcCourrierEmis_ValidationPDF</name><!-- L'id html du formulaire : <form id="...  -->
+  <method>post</method>
+  <elements>
+
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+
+  <!-- Les boutons de niveau formulaire -->
+    <submitValider>
+      <type>submit</type>
+      <options>
+        <label>Valider</label>
+      </options>
+    </submitValider>
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Annuler</label>
+      </options>
+    </submitAnnuler>
+  </elements>
+</formConfig>
+
+<!-- ________________ Configuration "métier" spécifique du formulaire ______________________ -->
+<formConfigSql>
+  <defaultValues>
+    <!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+    <champsTexte>
+        <defautValue>
+            <sql>
+            <!-- ATTENTION Tous les champs rapportes par le SELECT doivent avoir un element de meme nom -->
+            SELECT
+            CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+            , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+            , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+            , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+            , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+            , ' ; ObligationId=', IFNULL(%SESSION_ObligationId%,'null')
+            , ' ; DocumentId=', IFNULL(%SESSION_DocumentId%,'null')
+            ) AS variables_session;
+            </sql>
+        </defautValue>
+
+    </champsTexte>
+    <!-- _________________ SQL d'alimentation des listes de références _________________________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+
+  <defautValuesHtml>
+    <defautValue for="Filtre">
+      <sql>
+        SELECT IF(COUNT(d.Id)>0
+                    ,CONCAT('Vous êtes sur le point de produire le document pdf de votre courrier &quot;'
+                            ,c.Intitule
+                            ,IF(COUNT(d.Id)>1
+                                ,'&quot; contenant  les pièces jointes suivantes :'
+                                , '&quot; contenant  la pièce jointe suivante :')
+                            )
+                    ,'Attention, vous êtes sur le point de générer le pdf de votre courrier sans pièce jointes.') AS v_Question
+                , IF(COUNT(d.Id)>0 
+                        ,CONCAT( ' - '
+                                , GROUP_CONCAT(CONCAT('Document : \''
+                                                    , d.d_Intitule
+                                                    , '\''
+                                                    )
+                                            SEPARATOR '&lt;br/&gt; - '
+                                            )
+										,'&lt;br/&gt;&lt;br/&gt;'
+                                ) 
+                        , '') AS v_doc
+                ,'Souhaitez-vous poursuivre ? Cliquez sur "Valider" pour continuer ou bien "Annuler".' AS v_Intitule
+          FROM dccourrieremis_piecejointe d
+          LEFT JOIN tr_document c
+              ON (c.Id = d.a_fkDocPrincipal)
+          WHERE d.fkClient=%SESSION_ClientId% AND d.a_xType != 'DcFusionne'
+              AND d.a_fkDocPrincipal=%SESSION_DocumentId% ;
+        </sql>
+      <html>
+        <div class="font_default_color">
+          <table style="width:80%;border-collapse:collapse; border: 0px solid; margin:auto;">
+            <tr>
+              <var>v_Question</var>
+              <br/> <br/>
+              <var>v_doc</var>
+              <var>v_Intitule</var>
+            </tr>
+          </table>
+        </div>
+      </html>
+    </defautValue>
+    <defautValue for="Erreur">
+            <sql>
+  SELECT IF ( IFNULL('%POST_Code_Erreur%',0) = 0
+            , ''
+            , CONCAT("Fusion impossible :", IF(COUNT(Id)>1,' les documents suivants sont inexistants:',' le document suivant est inexistant:'))
+            ) AS v_CodeErreur
+          , IF ( IFNULL('%POST_Code_Erreur%',0) = 0
+                  ,''
+                  ,CONCAT( ' - '
+                    , GROUP_CONCAT(CONCAT('Document : \''
+                                        , Intitule
+                                        , '\''
+                                        )
+                                SEPARATOR '&lt;br/&gt; - '
+                                )
+										,'&lt;br/&gt;&lt;br/&gt;') 
+          ) AS v_listedocErreur
+            FROM tr_document 
+            WHERE fkClient = '%SESSION_ClientId%' AND FIND_IN_SET(Id, '%POST_id2update%');
+            </sql>
+            <html>
+              <div class="font_default_color">
+              <font color="red"><var>v_CodeErreur</var></font>
+              <br/>
+              <font color="red"><var>v_listedocErreur</var></font>
+              <br/>
+              </div>
+            </html>
+          </defautValue>
+  </defautValuesHtml>
+  <!-- ______________________	SQL d'alimentation des liens __________________________________ -->
+<!--	<liens>
+  </liens>		-->
+
+  <!-- ______________________	SQL d'execution des actions ___________________________________ -->
+  <actions>
+    <submitValider>
+      <validation>
+        <sql>
+          CALL PS_DcDocFusionne_Create_Val(@xml
+                                        ,%SESSION_UserId%
+                                        ,%SESSION_ClientId%
+                                        ,%SESSION_DossierId%
+                                        ,'DcFusionne'
+                                        ,%SESSION_DocumentId%
+                                        );
+									SELECT @xml;
+                  
+        </sql>
+      </validation>
+    </submitValider>
+  </actions>
+</formConfigSql>
+
+<!-- _________________________________________________________________________
+        Mise en page du formulaire
+______________________________________________________________________________ -->
+<formConfigLayout>
+  <zone titre="Confirmation" id="zone1">
+    <groupement type="static">
+    <html id="Erreur" />
+      <html id="Filtre" />
+    </groupement>
+  </zone>
+</formConfigLayout>
+
+</user>
+</localhost>
+</form>
+ 

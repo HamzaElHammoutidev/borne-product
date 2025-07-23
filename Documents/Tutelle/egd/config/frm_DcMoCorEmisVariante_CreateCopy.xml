@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="utf-8"?>
+<form>
+	<localhost>
+		<user>
+			<passageSession>
+				<nom/>
+				<valeur/>
+			</passageSession>
+			<!--*****************************************************************************
+          *********  Partie 1 (formConfig): Configuration Zend du formulaire  *********-->
+			<formConfig>
+				<name>frm_DcMoCorEmisVariante_CreateCopy</name>
+				<!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method>
+				<elements>
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly />
+							<value>Var session = ?</value>
+							<cols>100</cols>
+							<rows>1</rows>
+						</options>
+					</variables_session>
+
+					<note_01>
+						<type>textarea</type>
+						<options>
+							<readonly />
+							<value>Pour créer une variante vous devez faire la copie d'une existante. Merci donc d'en choisir une parmi la liste ci-dessous  :
+							</value>
+							<cols>150</cols>
+							<rows>1</rows>
+						</options>
+					</note_01>
+
+					<variante>
+						<type>text</type>
+						<options>
+							<label>Variante à copier</label>
+							<required>true</required>
+						</options>
+					</variante>
+					<intitule>
+						<type>text</type>
+						<options>
+							<label>Nom de la copie</label>
+							<required>true</required>
+							<validators>
+								<Lenght>
+									<validator>StringLength</validator>
+									<options>
+										<max>50</max>
+									</options>
+								</Lenght>
+							</validators>
+						</options>
+					</intitule>
+					<!-- Les boutons de niveau formulaire -->
+					<submitSauver>
+						<type>submit</type>
+						<options>
+							<label>Valider</label>
+						</options>
+					</submitSauver>
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>
+				</elements>
+			</formConfig>
+			<!--*******************************************************************************************
+          *******  Partie 2 (formConfigSql): Configuration "métier" spécifique du formulaire  *******-->
+			<formConfigSql>
+				<!-- Exemple d'architecture pour les requêtes SQL -->
+				<!--******** Si aiguillage statique **********-->
+				<!--****** SQL d'alimentation des champs *****-->
+				<defaultValues>
+					<!-- Lecture de l'objet présenté par le formulaire  -->
+					<champsTexte>
+						<defautValue for="variante" liste="liste">
+							<sql>
+								SELECT d.Id AS Id, d.Intitule AS Intitule, m.Intitule AS Categorie, d.Id AS JsBase_Compare, CONCAT(d.Intitule, ' (copie)') AS intitule_input
+						FROM cor_ct_variante d
+						LEFT JOIN cor_ct_modele m ON (m.Name=d.xModele)
+						WHERE d.fkclient IN(0,%SESSION_ClientId%) AND m.Id=%SESSION_ModeleId% AND d.xStatut='Permanent'
+						ORDER BY Categorie,Intitule;
+							</sql>
+							<valueCol>Id</valueCol>
+							<labelCol>Intitule</labelCol>
+							<group>Categorie</group>
+							<pHolderLabel>-- Choisir une variante --</pHolderLabel>
+							<pHolderValue>null</pHolderValue>
+						</defautValue>
+					</champsTexte>
+					<!-- Rien puisqu'il s'agit d'un formulaire pour une création -->
+					<!--    Contenu des listes de références -->
+				</defaultValues>
+				<!--********** SQL des actions **********-->
+				<actions>
+					<submitSauver>
+						<prevalidation/>
+						<validation>
+							<sql>CALL PS_DcMoCorEmisVariante_CreateCopy_Val(@xml, %SESSION_UserId%, %SESSION_ClientId%
+					, %SESSION_ModeleId%, %FIELD_variante%, %FIELD_intitule%, 'Permanent');
+              SELECT @xml;</sql>
+						</validation>
+					</submitSauver>
+				</actions>
+			</formConfigSql>
+			<!--*****************************************************************************
+          *********  Partie 3 (formConfigLayout): Mise en page du formulaire  *********-->
+			<formConfigLayout>
+				<zone titre="Copie d'une variante existante">
+					<!--  <groupement>
+             <input id="variables_session" type="note" />
+          </groupement> -->
+					<groupement>
+						<input id="note_01" type="note" />
+					</groupement>
+					<groupement alignement="vertical">
+						<input id="variante" taille="large" class="ListeAutoComplete"/>
+						<input id="intitule" taille="xl" />
+					</groupement>
+				</zone>
+			</formConfigLayout>
+		</user>
+	</localhost>
+</form>

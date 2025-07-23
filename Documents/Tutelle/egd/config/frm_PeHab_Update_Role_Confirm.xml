@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><localhost><user>
+
+<!-- ___________________________________________________________
+    Configuration Zend du formulaire 
+__________________________________________________________________ -->
+
+<formConfig>
+  <name>frm_PeHab_Update_Role_Confirm</name>  <!-- Modifié -->
+  <method>post</method>
+  <elements>
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols>
+        <rows>1</rows>
+      </options>
+    </variables_session>
+
+  <!-- Critères organisationnels -->
+
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Valider</label>
+      </options>
+    </submitSauver>
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Retour</label>
+      </options>
+    </submitAnnuler>
+
+  </elements>
+</formConfig>
+
+<!-- ______________________________________________________________________
+    Configuration "métier" spécifique du formulaire
+____________________________________________________________________________ -->
+
+<formConfigSql>
+  <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+  <defaultValues>
+    <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+      , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+      , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+      , ' ; RoleId=',IFNULL(%SESSION_RoleId%,'null')
+      , ' ; ProfilId=',IFNULL(%POST_ProfilId%,'null')
+      , ' ; Status=',IFNULL(%POST_Status%,'null')
+      ) AS variables_session;
+        </sql>
+      </defautValue>
+	</champsTexte>
+    <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+
+  <defautValuesHtml>
+    <defautValue for="Habilitation">
+      <sql>
+SELECT CONCAT('Souhaitez-vous ', IF(%POST_Status%=2,'ajouter le rôle "&lt;b&gt;','retirer le rôle "&lt;b&gt;'), hr.LibelleLong, '&lt;/b&gt;" au profil "&lt;b&gt;', hp.Name, '&lt;/b&gt;" ?') as v_Hab
+     , 'Cette action sera immédiatement répercutée sur les utilisateurs.' as v_info
+  FROM egd.hab_profil hp
+  LEFT JOIN egd.hab_role hr on hr.fkclient = 0
+  WHERE hp.fkClient = %SESSION_ClientId%
+  AND hp.Id = %POST_ProfilId%
+  AND hr.id = %SESSION_RoleId%;
+      </sql>
+      <html>
+        <div class="font_default_color">
+        <var>v_Hab</var>
+        <br/>
+        <var>v_info</var>
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+  <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+  <liens>
+  </liens>
+
+  <!-- _________________________________    SQL des actions     _____________________________________________ -->
+  <actions>
+    <submitSauver>
+      <validation>
+        <sql>
+CALL PS_PeHab_Update_Val(@xml
+            , %SESSION_UserId%
+            , %SESSION_ClientId%
+            , %POST_ProfilId%
+            , %SESSION_RoleId%
+            , %POST_Status%);
+SELECT @xml;
+        </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+<!-- ______________________________________________________________________
+
+        Mise en page du formulaire
+_________________________________________________________________________ -->
+<formConfigLayout>
+  <zone titre="Confirmation" id="zone1">
+    <groupement>
+        <html id="Habilitation" />
+    </groupement>	
+  </zone>
+</formConfigLayout>
+
+</user></localhost></form>

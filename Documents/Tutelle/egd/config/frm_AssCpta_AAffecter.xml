@@ -1,0 +1,403 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+  <passageSession>
+    <nom>PersonneId,ObligationId,BienId,CompteBancaireId</nom>
+    <valeur>0,0,0,0</valeur>
+  </passageSession>
+
+      <!-- ________________________________________________________________
+            Configuration Zend du formulaire
+      __________________________________________________________________ -->
+      
+      <formConfig>
+        <name>frm_AssCpta_AAffecter</name>		<!-- L'id html du formulaire : <form id="...  -->
+        <method>post</method>
+        <elements>
+        <!-- ____________________________   ZONE DE TABLEAU CLIQUABLE   ___________________________________ -->
+
+          <variables_session>
+            <type>textarea</type>
+            <options>
+              <readonly/>
+              <value>Var session = ?</value>
+              <cols>100</cols> <rows>1</rows>
+            </options>
+          </variables_session>
+          
+          <listeTableau>
+            <type>textarea</type>
+          </listeTableau>
+          
+          <e_fkEntite>
+            <type>Text</type>
+            <options>
+              <label>Entite</label>
+            </options>
+          </e_fkEntite>
+          
+          <e_fkUser>
+            <type>Text</type>
+            <options>
+              <label>En charge</label>
+            </options>
+          </e_fkUser>
+
+          <e_libelle>
+            <type>Text</type>
+            <options>
+              <label>Libellé</label>
+            </options>
+          </e_libelle>
+
+          <e_DateMin>
+            <type>customElement</type>
+            <options>
+              <validators>
+                <isDate>
+                  <validator>Date</validator>
+                </isDate>
+              </validators>
+              <label>entre</label>
+            </options>
+          </e_DateMin>
+
+          <e_DateMax>
+            <type>customElement</type>
+            <options>
+              <validators>
+                <isDate>
+                  <validator>Date</validator>
+                </isDate>
+              </validators>
+              <label>et</label>
+            </options>
+          </e_DateMax>
+          
+          <submitSauver>
+            <type>submit</type>
+            <options>
+              <label>Filtrer</label>
+            </options>
+          </submitSauver>
+          <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Effacer le filtre</label>
+            </options>
+          </submitAnnuler>
+        </elements>
+      </formConfig>
+      
+      <!-- ______________________________________________________________________
+
+          Configuration "métier" spécifique du formulaire
+      ____________________________________________________________________________ -->
+
+      <formConfigSql>
+        <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+        <defaultValues>
+          <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+          <champsTexte>	
+
+            <defautValue>
+              <sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+                , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+                , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+                , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+                , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+            <!--		, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')	-->
+              ) AS variables_session;
+              </sql>
+            </defautValue>
+            
+            <defautValue>
+              <sql>SELECT ExtractString('%SESSION_FiltreName%', '|', 1) AS e_fkEntite
+                        , ExtractString('%SESSION_FiltreName%', '|', 2) AS e_fkUser
+                        , ExtractString('%SESSION_FiltreName%', '|', 3) AS e_libelle
+                        , DATE_FORMAT(ExtractString('%SESSION_FiltreName%', '|', 4), '%%d%/%%m%/%%Y') AS e_DateMin
+                        , DATE_FORMAT(ExtractString('%SESSION_FiltreName%', '|', 5), '%%d%/%%m%/%%Y') AS e_DateMax
+
+                ;
+              </sql>
+            </defautValue>
+            
+            <defautValue for="e_fkUser" liste="liste" execution="noExecution">
+              <sql>
+              (SELECT j.jos_users_id AS id
+              , j.denomination_NP AS Name
+              , j.fon_libelle AS cadregroup
+                FROM peusers j
+                WHERE j.fkClient=%SESSION_ClientId% order by j.fon_id,j.name);</sql>
+              <valueCol>id</valueCol>
+              <labelCol>Name</labelCol>
+              <group>cadregroup</group>
+              <pHolderLabel></pHolderLabel>
+              <pHolderValue>null</pHolderValue>
+            </defautValue>
+            
+            <defautValue for="e_fkEntite" liste="liste" execution="noExecution">
+              <sql>
+                SELECT en.Id AS id, en.LibelleCourt AS Libelle
+                FROM do_entite en
+                WHERE en.fkClient= %SESSION_ClientId%;
+              </sql>
+              <valueCol>id</valueCol>
+              <labelCol>Libelle</labelCol>
+              <pHolderLabel></pHolderLabel>
+              <pHolderValue>null</pHolderValue>
+            </defautValue>
+            
+            <defautValue for="listeTableau" liste="liste">
+              <sql>
+                SELECT do.Id AS donneeListe1,
+                   en.LibelleCourt AS 'Entité' ,
+                   pe.Denomination_NP AS 'Dossier',
+                   COUNT(ec.Id)
+                    AS 'Nb Ec.\nen 99999',
+                   DATE_FORMAT(MIN(ec.DateComptable), '%%d%/%%m%/%%Y')
+                    AS 'Date la plus ancienne',
+                   DATE_FORMAT(MAX(ec.DateComptable), '%%d%/%%m%/%%Y')
+                    AS 'Date la plus récente',
+                   CONCAT('TRANS:DossierMP?SESSION_DossierId=',
+                      ec.fkDossier,
+                      '#et#SESSION_PersonneProtegeeId=',
+                      pe.Id,
+                      '/act_AssComptaRappro')
+                    AS META_NAVIGATION
+                FROM do_entite en
+                   JOIN do_dossier do
+                    ON (do.fkClient = en.fkClient AND do.fkEntite = en.Id)
+                   JOIN hab_user_acces_c hab ON hab.fkClient=do.fkClient AND hab.fkUser=%SESSION_UserId% AND hab.xType='habUsrDosAcces' AND topListeTrans='1' AND hab.fkDossier=do.Id
+                   LEFT JOIN peprotegee_completeread pe
+                    ON (pe.fkClient = do.fkClient AND pe.fkDossier = do.Id)
+                   JOIN cpta_ecriture ec
+                    ON (ec.fkClient = do.fkClient AND ec.fkDossier = do.Id)
+                   LEFT JOIN cpta_operation_c op
+                    ON (op.fkClient = ec.fkClient AND op.fkDossier = ec.fkDossier AND op.Id = ec.Id)
+               WHERE en.fkClient = %SESSION_ClientId%
+                 AND do.topArchive = 0
+
+                <!-- ABA 04-06-2024 : fn_Cpta_ExtractStringToSQL -->   
+                %SESSION_ctxActAssCpta_AAffecter_sqlString%
+                <!-- Fin ABA -->
+
+                   AND ec.xType IN ('EcGenerique', 'OpGenerique')
+                   AND ec.xCleComptable='99999'  AND op.xType NOT IN ('OpDepRecVent', 'OpRglmtVirtEbicsVent')
+              GROUP BY ec.fkDossier
+              ORDER BY pe.Denomination_NP;
+              </sql>
+              <!-- Entre deux balises "liste" : la donnée a passer en paramètre d'appel du formulaire suivant.
+               Elle NE SERA PAS AFFICHEE dans le tableau et le formulaire y fera reference par %POST_donneeListe% -->
+              <liste>donneeListe1</liste>
+              <tri>
+              <champ  libelle="Date la plus ancienne">
+                <champsql  ordre="croissant">MIN(ec.DateComptable) ASC</champsql>
+                <champsql  ordre="decroissant">MIN(ec.DateComptable) DESC</champsql>
+              </champ>
+              <champ  libelle="Date la plus récente">
+                <champsql  ordre="croissant">MAX(ec.DateComptable) ASC</champsql>
+                <champsql  ordre="decroissant">MAX(ec.DateComptable) DESC</champsql>
+              </champ>
+            </tri>
+            </defautValue>
+
+            <defautValue for="listeEcritures" liste="liste">
+              <sql>
+SELECT ec.fkEcriturePrincipale AS donneeListe2
+  , DATE_FORMAT(ec.DateComptable,'%%d%/%%m%/%%y') AS 'Date'
+  , CONCAT( IFNULL(ec.Libelle,''), '\n'
+          , IFNULL(ecc.cRestit_Commentaires,'')) AS 'Libellés'
+  , IF(ec.MontantCredit=0,'-',FormaterMontant(ec.MontantCredit)) AS 'Débit'
+  , IF(ec.MontantDebit=0,'-',FormaterMontant(ec.MontantDebit)) AS 'Crédit'
+  , op.xStatut AS 'Statut'
+  , CONCAT(IFNULL(ecc.cRestit_xModePaiement,''),'|', IFNULL(ecc.cRestit_NumPiece,'')) AS 'Paiement|N° pièce'
+  , CONCAT(IFNULL(pe.Denomination_NP,''), '\n', CONCAT(cb.CleComptable, ' - ', cb.LibelleCourt)) AS 'Compte'
+          
+, CONCAT( '{'
+        , '"icon":['
+
+        <!-- 1ere colonne action = MODIFICATION : update complet, partiel ou interdit selon nature et statut -->
+        , Nav_ICON_ACTION_Std_AssTr(	ec.fkDossier, do.fkPersProtegee, ecc.cAct_e_Id  					-- in_objet_id BIGINT
+                              , nca.act_Update					-- in_action VARCHAR(50)
+                              , nca.class_Update				-- in_class VARCHAR(20)
+                              , nca.info_Update					-- in_legend TEXT
+                              , Null					)					-- in_mode VARCHAR(20)
+        <!-- 2bis colonne action = VENTILATION si option CPTA active    -->
+        , IF( FIND_IN_SET('CPTA','%SESSION_Options%') = 0
+            , ''
+            , IF( (    ecc.cAct_e_Id = op.Id
+                  AND nca.act_Update IN ('act_EcGenerique_Update', 'act_OpGenerique_Update')
+                  AND ecc.cAct_e_xType IN ('OpGenerique','EcGenerique','OpDepRec','OpDepRecVent')
+                  )
+                , CONCAT( ','
+                        , Nav_ICON_ACTION_Std_AssTr(  ec.fkDossier, do.fkPersProtegee, ecc.cAct_e_Id             -- in_objet_id BIGINT
+                                              , 'act_OpGenerique_Update'  -- in_action VARCHAR(50)
+                                              , 'iconVentil'              -- in_class VARCHAR(20)
+                                              , 'Ventiler'                -- in_legend TEXT
+                                              , Null          )           -- in_mode VARCHAR(20)
+                        )
+                , ',{"class" : "iconEmpty"}'
+                )
+            )
+        
+        <!-- 4ème colonne action = TELECHARCHEMENT doc attache -->
+        , ','
+        , IFNULL(CONCAT('{"type" : "DOWNLOAD" , "action" : "NONE:act_DownloadFile?SESSION_id2download=', op.fkDocument, '", "legend" : "Visualiser le document rattaché" , "mode" : "nopopup"}'),'{"class" : "iconEmpty"}')
+        , ']}'
+        ) AS 'ICON_ACTION'
+      
+  FROM (((cpta_ecriturecomptable ec
+    JOIN hab_user_acces_c hab ON hab.fkClient=ec.fkClient AND hab.fkUser=%SESSION_UserId% AND hab.xType='habUsrDosAcces' AND topListeTrans='1' AND hab.fkDossier=ec.fkDossier
+    LEFT JOIN cpta_ecriturecomptable_c ecc ON (ecc.fkClient=ec.fkClient AND ecc.fkDossier=ec.fkDossier AND ecc.Id=ec.Id))
+    LEFT JOIN cpta_ecriture op ON (op.fkClient=ec.fkClient AND op.fkDossier=ec.fkDossier AND op.Id=ec.fkEcriturePrincipale))
+    -- LEFT JOIN cpta_operation_c opc ON (opc.fkClient=ec.fkClient AND opc.fkDossier=ec.fkDossier AND opc.Id=ec.fkEcriturePrincipale)
+    LEFT JOIN nav_cpta_actions nca ON (		nca.fkClient=0 
+                                      AND nca.xType='McxCptaMacro' 
+                                      AND nca.e_xType=ecc.cAct_e_xType
+                                      AND (nca.e_xStatut IS NULL OR nca.e_xStatut='*' OR nca.e_xStatut=ecc.cAct_e_xStatut)
+                                      AND nca.e_TopLettre=ecc.cAct_e_TopLet
+                                      AND nca.e_TopRappro=ecc.cAct_e_TopRap))
+    LEFT JOIN peprotegee_completeread pe ON (pe.fkClient = ec.fkClient AND pe.fkDossier = ec.fkDossier)
+    LEFT JOIN cpta_plancomptable_completeread cb ON (cb.fkClient = ec.fkClient AND cb.fkDossier = ec.fkDossier AND cb.CleComptable=ec.xCleComptable)
+    LEFT JOIN do_dossier do ON (do.fkClient = ec.fkClient AND do.Id = ec.fkDossier)
+  WHERE ec.fkClient=%SESSION_ClientId% 
+    AND ec.xCleComptable LIKE '54__0'
+    AND op.xCleComptable='99999' AND ecc.cOpxType!='OpDepRecVent'
+    AND do.topArchive = 0
+    
+                <!-- ABA 04-06-2024 : fn_Cpta_ExtractStringToSQL -->   
+                %SESSION_ctxActAssCpta_AAffecter_sqlString%
+                <!-- Fin ABA -->
+  GROUP BY ec.Id
+  ORDER BY ec.DateComptable DESC
+       , ec.Id DESC;
+              </sql>
+              <tabEntry>
+                <champ libelle="Date" />
+                <champ libelle="Libellés" />
+                <champ libelle="Débit" />
+                <champ libelle="Crédit" />
+                <champ libelle="Solde" />
+                <champ libelle="Statut" />
+                <champ libelle="Paiement|N° pièce" />
+                <champ libelle="Imputation" />
+              </tabEntry>
+
+              <!-- PAV : Il faudra faire apparaître les infos liées à ces écritures comptables : ventilation des contreparties, nature de l'opération associée par lettrage, etc. -->
+              <liste>donneeListe2</liste>
+              <tri>
+                <champ  libelle="Date">
+                  <champsql  ordre="croissant">ec.DateComptable ASC</champsql>
+                  <champsql  ordre="decroissant">ec.DateComptable DESC</champsql>
+                </champ>
+                <champ  libelle="Libellés">
+                  <champsql  ordre="croissant">ec.Libelle ASC</champsql>
+                  <champsql  ordre="decroissant">ec.Libelle DESC</champsql>
+                </champ>
+                <champ  libelle="Débit">
+                  <champsql  ordre="croissant">ec.MontantDebit ASC</champsql>
+                  <champsql  ordre="decroissant">ec.MontantDebit DESC</champsql>
+                </champ>
+                <champ  libelle="Crédit">
+                  <champsql  ordre="croissant">ec.MontantCredit ASC</champsql>
+                  <champsql  ordre="decroissant">ec.MontantCredit DESC</champsql>
+                </champ>
+                <champ  libelle="Paiement">
+                  <champsql  ordre="croissant">ecc.cRestit_xModePaiement ASC</champsql>
+                  <champsql  ordre="decroissant">ecc.cRestit_xModePaiement DESC</champsql>
+                </champ>
+                <champ  libelle="N° pièce">
+                  <champsql  ordre="croissant">ecc.cRestit_NumPiece ASC</champsql>
+                  <champsql  ordre="decroissant">ecc.cRestit_NumPiece DESC</champsql>
+                </champ>
+              </tri>
+            </defautValue>
+            
+          </champsTexte>
+
+          <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+          <listesReference>
+          </listesReference>
+        </defaultValues>
+        
+        <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+        <liens>
+        </liens>
+
+        <!-- _________________________________    SQL des actions     _____________________________________________ -->
+        <actions>
+          <submitSauver>
+            <validation>
+              <sql>
+              CALL PS_Charge_5_VariableSession_Val(@xml
+                              , 'FiltreName', CONCAT_WS('|'
+                                      , IFNULL(%FIELD_e_fkEntite%, '')
+                                      , IFNULL(%FIELD_e_fkUser%, '')
+                                      , IFNULL(%FIELD_e_libelle%, '')
+                                      , IFNULL(%FIELD_e_DateMin%, '')
+                                      , IFNULL(%FIELD_e_DateMax%, '')
+                                      )
+                              , NULL, NULL
+                              , NULL, NULL
+                              , NULL, NULL
+                              , 'ctxActAssCpta_AAffecter_sqlString', fn_Cpta_ExtractStringToSQL(
+                                  'frm_AssCpta_AAffecter', CONCAT_WS('|'
+                                                , IFNULL(%FIELD_e_fkEntite%, '')
+                                                , IFNULL(%FIELD_e_fkUser%, '')
+                                                , IFNULL(%FIELD_e_libelle%, '')
+                                                , IFNULL(%FIELD_e_DateMin%, '')
+                                                , IFNULL(%FIELD_e_DateMax%, '')
+                                          )
+                                )
+                        );
+              SELECT @xml;
+              </sql>
+            </validation>
+          </submitSauver>
+        </actions>
+      </formConfigSql>
+      
+      <!-- ______________________________________________________________________
+
+              Mise en page du formulaire
+      _________________________________________________________________________ -->
+      <formConfigLayout>
+        <gauche>
+          <nouvellesActions>
+          </nouvellesActions>
+          <dossiers>
+          </dossiers>
+        </gauche>
+        <zone titre="Filtrer" id="zone3">
+          <groupement libelle="Date" alignement="horizontal" position="top">
+            <input id="e_DateMin" date="both"/>
+            <input id="e_DateMax" date="both"/>
+          </groupement>
+          <groupement>
+            <input id="e_fkEntite" taille="moyen" class="ListeAutoComplete"/>
+            <input id="e_fkUser" taille="large" class="ListeAutoComplete"/>
+          </groupement>
+          <groupement>
+            <input id="e_libelle" taille="xl"/>
+          </groupement>
+          <displayButtons>true</displayButtons>
+        </zone>
+        <zone titre="Résumé par dossier des opérations en 99999 en attente d'affectation" id="zone1">
+          <groupement>
+
+    <!--				<input id="variables_session" type="note" />
+    -->
+            <input id="listeTableau" liste="liste" nom="donneeListe1">
+            </input>
+          </groupement>
+        </zone>
+        <zone titre="Détail des opérations en 99999 en attente d'affectation" id="zone2">
+          <groupement>
+            <input id="listeEcritures" liste="liste" nom="donneeListe2" popup="false" />
+          </groupement>
+        </zone>					
+      </formConfigLayout>
+    </user>
+  </localhost>
+</form>

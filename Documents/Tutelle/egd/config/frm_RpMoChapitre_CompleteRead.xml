@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><!-- Le nom de la balise principale n'a pas d'impact -->
+	<localhost><!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+		<user><!-- On pourra réduire d'un niveau ici -->
+		
+			<!-- ______________________________________________________
+
+						Configuration Zend du formulaire
+			______________________________________________________ -->
+			
+			<formConfig>
+				<name>frm_RpMoChapitre_CompleteRead</name><!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method>
+				<elements>
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+					<e_Parametres>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<cols>100</cols> <rows>5</rows>
+						</options>
+					</e_Parametres>
+
+					<chapitres>
+						<type>textarea</type>
+					</chapitres>
+					
+					<submitValider>
+						<type>submit</type>
+						<options>
+							<label>Valider</label>
+						</options>
+					</submitValider>
+				</elements>
+			</formConfig>
+			
+			<!-- ______________________________________________________
+
+					Configuration "métier" spécifique du formulaire
+			______________________________________________________ -->
+
+			<formConfigSql>
+				<!-- _____________ Alimentation du formulaire _____________________________ -->
+				<defaultValues>
+					<!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+					<champsTexte>
+						<defautValue>
+							<sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+								, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+								, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+								, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+								, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+                , ' ; ModeleId=',IFNULL(%SESSION_ModeleId%,'null')
+								) AS variables_session;
+							</sql>
+						</defautValue>
+						<defautValue>
+							<sql>
+SELECT CONCAT( 'Intitulé : ', IFNULL(m.NomVisuel,' ? ')
+              , '\n\n'
+              , 'Maj le ', IFNULL(DATE_FORMAT(m.DMaj, '%%d%/%%m%/%%Y'), '?')
+              ) AS e_Parametres
+  FROM report_modele m
+  WHERE m.fkClient=%SESSION_ClientId% AND m.Id=%SESSION_ModeleId%;
+							</sql>
+							<!-- PAV : Au lieu de ce frm particulier, il faudra utiliser la vue completeread -->
+						</defautValue>
+						<defautValue for="chapitres" liste="liste">
+							<sql>
+SELECT ch.Id AS id2update
+      , IF(ch.Ch_TopActif, 'Oui','Non') AS Inclus
+      , CONCAT(IF((ISNULL(ch.Ch_NumNiv3) OR ch.Ch_NumNiv3=0),IF((ISNULL(ch.Ch_NumNiv2) OR ch.Ch_NumNiv2=0),'','------ '),'--------- ')
+              , IFNULL(ch.Ch_Ordre,"-"),".",IFNULL(ch.Ch_NumNiv2,"-"), IFNULL(CONCAT(".",ch.Ch_NumNiv3),"")
+          , " - ", Ch_Intitule) AS Chapitre
+      , IF( CHAR_LENGTH(ch.Ch_Texte_principal) > 50
+        , CONCAT(LEFT(ch.Ch_Texte_principal,50), ' ...')
+        , ch.Ch_Texte_principal
+        ) AS 'Texte affiché dans le chapitre'
+      , CONCAT('DOWN:act_RpChModele_Update?POST_id2update=', ch.Id) AS 'META_NAVIGATION'
+      , CONCAT('DOWN:act_RpChModele_Update?POST_id2update=', ch.Id) AS 'META_NAVIGATION_UPDATE'
+      , IF( CHAR_LENGTH(ch.Ch_Texte_principal) > 50
+        , CONCAT('{"Texte affiché dans le chapitre" : "',ch.Ch_Texte_principal,'"}')
+        , null
+        ) AS 'INFO_BULLE'
+      , CONCAT('{"all" : "',IF(ch.Ch_TopActif,'font-weight:bold',''),'"}') AS 'CSS_STYLE'
+    FROM report_modele m
+      LEFT JOIN report_modele_chapitre ch
+      ON ch.fkClient = m.fkClient
+      AND ch.xModele = m.Name
+    WHERE m.fkClient = %SESSION_ClientId%
+      AND m.Id = %SESSION_ModeleId%
+    ORDER BY ch.Ch_Ordre, ch.Ch_NumNiv2, ch.Ch_NumNiv3;
+							</sql>
+							<liste>id2update</liste>
+						</defautValue>
+					</champsTexte>
+					<!-- _______________	SQL d'alimentation des listes de références ______________________ -->
+					<listesReference>
+						<!-- Liste des champs devant faire l'objet d'une requête SQL pour alimentation -->
+					</listesReference>
+				</defaultValues>
+
+				<!-- ______________________	SQL d'alimentation des liens __________________________________ -->
+			<!--	<liens>
+				</liens>		-->
+
+				<!-- ______________________	SQL d'execution des actions ___________________________________ -->
+				<actions>
+					<submitValider>
+						<validation>
+							<sql>	CALL PS_void_RetourOk_Val(@xml);
+									SELECT @xml;
+							 </sql>
+						</validation>
+					</submitValider>
+				</actions>
+			</formConfigSql>
+			
+			<!-- _________________________________________________________________________
+
+							Mise en page du formulaire
+			______________________________________________________________________________ -->
+			<formConfigLayout>
+				<!-- Dans ce genre de formulaire avec des boutons popup, il est important d'indiquer 
+							quel est le numéro de la zone où on se trouve : cela servira à positionner le bouton -->
+				<zone titre="Parametres du Rapport" id="zone1">
+					<groupement type="static">
+						<!-- L'intitulé "bouton" permet d'indiquer où va se positionner le bouton:
+								soit dans la zone de titre général ( bouton="zone" ) 
+								soit à droite de la partie qui nous intéresse ( bouton="droite" )-->
+			<!--			<input id="variables_session" type="note" />
+			-->			<input id="e_Parametres" />
+					</groupement>
+				</zone>
+				<zone titre="Chapitre(s)" id="zone3">
+					<groupement>
+						<input id="chapitres" liste="liste" popup="true" autoPagination="toutes"/>
+					</groupement>
+				</zone>
+			</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

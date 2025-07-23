@@ -1,0 +1,302 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><localhost><user>
+
+<!-- ****************************************************
+*********  Configuration Zend du formulaire  ************
+********************************************************* -->
+<formConfig>
+  <name>frm_AssTr_DcCourrierEmisToRestore_Filtre</name>
+  <method>post</method>
+  <elements>
+    <!-- Elements -->
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+    <e_DateMin>
+      <type>customElement</type>
+      <options>
+        <validators>
+          <isDate>
+            <validator>Date</validator>
+          </isDate>
+        </validators>
+        <label>entre</label>
+        <required>True</required>
+      </options>
+    </e_DateMin>
+    <e_DateMax>
+      <type>customElement</type>
+      <options>
+        <validators>
+          <isDate>
+            <validator>Date</validator>
+          </isDate>
+        </validators>
+        <label>et</label>
+        <required>True</required>
+      </options>
+    </e_DateMax>
+    <e_xStatut>
+      <type>select</type>
+      <options>
+        <label>Statut</label>
+      </options>
+    </e_xStatut>
+    <e_numLRAR>
+      <type>text</type>
+      <options>
+        <label>N° de recommandé</label>
+      </options>
+    </e_numLRAR>
+    <e_numChrono>
+      <type>text</type>
+      <options>
+        <label>N° chrono</label>
+      </options>
+    </e_numChrono>
+    <e_numPubli>
+      <type>text</type>
+      <options>
+        <label>N° publipostage</label>
+      </options>
+    </e_numPubli>
+    <e_fkDossier>
+      <type>Select</type>
+      <options>
+        <label>Protégé</label>
+      </options>
+    </e_fkDossier>
+    <e_entite>
+      <type>select</type>
+      <options>
+        <label>Entité</label>
+      </options>
+    </e_entite>
+    <e_type_envoi>
+      <type>select</type>
+      <options>
+        <label>Type d'Envoi</label>
+      </options>
+    </e_type_envoi>
+    <e_fkRedacteur>
+      <type>Text</type>
+      <options>
+        <label>Rédacteur</label>
+      </options>
+    </e_fkRedacteur>
+    <e_fkSignataire>
+      <type>Text</type>
+      <options>
+        <label>Signataire</label>
+      </options>
+    </e_fkSignataire>
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Filtrer</label>
+      </options>
+    </submitSauver>
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Réinitialiser</label>
+      </options>
+    </submitAnnuler>
+  </elements>
+</formConfig>
+
+<!-- **************************************************
+*******  Comportement "metier" du formulaire    *******
+******************************************************* -->
+
+<formConfigSql>
+  <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+  <defaultValues>
+    <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+          SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+                    , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+                    , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+          ) AS variables_session;
+        </sql>
+      </defautValue>
+
+      <defautValue>
+        <sql>
+          SELECT  ExtractString('%SESSION_ctxActAssTr_DcCourrierEmisToRestoreFiltre%', '|', 1) AS e_fkDossier
+                , DATE_FORMAT(IF(ExtractString('%SESSION_ctxActAssTr_DcCourrierEmisToRestoreFiltre%', '|', 2)='',DATE_ADD(CURDATE(), INTERVAL -1 MONTH),ExtractString('%SESSION_ctxActAssTr_DcCourrierEmisToRestoreFiltre%', '|', 2)), '%%d%/%%m%/%%Y') AS e_DateMin
+                , DATE_FORMAT(IF(ExtractString('%SESSION_ctxActAssTr_DcCourrierEmisToRestoreFiltre%', '|', 3)='',CURDATE(),ExtractString('%SESSION_ctxActAssTr_DcCourrierEmisToRestoreFiltre%', '|', 3)), '%%d%/%%m%/%%Y') AS e_DateMax
+                , ExtractString('%SESSION_ctxActAssTr_DcCourrierEmisToRestoreFiltre%', '|', 4) AS e_xStatut
+                , ExtractString('%SESSION_ctxActAssTr_DcCourrierEmisToRestoreFiltre%', '|', 5) AS e_numLRAR
+                , ExtractString('%SESSION_ctxActAssTr_DcCourrierEmisToRestoreFiltre%', '|', 6) AS e_numChrono
+                , ExtractString('%SESSION_ctxActAssTr_DcCourrierEmisToRestoreFiltre%', '|', 7) AS e_type_envoi
+                , ExtractString('%SESSION_ctxActAssTr_DcCourrierEmisToRestoreFiltre%', '|', 8) AS e_entite
+                , ExtractString('%SESSION_ctxActAssTr_DcCourrierEmisToRestoreFiltre%', '|', 9) AS e_fkRedacteur
+                , ExtractString('%SESSION_ctxActAssTr_DcCourrierEmisToRestoreFiltre%', '|', 10) AS e_fkSignataire
+                , ExtractString('%SESSION_ctxActAssTr_DcCourrierEmisToRestoreFiltre%', '|', 11) AS e_numPubli;
+        </sql>
+        <pHolderLabel/>
+        <pHolderValue/>
+      </defautValue>
+
+      <defautValue for="e_fkRedacteur" liste="liste" execution="noExecution">
+        <sql> ( SELECT '' AS id, '*** Tous ***' AS Name,'' AS cadregroup)
+        UNION ( SELECT j.jos_users_id AS id
+               , j.denomination_NP AS Name
+               , j.fon_libelle AS cadregroup
+            FROM lst_peusers j
+            WHERE j.fkClient=%SESSION_ClientId% order by j.fon_id,j.name
+            );
+        </sql>
+        <valueCol>id</valueCol>
+        <labelCol>Name</labelCol>
+        <group>cadregroup</group>
+      </defautValue>
+
+      <defautValue for="e_fkSignataire" liste="liste" execution="noExecution">
+        <sql> ( SELECT '' AS id, '*** Tous ***' AS Name,'' AS cadregroup)
+        UNION ( SELECT j.jos_users_id AS id
+               , j.denomination_NP AS Name
+               , j.fon_libelle AS cadregroup
+            FROM lst_peusers j
+            WHERE j.fkClient=%SESSION_ClientId% order by j.fon_id,j.name
+            );
+        </sql>
+        <valueCol>id</valueCol>
+        <labelCol>Name</labelCol>
+        <group>cadregroup</group>
+      </defautValue>
+    </champsTexte>
+
+    <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+    <listesReference>
+      <e_entite>
+        <sql> (	SELECT '' AS Id, '*** Tous ***' AS Libelle)
+        UNION (	SELECT en.Id AS Id, en.LibelleLong AS Libelle
+            FROM do_entite en
+            WHERE en.fkClient= %SESSION_ClientId%
+             );
+        </sql>
+        <valueCol>Id</valueCol>
+        <labelCol>Libelle</labelCol>
+      </e_entite>
+
+      <e_type_envoi>
+        <sql>
+          SELECT '*** Tous ***' as label, '' as type
+          UNION SELECT 'Lettre' as label, 'Lettre' as type
+          UNION SELECT 'Mail' as label, 'Mail' as type;
+        </sql>
+        <valueCol>type</valueCol>
+        <labelCol>label</labelCol>
+      </e_type_envoi>
+
+            <e_xStatut>
+              <sql>(SELECT '' AS Name, '*** Tous ***' AS Libelle)
+              UNION
+        (SELECT Name AS Name, LibelleCourt AS Libelle FROM nmdccoemisstatut);</sql>
+              <valueCol>Name</valueCol>
+              <labelCol>Libelle</labelCol>
+            </e_xStatut>
+
+      <e_fkDossier>
+              <sql>	(	SELECT '' AS Id, '*** Tous ***' AS Intitule)
+        UNION (	SELECT pe.fkDossier AS Id, pe.Denomination_NP AS Intitule
+            FROM peprotegee_shortread pe
+            LEFT JOIN do_dossier d ON (d.fkClient=pe.fkClient AND d.Id=pe.fkDossier)
+            JOIN hab_user_acces_c hab ON hab.fkClient=d.fkClient AND hab.fkUser=%SESSION_UserId% AND hab.xType='habUsrDosAcces' AND topListeTrans='1' AND hab.fkDossier=d.Id
+            WHERE pe.fkClient=%SESSION_ClientId% AND d.TopArchive=0
+          ) ORDER BY Intitule;</sql>
+              <valueCol>Id</valueCol>
+              <labelCol>Intitule</labelCol>
+            </e_fkDossier>
+    </listesReference>
+  </defaultValues>
+
+  <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+  <liens>
+  </liens>
+
+  <!-- _________________________________    SQL des actions     _____________________________________________ -->
+  <actions>
+    <submitSauver>
+      <validation>
+        <sql>
+          CALL PS_Charge_5_VariableSession_Val(@xml
+                , 'ctxActAssTr_DcCourrierEmisToRestoreFiltre'
+                , CONCAT_WS('|'
+                        , IFNULL(%FIELD_e_fkDossier%,'')
+                        , IFNULL(%FIELD_e_DateMin%,'')
+                        , IFNULL(%FIELD_e_DateMax%,'')
+                        , IFNULL(%FIELD_e_xStatut%,'')
+                        , IFNULL(%FIELD_e_numLRAR%,'')
+                        , IFNULL(%FIELD_e_numChrono%,'')
+                        , IFNULL(%FIELD_e_type_envoi%,'')
+                        , IFNULL(%FIELD_e_entite%,'')
+                        , IFNULL(%FIELD_e_fkRedacteur%,'')
+                        , IFNULL(%FIELD_e_fkSignataire%,'')
+                        , IFNULL(%FIELD_e_numPubli%,'')
+                        )
+                , NULL, NULL
+                , NULL, NULL
+                , NULL, NULL
+                , 'ctxActAssTrDcCourrierEmisToRestoreFiltre_sqlString', fn_DcCourrierEmis_ExtractStringToSQL (
+                        'frm_AssTr_DcCourrierEmisToRestore_Filtre'
+                      , CONCAT_WS('|'
+                              , IFNULL(%FIELD_e_fkDossier%,'')
+                              , IFNULL(%FIELD_e_DateMin%,'')
+                              , IFNULL(%FIELD_e_DateMax%,'')
+                              , IFNULL(%FIELD_e_xStatut%,'')
+                              , IFNULL(%FIELD_e_numLRAR%,'')
+                              , IFNULL(%FIELD_e_numChrono%,'')
+                              , IFNULL(%FIELD_e_type_envoi%,'')
+                              , IFNULL(%FIELD_e_entite%,'')
+                              , IFNULL(%FIELD_e_fkRedacteur%,'')
+                              , IFNULL(%FIELD_e_fkSignataire%,'')
+                              , IFNULL(%FIELD_e_numPubli%,'')
+                        )
+                )
+              );
+          SELECT @xml;
+        </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+<!-- ****************************************************
+*************  Mise en page du formulaire  **************
+********************************************************* -->
+<formConfigLayout>
+  <zone titre="Modification des critères de filtre [Restauration de courriers émis]" id="zone1">
+    <groupement libelle="Date de suppression" alignement="horizontal" position="top">
+      <input id="e_DateMin" date="both"/>
+      <input id="e_DateMax" date="both"/>
+    </groupement>
+    <groupement>
+      <input id="e_type_envoi" taille="moyen"/>
+      <input id="e_xStatut" taille="moyen"/>
+    </groupement>
+    <groupement alignement="vertical">
+      <input id="e_numChrono" taille="large"/>
+      <input id="e_numLRAR" taille="large"/>
+      <input id="e_numPubli" taille="large"/>
+    </groupement>
+    <groupement>
+      <input id="e_fkRedacteur" taille="moyen" class="ListeAutoComplete"/>
+      <input id="e_fkSignataire" taille="moyen" class="ListeAutoComplete"/>
+    </groupement>
+    <groupement>
+      <input id="e_entite" taille="moyen"/>
+      <input id="e_fkDossier" taille="moyen"/>
+    </groupement>
+  </zone>
+</formConfigLayout>
+</user></localhost></form>

@@ -1,0 +1,169 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+  <passageSession>
+    <nom>PersonneId,ObligationId,BienId,CompteBancaireId</nom>
+    <valeur>0,0,0,0</valeur>
+  </passageSession>
+
+      <!-- ________________________________________________________________
+            Configuration Zend du formulaire
+      __________________________________________________________________ -->
+      
+      <formConfig>
+        <name>frm_AssCpta_RiRibAValider_List</name>   <!-- L'id html du formulaire : <form id="...  -->
+        <method>post</method>
+        <elements>
+        <!-- ____________________________   ZONE DE TABLEAU CLIQUABLE   ___________________________________ -->
+          <variables_session>
+            <type>textarea</type>
+            <options>
+              <readonly/>
+              <value>Var session = ?</value>
+              <cols>100</cols> <rows>1</rows>
+            </options>
+          </variables_session>
+          <listeTableau>
+            <type>textarea</type>
+          </listeTableau>
+        </elements>
+      </formConfig>
+      <!-- ______________________________________________________________________
+
+          Configuration "métier" spécifique du formulaire
+      ____________________________________________________________________________ -->
+
+      <formConfigSql>
+        <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+        <defaultValues>
+          <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+          <champsTexte> 
+
+            <defautValue>
+              <sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+                , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+                , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+                , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+                , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+            <!--    , ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')  -->
+              ) AS variables_session;
+              </sql>
+            </defautValue>
+            
+            <defautValue for="rib" liste="liste">
+              <sql>
+SELECT ri.Id as id2update
+    , CONCAT( IFNULL(pe.Denomination_NP,'')
+            , '|', IFNULL(IF(ri.fkDossier=0, 'ANNUAIRE', UPPER(pp.Denomination_NP)),'')
+            , IF((ISNULL(pe.LibelleCourt) || pe.LibelleCourt = 'Fournisseur'), '', CONCAT('|', pe.LibelleCourt))
+            , '|', IFNULL(pe.Nature_LibelleCourt,'') )  AS 'Correspondant|Emplacement'
+    , CONCAT(IFNULL(FormaterIBAN(ri.Iban),''),'|',IFNULL(ri.Bic,''),'|',IFNULL(CONCAT('Commentaires : ', ri.Commentaires),'')) AS 'IBAN|code BIC/SWIFT|Commentaires'
+    , COUNT(DISTINCT ri2.Id) AS 'Doubl.'
+    , st.LibelleCourt AS 'Statut'
+    , CONCAT(IFNULL(FormaterMontant(ri.CptaVir_ValidSup), '-'), '|', IFNULL(FormaterMontant(ri.CptaChq_ValidSup), '-')) AS  'Max vir.|Max chq.'
+    , CONCAT(DATE_FORMAT(ri.Crea_Date,'%%d/%%m/%%y'),'-', IFNULL(usrCrea.trigramme,'')
+            , '|', DATE_FORMAT(ri.Maj_Date,'%%d/%%m/%%y'),'-', IFNULL(usrMaj.trigramme,'')    ) AS 'Création|Maj'
+    , CONCAT( '{'
+            , IFNULL(CONCAT('"globalAction":"DOWN:act_',pe.xType,'_CompleteRead?POST_donneeListe=', pe.Id, '&amp;SESSION_PersonneId=', pe.Id, '",'), '')
+            , '"icon":['
+            , IFNULL(CONCAT('{"type" : "READUSER" , "action" : "DOWN:act_',pe.xType,'_CompleteRead?POST_donneeListe=', pe.Id, '&amp;SESSION_PersonneId=', pe.Id, '", "class":"iconUser", "legend" : "Afficher le détail du correspondant" , "mode" : "nopopup"}'),',{}')
+            , IFNULL(CONCAT(',{"type" : "UPDATE" , "action" : "DOWN:act_',ri.xType,'_Update?POST_id2update=', ri.Id, '", "legend" : "Modifier" , "mode" : "popup"}'),'{}')
+            , IFNULL(CONCAT(',{"type" : "DELETE" , "action" : "DOWN:act_',ri.xType,'_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', ri.Id, '", "legend" : "Supprimer" , "mode" : "popup"}'),'{}')
+            , IF( ri.xStatut ='AValider'
+                , IFNULL(CONCAT(',{"type" : "AVALIDER" , "action" : "DOWN:act_',ri.xType,'_UpdateStatut?POST_id2update=', ri.Id, '", "class":"iconAValider",  "legend" : "Cliquer ici pour valider le RIB" , "mode" : "popup"}'),'{}')
+                , IFNULL(CONCAT(',{"type" : "VALIDE" , "action" : "DOWN:act_',ri.xType,'_UpdateStatut?POST_id2update=', ri.Id, '", "class":"iconValide",  "legend" : "Le RIB est valide" , "mode" : "popup"}'),'{}')
+                )
+            , IF (!ISNULL(d.Id)
+                , CONCAT(',{"type" : "DOWNLOAD" , "action" : "NONE:act_DownloadFile?SESSION_id2download=',d.Id, '", "legend" : "Télécharger le fichier" , "mode" : "popup"}')
+                , ''
+                )
+            , ']}') AS 'ICON_ACTION'
+    , CONCAT('{"all" : "', IF(COUNT(DISTINCT ri2.Id)>0,'color:red',''),'"}') AS 'CSS_STYLE'
+  FROM cpta_rib ri
+    LEFT JOIN pegenerique pe ON (pe.fkClient=ri.fkClient AND pe.Id=ri.fkPers)
+    LEFT JOIN nmribstatut st ON (st.Name=ri.xStatut)
+	LEFT JOIN tr_document d ON (d.Id = ri.fkDoc)
+    LEFT JOIN peusers usrCrea ON (usrCrea.fkClient=ri.fkClient AND usrCrea.jos_users_id = ri.Crea_User)
+    LEFT JOIN peusers usrMaj ON (usrMaj.fkClient=ri.fkClient AND usrMaj.jos_users_id = ri.Maj_User)
+    LEFT JOIN peprotegee_completeread pp ON (pp.fkClient=ri.fkClient AND pp.fkDossier=ri.fkDossier)
+    LEFT JOIN cpta_rib ri2 ON ri2.fkClient=ri.fkClient AND ri2.Iban=ri.Iban AND ri2.Id!=ri.Id
+  WHERE ri.fkClient=%SESSION_ClientId% AND ri.xStatut='AValider'
+  GROUP BY ri.fkClient, ri.Id
+  ORDER BY ri.DMAJ;
+              </sql>
+              <liste>id2update</liste>
+              <tri>
+                <champ  libelle="Correspondant">
+                  <champsql  ordre="croissant">pe.Denomination_NP ASC</champsql>
+                  <champsql  ordre="decroissant">pe.Denomination_NP DESC</champsql>
+                </champ>
+                <champ libelle="Emplacement" >
+                  <champsql  ordre="croissant">IFNULL(IF(ri.fkDossier=0, 'ANNUAIRE', UPPER(pp.Denomination_NP)),'') ASC</champsql>
+                  <champsql ordre="decroissant">IFNULL(IF(ri.fkDossier=0, 'ANNUAIRE', UPPER(pp.Denomination_NP)),'') DESC</champsql>
+                </champ>
+                <champ libelle="IBAN" >
+                  <champsql  ordre="croissant">ri.Iban ASC</champsql>
+                  <champsql ordre="decroissant">ri.Iban DESC</champsql>
+                </champ>
+                <champ libelle="code BIC/SWIFT" >
+                  <champsql  ordre="croissant">ri.Bic ASC</champsql>
+                  <champsql ordre="decroissant">ri.Bic DESC</champsql>
+                </champ>
+                <champ libelle="Commentaires" >
+                  <champsql  ordre="croissant">ri.Commentaires ASC</champsql>
+                  <champsql ordre="decroissant">ri.Commentaires DESC</champsql>
+                </champ>
+                <champ libelle="Max vir." >
+                  <champsql  ordre="croissant">ri.CptaVir_ValidSup ASC</champsql>
+                  <champsql ordre="decroissant">ri.CptaVir_ValidSup DESC</champsql>
+                </champ>
+                <champ libelle="Max chq." >
+                  <champsql  ordre="croissant">ri.CptaChq_ValidSup ASC</champsql>
+                  <champsql ordre="decroissant">ri.CptaChq_ValidSup DESC</champsql>
+                </champ>
+                <champ libelle="Création" >
+                  <champsql  ordre="croissant">ri.Crea_Date ASC</champsql>
+                  <champsql ordre="decroissant">ri.Crea_Date DESC</champsql>
+                </champ>
+                <champ libelle="Maj" >
+                  <champsql  ordre="croissant">ri.Maj_Date ASC</champsql>
+                  <champsql ordre="decroissant">ri.Maj_Date DESC</champsql>
+                </champ>
+              </tri>
+            </defautValue>
+          </champsTexte>
+
+          <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+          <listesReference>
+          </listesReference>
+        </defaultValues>
+        
+        <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+        <liens>
+        </liens>
+
+        <!-- _________________________________    SQL des actions     _____________________________________________ -->
+        <actions>
+        </actions>
+      </formConfigSql>
+      
+      <!-- ______________________________________________________________________
+
+              Mise en page du formulaire
+      _________________________________________________________________________ -->
+      <formConfigLayout>
+        <gauche>
+          <nouvellesActions>
+          </nouvellesActions>
+          <dossiers>
+          </dossiers>
+        </gauche>
+        <zone titre="Liste des RIB en attente de validation" id="zone1">
+          <groupement>
+            <input id="rib" liste="liste"/>
+          </groupement>
+        </zone>
+      </formConfigLayout>
+    </user>
+  </localhost>
+</form>

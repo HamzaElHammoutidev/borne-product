@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<form>
+  <localhost>
+    <user>
+      <!-- *********** XML genere le 2009-04-19 19:15:35 avec la version 1 de tools_ConstruireXml ******** -->
+      <!-- ****** Preambule : variables de session, etc. ****** -->
+      <!-- Pas de preambule requis pour ce formulaire -->
+      <!-- ****** Configuration Zend du formulaire ******* -->
+			<formConfig>
+				<name>frm_AssCpta_Encaisser</name>
+				<method>post</method>
+				<elements>
+					<e_Bq_Date>
+						<type>customElement</type>
+						<options>
+							<validators>
+								<isDate>
+									<validator>Date</validator>
+								</isDate>
+							</validators>
+							<label>Date bancaire (jj/mm/aaaa)</label>
+							<required>True</required>
+						</options>
+					</e_Bq_Date>
+					<e_Bq_Libelle>
+						<type>text</type>
+						<options>
+							<label>Libellé bancaire</label>
+						</options>
+					</e_Bq_Libelle>
+					<submitSauver>
+						<type>submit</type>
+						<options>
+							<label>Valider</label>
+						</options>
+					</submitSauver>
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>
+				</elements>
+			</formConfig>
+      <!-- ****** Configuration metier du formulaire ******* -->
+      <formConfigSql>
+        <defaultValues>
+          <!-- SQL de lecture du (ou des) objet(s) existant -->
+          <champsTexte>
+            <defautValue>
+              <sql>SELECT DateComptable AS DATECONVERT_e_Bq_Date
+												, Libelle AS e_Bq_Libelle
+											FROM cpta_ecriturecomptable 
+											WHERE fkClient=%SESSION_ClientId% AND fkDossier=%SESSION_DossierId% AND Id=%SESSION_IdAEncaisser%;</sql>
+            </defautValue>
+          </champsTexte>
+          <!-- SQL d'alimentation des listes deroulantes  -->
+          <listesReference>
+          </listesReference>
+        </defaultValues>
+        <!-- SQL d'execution des actions -->
+        <actions>
+          <submitSauver>
+            <validation>
+              <sql>	CALL PS_AssCpta_Encaisser_Val(@xml, %SESSION_UserId%
+															, %SESSION_ClientId%, %SESSION_DossierId%, %SESSION_IdAEncaisser%
+															, %FIELD_e_Bq_Date%, %FIELD_e_Bq_Libelle%
+															, Null);
+										SELECT @xml;
+							</sql>
+            </validation>
+          </submitSauver>
+        </actions>
+      </formConfigSql>
+      <!-- *********** Mise en page du formulaire *********** -->
+      <formConfigLayout>
+        <!-- Début de formConfigLayout -->
+        <zone titre="Encaissement/Décaissement d'un moyen de paiement" id="zone1">
+					<groupement alignement="vertical">
+						<input id="e_Bq_Date" date="both"/>
+						<input id="e_Bq_Libelle"  taille="xl" />
+					</groupement>
+        </zone>
+        <!-- Fin de formConfigLayout -->
+      </formConfigLayout>
+    </user>
+  </localhost>
+</form>

@@ -1,0 +1,300 @@
+<?xml version="1.0" encoding="utf-8"?>
+<form>
+<localhost>
+<user>
+<!-- *********** XML genere le 2009-04-19 19:15:35 avec la version 1 de tools_ConstruireXml ******** -->
+<!-- ****** Preambule : variables de session, etc. ****** -->
+<!-- Pas de preambule requis pour ce formulaire -->
+<!-- ****** Configuration Zend du formulaire ******* -->
+<passageSession>
+  <nom></nom>
+  <valeur></valeur>
+</passageSession>
+
+<formConfig>
+  <name>frm_Asstr_RiRib_Recherche</name>
+  <method>post</method>
+  <elements> 
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+    <e_Statut>
+      <type>text</type>
+      <options>
+        <label>Statut</label>
+      </options>
+    </e_Statut>
+    <e_Createur>
+      <type>text</type>
+      <options>
+        <label>Créateur</label>
+      </options>
+    </e_Createur>
+    <e_TypeRecherche>
+      <type>text</type>
+      <options>
+        <label>Type de recherche</label>
+      </options>
+    </e_TypeRecherche>
+        <e_Modificateur>
+      <type>text</type>
+      <options>
+        <label>Modificateur</label>
+      </options>
+    </e_Modificateur>
+    <e_Iban>
+        <type>text</type>
+        <options>
+            <label>Iban</label>
+        </options>
+    </e_Iban>
+    <e_BIC>
+        <type>text</type>
+        <options>
+            <label>BIC/SWIFT</label>
+        </options>
+    </e_BIC>
+    <e_motcle>
+      <type>text</type>
+      <options>
+        <label>Recherche par mot-clé</label>
+        <infoBulle>le(s) mot-clé(s) saisis seront recherché(s) dans le commentaire du RIB</infoBulle>
+      </options>
+    </e_motcle>
+    <e_DateCreaMin>
+      <type>customElement</type>
+      <options>
+        <required>True</required>
+        <validators>
+          <isDate>
+            <validator>Date</validator>
+          </isDate>
+        </validators>
+        <label>entre</label>
+      </options>
+    </e_DateCreaMin>
+    <e_DateCreaMax>
+      <type>customElement</type>
+      <options>
+        <required>True</required>
+        <validators>
+          <isDate>
+            <validator>Date</validator>
+          </isDate>
+        </validators>
+        <label>et</label>
+      </options>
+    </e_DateCreaMax>
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Rechercher</label>
+      </options>
+    </submitSauver>
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Annuler</label>
+      </options>
+    </submitAnnuler>
+  </elements>
+</formConfig>
+
+<!--______________________________________________________________________
+
+              Configuration "métier" spécifique du formulaire
+____________________________________________________________________________ -->
+
+<formConfigSql>
+  <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+  <defaultValues>
+    <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+          , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+          , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+          , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+          , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+      <!--		, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')	-->
+        ) AS variables_session;
+        </sql>
+      </defautValue>
+      <!-- Dans le cadre d'une liste, le tag "for" indiquant la zone où écrire est indispensable,
+       et le tag liste contenant "liste" permet d'indiquer qu'il s'agit d'une liste à afficher  -->
+      <defautValue>
+        <sql>
+  SELECT DATE_FORMAT(IF(ExtractString('%SESSION_ctxActAssTrRiRibRecherche%', '|', 4)='',CURDATE(),ExtractString('%SESSION_ctxActAssTrRiRibRecherche%', '|', 4)), '%%d%/%%m%/%%Y') AS e_DateCreaMin
+       , DATE_FORMAT(IF(ExtractString('%SESSION_ctxActAssTrRiRibRecherche%', '|', 5)='',CURDATE(),ExtractString('%SESSION_ctxActAssTrRiRibRecherche%', '|', 5)), '%%d%/%%m%/%%Y') AS e_DateCreaMax
+       , IF (ExtractString('%SESSION_ctxActAssTrRiRibRecherche%', '|', 1) = '', '', ExtractString('%SESSION_ctxActAssTrRiRibRecherche%', '|', 1)) AS e_Iban
+       , IF (ExtractString('%SESSION_ctxActAssTrRiRibRecherche%', '|', 2) != '' AND ExtractString('%SESSION_ctxActAssTrRiRibRecherche%', '|', 1) = '', ExtractString('%SESSION_ctxActAssTrRiRibRecherche%', '|', 2), '') AS e_BIC
+       , IF (ExtractString('%SESSION_ctxActAssTrRiRibRecherche%', '|', 3) != '-1' AND ExtractString('%SESSION_ctxActAssTrRiRibRecherche%', '|', 1) = '', ExtractString('%SESSION_ctxActAssTrRiRibRecherche%', '|', 3),'-1') AS e_Statut
+       , IF (ExtractString('%SESSION_ctxActAssTrRiRibRecherche%', '|', 6) != '-1' AND ExtractString('%SESSION_ctxActAssTrRiRibRecherche%', '|', 1) = '', ExtractString('%SESSION_ctxActAssTrRiRibRecherche%', '|', 6),'-1') AS e_Createur
+       , IF (ExtractString('%SESSION_ctxActAssTrRiRibRecherche%', '|', 7) != '-1' AND ExtractString('%SESSION_ctxActAssTrRiRibRecherche%', '|', 1) = '', ExtractString('%SESSION_ctxActAssTrRiRibRecherche%', '|', 7),'-1') AS e_Modificateur         
+       , ('-3') AS e_TypeRecherche
+       , IF (ExtractString('%SESSION_ctxActAssTrRiRibRecherche%', '|', 9) = '' AND ExtractString('%SESSION_ctxActAssTrRiRibRecherche%', '|', 1) = '' , ExtractString('%SESSION_ctxActAssTrRiRibRecherche%', '|', 9),'') AS e_motcle
+       ;
+        </sql>
+      </defautValue>
+      <defautValue for="e_Statut" liste="liste" execution ="noExecution">
+        <sql>
+  SELECT st.Name AS Id
+        ,st.LibelleCourt AS Libelle
+    FROM nmribstatut st
+        </sql>
+        <valueCol>Id</valueCol>
+        <labelCol>Libelle</labelCol>
+        <pHolderLabel>-- TOUS --</pHolderLabel>
+        <pHolderValue>-1</pHolderValue>
+      </defautValue>
+      <defautValue for="e_Createur" liste="liste" execution ="noExecution">
+        <sql>
+  SELECT j.jos_users_id AS Id
+       , j.denomination_NP AS Libelle
+       , j.fon_libelle AS cadregroup
+    FROM peusers j
+    WHERE j.fkClient=%SESSION_ClientId%
+    ORDER BY j.fon_id,j.name;
+        </sql>
+        <valueCol>Id</valueCol>
+        <labelCol>Libelle</labelCol>
+        <group>cadregroup</group>
+        <pHolderLabel>-- TOUS --</pHolderLabel>
+        <pHolderValue>-1</pHolderValue>
+      </defautValue>
+      <defautValue for="e_Modificateur" liste="liste" execution ="noExecution">
+        <sql>
+  SELECT j.jos_users_id AS Id
+       , j.denomination_NP AS Libelle
+       , j.fon_libelle AS cadregroup
+    FROM peusers j
+    WHERE j.fkClient=%SESSION_ClientId%
+    ORDER BY j.fon_id,j.name;
+        </sql>
+        <valueCol>Id</valueCol>
+        <labelCol>Libelle</labelCol>
+        <group>cadregroup</group>
+        <pHolderLabel>-- TOUS --</pHolderLabel>
+        <pHolderValue>-1</pHolderValue>
+      </defautValue>
+
+      <defautValue for="e_TypeRecherche" liste="liste" execution ="noExecution">
+        <sql>
+  SELECT -3 as 'Id', 'Date de Création' as 'libelle'
+UNION
+  SELECT -2 as 'Id', 'Date de Mise à jour' as 'libelle'
+  ;
+        </sql>
+        <valueCol>Id</valueCol>
+        <labelCol>libelle</labelCol>
+      </defautValue>
+    </champsTexte>
+    <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+  <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+  <liens>
+  </liens>
+  <defautValuesHtml>
+    <!-- ______________________________  SQL d'alimentation du msg Note _______________________________________ -->
+    <defautValue for="e_Note">
+      <html>
+        <div class="font_default_color noteEncadre">
+          <p>Dans le cas où la référence 'Iban' est renseignée, les critères de recherche suivants ne seront pas pris en compte.
+          </p>
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+  <!-- _________________________________    SQL des actions     _____________________________________________ -->
+  <actions>
+    <submitSauver>
+      <prevalidation></prevalidation>
+      <validation>
+        <sql>
+  CALL PS_Charge_5_VariableSession_Val( @xml
+                                      , 'ctxActAssTrRiRibRecherche', CONCAT_WS( '|'
+                                                                              , IFNULL(%FIELD_e_Iban%,'')
+                                                                              , IFNULL(%FIELD_e_BIC%,'')
+                                                                              , IFNULL(%FIELD_e_Statut%,'')
+                                                                              , IFNULL(%FIELD_e_DateCreaMin%,'')
+                                                                              , IFNULL(%FIELD_e_DateCreaMax%,'')
+                                                                              , IFNULL(%FIELD_e_Createur%,'')
+                                                                              , IFNULL(%FIELD_e_Modificateur%,'')
+                                                                              , IFNULL(%FIELD_e_TypeRecherche%,'')
+                                                                              , IFNULL(%FIELD_e_motcle%,'')
+                                                                              )
+                                      , NULL, NULL
+                                      , NULL, NULL
+                                      , NULL, NULL
+                                      , 'ctxActAssTrRiRibRecherche_sqlString', fn_Cpta_ExtractStringToSQL( 'frm_Asstr_RiRib_Recherche'
+                                                                                                         , CONCAT_WS( '|'
+                                                                                                                    , IFNULL(%FIELD_e_Iban%,'')
+                                                                                                                    , IFNULL(%FIELD_e_BIC%,'')
+                                                                                                                    , IFNULL(%FIELD_e_Statut%,'')
+                                                                                                                    , IFNULL(%FIELD_e_DateCreaMin%,'')
+                                                                                                                    , IFNULL(%FIELD_e_DateCreaMax%,'')
+                                                                                                                    , IFNULL(%FIELD_e_Createur%,'')
+                                                                                                                    , IFNULL(%FIELD_e_Modificateur%,'')
+                                                                                                                    , IFNULL(%FIELD_e_TypeRecherche%,'')
+                                                                                                                    , IFNULL(%FIELD_e_motcle%,'')
+                                                                                                                    )
+                                                                                                          )
+                                      );
+  SELECT @xml;
+        </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+<!-- ______________________________________________________________________
+
+        Mise en page du formulaire
+_________________________________________________________________________ -->
+<formConfigLayout>
+  <gauche>
+  </gauche>
+    <zone titre="Recherche par référence" id="zone1">
+    <groupement alignement="vertical">
+      <input id="e_Iban" taille="xl" />
+    </groupement>
+      </zone>
+  <zone titre="Rechercher Multicritères" id="zone2">
+      <groupement>
+      <html id="e_Note" />
+    </groupement>
+        <groupement>
+      <input id="e_TypeRecherche" taille="large" class="ListeAutoComplete" />   
+    </groupement>
+    <groupement libelle="Date" alignement="horizontal" position="top">
+      <input id="e_DateCreaMin" date="both" taille="moyen" />
+      <input id="e_DateCreaMax" date="both" taille="moyen" />
+    </groupement>
+    <groupement>
+      <input id="e_Createur" taille="large" class="ListeAutoComplete" />   
+    </groupement>
+    <groupement>
+      <input id="e_Modificateur" taille="large" class="ListeAutoComplete" />   
+    </groupement>
+    <groupement alignement="vertical">
+        <input id="e_Statut" taille="large" class="ListeAutoComplete" />                    
+    </groupement>
+    <groupement>
+      <input id="e_BIC" taille="xl" />
+    </groupement>
+    <groupement>
+      <input id="e_motcle" taille="xl" />
+    </groupement>
+
+  </zone>
+</formConfigLayout>
+</user>
+</localhost>
+</form>

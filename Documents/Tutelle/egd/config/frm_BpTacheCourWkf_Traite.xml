@@ -1,0 +1,192 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+<!-- ______________________________________________________
+
+      Configuration Zend du formulaire
+______________________________________________________ -->
+
+<formConfig>
+  <name>frm_BpTacheCourWkf_Traite</name><!-- L'id html du formulaire : <form id="...  -->
+  <method>post</method>
+  <elements>
+
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+  <!-- Les boutons de niveau formulaire -->
+    <submitValider>
+      <type>submit</type>
+      <options>
+        <label>Confirmer</label>
+      </options>
+    </submitValider>
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Annuler</label>
+      </options>
+    </submitAnnuler>
+  </elements>
+</formConfig>
+
+<!-- ________________ Configuration "métier" spécifique du formulaire ______________________ -->
+<formConfigSql>
+  <defaultValues>
+    <!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+    <champsTexte>
+    </champsTexte>
+    <!-- _________________ SQL d'alimentation des listes de références _________________________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+
+  <defautValuesHtml>
+    <defautValue for="Confirmation">
+      <sql>
+SELECT CONCAT( 'Voulez-vous vraiment placer ce courrier en statut "'
+             , IF( bp.xStatut='NonTraite'
+                 , 'Consulté'
+                 , 'Non consulté')
+             , '" ?'
+             ) AS e_Denomination
+    FROM bp_tache bp
+      LEFT JOIN nmbptachedocstatut nm ON (nm.Name=bp.xStatut)
+    WHERE bp.fkclient=%SESSION_ClientId% AND bp.Id=%SESSION_BpId%;
+      </sql>
+      <html>
+        <div class="font_default_color">
+          <var>e_Denomination</var>
+        </div>
+      </html>
+    </defautValue>
+    <defautValue for="CourEnvoye">
+      <sql>
+  SELECT bp.Id AS donneeListe
+       , ChronoClientType                                                         AS v_Chrono
+       , IF(d.fkVariante is not null and v.xStatut='Temporaire','Publip.','')     AS v_Publip
+       , DATE_FORMAT(d.DCreation, '%%d%/%%m%/%%y %%H:%%i')                        AS v_Creation
+       , DATE_FORMAT(d.DMaj, '%%d%/%%m%/%%y %%H:%%i')                             AS v_Maj
+       , REPLACE(IFNULL(d.c_destinataire, 'inconnu'), '\n', '&lt;br&gt;')         AS v_Destinataire
+       , IFNULL(d.mail_To,'-')                                                    AS v_mail_To
+       , IFNULL(LEFT(d.Intitule,50),'')                                           AS v_Intitulé
+       , IFNULL(LEFT(REPLACE(HtmlToText_v2(cour_Objet),'\n',''),50),'')           AS v_Objet
+       , IFNULL(stat.LibelleCourt,'')                                             AS v_Statut
+       , pe.trigramme                                                             AS v_Redac
+       , pee.trigramme                                                            AS v_Sign
+       , d.TypeEnvoi                                                              AS v_TypeEnvoi
+       , CONCAT(IFNULL(n.LibelleCourt,''),'\n',IFNULL(nb.LibelleCourt,''))        AS v_OptionEnvoi
+       , IFNULL(ob.Intitule,'-')                                                  AS v_Contrat
+       , IF(pec.Denomination='inconnu', '-',pe.Denomination)                      AS v_Corresp
+       , IFNULL(bi.Intitule,'-')                                                  AS v_Bien
+       , m.Intitule                                                               AS v_ModeleCourrier
+       , v.Intitule                                                               AS v_Variante
+       , ( SELECT GROUP_CONCAT( '&lt;strong&gt;', DATE_FORMAT(msg.DTCreat,'%%d%/%%m%/%%y %%H:%%i')
+                              , ' - ', IFNULL(usr.trigramme,''), ' : '
+                              , '&lt;/strong&gt;'
+                              , ' : ', IFNULL(msg.Message,'')
+                                ORDER BY msg.Id DESC
+                                SEPARATOR '&lt;br/&gt;'
+                              )
+             FROM bp_message msg
+             LEFT JOIN peusers usr 
+               ON  usr.fkClient = msg.fkClient
+               AND usr.jos_users_id = msg.fkUserAuteur
+             WHERE msg.fkclient = d.fkClient
+             AND msg.xType = 'BpMsgTchatDoc'
+             AND msg.fkDoc = d.Id
+             GROUP BY msg.fkDoc
+         )                                                                        AS v_tchat
+  FROM bp_tache bp
+  LEFT JOIN dccourrieremis_shortread d ON d.fkClient = bp.fkClient AND d.Id = bp.fkDocument
+  LEFT JOIN cor_ct_modele m ON (m.fkClient = d.fkClient AND m.Name = d.xModele)
+  LEFT JOIN cor_ct_variante v ON (v.fkClient=d.fkClient AND v.Id=d.fkVariante)
+  LEFT JOIN pegenerique p ON ((p.fkClient = d.fkClient OR p.fkClient = 0) AND p.ID = d.fkPersonne)
+  LEFT JOIN nmdccoemisaffr n ON (n.Name=d.Courrier_Envoi_Affr)
+  LEFT JOIN nmdccoemisnb_c nb ON (nb.Name=d.Courrier_Envoi_NB_Couleur)
+  LEFT JOIN nmdccoemisstatut stat on (stat.Name=d.xStatut)
+  LEFT JOIN peusers_shortread pe on pe.fkClient=d.fkClient AND pe.jos_users_id=d.fkRedacteur
+  LEFT JOIN peusers_shortread pee on pee.fkClient=d.fkClient AND pee.jos_users_id=d.fkSignataire
+  LEFT JOIN ob_obligation ob ON ob.fkClient = d.fkClient AND ob.Id  = d.fkOblig
+  LEFT JOIN pegenerique pec ON pec.fkClient = d.fkClient AND pec.Id = d.fkPersonne
+  LEFT JOIN bi_bien bi ON bi.fkClient = d.fkClient AND bi.Id = d.fkBien
+  WHERE bp.fkclient = %SESSION_ClientId% AND bp.Id = %SESSION_BpId%;
+      </sql>
+      <html>
+        <div style="width:60%; height:100%; float:left;" class="font_default_color"> 
+            <fieldset style="min-height:160px;">
+              <legend><strong>Courrier </strong>(n° chrono <var>v_Chrono</var>)</legend>
+               <table>
+                <tr><td valign="top" style="text-align:left;font-weight:bold;width:80px;">Intitulé : </td><td><var>v_Intitulé</var></td></tr>
+                <tr><td valign="top" style="text-align:left;font-weight:bold;">Modèle : </td><td><var>v_ModeleCourrier</var></td></tr>
+                <tr><td valign="top" style="text-align:left;font-weight:bold;">Variante : </td><td><var>v_Variante</var></td></tr>
+                <tr><td valign="top" style="text-align:left;font-weight:bold;">Type d'envoi :</td><td><var>v_TypeEnvoi</var></td></tr>
+                <tr><td valign="top" style="text-align:left;font-weight:bold;">Destinataire : </td>
+                   <td style="padding:0;">
+                    <table style="margin:0;">
+                      <tr><td valign="top" style="text-align:right;font-style:italic;font-weight:bold;"><div class="infoBulle iconEnvoiPostal"></div></td><td><var>v_Destinataire</var></td></tr>
+                      <tr><td valign="top" style="text-align:right;font-style:italic;font-weight:bold;"><div class="infoBulle iconEnvoiEmail"></div></td><td><var>v_mail_To</var></td></tr> 
+                    </table>
+                  </td>
+                </tr>
+                <tr><td valign="top" style="text-align:left;font-weight:bold;width:80px;">Créé le : </td><td><var>v_Creation</var> (maj le <var>v_Maj</var>)</td></tr>
+                <tr><td valign="top" style="height:8px;" colspan="2"></td></tr>
+                <tr><td valign="top" style="text-align:left;font-weight:bold;">Statut :</td><td><var>v_Statut</var><i></i></td></tr>
+                <tr><td valign="top" style="text-align:left;font-weight:bold;">Rédacteur/Signataire : </td><td><var>v_Redac</var>/<var>v_Sign</var></td></tr>
+                <tr><td valign="top" style="text-align:left;font-weight:bold;width:120px;">Contrat : </td><td><var>v_Contrat</var></td></tr>
+                <tr><td valign="top" style="text-align:left;font-weight:bold;">Correspondant : </td><td><var>v_Corresp</var></td></tr>
+                <tr><td valign="top" style="text-align:left;font-weight:bold;">Bien : </td><td><var>v_Bien</var></td></tr>
+              </table>
+            </fieldset>
+          </div>
+          <div style="width:40%; height:100%; float:right;" class="font_default_color">
+            <fieldset>
+              <legend><strong>Tchat sur le document</strong></legend>
+              <div class="tchatZone">
+                <var>v_tchat</var>
+              </div>
+            </fieldset>
+          </div>
+<!--        <div><var>trace</var></div>   -->
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+  <!-- ______________________	SQL d'alimentation des liens __________________________________ -->
+  <!--  <liens>
+  </liens>    -->
+
+  <!-- ______________________	SQL d'execution des actions ___________________________________ -->
+  <actions>
+    <submitValider>
+      <validation>
+        <sql>
+CALL PS_BpTacheCour_TraiteMulti(@Xml, %SESSION_UserId%, %SESSION_ClientId%, %SESSION_BpId%);
+SELECT @xml;
+        </sql>
+      </validation>
+    </submitValider>
+  </actions>
+</formConfigSql>
+
+<!-- _________________________________________________________________________
+        Mise en page du formulaire
+______________________________________________________________________________ -->
+<formConfigLayout>
+  <zone titre="Synthèse du courrier" id="zone1">
+    <groupement type="static">
+      <html id="CourEnvoye" />
+    </groupement>
+  </zone>
+  <zone titre="Confirmation" id="zone2">
+    <groupement type="static">
+      <html id="Confirmation"/>
+    </groupement>
+  </zone>
+</formConfigLayout>
+
+</user> </localhost> </form>

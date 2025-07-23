@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><localhost><user>
+
+<!-- ___________________________________________________________
+    Configuration Zend du formulaire 
+__________________________________________________________________ -->
+
+<formConfig>
+  <name>frm_PeHab_ModifProfil</name>  <!-- Modifié -->
+  <method>post</method>
+  <elements>
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols>
+        <rows>1</rows>
+      </options>
+    </variables_session>
+
+    <e_NewProfilName>
+      <type>Text</type>
+      <options>
+        <label>Nouveau nom</label>
+        <required>True</required>
+      </options>
+    </e_NewProfilName>
+
+
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Modifier</label>
+      </options>
+    </submitSauver>
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Retour</label>
+      </options>
+    </submitAnnuler>
+
+  </elements>
+</formConfig>
+
+<!-- ______________________________________________________________________
+    Configuration "métier" spécifique du formulaire
+____________________________________________________________________________ -->
+
+<formConfigSql>
+  <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+  <defaultValues>
+    <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+            , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+            , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+            , ' ; Profil=',IFNULL(%SESSION_ProfilId%,'null')
+            ) AS variables_session;
+        </sql>
+      </defautValue>
+
+      <defautValue>
+        <sql>
+SELECT hp.Name as e_NewProfilName
+  FROM hab_profil hp
+  WHERE hp.fkclient = %SESSION_ClientId%
+  AND hp.id = %SESSION_ProfilId%; 
+        </sql>
+      </defautValue>	  
+    </champsTexte>
+
+    <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+
+  <defautValuesHtml>
+    <defautValue for="nom_profil">
+      <sql>
+SELECT CONCAT('Modification du profil "&lt;b&gt;',hp.Name,'&lt;/b&gt;"') as v_nom_profil
+FROM egd.hab_profil hp
+WHERE hp.fkclient = %SESSION_ClientId%
+AND hp.id = %SESSION_ProfilId%;
+      </sql>
+      <html>
+        <div class="font_default_color">
+        <var>v_nom_profil</var>
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+  <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+  <liens>
+  </liens>
+
+  <!-- _________________________________    SQL des actions     _____________________________________________ -->
+  <actions>
+    <submitSauver>
+      <validation>
+        <sql>
+CALL PS_PeHab_UpdateProfil_Val(@xml
+                ,%SESSION_UserId%
+                ,%SESSION_ClientId%
+                ,%SESSION_ProfilId%
+                ,%FIELD_e_NewProfilName%
+                );
+SELECT @xml;
+        </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+<!-- ______________________________________________________________________
+
+        Mise en page du formulaire
+_________________________________________________________________________ -->
+<formConfigLayout>
+  <zone titre="Modification profil" id="zone1">
+<!--      <groupement>
+      <input id="variables_session" type="note" />
+    </groupement>  -->
+    <groupement>
+      <html id="nom_profil" />
+    </groupement> 	
+    <groupement alignement="vertical">
+      <input id="e_NewProfilName" taille="xl"/>
+    </groupement>
+  </zone>
+</formConfigLayout>
+
+</user></localhost></form>

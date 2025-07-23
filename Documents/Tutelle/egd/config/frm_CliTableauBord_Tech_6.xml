@@ -1,0 +1,216 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+  <localhost>
+    <user>
+
+	<passageSession>
+		<nom>PersonneId,ObligationId,BienId,CompteBancaireId</nom>
+		<valeur>0,0,0,0</valeur>
+	</passageSession>
+
+<!-- ****************************************************
+*********  Configuration Zend du formulaire  ************
+********************************************************* -->
+<formConfig>
+	<name>frm_CliTableauBord_Tech_6</name>
+	<method>post</method>
+	<elements>
+		<!-- Elements -->
+		<variables_session>
+			<type>textarea</type>
+			<options>
+				<readonly/>
+				<value>Var session = ?</value>
+				<cols>100</cols> <rows>1</rows>
+			</options>
+		</variables_session>
+		
+		<e_ClientId>
+			<type>hidden</type>
+		</e_ClientId>
+		
+		<selection>
+			<type>hidden</type>
+		</selection>
+		
+		<e_ModifClient>
+			<type>textarea</type>
+			<options>
+				<readonly/>
+				<cols>100</cols>
+				<rows>3</rows>
+			</options>
+		</e_ModifClient>
+		
+		<e_Options1>
+			<type>Radio</type>
+			<options>
+				<label>Options 1</label>
+			</options>
+		</e_Options1>
+		
+		<e_Options2>
+			<type>MultiCheckbox</type>
+			<options>
+				<label>Options 2</label>
+			</options>
+		</e_Options2>
+		<submitSauver>
+			<type>submit</type>
+			<options>
+				<label>Valider</label>
+			</options>
+		</submitSauver>
+		
+		<submitAnnuler>
+			<type>submit</type>
+			<options>
+				<label>Annuler</label>
+			</options>
+		</submitAnnuler>
+		 
+	</elements>
+</formConfig>
+
+
+<!-- **************************************************
+*******  Comportement "metier" du formulaire    *******
+******************************************************* -->
+<formConfigSql>
+
+	<defaultValues>
+		<!-- ______  SQL de lecture de l'objet affiche  ___________ -->
+		<champsTexte>
+			<!-- "for" indique la zone a ecrire (indispensable) et le tag "liste" (='liste') indique qu'il s'agit d'une liste a afficher  -->
+			<defautValue>
+				<sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+					, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+					, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+					, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+					, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+					) AS variables_session;
+				</sql>
+			</defautValue>
+			<defautValue>
+				<sql>
+					SELECT ExtractString('%SESSION_FiltreName%', '|', 1) AS e_ClientId;
+				</sql>
+			</defautValue>
+			<!-- KLEE : requete permettant de checker les valeurs déjà enregistrées dans la BDD !
+			A utiliser uniquement dans le cadre d'une restitution d'informations !!! 
+			La requete restitue un ou plusieurs numéros de 'usage' qui va correspondre à usage1, usage2 ou usage3.-->
+			<defautValue for="selection">
+				<sql>SELECT replace(replace(replace(replace(replace(replace(options, 'PRI,', ''), 'ASS,', ''), 'HOS,', ''), 'PRI', ''), 'ASS', ''), 'HOS', '') FROM ecommerce.compte_client WHERE ccl_id = %FIELD_e_ClientId% and options != '';
+				</sql>
+			</defautValue>
+			<defautValue for="e_Options1">
+				<sql>CALL ecommerce.PS_Tech_SplitFunctionCall(%FIELD_e_ClientId%, ',', (SELECT options FROM ecommerce.compte_client WHERE ccl_id = %FIELD_e_ClientId% and options != ''));
+				</sql>
+			</defautValue>
+			<defautValue for="e_Options2">
+				<sql>CALL ecommerce.PS_Tech_SplitFunctionCall(%FIELD_e_ClientId%, ',', (SELECT options FROM ecommerce.compte_client WHERE ccl_id = %FIELD_e_ClientId% and options != ''));
+				</sql>
+			</defautValue>
+		</champsTexte>
+
+          	<!-- _______  SQL d'alimentation des listes deroulantes  ________ -->
+       	<listesReference>
+			<!--KLEE : requête permettant d'afficher les différentes valeurs contenues dans la table 'usage' et les restituent sous forme de checkbox 
+			A vous de créer la base qui contiendra ces informations (usage1, usage2, usage3) 
+			La requete ci dessous est là à titre d'exemple.-->
+			<e_Options1>
+				<sql>
+					SELECT 'PRI' as options
+					UNION SELECT 'ASS' as options
+					UNION SELECT 'HOS' as options;
+				</sql>
+				<valueCol>options</valueCol>
+				<labelCol>options</labelCol>
+			</e_Options1>
+			<e_Options2>
+				<sql>
+					SELECT 'PMP' as options
+					UNION SELECT 'GED' as options
+					UNION SELECT 'CPTA' as options
+					UNION SELECT 'RIB_VAL' as options
+					UNION SELECT 'TRANS1' as options
+					UNION SELECT 'TRANS2' as options
+					UNION SELECT '100605' as options
+					UNION SELECT 'TECH' as options;
+				</sql>
+				<valueCol>options</valueCol>
+				<labelCol>options</labelCol>
+			</e_Options2>
+		</listesReference>
+	</defaultValues>
+
+	<defautValuesHtml>
+		<defautValue for="Filtre">
+			<sql>
+			SELECT ccl_id as Id, concat(ccl_id, ' - ', ccl_raison_sociale) as LibelleLong FROM peclient WHERE ccl_id=%FIELD_e_ClientId%;
+			<!-- SELECT 'ccl_id' as Id, 'e' as LibelleLong; -->
+			</sql>
+			<html>
+				<div class="font_default_color">
+					<p>Client sélectionné :</p>
+					<table style="width:80%;border-collapse:collapse; border: 0px solid; margin:auto;">
+						<tr>
+							<td style="width:30%;padding:5px;">Identifiant : <b><var>Id</var></b></td>
+							<td style="width:30%;padding:5px;">Nom : <b><var>LibelleLong</var></b></td>
+						</tr>
+					</table>
+				</div>
+			</html>
+		</defautValue>
+	</defautValuesHtml>
+
+	<!-- ________  SQL de definition des listes de liens  _____ -->
+	<liens>
+	</liens>
+
+	<!-- ________   SQL des actions   _________ -->
+	<actions>
+		<submitSauver>
+			<validation>
+              <sql>
+				CALL ecommerce.PS_Tech_ParamOptionsCompte(@xml
+										, %FIELD_e_ClientId%
+										, IFNULL(CONCAT(%FIELD_e_Options1%,',',%FIELD_selection%), %FIELD_e_Options1%))
+				; SELECT @xml;
+              </sql>
+			</validation>
+		</submitSauver>
+	</actions>
+
+</formConfigSql>
+
+
+<!-- ****************************************************
+*************  Mise en page du formulaire  **************
+********************************************************* -->
+<formConfigLayout>
+	<zone titre="Paramétrage des options d'un compte" id="zone1">
+		<groupement>
+			<html id="Filtre" />
+		</groupement>
+		<groupement type="static">
+			<input id="e_ModifClient" bouton="bas">
+				<lienPopup libelle="Modifier le client" url="#" idForm="frm_CliTableauBord_Tech_6_1" />
+			</input>
+		</groupement>
+		<groupement>
+			<input id="e_ClientId" />
+			<input id="selection" />
+		</groupement>
+		<groupement libelle="options 1" type="checkbox">
+			<input id="e_Options1"/>
+		</groupement>
+		<groupement libelle="options 2" type="checkbox">
+			<input id="e_Options2" type="multicheckbox"/>
+		</groupement>
+	</zone>
+</formConfigLayout>
+
+    </user>
+  </localhost>
+</form>

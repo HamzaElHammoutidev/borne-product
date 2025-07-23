@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+  <localhost>
+    <user>
+
+	<passageSession>
+		<nom>PersonneId,ObligationId,BienId,CompteBancaireId</nom>
+		<valeur>0,0,0,0</valeur>
+	</passageSession>
+
+<!-- ****************************************************
+*********  Configuration Zend du formulaire  ************
+********************************************************* -->
+<formConfig>
+	<name>frm_BiFinance_List</name>
+	<method>post</method>
+	<elements>
+		<!-- Elements -->
+		  <note_provisoire>
+		  	<type>textarea</type>
+			<options>
+				<readonly/>
+				<value>Module inactif</value>
+				<cols>100</cols>
+				<rows>1</rows>
+			</options>
+		  </note_provisoire>
+
+		<liste_tableau>
+			<type>textarea</type>
+		</liste_tableau>
+
+		<!-- Boutons action -->
+		<!-- <submitSauver>
+			<type>submit</type>
+			<options>
+				<label>Sauver</label>
+			</options>
+		</submitSauver>
+		<submitAnnuler>
+			<type>submit</type>
+			<options>
+				<label>Annuler</label>
+			</options>
+		</submitAnnuler> -->
+
+	</elements>
+</formConfig>
+
+
+<!-- **************************************************
+*******  Comportement "metier" du formulaire    *******
+******************************************************* -->
+<formConfigSql>
+
+	<defaultValues>
+		<!-- ______  SQL de lecture de l'objet affiche  ___________ -->
+		<champsTexte>
+            		<defautValue for="liste_tableau" liste="liste">
+              		<sql>SELECT Id AS donneeListe
+					, Id AS 'Id'
+					, xType AS 'xType'
+					, Intitule AS 'Intitulé'
+					, RefPublic AS 'Référence'
+					, Description AS 'Description'
+					, CONCAT(IFNULL(DCreation,''),'\n',IFNULL(DMAJ,'')) AS 'Création\nMAJ'
+					, CONCAT('act_',xType,'_CompleteRead') AS ACTION_FORM
+					FROM bi_bien 
+					WHERE fkDossier=%SESSION_DossierId%;</sql>
+		              <liste>donneeListe</liste>
+			</defautValue>
+      		</champsTexte>
+	
+          	<!-- _______  SQL d'alimentation des listes deroulantes  ________ -->
+       	<listesReference>
+		</listesReference>
+	</defaultValues>
+
+	<!-- ________  SQL de definition des listes de liens  _____ -->
+	<liens>
+	</liens>
+
+	<!-- ________   SQL des actions   _________ -->
+	<actions>
+		<submitSauver>
+			<validation></validation>
+		</submitSauver>
+	</actions>
+
+</formConfigSql>
+
+
+<!-- ****************************************************
+*************  Mise en page du formulaire  **************
+********************************************************* -->
+<formConfigLayout>
+	<zone titre="Patrimoine financier" id="zone1">
+		<groupement>
+			<input id="note_provisoire" type="note"/>
+	<!--		<input id="liste_tableau" liste="liste" />		-->
+		</groupement>
+	</zone>
+</formConfigLayout>
+
+
+
+
+    </user>
+  </localhost>
+</form>

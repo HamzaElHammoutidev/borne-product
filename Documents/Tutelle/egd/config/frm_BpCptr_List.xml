@@ -1,0 +1,1772 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+	<!-- Le nom de la balise principale n'a pas d'impact -->
+	<localhost>
+		<!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+<user>
+  <passageSession>
+  </passageSession>
+  <!-- _____________________	Configuration Zend du formulaire
+  __________________________________________________________________ -->
+  <formConfig>
+    <name>frm_BpCptr_List</name>
+    <!-- L'id html du formulaire : <form id="...  -->
+    <method>post</method>
+    <elements>
+      <variables_session>
+        <type>textarea</type>
+        <options>
+          <readonly/>
+          <value>Var session = ?</value>
+          <cols>100</cols>
+          <rows>1</rows>
+        </options>
+      </variables_session>
+
+      <e_ModifFiltre>
+        <type>textarea</type>
+        <options>
+          <readonly/>
+          <cols>100</cols>
+          <rows>3</rows>
+        </options>
+      </e_ModifFiltre>
+
+      <liste_utilisateur>
+        <type>textarea</type>
+      </liste_utilisateur>
+      <liste_equipe>
+        <type>textarea</type>
+      </liste_equipe>
+      <liste_entite>
+        <type>textarea</type>
+      </liste_entite>
+
+
+<!--			<submitSauver>
+				<type>submit</type>
+				<options>
+					<label>Filtrer</label>
+				</options>
+			</submitSauver>
+-->
+			<submitAnnuler>
+				<type>submit</type>
+				<options>
+					<label>Retour</label>
+				</options>
+			</submitAnnuler>
+
+    </elements>
+  </formConfig>
+  <!-- ______________________________________________________________________
+
+      Configuration "métier" spécifique du formulaire
+  ____________________________________________________________________________ -->
+  <formConfigSql>
+    <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+    <defaultValues>
+      <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+      <champsTexte>
+        <defautValue>
+          <sql>
+							SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+              , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+              , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+              , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+              , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+              ) AS variables_session;
+          </sql>
+        </defautValue>
+
+        <defautValue for="liste_equipe" liste="liste">
+          <sql>
+						SELECT CONCAT(ordre,'|',fkclient,'|',IFNULL(grp_LibelleCourt,''),'|',name,'|',IFNULL(grp_id,''),'') as id_equipe, IFNULL(grp_LibelleCourt,'') as Groupe,
+						LibelleCourt as Compteur, Valeur, NbUsers as 'Nb Mandataires', NbDossiers as 'Nb Mesures', ICON_ACTION, INFO_BULLE FROM (
+							/*
+							SELECT nm.ordre,nm.name, c.fkclient, pe.grp_id, nm.LibelleCourt, COUNT(c.fkuser) NbUsers, SUM(c.Valeur) Valeur, nm.Filtre, pe.grp_LibelleCourt, pe.grp_LibelleLong
+							FROM bp_compteur c
+							LEFT JOIN nmbpcompteur nm ON nm.Name=c.xNature
+							LEFT JOIN peusers pe ON (c.fkClient=pe.fkClient and c.fkUser=pe.jos_users_id)
+							-- WHERE fkclient=".$session->ClientId." and fkuser=".$session->UserId." AND xType='CptrUser';
+							WHERE  %SESSION_ctxActBpCptrListAgregat% = '0'
+							AND c.fkclient=%SESSION_ClientId%
+							AND pe.grp_id=IF( ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1) = '',pe.grp_id,ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1))
+							AND c.xType='CptrUser'  and pe.grp_id is not null
+							GROUP BY c.fkclient, nm.ordre, nm.Filtre, pe.grp_id, pe.grp_LibelleCourt, pe.grp_LibelleLong
+							*/
+
+							-- CourrierMailAValider
+							SELECT ordre,name,fkclient, NULL as grp_id,LibelleCourt,NULL as NbUsers,count(fkDossier) NbDossiers, SUM(Valeur) Valeur, NULL as grp_LibelleCourt, NULL as grp_LibelleLong
+						 	,CONCAT('{'
+								,IFNULL(CONCAT('"globalAction":"TRANS:/../act_BpCptr_List?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_BpCptr_List?SESSION_ctxActBpCptrListType=CourrierMailAValider#et#SESSION_ctxActBpCptrListAgregat=1"'),''),'}') AS 'ICON_ACTION'
+							-- , CONCAT('{"all" : "',REPLACE(LibelleLong,'"',"''"),'"}') AS 'INFO_BULLE'
+							, CONCAT('{"Compteur" : "',REPLACE(LibelleLong,'"',"''"),'","Valeur" : "Nb de courriers à valider","Nb Mesures" : "Nb de mesures concernées"}') AS 'INFO_BULLE'
+							FROM (
+										SELECT nm.ordre,nm.name, nm.LibelleCourt, nm.LibelleLong, c.fkclient, NULL as grp_id, NULL as fkUser,c.fkDossier, c.Valeur, NULL as grp_LibelleCourt, NULL as grp_LibelleLong
+										FROM bp_compteur c
+										LEFT JOIN nmbpcompteur  nm  ON nm.Name=c.xNature
+										WHERE  %SESSION_ctxActBpCptrListAgregat% = '0'
+										 AND  c.xNature='CourrierMailAValider'
+										 AND 	c.fkclient=%SESSION_ClientId%
+										 AND 	c.xType='BpCptrDoss'
+										 AND  c.Valeur>0
+										 AND  c.TopSuppr=0
+										 AND  c.TopArchive=0
+			 							 AND 	ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1) = ''
+			 							 -- AND 	(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1) = ''  OR u.grp_id=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1))
+			 							 AND 	ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2) = ''
+										 -- AND  (ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2) = ''  OR (Length(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))>0 AND c.fkUser=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2)) 									     )
+										 AND 	('%SESSION_ctxActBpCptrListType%' = '' OR '%SESSION_ctxActBpCptrListType%' = 'CourrierMailAValider')
+							)t GROUP BY fkclient, ordre, name -- , grp_id, grp_LibelleCourt, grp_LibelleLong
+
+							UNION
+							-- DocAAffecter
+							SELECT nm.ordre,nm.name, c.fkclient, NULL as grp_id, nm.LibelleCourt, COUNT(c.fkUser) NbUsers, NULL as NbDossiers, SUM(c.Valeur) Valeur, NULL as grp_LibelleCourt, NULL as grp_LibelleLong
+							, CONCAT('{'
+								,IFNULL(CONCAT('"globalAction":"TRANS:/../act_BpCptr_List?SESSION_ctxActBpCptrListType=DocAAffecter#et#SESSION_ctxActBpCptrListAgregat=1"'),''),'}') AS 'ICON_ACTION'
+							-- , CONCAT('{'
+							-- 	,IFNULL(CONCAT('"globalAction":"TRANS:/../act_BpCptr_List?SESSION_ctxActBpCptrListFiltre=',CONCAT_WS('|',
+							-- 	ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1),'',''),'#et#SESSION_ctxActBpCptrListType=DocAAffecter#et#SESSION_ctxActBpCptrListAgregat=1"'),''),'}') AS 'ICON_ACTION'
+							, CONCAT('{"Compteur" : "',REPLACE(nm.LibelleLong,'"',"''"),'","Valeur" : "Nb de documents à affecter","Nb Mandataires" : "Nb de mandataires concernés"}') AS 'INFO_BULLE'
+							FROM bp_compteur c
+							LEFT JOIN nmbpcompteur nm ON nm.Name=c.xNature
+							WHERE %SESSION_ctxActBpCptrListAgregat% = '0'
+							 AND  c.xNature='DocAAffecter'
+							 AND 	c.fkclient=%SESSION_ClientId%
+							 AND 	c.xType='CptrUser'
+							 AND  c.Valeur>0
+							 AND  c.TopSuppr=0
+							 AND  c.TopArchive=0
+ 							 AND 	ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1) = ''
+							 AND (   ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2) = ''
+									 OR (Length(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))>0 AND c.fkUser=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))
+									 )
+							 AND 	('%SESSION_ctxActBpCptrListType%' = '' OR '%SESSION_ctxActBpCptrListType%' = 'DocAAffecter')
+							GROUP BY c.fkclient, nm.ordre, nm.name -- , grp_id, grp_LibelleCourt, grp_LibelleLong
+
+							UNION
+							-- DocATraiter
+							SELECT nm.ordre,nm.name, c.fkclient, NULL as grp_id, nm.LibelleCourt, COUNT(c.fkUser) NbUsers, NULL as NbDossiers, SUM(c.Valeur) Valeur, NULL as grp_LibelleCourt, NULL as grp_LibelleLong
+							, CONCAT('{'
+								,IFNULL(CONCAT('"globalAction":"TRANS:/../act_BpCptr_List?SESSION_ctxActBpCptrListType=DocATraiter#et#SESSION_ctxActBpCptrListAgregat=1"'),''),'}') AS 'ICON_ACTION'
+							-- , CONCAT('{'
+							-- 	,IFNULL(CONCAT('"globalAction":"TRANS:/../act_BpCptr_List?SESSION_ctxActBpCptrListFiltre=',CONCAT_WS('|',
+							-- 	ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1),'',''),'#et#SESSION_ctxActBpCptrListType=DocATraiter#et#SESSION_ctxActBpCptrListAgregat=1"'),''),'}') AS 'ICON_ACTION'
+							, CONCAT('{"Compteur" : "',REPLACE(nm.LibelleLong,'"',"''"),'","Valeur" : "Nb de documents à traiter","Nb Mandataires" : "Nb de mandataires concernés"}') AS 'INFO_BULLE'
+							FROM bp_compteur c
+							LEFT JOIN nmbpcompteur nm ON nm.Name=c.xNature
+							WHERE %SESSION_ctxActBpCptrListAgregat% = '0'
+							 AND  c.xNature='DocATraiter'
+							 AND 	c.fkclient=%SESSION_ClientId%
+							 AND 	c.xType='CptrUser'
+							 AND  c.TopSuppr=0
+							 AND  c.TopArchive=0
+ 							 AND 	ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1) = ''
+							 AND ( ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2) = ''
+										 OR (Length(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))>0 AND c.fkUser=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))
+									 )
+							 AND 	('%SESSION_ctxActBpCptrListType%' = '' OR '%SESSION_ctxActBpCptrListType%' = 'DocATraiter')
+							GROUP BY c.fkclient, nm.ordre, nm.name -- , grp_id, grp_LibelleCourt, grp_LibelleLong
+/*
+							UNION
+							-- MailMPNonLu --> CptrUser
+							SELECT nm.ordre,nm.name, c.fkclient, NULL as grp_id, nm.LibelleCourt, COUNT(c.fkUser) NbUsers, NULL as NbDossiers, SUM(c.Valeur) Valeur, NULL as grp_LibelleCourt, NULL as grp_LibelleLong
+							, CONCAT('{'
+								,IFNULL(CONCAT('"globalAction":"TRANS:/../act_BpCptr_List?SESSION_ctxActBpCptrListType=MailMPNonLu#et#SESSION_ctxActBpCptrListAgregat=1"'),''),'}') AS 'ICON_ACTION'
+							-- , CONCAT('{'
+							-- 	,IFNULL(CONCAT('"globalAction":"TRANS:/../act_BpCptr_List?SESSION_ctxActBpCptrListFiltre=',CONCAT_WS('|',
+							-- 	ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1),'',''),'#et#SESSION_ctxActBpCptrListType=DocATraiter#et#SESSION_ctxActBpCptrListAgregat=1"'),''),'}') AS 'ICON_ACTION'
+							, CONCAT('{"all" : "',REPLACE(nm.LibelleLong,'"',"''"),'"}') AS 'INFO_BULLE'
+							FROM bp_compteur c
+							LEFT JOIN nmbpcompteur nm ON nm.Name=c.xNature
+							WHERE %SESSION_ctxActBpCptrListAgregat% = '0'
+							 AND  c.xNature='MailMPNonLu'
+							 AND 	c.fkclient=%SESSION_ClientId%
+							 AND 	c.xType='CptrUser'
+							 AND  c.TopSuppr=0
+ 							 AND 	ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1) = ''
+							 AND ( ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2) = ''
+										 OR (Length(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))>0 AND c.fkUser=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))
+									 )
+							 AND 	('%SESSION_ctxActBpCptrListType%' = '' OR '%SESSION_ctxActBpCptrListType%' = 'DocATraiter')
+							GROUP BY c.fkclient, nm.ordre, nm.name -- , grp_id, grp_LibelleCourt, grp_LibelleLong
+*/
+
+							UNION
+							-- MailMPNonLu --> BpCptrDoss
+							SELECT ordre, name,fkclient, NULL as grp_id,LibelleCourt,NULL as NbUsers,count(fkDossier) NbDossiers, SUM(Valeur) Valeur, NULL as grp_LibelleCourt, NULL as grp_LibelleLong
+						 	,CONCAT('{'
+							  ,IFNULL(CONCAT('"globalAction":"TRANS:/../act_BpCptr_List?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_BpCptr_List?SESSION_ctxActBpCptrListType=MailMPNonLu#et#SESSION_ctxActBpCptrListAgregat=1"'),''),'}') AS 'ICON_ACTION'
+							, CONCAT('{"Compteur" : "',REPLACE(LibelleLong,'"',"''"),'","Valeur" : "Nb de mails non lus","Nb Mesures" : "Nb de mesures concernées"}') AS 'INFO_BULLE'
+							FROM (
+										SELECT nm.ordre,nm.name, nm.LibelleCourt, nm.LibelleLong, c.fkclient, NULL as grp_id, NULL as fkUser,c.fkDossier, c.Valeur, NULL as grp_LibelleCourt, NULL as grp_LibelleLong
+										FROM bp_compteur c
+										LEFT JOIN nmbpcompteur  nm  ON nm.Name=c.xNature
+										WHERE  %SESSION_ctxActBpCptrListAgregat% = '0'
+										 AND  c.xNature='MailMPNonLu'
+										 AND 	c.fkclient=%SESSION_ClientId%
+										 AND 	c.xType='BpCptrDoss'
+										 AND  c.Valeur>0
+										 AND  c.TopSuppr=0
+										 AND  c.TopArchive=0
+			 							 AND 	ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1) = ''
+			 							 -- AND 	(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1) = ''  OR u.grp_id=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1))
+			 							 AND 	ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2) = ''
+										 -- AND  (ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2) = ''  OR (Length(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))>0 AND c.fkUser=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2)) 									     )
+										 AND 	('%SESSION_ctxActBpCptrListType%' = '' OR '%SESSION_ctxActBpCptrListType%' = 'MailMPNonLu')
+							)t GROUP BY fkclient, ordre, name -- , grp_id, grp_LibelleCourt, grp_LibelleLong
+
+							UNION
+							-- RibAValider
+							SELECT nm.ordre,nm.name, c.fkclient, NULL as grp_id, nm.LibelleCourt, COUNT(c.fkUser) NbUsers, NULL as NbDossiers, SUM(c.Valeur) Valeur, NULL as grp_LibelleCourt, NULL as grp_LibelleLong
+							, CONCAT('{'
+								,IFNULL(CONCAT('"globalAction":"TRANS:/../act_BpCptr_List?SESSION_ctxActBpCptrListType=RibAValider#et#SESSION_ctxActBpCptrListAgregat=1"'),''),'}') AS 'ICON_ACTION'
+							-- , CONCAT('{'
+							-- 	,IFNULL(CONCAT('"globalAction":"TRANS:/../act_BpCptr_List?SESSION_ctxActBpCptrListFiltre=',CONCAT_WS('|',
+							-- 	ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1),'',''),'#et#SESSION_ctxActBpCptrListType=RibAValider#et#SESSION_ctxActBpCptrListAgregat=1"'),''),'}') AS 'ICON_ACTION'
+							, CONCAT('{"Compteur" : "',REPLACE(nm.LibelleLong,'"',"''"),'","Valeur" : "Nb de RIB à valider","Nb Mandataires" : "Nb de mandataires concernés"}') AS 'INFO_BULLE'
+							FROM bp_compteur c
+							LEFT JOIN nmbpcompteur nm ON nm.Name=c.xNature
+							WHERE %SESSION_ctxActBpCptrListAgregat% = '0'
+							 AND  c.xNature='RibAValider'
+							 AND 	c.fkclient=%SESSION_ClientId%
+							 AND 	c.xType='CptrUser'
+							 AND  c.Valeur>0
+							 AND  c.TopSuppr=0
+							 AND  c.TopArchive=0
+							 AND 	ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1) = ''
+							 AND ( ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2) = ''
+										 OR (Length(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))>0 AND c.fkUser=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))
+									 )
+							 AND 	('%SESSION_ctxActBpCptrListType%' = '' OR '%SESSION_ctxActBpCptrListType%' = 'RibAValider')
+							GROUP BY c.fkclient, nm.ordre,nm.name -- , nm.Filtre, grp_id, grp_LibelleCourt, grp_LibelleLong
+
+							UNION
+							-- CompteEnAnomalie -> SoldeBancaireKO
+							SELECT ordre,name,fkclient, NULL as grp_id,LibelleCourt, NULL as NbUsers, count(fkDossier) as NbDossiers, SUM(Valeur) Valeur, NULL as grp_LibelleCourt, NULL as grp_LibelleLong
+							,CONCAT('{'
+								,IFNULL(CONCAT('"globalAction":"TRANS:/../act_BpCptr_List?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_BpCptr_List?SESSION_ctxActBpCptrListType=SoldeBancaireKO#et#SESSION_ctxActBpCptrListAgregat=1"'),''),'}') AS 'ICON_ACTION'
+							-- ,CONCAT('{'
+							-- 	,IFNULL(CONCAT('"globalAction":"TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_BpCptr_List?SESSION_ctxActBpCptrListFiltre=',CONCAT_WS('|',
+							-- 	ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1),'',''),'#et#SESSION_ctxActBpCptrListType=SoldeBancaireKO#et#SESSION_ctxActBpCptrListAgregat=1"'),''),'}') AS 'ICON_ACTION'
+							, CONCAT('{"Compteur" : "',REPLACE(LibelleLong,'"',"''"),'","Valeur" : "Nb de comptes bancaires en anomalie","Nb Mesures" : "Nb de mesures concernées"}') AS 'INFO_BULLE'
+							FROM (
+										SELECT nm.ordre,nm.name, nm.LibelleCourt, nm.LibelleLong, c.fkclient, NULL as grp_id, NULL as fkUser, c.fkDossier, c.Valeur, NULL as grp_LibelleCourt, NULL as grp_LibelleLong
+										FROM bp_compteur c
+										LEFT JOIN nmbpcompteur  nm  ON nm.Name=c.xNature
+										WHERE  %SESSION_ctxActBpCptrListAgregat% = '0'
+										 AND  c.xNature='SoldeBancaireKO'
+										 AND 	c.fkclient=%SESSION_ClientId%
+										 AND 	c.xType='BpCptrDoss'
+										 AND  c.Valeur>0
+										 AND  c.TopSuppr=0
+										 AND  c.TopArchive=0
+										 AND 	ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1) = ''
+										 -- AND 	(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1) = ''  OR u.grp_id=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1))
+										 AND 	ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2) = ''
+										 -- AND  (ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2) = ''  OR (Length(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))>0 AND c.fkUser=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2)) 									     )
+										 AND 	('%SESSION_ctxActBpCptrListType%' = '' OR '%SESSION_ctxActBpCptrListType%' = 'SoldeBancaireKO')
+							)t GROUP BY fkclient, ordre, name -- ,Filtre,grp_id,grp_LibelleCourt, grp_LibelleLong
+
+							UNION
+							-- VirtAConfirmer
+							SELECT nm.ordre,nm.name, c.fkclient, NULL as grp_id, nm.LibelleCourt, COUNT(c.fkUser) as NbUsers, NULL as NbDossiers, SUM(c.Valeur) Valeur, NULL as grp_LibelleCourt, NULL as grp_LibelleLong
+							, CONCAT('{'
+								,IFNULL(CONCAT('"globalAction":"TRANS:/../act_BpCptr_List?SESSION_ctxActBpCptrListType=VirtAConfirmer#et#SESSION_ctxActBpCptrListAgregat=1"'),''),'}') AS 'ICON_ACTION'
+							-- , CONCAT('{'
+							-- 	,IFNULL(CONCAT('"globalAction":"TRANS:/../act_BpCptr_List?SESSION_ctxActBpCptrListFiltre=',CONCAT_WS('|',
+							-- 	ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1),'',''),'#et#SESSION_ctxActBpCptrListType=VirtAConfirmer#et#SESSION_ctxActBpCptrListAgregat=1"'),''),'}') AS 'ICON_ACTION'
+							, CONCAT('{"Compteur" : "',REPLACE(nm.LibelleLong,'"',"''"),'","Valeur" : "Nb de virements à confirmer","Nb Mandataires" : "Nb de mandataires concernés"}') AS 'INFO_BULLE'
+							FROM bp_compteur c
+							LEFT JOIN nmbpcompteur nm ON nm.Name=c.xNature
+							WHERE %SESSION_ctxActBpCptrListAgregat% = '0'
+							 AND  c.xNature='VirtAConfirmer'
+							 AND 	c.fkclient=%SESSION_ClientId%
+							 AND 	c.xType='CptrUser'
+							 AND  c.Valeur>0
+							 AND  c.TopSuppr=0
+							 AND  c.TopArchive=0
+							 AND 	ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1) = ''
+							 AND ( ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2) = ''
+										 OR (Length(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))>0 AND c.fkUser=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))
+									 )
+							 AND 	('%SESSION_ctxActBpCptrListType%' = '' OR '%SESSION_ctxActBpCptrListType%' = 'VirtAConfirmer')
+							GROUP BY c.fkclient, nm.ordre,nm.name -- , nm.Filtre, grp_id, grp_LibelleCourt, grp_LibelleLong
+
+							UNION
+							-- DossiersSansNIR
+							SELECT ordre, name,fkclient, NULL as grp_id,LibelleCourt,NULL as NbUsers,count(fkDossier) as NbDossiers, SUM(Valeur) Valeur, NULL as grp_LibelleCourt, NULL as grp_LibelleLong
+							,CONCAT('{'
+								,IFNULL(CONCAT('"globalAction":"TRANS:/../act_BpCptr_List?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_BpCptr_List?SESSION_ctxActBpCptrListType=DossiersSansNIR#et#SESSION_ctxActBpCptrListAgregat=1"'),''),'}') AS 'ICON_ACTION'
+							, CONCAT('{"Compteur" : "',REPLACE(LibelleLong,'"',"''"),'","Valeur" : "Nb de dossiers avec assurance maladie sans numero de sécurité sociale","Nb Mesures" : "Nb de mesures concernées"}') AS 'INFO_BULLE'
+							FROM (
+										SELECT nm.ordre,nm.name, nm.LibelleCourt, nm.LibelleLong, c.fkclient, NULL as grp_id, NULL as fkUser,c.fkDossier, c.Valeur, NULL as grp_LibelleCourt, NULL as grp_LibelleLong
+										FROM bp_compteur c
+										LEFT JOIN nmbpcompteur  nm  ON nm.Name=c.xNature
+										WHERE  %SESSION_ctxActBpCptrListAgregat% = '0'
+										 AND  c.xNature='DossiersSansNIR'
+										 AND 	c.fkclient=%SESSION_ClientId%
+										 AND 	c.xType='BpCptrDoss'
+										 AND  c.Valeur>0
+										 AND  c.TopSuppr=0
+										 AND  c.TopArchive=0
+										 AND 	ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1) = ''
+										 -- AND 	(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1) = ''  OR u.grp_id=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1))
+										 AND 	ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2) = ''
+										 -- AND  (ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2) = ''  OR (Length(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))>0 AND c.fkUser=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2)) 									     )
+										 AND 	('%SESSION_ctxActBpCptrListType%' = '' OR '%SESSION_ctxActBpCptrListType%' = 'DossiersSansNIR')
+							)t GROUP BY fkclient, ordre, name -- , grp_id, grp_LibelleCourt, grp_LibelleLong
+
+							UNION
+							-- DossCptesSoldeMin
+							SELECT ordre, name,fkclient, NULL as grp_id,LibelleCourt,NULL as NbUsers,count(fkDossier) NbDossiers, SUM(Valeur) Valeur, NULL as grp_LibelleCourt, NULL as grp_LibelleLong
+							,CONCAT('{'
+								,IFNULL(CONCAT('"globalAction":"TRANS:/../act_BpCptr_List?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_BpCptr_List?SESSION_ctxActBpCptrListType=DossCptesSoldeMin#et#SESSION_ctxActBpCptrListAgregat=1"'),''),'}') AS 'ICON_ACTION'
+							, CONCAT('{"Compteur" : "',REPLACE(LibelleLong,'"',"''"),'","Valeur" : "Nb de comptes bancaires avec solde inféreur au seuil minimum","Nb Mesures" : "Nb de mesures concernées"}') AS 'INFO_BULLE'
+							FROM (
+										SELECT nm.ordre,nm.name, nm.LibelleCourt, nm.LibelleLong, c.fkclient, NULL as grp_id, NULL as fkUser,c.fkDossier, c.Valeur, NULL as grp_LibelleCourt, NULL as grp_LibelleLong
+										FROM bp_compteur c
+										LEFT JOIN nmbpcompteur  nm  ON nm.Name=c.xNature
+										WHERE  %SESSION_ctxActBpCptrListAgregat% = '0'
+										 AND  c.xNature='DossCptesSoldeMin'
+										 AND 	c.fkclient=%SESSION_ClientId%
+										 AND 	c.xType='BpCptrDoss'
+										 AND  c.Valeur>0
+										 AND  c.TopSuppr=0
+										 AND  c.TopArchive=0
+										 AND 	ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1) = ''
+										 -- AND 	(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1) = ''  OR u.grp_id=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1))
+										 AND 	ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2) = ''
+										 -- AND  (ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2) = ''  OR (Length(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))>0 AND c.fkUser=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2)) 									     )
+										 AND 	('%SESSION_ctxActBpCptrListType%' = '' OR '%SESSION_ctxActBpCptrListType%' = 'DossCptesSoldeMin')
+							)t GROUP BY fkclient, ordre, name -- , grp_id, grp_LibelleCourt, grp_LibelleLong
+
+							UNION
+							-- DossCptesSoldeMax
+							SELECT ordre, name,fkclient, NULL as grp_id,LibelleCourt,NULL as NbUsers,count(fkDossier) NbDossiers, SUM(Valeur) Valeur, NULL as grp_LibelleCourt, NULL as grp_LibelleLong
+							,CONCAT('{'
+								,IFNULL(CONCAT('"globalAction":"TRANS:/../act_BpCptr_List?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_BpCptr_List?SESSION_ctxActBpCptrListType=DossCptesSoldeMax#et#SESSION_ctxActBpCptrListAgregat=1"'),''),'}') AS 'ICON_ACTION'
+							, CONCAT('{"Compteur" : "',REPLACE(LibelleLong,'"',"''"),'","Valeur" : "Nb de comptes bancaires avec solde supérieur au seuil maximum", "Nb Mesures" : "Nb de mesures concernées"}') AS 'INFO_BULLE'
+							FROM (
+										SELECT nm.ordre,nm.name, nm.LibelleCourt, nm.LibelleLong, c.fkclient, NULL as grp_id, NULL as fkUser,c.fkDossier, c.Valeur, NULL as grp_LibelleCourt, NULL as grp_LibelleLong
+										FROM bp_compteur c
+										LEFT JOIN nmbpcompteur  nm  ON nm.Name=c.xNature
+										WHERE  %SESSION_ctxActBpCptrListAgregat% = '0'
+										 AND  c.xNature='DossCptesSoldeMax'
+										 AND 	c.fkclient=%SESSION_ClientId%
+										 AND 	c.xType='BpCptrDoss'
+										 AND  c.Valeur>0
+										 AND  c.TopSuppr=0
+										 AND  c.TopArchive=0
+										 AND 	ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1) = ''
+										 -- AND 	(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1) = ''  OR u.grp_id=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1))
+										 AND 	ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2) = ''
+										 -- AND  (ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2) = ''  OR (Length(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))>0 AND c.fkUser=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2)) 									     )
+										 AND 	('%SESSION_ctxActBpCptrListType%' = '' OR '%SESSION_ctxActBpCptrListType%' = 'DossCptesSoldeMax')
+							)t GROUP BY fkclient, ordre, name -- , grp_id, grp_LibelleCourt, grp_LibelleLong
+
+/*
+							-- CourrierMailAValider
+							SELECT ordre,name,fkclient,grp_id,LibelleCourt,count(fkUser) NbUsers, SUM(Valeur) Valeur,Filtre,grp_LibelleCourt,grp_LibelleLong
+						 	,CONCAT('{'
+							,IFNULL(CONCAT('"globalAction":"TRANS:/../act_BpCptr_List?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_BpCptr_List?SESSION_ctxActBpCptrListType=CourrierMailAValider#et#SESSION_ctxActBpCptrListAgregat=1"'),''),'}') AS 'ICON_ACTION'
+						 	-- ,CONCAT('{'
+							-- ,IFNULL(CONCAT('"globalAction":"TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_BpCptr_List?SESSION_ctxActBpCptrListFiltre=',CONCAT_WS('|',
+						 	-- ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1),'',''),'#et#SESSION_ctxActBpCptrListType=CourrierMailAValider#et#SESSION_ctxActBpCptrListAgregat=1"'),''),'}') AS 'ICON_ACTION'
+							FROM (
+										SELECT nm.ordre,nm.name, c.fkclient, IFNULL(u.grp_id,'') as grp_id, nm.LibelleCourt, c.fkUser, SUM(c.Valeur) Valeur, nm.Filtre, IFNULL(gr.LibelleCourt,'') as grp_LibelleCourt, IFNULL(gr.LibelleLong,'') as grp_LibelleLong
+										FROM bp_compteur c
+										LEFT JOIN nmbpcompteur  nm  ON nm.Name=c.xNature
+			              LEFT JOIN peusers       u   ON (c.fkclient=u.fkclient AND c.fkUser=u.jos_users_id)
+			              LEFT JOIN bp_groupe     gr  ON (u.fkclient=gr.fkclient AND u.grp_id=gr.id)
+										WHERE  %SESSION_ctxActBpCptrListAgregat% = '0'
+										 AND  c.xNature='CourrierMailAValider'
+										 AND 	c.fkclient=%SESSION_ClientId%
+										 AND 	c.xType='BpCptrDoss'
+										 AND  c.Valeur>0
+										 AND  c.TopSuppr=0
+			 							 AND 	(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1) = ''  OR u.grp_id=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1))
+										 AND  (ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2) = ''  OR (Length(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))>0 AND c.fkUser=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2)) 									     )
+										 AND 	('%SESSION_ctxActBpCptrListType%' = '' OR '%SESSION_ctxActBpCptrListType%' = 'CourrierMailAValider')
+										GROUP BY c.fkclient,c.fkUser, nm.ordre,nm.name, nm.Filtre, grp_id, grp_LibelleCourt, grp_LibelleLong
+							)t GROUP BY fkclient, ordre,name,Filtre,grp_id,grp_LibelleCourt, grp_LibelleLong
+
+							UNION
+							-- DocAAffecter
+							SELECT nm.ordre,nm.name, c.fkclient, NULL as grp_id, nm.LibelleCourt, COUNT(c.fkUser) NbUsers, SUM(c.Valeur) Valeur, nm.Filtre, NULL as grp_LibelleCourt, NULL as grp_LibelleLong
+							, CONCAT('{'
+								,IFNULL(CONCAT('"globalAction":"TRANS:/../act_BpCptr_List?SESSION_ctxActBpCptrListType=DocAAffecter#et#SESSION_ctxActBpCptrListAgregat=1"'),''),'}') AS 'ICON_ACTION'
+							-- , CONCAT('{'
+							-- 	,IFNULL(CONCAT('"globalAction":"TRANS:/../act_BpCptr_List?SESSION_ctxActBpCptrListFiltre=',CONCAT_WS('|',
+							-- 	ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1),'',''),'#et#SESSION_ctxActBpCptrListType=DocAAffecter#et#SESSION_ctxActBpCptrListAgregat=1"'),''),'}') AS 'ICON_ACTION'
+							FROM bp_compteur c
+							LEFT JOIN nmbpcompteur nm ON nm.Name=c.xNature
+							WHERE %SESSION_ctxActBpCptrListAgregat% = '0'
+							 AND  c.xNature='DocAAffecter'
+							 AND 	c.fkclient=%SESSION_ClientId%
+							 AND 	c.xType='CptrUser'
+							 AND  c.Valeur>0
+							 AND  c.TopSuppr=0
+ 							 AND 	ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1) = ''
+							 AND (   ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2) = ''
+									 OR (Length(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))>0 AND c.fkUser=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))
+									 )
+							 AND 	('%SESSION_ctxActBpCptrListType%' = '' OR '%SESSION_ctxActBpCptrListType%' = 'DocAAffecter')
+							GROUP BY c.fkclient, nm.ordre,nm.name, nm.Filtre, grp_id, grp_LibelleCourt, grp_LibelleLong
+
+							UNION
+							-- DocATraiter
+							SELECT nm.ordre,nm.name, c.fkclient, NULL as grp_id, nm.LibelleCourt, COUNT(c.fkUser) NbUsers, SUM(c.Valeur) Valeur, nm.Filtre, NULL as grp_LibelleCourt, NULL as grp_LibelleLong
+							, CONCAT('{'
+								,IFNULL(CONCAT('"globalAction":"TRANS:/../act_BpCptr_List?SESSION_ctxActBpCptrListType=DocATraiter#et#SESSION_ctxActBpCptrListAgregat=1"'),''),'}') AS 'ICON_ACTION'
+							-- , CONCAT('{'
+							-- 	,IFNULL(CONCAT('"globalAction":"TRANS:/../act_BpCptr_List?SESSION_ctxActBpCptrListFiltre=',CONCAT_WS('|',
+							-- 	ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1),'',''),'#et#SESSION_ctxActBpCptrListType=DocATraiter#et#SESSION_ctxActBpCptrListAgregat=1"'),''),'}') AS 'ICON_ACTION'
+							FROM bp_compteur c
+							LEFT JOIN nmbpcompteur nm ON nm.Name=c.xNature
+							WHERE %SESSION_ctxActBpCptrListAgregat% = '0'
+							 AND  c.xNature='DocATraiter'
+							 AND 	c.fkclient=%SESSION_ClientId%
+							 AND 	c.xType='CptrUser'
+							 AND  c.TopSuppr=0
+ 							 AND 	ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1) = ''
+							 AND ( ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2) = ''
+										 OR (Length(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))>0 AND c.fkUser=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))
+									 )
+							 AND 	('%SESSION_ctxActBpCptrListType%' = '' OR '%SESSION_ctxActBpCptrListType%' = 'DocATraiter')
+							GROUP BY c.fkclient, nm.ordre,nm.name, nm.Filtre, grp_id, grp_LibelleCourt, grp_LibelleLong
+
+							UNION
+							-- MailMPNonLu
+							SELECT ordre,name,fkclient,grp_id,LibelleCourt,count(fkUser) NbUsers, SUM(Valeur) Valeur,Filtre,grp_LibelleCourt,grp_LibelleLong
+						 	,CONCAT('{'
+							,IFNULL(CONCAT('"globalAction":"TRANS:/../act_BpCptr_List?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_BpCptr_List?SESSION_ctxActBpCptrListType=MailMPNonLu#et#SESSION_ctxActBpCptrListAgregat=1"'),''),'}') AS 'ICON_ACTION'
+						 	-- ,CONCAT('{'
+							-- ,IFNULL(CONCAT('"globalAction":"TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_BpCptr_List?SESSION_ctxActBpCptrListFiltre=',CONCAT_WS('|',
+							-- ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1),'',''),'#et#SESSION_ctxActBpCptrListType=MailMPNonLu#et#SESSION_ctxActBpCptrListAgregat=1"'),''),'}') AS 'ICON_ACTION'
+							FROM (
+										SELECT nm.ordre,nm.name, c.fkclient, IFNULL(u.grp_id,'') as grp_id, nm.LibelleCourt, c.fkUser, SUM(c.Valeur) Valeur, nm.Filtre, IFNULL(gr.LibelleCourt,'') as grp_LibelleCourt, IFNULL(gr.LibelleLong,'') as grp_LibelleLong
+										FROM bp_compteur c
+										LEFT JOIN nmbpcompteur  nm  ON nm.Name=c.xNature
+			              LEFT JOIN peusers       u   ON (c.fkclient=u.fkclient AND c.fkUser=u.jos_users_id)
+			              LEFT JOIN bp_groupe     gr  ON (u.fkclient=gr.fkclient AND u.grp_id=gr.id)
+										WHERE  %SESSION_ctxActBpCptrListAgregat% = '0'
+										 AND  c.xNature='MailMPNonLu'
+										 AND 	c.fkclient=%SESSION_ClientId%
+										 AND 	c.xType='BpCptrDoss'
+										 AND  c.Valeur>0
+										 AND  c.TopSuppr=0
+			 							 AND 	(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1) = ''  OR u.grp_id=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1))
+										 AND  (ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2) = ''  OR (Length(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))>0 AND c.fkUser=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2)) 									     )
+										 AND 	('%SESSION_ctxActBpCptrListType%' = '' OR '%SESSION_ctxActBpCptrListType%' = 'MailMPNonLu')
+										GROUP BY c.fkclient,c.fkUser, nm.ordre,nm.name, nm.Filtre, grp_id, grp_LibelleCourt, grp_LibelleLong
+							)t GROUP BY fkclient, ordre,name,Filtre,grp_id,grp_LibelleCourt, grp_LibelleLong
+
+							UNION
+							-- RibAValider
+							SELECT nm.ordre,nm.name, c.fkclient, NULL as grp_id, nm.LibelleCourt, COUNT(c.fkUser) NbUsers, SUM(c.Valeur) Valeur, nm.Filtre, NULL as grp_LibelleCourt, NULL as grp_LibelleLong
+							, CONCAT('{'
+								,IFNULL(CONCAT('"globalAction":"TRANS:/../act_BpCptr_List?SESSION_ctxActBpCptrListType=RibAValider#et#SESSION_ctxActBpCptrListAgregat=1"'),''),'}') AS 'ICON_ACTION'
+							-- , CONCAT('{'
+							-- 	,IFNULL(CONCAT('"globalAction":"TRANS:/../act_BpCptr_List?SESSION_ctxActBpCptrListFiltre=',CONCAT_WS('|',
+							-- 	ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1),'',''),'#et#SESSION_ctxActBpCptrListType=RibAValider#et#SESSION_ctxActBpCptrListAgregat=1"'),''),'}') AS 'ICON_ACTION'
+							FROM bp_compteur c
+							LEFT JOIN nmbpcompteur nm ON nm.Name=c.xNature
+							WHERE %SESSION_ctxActBpCptrListAgregat% = '0'
+							 AND  c.xNature='RibAValider'
+							 AND 	c.fkclient=%SESSION_ClientId%
+							 AND 	c.xType='CptrUser'
+							 AND  c.Valeur>0
+							 AND  c.TopSuppr=0
+ 							 AND 	ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1) = ''
+							 AND ( ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2) = ''
+										 OR (Length(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))>0 AND c.fkUser=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))
+									 )
+							 AND 	('%SESSION_ctxActBpCptrListType%' = '' OR '%SESSION_ctxActBpCptrListType%' = 'RibAValider')
+							GROUP BY c.fkclient, nm.ordre,nm.name, nm.Filtre, grp_id, grp_LibelleCourt, grp_LibelleLong
+
+							UNION
+							-- CompteEnAnomalie -> SoldeBancaireKO
+							SELECT ordre,name,fkclient,grp_id,LibelleCourt,count(fkUser) NbUsers, SUM(Valeur) Valeur,Filtre,grp_LibelleCourt,grp_LibelleLong
+						 	,CONCAT('{'
+								,IFNULL(CONCAT('"globalAction":"TRANS:/../act_BpCptr_List?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_BpCptr_List?SESSION_ctxActBpCptrListType=SoldeBancaireKO#et#SESSION_ctxActBpCptrListAgregat=1"'),''),'}') AS 'ICON_ACTION'
+						 	-- ,CONCAT('{'
+							-- 	,IFNULL(CONCAT('"globalAction":"TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_BpCptr_List?SESSION_ctxActBpCptrListFiltre=',CONCAT_WS('|',
+							-- 	ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1),'',''),'#et#SESSION_ctxActBpCptrListType=SoldeBancaireKO#et#SESSION_ctxActBpCptrListAgregat=1"'),''),'}') AS 'ICON_ACTION'
+							FROM (
+										SELECT nm.ordre,nm.name, c.fkclient, IFNULL(u.grp_id,'') as grp_id, nm.LibelleCourt, c.fkUser, SUM(c.Valeur) Valeur, nm.Filtre, IFNULL(gr.LibelleCourt,'') as grp_LibelleCourt, IFNULL(gr.LibelleLong,'') as grp_LibelleLong
+										FROM bp_compteur c
+										LEFT JOIN nmbpcompteur  nm  ON nm.Name=c.xNature
+			              LEFT JOIN peusers       u   ON (c.fkclient=u.fkclient AND c.fkUser=u.jos_users_id)
+			              LEFT JOIN bp_groupe     gr  ON (u.fkclient=gr.fkclient AND u.grp_id=gr.id)
+										WHERE  %SESSION_ctxActBpCptrListAgregat% = '0'
+										 AND  c.xNature='SoldeBancaireKO'
+										 AND 	c.fkclient=%SESSION_ClientId%
+										 AND 	c.xType='BpCptrDoss'
+										 AND  c.Valeur>0
+										 AND  c.TopSuppr=0
+			 							 AND 	(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1) = ''  OR u.grp_id=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1))
+										 AND  (ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2) = ''  OR (Length(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))>0 AND c.fkUser=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2)) 									     )
+										 AND 	('%SESSION_ctxActBpCptrListType%' = '' OR '%SESSION_ctxActBpCptrListType%' = 'SoldeBancaireKO')
+										GROUP BY c.fkclient,c.fkUser, nm.ordre,nm.name, nm.Filtre, grp_id, grp_LibelleCourt, grp_LibelleLong
+							)t GROUP BY fkclient, ordre,name,Filtre,grp_id,grp_LibelleCourt, grp_LibelleLong
+
+							UNION
+							-- VirtAConfirmer
+							SELECT nm.ordre,nm.name, c.fkclient, NULL as grp_id, nm.LibelleCourt, COUNT(c.fkUser) NbUsers, SUM(c.Valeur) Valeur, nm.Filtre, NULL as grp_LibelleCourt, NULL as grp_LibelleLong
+							, CONCAT('{'
+								,IFNULL(CONCAT('"globalAction":"TRANS:/../act_BpCptr_List?SESSION_ctxActBpCptrListType=VirtAConfirmer#et#SESSION_ctxActBpCptrListAgregat=1"'),''),'}') AS 'ICON_ACTION'
+							-- , CONCAT('{'
+							-- 	,IFNULL(CONCAT('"globalAction":"TRANS:/../act_BpCptr_List?SESSION_ctxActBpCptrListFiltre=',CONCAT_WS('|',
+							-- 	ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1),'',''),'#et#SESSION_ctxActBpCptrListType=VirtAConfirmer#et#SESSION_ctxActBpCptrListAgregat=1"'),''),'}') AS 'ICON_ACTION'
+							FROM bp_compteur c
+							LEFT JOIN nmbpcompteur nm ON nm.Name=c.xNature
+							WHERE %SESSION_ctxActBpCptrListAgregat% = '0'
+							 AND  c.xNature='VirtAConfirmer'
+							 AND 	c.fkclient=%SESSION_ClientId%
+							 AND 	c.xType='CptrUser'
+							 AND  c.Valeur>0
+							 AND  c.TopSuppr=0
+ 							 AND 	ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1) = ''
+							 AND ( ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2) = ''
+										 OR (Length(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))>0 AND c.fkUser=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))
+									 )
+							 AND 	('%SESSION_ctxActBpCptrListType%' = '' OR '%SESSION_ctxActBpCptrListType%' = 'VirtAConfirmer')
+							GROUP BY c.fkclient, nm.ordre,nm.name, nm.Filtre, grp_id, grp_LibelleCourt, grp_LibelleLong
+
+							UNION
+							-- DossiersSansNIR
+							SELECT ordre, name, fkClient, grp_id, LibelleCourt, COUNT(fkUser) AS NbUsers, SUM(Valeur) AS Valeur,'' as Filtre, grp_LibelleCourt, grp_LibelleLong
+							,CONCAT('{'
+								,IFNULL(CONCAT('"globalAction":"TRANS:/../act_BpCptr_List?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_BpCptr_List?SESSION_ctxActBpCptrListType=DossiersSansNIR#et#SESSION_ctxActBpCptrListAgregat=1"'),''),'}') AS 'ICON_ACTION'
+							-- ,CONCAT('{'
+							-- 	,IFNULL(CONCAT('"globalAction":"TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_BpCptr_List?SESSION_ctxActBpCptrListFiltre=',CONCAT_WS('|',
+							-- 	ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1),'',''),'#et#SESSION_ctxActBpCptrListType=DossiersSansNIR#et#SESSION_ctxActBpCptrListAgregat=1"'),''),'}') AS 'ICON_ACTION'
+							FROM (
+							  SELECT t_ordre.ordre, 'DossiersSansNIR' AS name, do.fkClient, do.fkGrpEquipe AS grp_id,
+							  'Dossiers sans contrat de sécurité sociale' AS LibelleCourt, do.fkUserTuteur AS fkUser,
+							  IFNULL(gr.LibelleCourt,'') AS grp_LibelleCourt, IFNULL(gr.LibelleLong,'') AS grp_LibelleLong,
+							  GROUP_CONCAT(do.id) AS fkDossier, GROUP_CONCAT(pe.Id) AS fkProtegee, GROUP_CONCAT(pe.Denomination) AS pe_protegee, COUNT(do.id) Valeur
+							  -- , CONCAT(IFNULL(DATE_FORMAT(obm.DateAudience,'%d/%m/%Y'),'-'),' (',IFNULL(DATE_FORMAT(obm.DateDebutLRAR,'%d/%m/%Y'),'-'),')|',IFNULL(obm.MotifDebutLibCourt,'')) AS 'Audience (LRAR)|Motif début'
+							  -- , CONCAT(IFNULL(DATE_FORMAT(obm.DateEcheance,'%d/%m/%Y'),'-'), '\n',IFNULL(CONCAT('(',obm.DureePreavis,' mois)'),'')) AS 'Echéance\n(Préavis)'
+							  -- , CONCAT(IFNULL(DATE_FORMAT(obm.DateLevee,'%d/%m/%Y'),'-'),' (',IFNULL(DATE_FORMAT(obm.DateFin,'%d/%m/%Y'),'-'),')|',IFNULL(obm.MotifFinLibCourt,'')) AS 'Levée (LRAR)|Motif levée'
+							  FROM do_dossier do
+							  LEFT JOIN 	(
+									SELECT fkClient,fkDossier,reference
+									FROM   ob_obligation
+									WHERE  xNature='ObSecuriteSociale'
+									AND    reference IS NOT NULL
+								)t ON (do.fkClient=t.fkClient AND do.id=t.fkDossier)
+							  INNER JOIN 	peprotegee_completeread 				pe 	ON (do.fkClient=pe.fkClient 	AND do.id=pe.fkDossier AND do.fkPersProtegee=pe.id)
+							  INNER JOIN 	obmesureprotection_completeread obm ON (do.fkClient=obm.fkClient 	AND do.id=obm.fkDossier)
+							  INNER JOIN 	(SELECT MAX(ordre)+1 ordre  FROM nmbpcompteur) t_ordre
+							  LEFT JOIN 	bp_groupe 											gr 	ON (do.fkClient=gr.fkClient 	AND do.fkGrpEquipe=gr.id)
+							  WHERE %SESSION_ctxActBpCptrListAgregat% = '0'
+								AND 	t.fkDossier IS NULL AND ( obm.DateEcheance IS NULL OR obm.DateEcheance>now())
+							 	AND   ( obm.xType like 'ObTutelle%%' OR obm.xType LIKE 'ObCur%%')
+							  AND 	(NOW() - INTERVAL 3 MONTH) > obm.DateAudience
+							  AND 	do.fkclient=%SESSION_ClientId%
+								AND 	(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1) = '' OR do.fkGrpEquipe=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1))
+								AND ( ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2) = ''
+											OR (Length(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))>0 AND do.fkUserTuteur=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))
+										)
+								AND 	('%SESSION_ctxActBpCptrListType%' = '' OR '%SESSION_ctxActBpCptrListType%' = 'DossiersSansNIR')
+							  GROUP BY t_ordre.ordre, name, do.fkclient, fkGrpEquipe,fkUser
+							)t GROUP BY ordre, name, fkClient, grp_id, LibelleCourt, grp_LibelleCourt, grp_LibelleLong
+
+							UNION
+							-- DossiersSansMRH --  Assurance Multi-Risques Habitation
+							SELECT ordre, name, fkClient, grp_id, LibelleCourt, COUNT(fkUser) AS NbUsers, SUM(Valeur) AS Valeur,'' as Filtre, grp_LibelleCourt, grp_LibelleLong
+							,CONCAT('{'
+								,IFNULL(CONCAT('"globalAction":"TRANS:/../act_BpCptr_List?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_BpCptr_List?SESSION_ctxActBpCptrListType=DossiersSansMRH_ACTIF#et#SESSION_ctxActBpCptrListAgregat=1"'),''),'}') AS 'ICON_ACTION'
+							-- ,CONCAT('{'
+							-- 	,IFNULL(CONCAT('"globalAction":"TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_BpCptr_List?SESSION_ctxActBpCptrListFiltre=',CONCAT_WS('|',
+							-- 	ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1),'',''),'#et#SESSION_ctxActBpCptrListType=DossiersSansMRH_ACTIF#et#SESSION_ctxActBpCptrListAgregat=1"'),''),'}') AS 'ICON_ACTION'
+							FROM (
+							  SELECT t_ordre.ordre, 'DossiersSansMRH_ACTIF' AS name, do.fkClient, do.fkGrpEquipe AS grp_id,
+							  'Dossiers sans contrat de Multi-risques Habitation' AS LibelleCourt, do.fkUserTuteur AS fkUser,
+							  IFNULL(gr.LibelleCourt,'') AS grp_LibelleCourt, IFNULL(gr.LibelleLong,'') AS grp_LibelleLong,
+							  GROUP_CONCAT(do.id) AS fkDossier, GROUP_CONCAT(pe.Id) AS fkProtegee, GROUP_CONCAT(pe.Denomination) AS pe_protegee, COUNT(do.id) Valeur
+							  FROM do_dossier do
+							  LEFT JOIN 	(
+									SELECT fkClient,fkDossier,reference
+									FROM   ob_obligation
+									WHERE  xNature='ObAssurMRH'
+									AND    reference IS NOT NULL
+								)t ON (do.fkClient=t.fkClient AND do.id=t.fkDossier)
+							  INNER JOIN 	peprotegee_completeread 				pe 	ON (do.fkClient=pe.fkClient 	AND do.id=pe.fkDossier AND do.fkPersProtegee=pe.id)
+							  INNER JOIN 	obmesureprotection_completeread obm ON (do.fkClient=obm.fkClient 	AND do.id=obm.fkDossier)
+							  INNER JOIN 	(SELECT MAX(ordre)+2 ordre  FROM nmbpcompteur) t_ordre
+							  LEFT JOIN 	bp_groupe 											gr 	ON (do.fkClient=gr.fkClient 	AND do.fkGrpEquipe=gr.id)
+							  WHERE %SESSION_ctxActBpCptrListAgregat% = '0'
+								AND 	t.fkDossier IS NULL AND ( obm.DateEcheance IS NULL OR obm.DateEcheance>now())
+							 	AND   ( obm.xType like 'ObTutelle%%' OR obm.xType LIKE 'ObCur%%')
+							  AND 	(NOW() - INTERVAL 3 MONTH) > obm.DateAudience
+							  AND 	do.fkclient=%SESSION_ClientId%
+								AND 	(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1) = '' OR do.fkGrpEquipe=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1))
+								AND ( ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2) = ''
+											OR (Length(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))>0 AND do.fkUserTuteur=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))
+										)
+								AND 	('%SESSION_ctxActBpCptrListType%' = '' OR '%SESSION_ctxActBpCptrListType%' = 'DossiersSansMRH_ACTIF')
+							  GROUP BY do.fkclient, fkGrpEquipe,fkUser
+							)t GROUP BY ordre, name, fkClient, grp_id, LibelleCourt, grp_LibelleCourt, grp_LibelleLong
+
+							UNION
+							-- DossiersSansRC ACTIF --  Assurance Responsabilité Civile
+							SELECT ordre, name, fkClient, grp_id, LibelleCourt, COUNT(fkUser) AS NbUsers, SUM(Valeur) AS Valeur,'' as Filtre, grp_LibelleCourt, grp_LibelleLong
+							,CONCAT('{'
+								,IFNULL(CONCAT('"globalAction":"TRANS:/../act_BpCptr_List?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_BpCptr_List?SESSION_ctxActBpCptrListType=DossiersSansRC_ACTIF#et#SESSION_ctxActBpCptrListAgregat=1"'),''),'}') AS 'ICON_ACTION'
+							-- ,CONCAT('{'
+							-- 	,IFNULL(CONCAT('"globalAction":"TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_BpCptr_List?SESSION_ctxActBpCptrListFiltre=',CONCAT_WS('|',
+							-- 	ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1),'',''),'#et#SESSION_ctxActBpCptrListType=DossiersSansRC_ACTIF#et#SESSION_ctxActBpCptrListAgregat=1"'),''),'}') AS 'ICON_ACTION'
+							FROM (
+							  SELECT t_ordre.ordre, 'DossiersSansRC_ACTIF' AS name, do.fkClient, do.fkGrpEquipe AS grp_id,
+							  'Dossiers sans contrat de Responsabilité Civile' AS LibelleCourt, do.fkUserTuteur AS fkUser,
+							  IFNULL(gr.LibelleCourt,'') AS grp_LibelleCourt, IFNULL(gr.LibelleLong,'') AS grp_LibelleLong,
+							  GROUP_CONCAT(do.id) AS fkDossier, GROUP_CONCAT(pe.Id) AS fkProtegee, GROUP_CONCAT(pe.Denomination) AS pe_protegee, COUNT(do.id) Valeur
+							  FROM do_dossier do
+							  LEFT JOIN 	(
+									SELECT fkClient,fkDossier,reference
+									FROM   ob_obligation
+									WHERE  xNature='ObAssurRCMP'
+									AND    reference IS NOT NULL
+								)t ON (do.fkClient=t.fkClient AND do.id=t.fkDossier)
+							  INNER JOIN 	peprotegee_completeread 				pe 	ON (do.fkClient=pe.fkClient 	AND do.id=pe.fkDossier AND do.fkPersProtegee=pe.id)
+							  INNER JOIN 	obmesureprotection_completeread obm ON (do.fkClient=obm.fkClient 	AND do.id=obm.fkDossier)
+							  INNER JOIN 	(SELECT MAX(ordre)+3 ordre  FROM nmbpcompteur) t_ordre
+							  LEFT JOIN 	bp_groupe 											gr 	ON (do.fkClient=gr.fkClient 	AND do.fkGrpEquipe=gr.id)
+							  WHERE %SESSION_ctxActBpCptrListAgregat% = '0'
+								AND 	t.fkDossier IS NULL AND ( obm.DateEcheance IS NULL OR obm.DateEcheance>now())
+							 	AND   ( obm.xType like 'ObTutelle%%' OR obm.xType LIKE 'ObCur%%')
+							  AND 	(NOW() - INTERVAL 3 MONTH) > obm.DateAudience
+							  AND 	do.fkclient=%SESSION_ClientId%
+								AND 	(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1) = '' OR do.fkGrpEquipe=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1))
+								AND ( ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2) = ''
+											OR (Length(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))>0 AND do.fkUserTuteur=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))
+										)
+								AND 	('%SESSION_ctxActBpCptrListType%' = '' OR '%SESSION_ctxActBpCptrListType%' = 'DossiersSansRC_ACTIF')
+							  GROUP BY do.fkclient, fkGrpEquipe,fkUser
+							)t GROUP BY ordre, name, fkClient, grp_id, LibelleCourt, grp_LibelleCourt, grp_LibelleLong
+
+							UNION
+							-- DossiersAvecComptesAvecSoldeMin --  Sur toutes les natures de compte sauf les comptes de crédit.
+							SELECT ordre, 'DossiersAvecComptesAvecSoldeMin' AS name, t.fkclient, t.grp_id,
+								-- 'Dossiers avec comptes avec solde inférieur à SESSION_seuilDossiersAvecComptesAvecSoldeMin€' AS LibelleCourt,
+								CONCAT('Dossiers avec comptes avec solde inférieur à ',list_seuil,'€') AS LibelleCourt,
+								COUNT(t.fkUser) NbUsers, -- SUM(t.nb_dossiers) Valeur,
+								CONCAT(  SUM(t.nb_dossiers), ' (', sum(t.nb_comptes), ' compte',if(sum(t.nb_comptes)>1,'s',''),')') AS Valeur,
+								'' as Filtre,
+								-- COUNT(t.fkUser) nb_mandataires, SUM(t.nb_dossiers) nb_dossiers, SUM(t.nb_comptes) as nb_comptes,
+								t.grp_LibelleCourt, t.grp_LibelleLong,
+								CONCAT('{'
+									,IFNULL(CONCAT('"globalAction":"TRANS:/../act_BpCptr_List?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_BpCptr_List?SESSION_ctxActBpCptrListType=DossiersAvecComptesAvecSoldeMin#et#SESSION_ctxActBpCptrListAgregat=1"'),''),'}') AS 'ICON_ACTION'
+								-- CONCAT('{'
+								-- 	,IFNULL(CONCAT('"globalAction":"TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_BpCptr_List?SESSION_ctxActBpCptrListFiltre=',CONCAT_WS('|',
+								-- 	ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1),'',''),'#et#SESSION_ctxActBpCptrListType=DossiersAvecComptesAvecSoldeMin#et#SESSION_ctxActBpCptrListAgregat=1"'),''),'}') AS 'ICON_ACTION'
+							FROM (
+							  SELECT ordre, fkclient, grp_id, grp_LibelleCourt, grp_LibelleLong, fkUser, COUNT(t.fkdossier) nb_dossiers, SUM(t.nb_comptes) as nb_comptes, GROUP_CONCAT(DISTINCT(list_seuil) SEPARATOR ';') AS list_seuil from (
+							    SELECT t_ordre.ordre,t.fkclient,t.fkUser,t.fkdossier,t.grp_id,count(t.fkcompte) nb_comptes, GROUP_CONCAT(DISTINCT(t.seuil) SEPARATOR ';') AS list_seuil,
+							    	IFNULL(gr.LibelleCourt,'') AS grp_LibelleCourt, IFNULL(gr.LibelleLong,'') AS grp_LibelleLong FROM (
+							      SELECT obcbc.fkclient,do.fkGrpEquipe AS grp_id, do.fkUserTuteur AS fkUser,
+							      obcbc.fkdossier, obcbc.id as fkcompte, obcbc.CleComptable, obcbc.Intitule, obcbc.RIB ,SUM(cpta.MontantDebit-cpta.MontantCredit) solde
+										,ValeurPreference_v3(do.fkUserTuteur,obcbc.fkclient,do.fkEntite,do.id,'CpteBanqueSoldeMin','STD') AS seuil
+							      FROM obcomptebancaire_completeread obcbc
+							      inner join nmcptebqtype                 type ON (obcbc.xNature=type.Name)
+							      INNER JOIN cpta_ecriturecomptable       cpta ON (obcbc.fkClient=cpta.fkClient AND obcbc.fkDossier=cpta.fkDossier AND obcbc.CleComptable=cpta.xCleComptable)
+							      INNER JOIN do_dossier                   do   ON (obcbc.fkClient=do.fkClient AND obcbc.fkDossier=do.id)
+							      INNER JOIN 	peprotegee_completeread 		pe 	 ON (do.fkClient=pe.fkClient 	AND do.id=pe.fkDossier AND do.fkPersProtegee=pe.id)
+							      WHERE %SESSION_ctxActBpCptrListAgregat% = '0'
+										AND obcbc.fkClient=%SESSION_ClientId%
+							      AND obcbc.DateFin IS NULL AND do.topArchive=0
+							      AND obcbc.xType='ObCompteBancaire' AND type.Groupe='Compte bancaire' AND type.TopObsolete=0 AND type.Name !='CCarte'
+										AND 	(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1) = '' OR do.fkGrpEquipe=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1))
+										AND ( ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2) = ''
+													OR (Length(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))>0 AND do.fkUserTuteur=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))
+										    )
+										AND 	('%SESSION_ctxActBpCptrListType%' = '' OR '%SESSION_ctxActBpCptrListType%' = 'DossiersAvecComptesAvecSoldeMin')
+							      GROUP BY seuil,obcbc.fkclient,fkUser, obcbc.fkdossier, obcbc.id, obcbc.CleComptable, obcbc.Intitule, obcbc.RIB
+							      -- HAVING SESSION_seuilDossiersAvecComptesAvecSoldeMin>solde
+							      HAVING seuil>solde
+							      order by obcbc.fkclient,fkUser, obcbc.fkdossier
+							    )t
+							    LEFT JOIN 	bp_groupe 									gr 	 ON (t.fkClient=gr.fkClient 	AND t.grp_id=gr.id)
+							    INNER JOIN 	(SELECT MAX(ordre)+4 ordre  FROM nmbpcompteur) t_ordre
+							    group by t.fkclient, t.fkdossier, t.fkUser, grp_LibelleCourt, grp_LibelleLong
+							  )t group by t.fkclient, t.fkUser, t.grp_id, t.grp_LibelleCourt, t.grp_LibelleLong
+							)t group by ordre, name, t.fkclient, t.grp_id, t.grp_LibelleCourt, t.grp_LibelleLong
+
+							UNION
+							-- DossiersAvecComptesAvecSoldeMax --  Sur toutes les natures de compte sauf les comptes de crédit.
+							SELECT ordre, 'DossiersAvecComptesAvecSoldeMax' AS name, t.fkclient, t.grp_id,
+								-- 'Dossiers avec comptes avec solde supérieur à SESSION_seuilDossiersAvecComptesAvecSoldeMax€' AS LibelleCourt,
+								CONCAT('Dossiers avec comptes avec solde supérieur à ',list_seuil,'€') AS LibelleCourt,
+								COUNT(t.fkUser) NbUsers, -- SUM(t.nb_dossiers) Valeur,
+								CONCAT(  SUM(t.nb_dossiers), ' (', sum(t.nb_comptes), ' compte',if(sum(t.nb_comptes)>1,'s',''),')') AS Valeur,
+								'' as Filtre,
+								-- COUNT(t.fkUser) nb_mandataires, SUM(t.nb_dossiers) nb_dossiers, SUM(t.nb_comptes) as nb_comptes,
+								t.grp_LibelleCourt, t.grp_LibelleLong,
+								CONCAT('{'
+									,IFNULL(CONCAT('"globalAction":"TRANS:/../act_BpCptr_List?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_BpCptr_List?SESSION_ctxActBpCptrListType=DossiersAvecComptesAvecSoldeMax#et#SESSION_ctxActBpCptrListAgregat=1"'),''),'}') AS 'ICON_ACTION'
+								-- CONCAT('{'
+								-- 	,IFNULL(CONCAT('"globalAction":"TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_BpCptr_List?SESSION_ctxActBpCptrListFiltre=',CONCAT_WS('|',
+								-- 	ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1),'',''),'#et#SESSION_ctxActBpCptrListType=DossiersAvecComptesAvecSoldeMax#et#SESSION_ctxActBpCptrListAgregat=1"'),''),'}') AS 'ICON_ACTION'
+							FROM (
+							  SELECT ordre, fkclient, grp_id, grp_LibelleCourt, grp_LibelleLong, fkUser, COUNT(t.fkdossier) nb_dossiers, SUM(t.nb_comptes) as nb_comptes, GROUP_CONCAT(DISTINCT(list_seuil) SEPARATOR ';') AS list_seuil from (
+							    SELECT t_ordre.ordre,t.fkclient,t.fkUser,t.fkdossier,t.grp_id,count(t.fkcompte) nb_comptes, GROUP_CONCAT(DISTINCT(t.seuil) SEPARATOR ';') AS list_seuil,
+							    	IFNULL(gr.LibelleCourt,'') AS grp_LibelleCourt, IFNULL(gr.LibelleLong,'') AS grp_LibelleLong FROM (
+							      SELECT obcbc.fkclient,do.fkGrpEquipe AS grp_id, do.fkUserTuteur AS fkUser,
+							      obcbc.fkdossier, obcbc.id as fkcompte, obcbc.CleComptable, obcbc.Intitule, obcbc.RIB ,SUM(cpta.MontantDebit-cpta.MontantCredit) solde
+										,ValeurPreference_v3(do.fkUserTuteur,obcbc.fkclient,do.fkEntite,do.id,'CpteBanqueSoldeMax','STD') AS seuil
+							      FROM obcomptebancaire_completeread obcbc
+							      inner join nmcptebqtype                 type ON (obcbc.xNature=type.Name)
+							      INNER JOIN cpta_ecriturecomptable       cpta ON (obcbc.fkClient=cpta.fkClient AND obcbc.fkDossier=cpta.fkDossier AND obcbc.CleComptable=cpta.xCleComptable)
+							      INNER JOIN do_dossier                   do   ON (obcbc.fkClient=do.fkClient AND obcbc.fkDossier=do.id)
+							      INNER JOIN 	peprotegee_completeread 		pe 	 ON (do.fkClient=pe.fkClient 	AND do.id=pe.fkDossier AND do.fkPersProtegee=pe.id)
+							      WHERE %SESSION_ctxActBpCptrListAgregat% = '0'
+										AND obcbc.fkClient=%SESSION_ClientId%
+							      AND obcbc.DateFin IS NULL AND do.topArchive=0
+							      AND obcbc.xType='ObCompteBancaire' AND type.Groupe='Compte bancaire' AND type.TopObsolete=0 AND type.Name !='CCarte'
+										AND 	(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1) = '' OR do.fkGrpEquipe=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1))
+										AND ( ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2) = ''
+													OR (Length(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))>0 AND do.fkUserTuteur=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))
+										    )
+										AND 	('%SESSION_ctxActBpCptrListType%' = '' OR '%SESSION_ctxActBpCptrListType%' = 'DossiersAvecComptesAvecSoldeMax')
+							      GROUP BY seuil, obcbc.fkclient,fkUser, obcbc.fkdossier, obcbc.id, obcbc.CleComptable, obcbc.Intitule, obcbc.RIB
+							      HAVING solde>seuil
+							      -- HAVING solde>SESSION_seuilDossiersAvecComptesAvecSoldeMax
+							      order by obcbc.fkclient,fkUser, obcbc.fkdossier
+							    )t
+							    LEFT JOIN 	bp_groupe 									gr 	 ON (t.fkClient=gr.fkClient 	AND t.grp_id=gr.id)
+							    INNER JOIN 	(SELECT MAX(ordre)+5 ordre  FROM nmbpcompteur) t_ordre
+							    group by t.fkclient, t.fkdossier, t.fkUser, grp_LibelleCourt, grp_LibelleLong
+							  )t group by t.fkclient, t.fkUser, t.grp_id, t.grp_LibelleCourt, t.grp_LibelleLong
+							)t group by ordre, name, t.fkclient, t.grp_id, t.grp_LibelleCourt, t.grp_LibelleLong
+*/
+
+
+						)t ORDER BY ordre,id_equipe
+          </sql>
+          <liste>id_equipe</liste>
+        </defautValue>
+
+        <defautValue for="liste_utilisateur" liste="liste">
+          <sql>
+						/*
+						SELECT  * FROM (
+							-- 0 : Par equipe
+								SELECT CONCAT(c.fkclient,'|',pe.grp_id,'|',c.fkUser,'|',nm.ordre) as id_utilisateur, pe.grp_LibelleCourt as Groupe, pe.denomination_NP_initiale as Mandataire,
+								 nm.LibelleCourt as Compteur, c.Valeur, REPLACE( nm.Filtre,'%%SESSION_UserId%%',c.fkUser) AS 'META_NAVIGATION'
+								FROM bp_compteur c
+								LEFT JOIN nmbpcompteur nm ON nm.Name=c.xNature
+								LEFT JOIN peusers pe ON (c.fkClient=pe.fkClient and c.fkUser=pe.jos_users_id)
+                INNER JOIN (select Name,LibelleCourt,Filtre,INSTR(Filtre, '%%SESSION_UserId%%')>0 isWithUserId from nmbpcompteur) nm2 ON nm.Name=nm2.Name
+								WHERE  %SESSION_ctxActBpCptrListAgregat% = '0'
+								AND c.fkClient=%SESSION_ClientId%
+								AND  (    ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1) = ''
+								       OR (Length(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1))>0 AND pe.grp_id=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1))
+										 )
+								AND c.xType='CptrUser'
+                AND isWithUserId=1
+								UNION
+								SELECT max(id_tableau) as id_utilisateur, Groupe, GROUP_CONCAT(Mandataire SEPARATOR '|') as Mandataire, Compteur, max(Valeur) as Valeur,max(META_NAVIGATION) as META_NAVIGATION FROM (
+									SELECT CONCAT(c.fkclient,'|',pe.grp_id,'|',c.fkUser,'|',nm.ordre) as id_tableau, pe.grp_LibelleCourt as Groupe, pe.denomination_NP_initiale as Mandataire,
+									nm.LibelleCourt as Compteur, c.Valeur, REPLACE( nm.Filtre,'%%SESSION_UserId%%',c.fkUser) AS 'META_NAVIGATION'
+									FROM bp_compteur c
+									LEFT JOIN nmbpcompteur nm ON nm.Name=c.xNature
+									LEFT JOIN peusers pe ON (c.fkClient=pe.fkClient and c.fkUser=pe.jos_users_id)
+	                INNER JOIN (select Name,LibelleCourt,Filtre,INSTR(Filtre, '%%SESSION_UserId%%')>0 isWithUserId from nmbpcompteur) nm2 ON nm.Name=nm2.Name
+									WHERE  %SESSION_ctxActBpCptrListAgregat% = '0'
+									AND c.fkClient=%SESSION_ClientId%
+									AND  (    ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1) = ''
+									       OR (Length(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1))>0 AND pe.grp_id=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1))
+											 )
+									AND c.xType='CptrUser'
+	                AND isWithUserId=0
+								)t group by Groupe,Compteur
+						UNION
+							-- 1 : Par user
+							  SELECT CONCAT(c.fkclient,'|',pe.grp_id,'|',c.fkUser,'|',nm.ordre) as id_utilisateur, pe.grp_LibelleCourt as Groupe, pe.denomination_NP_initiale as Mandataire,
+								nm.LibelleCourt as Compteur, c.Valeur, REPLACE( nm.Filtre,'%%SESSION_UserId%%',c.fkUser) AS 'META_NAVIGATION'
+								FROM bp_compteur c
+							  LEFT JOIN nmbpcompteur nm ON nm.Name=c.xNature
+							  LEFT JOIN peusers pe ON (c.fkClient=pe.fkClient and c.fkUser=pe.jos_users_id)
+                INNER JOIN (select Name,LibelleCourt,Filtre,INSTR(Filtre, '%%SESSION_UserId%%')>0 isWithUserId from nmbpcompteur) nm2 ON nm.Name=nm2.Name
+							  WHERE  %SESSION_ctxActBpCptrListAgregat% = '1'
+								AND c.fkClient=%SESSION_ClientId%
+							  AND  (   ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2) = ''
+											OR (Length(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))>0 AND c.fkUser=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))
+								     )
+							  AND c.xType='CptrUser'
+                AND isWithUserId=1
+								UNION
+								SELECT max(id_tableau) as id_utilisateur, Groupe, GROUP_CONCAT(Mandataire SEPARATOR '|') as Mandataire, Compteur, max(Valeur) as Valeur,max(META_NAVIGATION) as META_NAVIGATION FROM (
+								  SELECT CONCAT(c.fkclient,'|',pe.grp_id,'|',c.fkUser,'|',nm.ordre) as id_tableau, pe.grp_LibelleCourt as Groupe, pe.denomination_NP_initiale as Mandataire,
+									nm.LibelleCourt as Compteur, c.Valeur, REPLACE( nm.Filtre,'%%SESSION_UserId%%',c.fkUser) AS 'META_NAVIGATION'
+									FROM bp_compteur c
+								  LEFT JOIN nmbpcompteur nm ON nm.Name=c.xNature
+								  LEFT JOIN peusers pe ON (c.fkClient=pe.fkClient and c.fkUser=pe.jos_users_id)
+	                INNER JOIN (select Name,LibelleCourt,Filtre,INSTR(Filtre, '%%SESSION_UserId%%')>0 isWithUserId from nmbpcompteur) nm2 ON nm.Name=nm2.Name
+								  WHERE  %SESSION_ctxActBpCptrListAgregat% = '1'
+									AND c.fkClient=%SESSION_ClientId%
+								  AND  (   ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2) = ''
+												OR (Length(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))>0 AND c.fkUser=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))
+									     )
+								  AND c.xType='CptrUser'
+	                AND isWithUserId=0
+								)t group by Groupe,Compteur
+						UNION
+							-- 2 : Par entite
+						  select '1' as id_utilisateur,'2','3','4','5','6' from bp_compteur c
+						  where %SESSION_ctxActBpCptrListAgregat% = '2'
+						)t ORDER BY id_tableau
+						*/
+
+						SELECT  * FROM (
+							-- 1 : Par user
+								-- SELECT max(id_tableau) as id_utilisateur, Groupe, GROUP_CONCAT(Mandataire SEPARATOR '|') as Mandataire, Compteur, max(Valeur) as Valeur,max(ICON_ACTION) as ICON_ACTION FROM (
+
+									-- CourrierMailAValider
+									SELECT CONCAT(nm.ordre,'|', c.fkclient,'|','','|',IFNULL(c.fkuser,''),'|',IFNULL(c.fkDossier,'')) as id_utilisateur,
+									  '' as Groupe, '' as Mandataire, nm.LibelleCourt as Compteur, p.Denomination_NP as Protégé
+									  , c.Valeur -- ,nm.action AS 'ICON_ACTION'
+								    -- , CONCAT('{'
+									  --   ,IFNULL(CONCAT('"globalAction":"TRANS:/../act_BpCptr_List?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_BpCptr_List?SESSION_ctxActBpCptrListType=CourrierMailAValider#et#SESSION_ctxActBpCptrListAgregat=2"')
+										-- 	               ,''),'}') AS 'ICON_ACTION'
+										/*
+										, CONCAT('{',IFNULL(CONCAT('"globalAction":"'
+																							, REPLACE(
+																												REPLACE(
+																																REPLACE( nm.Filtre
+																																				,'SESSION_DossierId=0'
+																																				,CONCAT('SESSION_DossierId=',c.fkdossier)
+																																				)
+																																,'SESSION_PersonneProtegeeId=0'
+																																,CONCAT('SESSION_PersonneProtegeeId=',d.fkPersProtegee)
+																																)
+																												,'TRANS:'
+																												,'DOWN:'
+																												)
+																							, '"'
+																							),''),'}') AS 'ICON_ACTION'
+										*/
+
+										, CONCAT('{',IFNULL(CONCAT('"globalAction":"'
+																							, 'DOWN:act_AssTr_DcCourrierEmis_ValidationMAIL?SESSION_FiltreName=FromBpCptrList|',c.fkdossier
+																							, '"'
+																							),''),'}') AS 'ICON_ACTION'
+
+
+										, CONCAT('{"all" : "',REPLACE(nm.LibelleLong,'"',"''"),'"}') AS 'INFO_BULLE'
+									FROM bp_compteur c
+								  LEFT JOIN nmbpcompteur  nm  ON nm.Name=c.xNature
+									LEFT JOIN do_dossier d on d.fkclient=c.fkClient and d.id=c.fkdossier
+									LEFT JOIN peprotegee_completeread p on p.fkclient=c.fkClient and p.fkdossier=c.fkdossier and p.id=d.fkPersProtegee
+								  -- INNER JOIN bp_compteur_detail cd ON c.fkclient=cd.fkclient AND c.xNature=cd.xNature AND c.Id=cd.fkCompteur AND c.fkDossier=cd.fkdossier
+									WHERE %SESSION_ctxActBpCptrListAgregat% = '1'
+									 AND  c.xNature='CourrierMailAValider'
+									 AND 	c.fkclient= %SESSION_ClientId%
+									 AND 	c.xType='BpCptrDoss'
+									 AND  c.Valeur>0
+ 							 		 AND  c.TopSuppr=0
+									 AND  c.TopArchive=0
+ 							 		 AND  ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1) = ''
+									 --  AND 	(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1) = ''  OR u.grp_id=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1))
+ 							 		 AND  ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2) = ''
+									 --  AND  (ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2) = ''  OR (Length(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))>0 AND c.fkUser=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2)) 									     )
+									 AND 	('%SESSION_ctxActBpCptrListType%' = ''  OR '%SESSION_ctxActBpCptrListType%' = 'CourrierMailAValider')
+
+									 UNION
+							 		-- DocAAffecter
+							 		SELECT CONCAT(nm.ordre,'|', c.fkclient,'|',IFNULL(pe.grp_id,''),'|',c.fkUser) as id_utilisateur,
+									  pe.grp_LibelleCourt as Groupe, pe.denomination_NP_initiale as Mandataire, nm.LibelleCourt as Compteur, '' as Protege
+										, c.Valeur
+								 		-- , REPLACE( nm.Filtre,'%%SESSION_UserId%%',c.fkUser) AS 'META_NAVIGATION'
+								 		-- , CONCAT('{',IFNULL(CONCAT('"globalAction":"',REPLACE(REPLACE( nm.Filtre,'%%SESSION_UserId%%',c.fkUser),'TRANS:','DOWN:'),'"'),''),'}') AS 'ICON_ACTION'
+										, CONCAT('{',IFNULL(CONCAT('"globalAction":"'
+																							, 'DOWN:act_AssTr_DcDocRecus_ClasserGED?SESSION_ProcessName=prc_DcDocRecus_Classement#et#SESSION_FiltreName=NonTraite#et#SESSION_TriName='
+																							, '"'
+																							),''),'}') AS 'ICON_ACTION'
+										, CONCAT('{"all" : "',REPLACE(nm.LibelleLong,'"',"''"),'"}') AS 'INFO_BULLE'
+									FROM bp_compteur c
+							 		LEFT JOIN nmbpcompteur nm ON nm.Name=c.xNature
+							 		LEFT JOIN peusers 		 pe ON (pe.fkClient=c.fkClient and pe.jos_users_id=c.fkUser)
+							 		WHERE  %SESSION_ctxActBpCptrListAgregat% = '1'
+							 		AND  c.xNature='DocAAffecter'
+							 		AND  c.xType='CptrUser'
+							 		AND  c.fkClient=%SESSION_ClientId%
+							 		AND  c.Valeur>0
+							 		AND  c.TopSuppr=0
+									AND  c.TopArchive=0
+								  AND 	(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1) = ''  OR pe.grp_id=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1))
+							 		AND  (   ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2) = ''
+							 				 OR (Length(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))>0 AND c.fkUser=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))
+							 				 )
+							 		AND  ('%SESSION_ctxActBpCptrListType%' = '' OR '%SESSION_ctxActBpCptrListType%' = 'DocAAffecter')
+
+									UNION
+									-- DocATraiter
+									SELECT CONCAT(nm.ordre,'|', c.fkclient,'|',IFNULL(pe.grp_id,''),'|',c.fkUser) as id_utilisateur,
+								 		pe.grp_LibelleCourt as Groupe, pe.denomination_NP_initiale as Mandataire, nm.LibelleCourt as Compteur, '' as Protege
+										, c.Valeur
+									-- , REPLACE( nm.Filtre,'%%SESSION_UserId%%',c.fkUser) AS 'META_NAVIGATION'
+									-- , CONCAT('{',IFNULL(CONCAT('"globalAction":"',REPLACE(REPLACE( nm.Filtre,'%%SESSION_UserId%%',c.fkUser),'TRANS:','DOWN:'),'"'),''),'}') AS 'ICON_ACTION'
+									, CONCAT('{',IFNULL(CONCAT('"globalAction":"'
+																						, 'DOWN:act_AssTr_BpTacheDocUser_List?SESSION_FiltreName=NonTraite|#et#SESSION_TriName='
+																						, '"'
+																						),''),'}') AS 'ICON_ACTION'
+									, CONCAT('{"all" : "',REPLACE(nm.LibelleLong,'"',"''"),'"}') AS 'INFO_BULLE'
+									FROM bp_compteur c
+									LEFT JOIN nmbpcompteur nm ON nm.Name=c.xNature
+							 		LEFT JOIN peusers 		 pe ON (pe.fkClient=c.fkClient and pe.jos_users_id=c.fkUser)
+									WHERE  %SESSION_ctxActBpCptrListAgregat% = '1'
+									AND  c.xNature='DocATraiter'
+									AND  c.xType='CptrUser'
+									AND  c.fkClient=%SESSION_ClientId%
+									AND  c.Valeur>0
+									AND  c.TopSuppr=0
+									AND  c.TopArchive=0
+									AND ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1) = ''
+									AND ( ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2) = ''
+												OR (Length(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))>0 AND c.fkUser=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))
+											)
+									AND ('%SESSION_ctxActBpCptrListType%' = '' OR '%SESSION_ctxActBpCptrListType%' = 'DocATraiter')
+/*
+									UNION
+									-- MailMPNonLu --> CptrUser
+									SELECT CONCAT(nm.ordre,'|', c.fkclient,'|',IFNULL(pe.grp_id,''),'|',c.fkUser) as id_utilisateur,
+								 		pe.grp_LibelleCourt as Groupe, pe.denomination_NP_initiale as Mandataire, nm.LibelleCourt as Compteur, '' as Protege
+										, c.Valeur
+									-- , REPLACE( nm.Filtre,'%%SESSION_UserId%%',c.fkUser) AS 'META_NAVIGATION'
+									, CONCAT('{',IFNULL(CONCAT('"globalAction":"',REPLACE(REPLACE( nm.Filtre,'%%SESSION_UserId%%',c.fkUser),'TRANS:','DOWN:'),'"'),''),'}') AS 'ICON_ACTION'
+									FROM bp_compteur c
+									LEFT JOIN nmbpcompteur nm ON nm.Name=c.xNature
+							 		LEFT JOIN peusers 		 pe ON (pe.fkClient=c.fkClient and pe.jos_users_id=c.fkUser)
+									WHERE  %SESSION_ctxActBpCptrListAgregat% = '1'
+									AND  c.xNature='MailMPNonLu'
+									AND  c.xType='CptrUser'
+									AND  c.fkClient=%SESSION_ClientId%
+									AND  c.Valeur>0
+									AND  c.TopSuppr=0
+									AND ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1) = ''
+									AND ( ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2) = ''
+												OR (Length(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))>0 AND c.fkUser=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))
+											)
+									AND ('%SESSION_ctxActBpCptrListType%' = '' OR '%SESSION_ctxActBpCptrListType%' = 'MailMPNonLu')
+*/
+
+									UNION
+									-- MailMPNonLu --> MailMPNonLu
+									SELECT CONCAT(nm.ordre,'|', c.fkclient,'|','','|',IFNULL(c.fkuser,''),'|',IFNULL(c.fkDossier,'')) as id_utilisateur,
+									  '' as Groupe, '' as Mandataire, nm.LibelleCourt as Compteur, p.Denomination_NP as Protégé
+									  , c.Valeur -- ,nm.action AS 'ICON_ACTION'
+								    -- , CONCAT('{'
+									  --   ,IFNULL(CONCAT('"globalAction":"TRANS:/../act_BpCptr_List?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_BpCptr_List?SESSION_ctxActBpCptrListType=MailMPNonLu#et#SESSION_ctxActBpCptrListAgregat=2"')
+										-- 	               ,''),'}') AS 'ICON_ACTION'
+										-- , CONCAT('{',IFNULL(CONCAT('"globalAction":"',REPLACE(REPLACE(REPLACE( nm.Filtre,'SESSION_DossierId=0',CONCAT('SESSION_DossierId=',c.fkdossier)),'SESSION_PersonneProtegeeId=0',CONCAT('SESSION_PersonneProtegeeId=',d.fkPersProtegee)),'TRANS:','DOWN:'),'"'),''),'}') AS 'ICON_ACTION'
+										-- TRANS:MonBureau?SESSION_FiltreName=||#et#SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_MsgMailIn_ListMAIL_MP
+										, CONCAT('{',IFNULL(CONCAT('"globalAction":"'
+																							, 'DOWN:act_MsgMailIn_ListMAIL_MP?SESSION_FiltreName=0||#et#SESSION_DossierId=',c.fkdossier
+																							, '"'
+																							),''),'}') AS 'ICON_ACTION'
+										, CONCAT('{"all" : "',REPLACE(nm.LibelleLong,'"',"''"),'"}') AS 'INFO_BULLE'
+									FROM bp_compteur c
+								  LEFT JOIN nmbpcompteur  nm  ON nm.Name=c.xNature
+									LEFT JOIN do_dossier d on d.fkclient=c.fkClient and d.id=c.fkdossier
+									LEFT JOIN peprotegee_completeread p on p.fkclient=c.fkClient and p.fkdossier=c.fkdossier and p.id=d.fkPersProtegee
+								  -- INNER JOIN bp_compteur_detail cd ON c.fkclient=cd.fkclient AND c.xNature=cd.xNature AND c.Id=cd.fkCompteur AND c.fkDossier=cd.fkdossier
+									WHERE %SESSION_ctxActBpCptrListAgregat% = '1'
+									 AND  c.xNature='MailMPNonLu'
+									 AND 	c.fkclient= %SESSION_ClientId%
+									 AND 	c.xType='BpCptrDoss'
+									 AND  c.Valeur>0
+ 							 		 AND  c.TopSuppr=0
+									 AND  c.TopArchive=0
+ 							 		 AND  ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1) = ''
+									 --  AND 	(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1) = ''  OR u.grp_id=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1))
+ 							 		 AND  ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2) = ''
+									 --  AND  (ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2) = ''  OR (Length(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))>0 AND c.fkUser=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2)) 									     )
+									 AND 	('%SESSION_ctxActBpCptrListType%' = ''  OR '%SESSION_ctxActBpCptrListType%' = 'MailMPNonLu')
+
+									UNION
+									-- RibAValider
+								  SELECT CONCAT(nm.ordre,'|', c.fkclient,'|',IFNULL(pe.grp_id,''),'|',c.fkUser) as id_utilisateur,
+									 pe.grp_LibelleCourt as Groupe, pe.denomination_NP_initiale as Mandataire, nm.LibelleCourt as Compteur, '' as Protege
+									 , c.Valeur
+									-- , CONCAT('{',IFNULL(CONCAT('"globalAction":"',REPLACE(REPLACE( nm.Filtre,'%%SESSION_UserId%%',c.fkUser),'TRANS:','DOWN:'),'"'),''),'}') AS 'ICON_ACTION'
+									-- TRANS:MonBureau?SESSION_ProcessName=#et#SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_AssCpta_RiRibAValider_List
+									, CONCAT('{',IFNULL(CONCAT('"globalAction":"'
+													, 'DOWN:act_AssCpta_RiRibAValider_List?'
+													, '"'
+													),''),'}') AS 'ICON_ACTION'
+
+									, CONCAT('{"all" : "',REPLACE(nm.LibelleLong,'"',"''"),'"}') AS 'INFO_BULLE'
+									FROM bp_compteur c
+								  LEFT JOIN nmbpcompteur nm ON nm.Name=c.xNature
+							 		LEFT JOIN peusers 		 pe ON (pe.fkClient=c.fkClient and pe.jos_users_id=c.fkUser)
+								  WHERE  %SESSION_ctxActBpCptrListAgregat% = '1'
+							 		AND  c.xNature='RibAValider'
+								  AND  c.xType='CptrUser'
+									AND  c.fkClient=%SESSION_ClientId%
+									AND  c.Valeur>0
+									AND  c.TopSuppr=0
+									AND  c.TopArchive=0
+									AND  ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1) = ''
+	 							  AND ( ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2) = ''
+												OR (Length(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))>0 AND c.fkUser=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))
+									    )
+									AND ('%SESSION_ctxActBpCptrListType%' = '' OR '%SESSION_ctxActBpCptrListType%' = 'RibAValider')
+
+									UNION
+									-- CompteEnAnomalie -> SoldeBancaireKO
+									SELECT CONCAT(nm.ordre,'|', c.fkclient,'|','','|',IFNULL(c.fkuser,''),'|',IFNULL(c.fkDossier,'')) as id_utilisateur
+									  , '' as Groupe, '' as Mandataire, nm.LibelleCourt as Compteur, p.Denomination_NP as Protégé
+									  , c.Valeur -- ,nm.action AS 'ICON_ACTION'
+										/*
+									  , CONCAT('{',IFNULL(CONCAT('"globalAction":"',REPLACE(
+												REPLACE(
+													REPLACE(REPLACE( nm.Filtre,'SESSION_DossierId=0',CONCAT('SESSION_DossierId=',c.fkdossier)),'SESSION_PersonneProtegeeId=0',CONCAT('SESSION_PersonneProtegeeId=',d.fkPersProtegee))
+													,'%%SESSION_UserId%%',c.fkuser
+												),'TRANS:','DOWN:'
+											),'"'),''),'}') AS 'ICON_ACTION'*/
+										-- TRANS:MonBureau?SESSION_ProcessName=#et#SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_AssTr_ObCompteBancaire_List?SESSION_FiltreName=|%SESSION_UserId%|||||||0|1
+										, CONCAT('{',IFNULL(CONCAT('"globalAction":"'
+																							, 'DOWN:MonBureau?SESSION_FiltreName=FromBpCptrList|#et#SESSION_DossierId=',c.fkdossier
+																							, '/act_GesBanque_List"'
+																							),''),'}') AS 'ICON_ACTION'
+										, CONCAT('{"all" : "',REPLACE(nm.LibelleLong,'"',"''"),'"}') AS 'INFO_BULLE'
+									FROM bp_compteur c
+									INNER JOIN nmbpcompteur  nm ON nm.Name=c.xNature
+									LEFT JOIN do_dossier 		 d  ON d.fkclient=c.fkClient and d.id=c.fkdossier
+									LEFT JOIN peprotegee_completeread p on p.fkclient=c.fkClient and p.fkdossier=c.fkdossier and p.id=d.fkPersProtegee
+									WHERE  %SESSION_ctxActBpCptrListAgregat% = '1'
+									 AND  c.xNature='SoldeBancaireKO'
+									 AND 	c.fkclient=%SESSION_ClientId%
+									 AND 	c.xType='BpCptrDoss'
+									 AND  c.Valeur>0
+									 AND  c.TopSuppr=0
+									 AND  c.TopArchive=0
+ 							 		 AND  ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1) = ''
+									 -- AND 	(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1) = ''  OR u.grp_id=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1))
+ 							 		 AND  ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2) = ''
+									 -- AND  (ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2) = ''  OR (Length(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))>0 AND c.fkUser=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2)) 									     )
+									 AND 	('%SESSION_ctxActBpCptrListType%' = ''  OR '%SESSION_ctxActBpCptrListType%' = 'SoldeBancaireKO')
+
+									UNION
+									-- VirtAConfirmer
+									SELECT CONCAT(nm.ordre,'|', c.fkclient,'|',IFNULL(pe.grp_id,''),'|',c.fkUser) as id_utilisateur,
+									 pe.grp_LibelleCourt as Groupe, pe.denomination_NP_initiale as Mandataire, nm.LibelleCourt as Compteur, '' as Protege
+									 , c.Valeur
+									-- , CONCAT('{',IFNULL(CONCAT('"globalAction":"',REPLACE(REPLACE( nm.Filtre,'%%SESSION_UserId%%',c.fkUser),'TRANS:','DOWN:'),'"'),''),'}') AS 'ICON_ACTION'
+									-- TRANS:MonBureau?SESSION_ProcessName=#et#SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_VirementFaxAEnvoyer_List
+									, CONCAT('{',IFNULL(CONCAT('"globalAction":"'
+													, 'DOWN:act_VirementFaxAEnvoyer_List?'
+													, '"'
+													),''),'}') AS 'ICON_ACTION'
+									, CONCAT('{"all" : "',REPLACE(nm.LibelleLong,'"',"''"),'"}') AS 'INFO_BULLE'
+									FROM bp_compteur c
+								  LEFT JOIN nmbpcompteur nm ON nm.Name=c.xNature
+									LEFT JOIN peusers 		 pe ON (pe.fkClient=c.fkClient and pe.jos_users_id=c.fkUser)
+								  WHERE  %SESSION_ctxActBpCptrListAgregat% = '1'
+							 		AND  c.xNature='VirtAConfirmer'
+								  AND  c.xType='CptrUser'
+									AND  c.fkClient=%SESSION_ClientId%
+									AND  c.Valeur>0
+									AND  c.TopSuppr=0
+									AND  c.TopArchive=0
+									AND  (ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1) = ''  OR pe.grp_id=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1))
+	 							  AND  ( ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2) = ''
+												OR (Length(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))>0 AND c.fkUser=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))
+									     )
+									AND  ('%SESSION_ctxActBpCptrListType%' = '' OR '%SESSION_ctxActBpCptrListType%' = 'VirtAConfirmer')
+
+									UNION
+									-- DossiersSansNIR
+									SELECT CONCAT(nm.ordre,'|', c.fkclient,'|','','|',IFNULL(c.fkuser,''),'|',IFNULL(c.fkDossier,'')) as id_utilisateur,
+										'' as Groupe, '' as Mandataire, nm.LibelleCourt as Compteur, p.Denomination_NP as Protégé
+										, c.Valeur -- ,nm.action AS 'ICON_ACTION'
+										-- , CONCAT('{'
+										--   ,IFNULL(CONCAT('"globalAction":"TRANS:/../act_BpCptr_List?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_BpCptr_List?SESSION_ctxActBpCptrListType=CourrierMailAValider#et#SESSION_ctxActBpCptrListAgregat=2"')
+										-- 	               ,''),'}') AS 'ICON_ACTION'
+										, CONCAT('{',IFNULL(CONCAT('"globalAction":"',REPLACE(REPLACE(REPLACE( nm.Filtre,'SESSION_DossierId=0',CONCAT('SESSION_DossierId=',c.fkdossier)),'SESSION_PersonneProtegeeId=0',CONCAT('SESSION_PersonneProtegeeId=',d.fkPersProtegee)),'TRANS:','DOWN:'),'"'),''),'}') AS 'ICON_ACTION'
+										, CONCAT('{"all" : "',REPLACE(nm.LibelleLong,'"',"''"),'"}') AS 'INFO_BULLE'
+									FROM bp_compteur c
+									LEFT JOIN nmbpcompteur  nm  ON nm.Name=c.xNature
+									LEFT JOIN do_dossier d on d.fkclient=c.fkClient and d.id=c.fkdossier
+									LEFT JOIN peprotegee_completeread p on p.fkclient=c.fkClient and p.fkdossier=c.fkdossier and p.id=d.fkPersProtegee
+									-- INNER JOIN bp_compteur_detail cd ON c.fkclient=cd.fkclient AND c.xNature=cd.xNature AND c.Id=cd.fkCompteur AND c.fkDossier=cd.fkdossier
+									WHERE %SESSION_ctxActBpCptrListAgregat% = '1'
+									 AND  c.xNature='DossiersSansNIR'
+									 AND 	c.fkclient= %SESSION_ClientId%
+									 AND 	c.xType='BpCptrDoss'
+									 AND  c.Valeur>0
+									 AND  c.TopSuppr=0
+									 AND  c.TopArchive=0
+									 AND  ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1) = ''
+									 --  AND 	(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1) = ''  OR u.grp_id=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1))
+									 AND  ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2) = ''
+									 --  AND  (ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2) = ''  OR (Length(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))>0 AND c.fkUser=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2)) 									     )
+									 AND 	('%SESSION_ctxActBpCptrListType%' = ''  OR '%SESSION_ctxActBpCptrListType%' = 'DossiersSansNIR')
+
+									 UNION
+									 -- DossCptesSoldeMin
+									 SELECT CONCAT(nm.ordre,'|', c.fkclient,'|','','|',IFNULL(c.fkuser,''),'|',IFNULL(c.fkDossier,'')) as id_utilisateur,
+									 	'' as Groupe, '' as Mandataire, nm.LibelleCourt as Compteur, p.Denomination_NP as Protégé
+									 	, c.Valeur -- ,nm.action AS 'ICON_ACTION'
+									 	-- , CONCAT('{'
+									 	--   ,IFNULL(CONCAT('"globalAction":"TRANS:/../act_BpCptr_List?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_BpCptr_List?SESSION_ctxActBpCptrListType=CourrierMailAValider#et#SESSION_ctxActBpCptrListAgregat=2"')
+									 	-- 	               ,''),'}') AS 'ICON_ACTION'
+									 	, CONCAT('{',IFNULL(CONCAT('"globalAction":"',REPLACE(REPLACE(REPLACE( nm.Filtre,'SESSION_DossierId=0',CONCAT('SESSION_DossierId=',c.fkdossier)),'SESSION_PersonneProtegeeId=0',CONCAT('SESSION_PersonneProtegeeId=',d.fkPersProtegee)),'TRANS:','DOWN:'),'"'),''),'}') AS 'ICON_ACTION'
+										, CONCAT('{"all" : "',REPLACE(nm.LibelleLong,'"',"''"),'"}') AS 'INFO_BULLE'
+									 FROM bp_compteur c
+									 LEFT JOIN nmbpcompteur  nm  ON nm.Name=c.xNature
+									 LEFT JOIN do_dossier d on d.fkclient=c.fkClient and d.id=c.fkdossier
+									 LEFT JOIN peprotegee_completeread p on p.fkclient=c.fkClient and p.fkdossier=c.fkdossier and p.id=d.fkPersProtegee
+									 -- INNER JOIN bp_compteur_detail cd ON c.fkclient=cd.fkclient AND c.xNature=cd.xNature AND c.Id=cd.fkCompteur AND c.fkDossier=cd.fkdossier
+									 WHERE %SESSION_ctxActBpCptrListAgregat% = '1'
+									  AND  c.xNature='DossCptesSoldeMin'
+									  AND 	c.fkclient= %SESSION_ClientId%
+									  AND 	c.xType='BpCptrDoss'
+									  AND  c.Valeur>0
+									  AND  c.TopSuppr=0
+									  AND  c.TopArchive=0
+									  AND  ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1) = ''
+									  --  AND 	(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1) = ''  OR u.grp_id=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1))
+									  AND  ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2) = ''
+									  --  AND  (ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2) = ''  OR (Length(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))>0 AND c.fkUser=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2)) 									     )
+									  AND 	('%SESSION_ctxActBpCptrListType%' = ''  OR '%SESSION_ctxActBpCptrListType%' = 'DossCptesSoldeMin')
+
+ 									 UNION
+ 									 -- DossCptesSoldeMax
+ 									 SELECT CONCAT(nm.ordre,'|', c.fkclient,'|','','|',IFNULL(c.fkuser,''),'|',IFNULL(c.fkDossier,'')) as id_utilisateur,
+ 									 	'' as Groupe, '' as Mandataire, nm.LibelleCourt as Compteur, p.Denomination_NP as Protégé
+ 									 	, c.Valeur -- ,nm.action AS 'ICON_ACTION'
+ 									 	-- , CONCAT('{'
+ 									 	--   ,IFNULL(CONCAT('"globalAction":"TRANS:/../act_BpCptr_List?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_BpCptr_List?SESSION_ctxActBpCptrListType=CourrierMailAValider#et#SESSION_ctxActBpCptrListAgregat=2"')
+ 									 	-- 	               ,''),'}') AS 'ICON_ACTION'
+ 									 	, CONCAT('{',IFNULL(CONCAT('"globalAction":"',REPLACE(REPLACE(REPLACE( nm.Filtre,'SESSION_DossierId=0',CONCAT('SESSION_DossierId=',c.fkdossier)),'SESSION_PersonneProtegeeId=0',CONCAT('SESSION_PersonneProtegeeId=',d.fkPersProtegee)),'TRANS:','DOWN:'),'"'),''),'}') AS 'ICON_ACTION'
+										, CONCAT('{"all" : "',REPLACE(nm.LibelleLong,'"',"''"),'"}') AS 'INFO_BULLE'
+									 FROM bp_compteur c
+ 									 LEFT JOIN nmbpcompteur  nm  ON nm.Name=c.xNature
+ 									 LEFT JOIN do_dossier d on d.fkclient=c.fkClient and d.id=c.fkdossier
+ 									 LEFT JOIN peprotegee_completeread p on p.fkclient=c.fkClient and p.fkdossier=c.fkdossier and p.id=d.fkPersProtegee
+ 									 -- INNER JOIN bp_compteur_detail cd ON c.fkclient=cd.fkclient AND c.xNature=cd.xNature AND c.Id=cd.fkCompteur AND c.fkDossier=cd.fkdossier
+ 									 WHERE %SESSION_ctxActBpCptrListAgregat% = '1'
+ 									  AND  c.xNature='DossCptesSoldeMax'
+ 									  AND 	c.fkclient= %SESSION_ClientId%
+ 									  AND 	c.xType='BpCptrDoss'
+ 									  AND  c.Valeur>0
+ 									  AND  c.TopSuppr=0
+ 									  AND  c.TopArchive=0
+ 									  AND  ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1) = ''
+ 									  --  AND 	(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1) = ''  OR u.grp_id=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1))
+ 									  AND  ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2) = ''
+ 									  --  AND  (ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2) = ''  OR (Length(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))>0 AND c.fkUser=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2)) 									     )
+ 									  AND 	('%SESSION_ctxActBpCptrListType%' = ''  OR '%SESSION_ctxActBpCptrListType%' = 'DossCptesSoldeMax')
+
+/*
+									-- CourrierMailAValider
+									SELECT c.ordre, c.xNature as name,
+									  CONCAT(c.ordre,'|', c.fkclient,'|',IFNULL(c.fkgroupe,''),'|',IFNULL(c.fkuser,'')) as id_tableau,
+									  IFNULL(gr.LibelleCourt,'') as Groupe, IFNULL(u.denomination_NP_initiale,'') as Mandataire, c.LibelleLong as Compteur,
+									  COUNT(c.id) Valeur,c.action AS 'ICON_ACTION'
+									FROM bp_compteur_detail c
+									LEFT JOIN bp_groupe     gr  ON (c.fkclient=gr.fkclient AND c.fkgroupe=gr.id)
+									LEFT JOIN peusers       u   ON (c.fkclient=u.fkclient AND c.fkuser=u.jos_users_id)
+									WHERE %SESSION_ctxActBpCptrListAgregat% = '1'
+									 AND  c.xNature='CourrierMailAValider'
+									 AND 	c.fkclient= %SESSION_ClientId%
+									 AND 	c.xType='BpCptrDoss'
+									 AND 	(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1) = ''  OR u.grp_id=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1))
+									 AND  (ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2) = ''  OR (Length(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))>0 AND c.fkUser=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2)) 									     )
+									 AND 	('%SESSION_ctxActBpCptrListType%' = ''  OR '%SESSION_ctxActBpCptrListType%' = 'CourrierMailAValider')
+									GROUP BY  c.fkclient, c.ordre, c.xNature, c.fkuser,u.denomination_NP_initiale,
+									c.LibelleLong, u.grp_id, gr.LibelleCourt
+
+									SELECT nm.ordre, nm.name, CONCAT(nm.ordre,'|', c.fkclient,'|',IFNULL(u.grp_id,''),'|',IFNULL(dc.fkValideur,'')) as id_tableau, IFNULL(gr.LibelleCourt,'') as Groupe,
+                  IFNULL(u.denomination_NP_initiale,'') as Mandataire,nm.LibelleCourt as Compteur,SUM(c.Valeur) Valeur
+                  , CONCAT('{',IFNULL(CONCAT('"globalAction":"',REPLACE(REPLACE( nm.Filtre,'%%SESSION_UserId%%',IFNULL(dc.fkValideur,'')),'TRANS:','DOWN:'),'"'),''),'}') AS 'ICON_ACTION'
+									FROM bp_compteur c
+									LEFT JOIN nmbpcompteur  nm  ON nm.Name=c.xNature
+					        INNER JOIN do_dossier do ON (c.fkClient = do.fkClient AND c.fkDossier=do.Id)
+					        INNER JOIN dccourrieremis_completeread dc ON (c.fkClient = dc.fkClient AND c.fkDossier=dc.fkDossier)
+									LEFT JOIN peusers       u   ON (do.fkclient=u.fkclient AND dc.fkValideur=u.jos_users_id)
+									LEFT JOIN bp_groupe     gr  ON (u.fkclient=gr.fkclient AND u.grp_id=gr.id)
+									WHERE  %SESSION_ctxActBpCptrListAgregat% = '1'
+									 AND  c.xNature='CourrierMailAValider' -- and dc.fkValideur is not null ?
+									 AND 	c.fkclient=%SESSION_ClientId%
+									 AND 	c.xType='BpCptrDoss'
+									 AND  c.Valeur>0
+									 AND  c.TopSuppr=0
+									 AND 	(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1) = ''  OR u.grp_id=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1))
+									 AND  (ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2) = ''  OR (Length(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))>0 AND c.fkUser=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2)) 									     )
+									 AND 	('%SESSION_ctxActBpCptrListType%' = ''  OR '%SESSION_ctxActBpCptrListType%' = 'CourrierMailAValider')
+									GROUP BY c.fkclient, ordre, name, dc.fkValideur,u.denomination_NP_initiale, nm.LibelleCourt, u.grp_id, gr.LibelleCourt
+
+									UNION
+									-- DocAAffecter
+								  SELECT nm.ordre, nm.name, CONCAT(nm.ordre,'|', c.fkclient,'|',IFNULL(pe.grp_id,''),'|',c.fkUser) as id_tableau, '' as Groupe, -- pe.grp_LibelleCourt as Groupe,
+									pe.denomination_NP_initiale as Mandataire, nm.LibelleCourt as Compteur, c.Valeur
+									-- , REPLACE( nm.Filtre,'%%SESSION_UserId%%',c.fkUser) AS 'META_NAVIGATION'
+									, CONCAT('{',IFNULL(CONCAT('"globalAction":"',REPLACE(REPLACE( nm.Filtre,'%%SESSION_UserId%%',c.fkUser),'TRANS:','DOWN:'),'"'),''),'}') AS 'ICON_ACTION'
+									FROM bp_compteur c
+								  LEFT JOIN nmbpcompteur nm ON nm.Name=c.xNature
+								  LEFT JOIN peusers pe ON (c.fkClient=pe.fkClient and c.fkUser=pe.jos_users_id)
+								  WHERE  %SESSION_ctxActBpCptrListAgregat% = '1'
+							 		AND  c.xNature='DocAAffecter'
+									AND  c.fkClient=%SESSION_ClientId%
+									AND  c.Valeur>0
+									AND  c.TopSuppr=0
+	  							AND ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1) = ''
+								  AND (   ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2) = ''
+											OR (Length(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))>0 AND c.fkUser=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))
+									    )
+									AND ('%SESSION_ctxActBpCptrListType%' = '' OR '%SESSION_ctxActBpCptrListType%' = 'DocAAffecter')
+								  AND c.xType='CptrUser'
+
+									UNION
+									-- DocATraiter
+								  SELECT nm.ordre, nm.name, CONCAT(nm.ordre,'|', c.fkclient,'|',IFNULL(pe.grp_id,''),'|',c.fkUser) as id_tableau, '' as Groupe, -- pe.grp_LibelleCourt as Groupe,
+									pe.denomination_NP_initiale as Mandataire, nm.LibelleCourt as Compteur, c.Valeur
+									-- , REPLACE( nm.Filtre,'%%SESSION_UserId%%',c.fkUser) AS 'META_NAVIGATION'
+									, CONCAT('{',IFNULL(CONCAT('"globalAction":"',REPLACE(REPLACE( nm.Filtre,'%%SESSION_UserId%%',c.fkUser),'TRANS:','DOWN:'),'"'),''),'}') AS 'ICON_ACTION'
+									FROM bp_compteur c
+								  LEFT JOIN nmbpcompteur nm ON nm.Name=c.xNature
+								  LEFT JOIN peusers pe ON (c.fkClient=pe.fkClient and c.fkUser=pe.jos_users_id)
+								  WHERE  %SESSION_ctxActBpCptrListAgregat% = '1'
+							 		AND  c.xNature='DocATraiter'
+									AND  c.fkClient=%SESSION_ClientId%
+									AND  c.Valeur>0
+									AND  c.TopSuppr=0
+	  							AND ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1) = ''
+								  AND ( ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2) = ''
+												OR (Length(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))>0 AND c.fkUser=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))
+									    )
+									AND ('%SESSION_ctxActBpCptrListType%' = '' OR '%SESSION_ctxActBpCptrListType%' = 'DocATraiter')
+								  AND c.xType='CptrUser'
+
+									UNION
+									-- MailMPNonLu
+									SELECT nm.ordre, nm.name, CONCAT(nm.ordre,'|', c.fkclient,'|',IFNULL(u.grp_id,''),'|',u.jos_users_id) as id_tableau, IFNULL(gr.LibelleCourt,'') as Groupe
+                  , u.denomination_NP_initiale as Mandataire,nm.LibelleCourt as Compteur,SUM(c.Valeur) Valeur
+                  , CONCAT('{',IFNULL(CONCAT('"globalAction":"',REPLACE(REPLACE( nm.Filtre,'%%SESSION_UserId%%',u.jos_users_id),'TRANS:','DOWN:'),'"'),''),'}') AS 'ICON_ACTION'
+									FROM bp_compteur c
+									LEFT JOIN nmbpcompteur  nm  ON nm.Name=c.xNature
+									INNER JOIN do_dossier   do  ON (do.fkClient=c.fkClient AND do.Id=c.fkDossier)
+									INNER JOIN peusers      u   ON (c.fkclient=u.fkclient  AND ( do.fkUserTuteur   = u.jos_users_id
+																																						OR do.fkUserAdmin    = u.jos_users_id
+																																						OR do.fkUserCompta   = u.jos_users_id))
+									LEFT JOIN bp_groupe     gr  ON (u.fkclient=gr.fkclient AND u.grp_id=gr.id)
+									WHERE  %SESSION_ctxActBpCptrListAgregat% = '1'
+									 AND  c.xNature='MailMPNonLu'
+									 AND 	c.fkclient=%SESSION_ClientId%
+									 AND 	c.xType='BpCptrDoss'
+									 AND  c.Valeur>0
+									 AND  c.TopSuppr=0
+									 AND 	(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1) = ''  OR u.grp_id=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1))
+									 AND  (ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2) = ''  OR (Length(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))>0 AND c.fkUser=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2)) 									     )
+									 AND 	('%SESSION_ctxActBpCptrListType%' = ''  OR '%SESSION_ctxActBpCptrListType%' = 'MailMPNonLu')
+									GROUP BY c.fkclient,u.jos_users_id,u.denomination_NP_initiale, nm.LibelleCourt, grp_id, gr.LibelleCourt
+
+									UNION
+									-- RibAValider
+								  SELECT nm.ordre, nm.name, CONCAT(nm.ordre,'|', c.fkclient,'|',IFNULL(pe.grp_id,''),'|',c.fkUser) as id_tableau, '' as Groupe, -- pe.grp_LibelleCourt as Groupe,
+									 pe.denomination_NP_initiale as Mandataire,
+									nm.LibelleCourt as Compteur, c.Valeur
+									, CONCAT('{',IFNULL(CONCAT('"globalAction":"',REPLACE(REPLACE( nm.Filtre,'%%SESSION_UserId%%',c.fkUser),'TRANS:','DOWN:'),'"'),''),'}') AS 'ICON_ACTION'
+									FROM bp_compteur c
+								  LEFT JOIN nmbpcompteur nm ON nm.Name=c.xNature
+								  LEFT JOIN peusers pe ON (c.fkClient=pe.fkClient and c.fkUser=pe.jos_users_id)
+								  WHERE  %SESSION_ctxActBpCptrListAgregat% = '1'
+							 		AND  c.xNature='RibAValider'
+									AND  c.fkClient=%SESSION_ClientId%
+									AND  c.Valeur>0
+									AND  c.TopSuppr=0
+									AND  ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1) = ''
+	 							  AND ( ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2) = ''
+												OR (Length(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))>0 AND c.fkUser=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))
+									    )
+									AND ('%SESSION_ctxActBpCptrListType%' = '' OR '%SESSION_ctxActBpCptrListType%' = 'RibAValider')
+								  AND c.xType='CptrUser'
+
+									UNION
+									-- CompteEnAnomalie -> SoldeBancaireKO
+									SELECT nm.ordre, nm.name, CONCAT(nm.ordre,'|', c.fkclient,'|',IFNULL(u.grp_id,''),'|',u.jos_users_id) as id_tableau, IFNULL(gr.LibelleCourt,'') as Groupe
+                  , u.denomination_NP_initiale as Mandataire,nm.LibelleCourt as Compteur,SUM(c.Valeur) Valeur
+                  , CONCAT('{',IFNULL(CONCAT('"globalAction":"',REPLACE(REPLACE( nm.Filtre,'%%SESSION_UserId%%',u.jos_users_id),'TRANS:','DOWN:'),'"'),''),'}') AS 'ICON_ACTION'
+									FROM bp_compteur c
+									INNER JOIN nmbpcompteur  nm ON nm.Name=c.xNature
+									INNER JOIN do_dossier    do ON (do.fkClient=c.fkClient AND do.Id=c.fkDossier)
+									LEFT  JOIN peusers       u  ON (c.fkclient=u.fkclient AND (do.fkUserTuteur=u.jos_users_id OR do.fkUserCompta=u.jos_users_id))
+									LEFT  JOIN bp_groupe     gr ON (u.fkclient=gr.fkclient AND u.grp_id=gr.id)
+									WHERE  %SESSION_ctxActBpCptrListAgregat% = '1'
+									 AND  c.xNature='SoldeBancaireKO'
+									 AND 	c.fkclient=%SESSION_ClientId%
+									 AND 	c.xType='BpCptrDoss'
+									 AND  c.Valeur>0
+									 AND  c.TopSuppr=0
+									 AND 	(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1) = ''  OR u.grp_id=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1))
+									 AND  (ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2) = ''  OR (Length(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))>0 AND c.fkUser=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2)) 									     )
+									 AND 	('%SESSION_ctxActBpCptrListType%' = ''  OR '%SESSION_ctxActBpCptrListType%' = 'SoldeBancaireKO')
+									GROUP BY c.fkclient,u.jos_users_id,u.denomination_NP_initiale, nm.LibelleCourt, grp_id, gr.LibelleCourt
+
+									UNION
+									-- VirtAConfirmer
+								  SELECT nm.ordre, nm.name, CONCAT(nm.ordre,'|', c.fkclient,'|',IFNULL(pe.grp_id,''),'|',c.fkUser) as id_tableau, '' as Groupe -- pe.grp_LibelleCourt as Groupe
+									, pe.denomination_NP_initiale as Mandataire,nm.LibelleCourt as Compteur, c.Valeur
+									, CONCAT('{',IFNULL(CONCAT('"globalAction":"',REPLACE(REPLACE( nm.Filtre,'%%SESSION_UserId%%',c.fkUser),'TRANS:','DOWN:'),'"'),''),'}') AS 'ICON_ACTION'
+									FROM bp_compteur c
+								  LEFT JOIN nmbpcompteur nm ON nm.Name=c.xNature
+								  LEFT JOIN peusers pe ON (c.fkClient=pe.fkClient and c.fkUser=pe.jos_users_id)
+								  WHERE  %SESSION_ctxActBpCptrListAgregat% = '1'
+							 		AND  c.xNature='VirtAConfirmer'
+									AND  c.fkClient=%SESSION_ClientId%
+									AND  c.Valeur>0
+									AND  c.TopSuppr=0
+									AND  ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1) = ''
+	 							  AND ( ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2) = ''
+												OR (Length(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))>0 AND c.fkUser=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))
+									    )
+									AND ('%SESSION_ctxActBpCptrListType%' = '' OR '%SESSION_ctxActBpCptrListType%' = 'VirtAConfirmer')
+								  AND c.xType='CptrUser'
+
+									UNION
+									-- DossiersSansNIR
+								  SELECT  t_ordre.ordre, 'DossiersSansNIR' AS name, CONCAT(t_ordre.ordre,'|', do.fkclient,'|',IFNULL(do.fkGrpEquipe,''),'|',do.fkUserTuteur) as id_tableau, IFNULL(gr.LibelleLong,'') as Groupe
+									, pu.denomination_NP_initiale as Mandataire, 'Dossiers sans contrat de sécurité sociale' as Compteur, COUNT(do.id) Valeur
+                  ,CONCAT('{',IFNULL(CONCAT('"globalAction":"TRANS:/../act_BpCptr_List?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0#et#SESSION_UserTuteurId=',do.fkUserTuteur,'/act_AssTr_DossAbsSecuriteSociale_List"'),''),'}') AS 'ICON_ACTION'
+                  -- ,CONCAT('{',IFNULL(CONCAT('"globalAction":"TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_AssTr_DossAbsSecuriteSociale_List?POST_UserTuteurId=',do.fkUserTuteur,'"'),''),'}') AS 'ICON_ACTION'
+								  FROM do_dossier do
+								  LEFT JOIN (
+										SELECT fkClient,fkDossier,reference
+										FROM   ob_obligation
+										WHERE  xNature='ObSecuriteSociale'
+										AND    reference IS NOT NULL
+									)t ON (do.fkClient=t.fkClient AND do.id=t.fkDossier)
+								  INNER JOIN 	peprotegee_completeread 				pe 	ON (do.fkClient=pe.fkClient 	AND do.id=pe.fkDossier AND do.fkPersProtegee=pe.id)
+								  INNER JOIN 	obmesureprotection_completeread obm ON (do.fkClient=obm.fkClient 	AND do.id=obm.fkDossier)
+								  INNER JOIN 	(SELECT MAX(ordre)+1 ordre  FROM nmbpcompteur) t_ordre
+								  LEFT JOIN 	bp_groupe 											gr 	ON (do.fkClient=gr.fkClient 	AND do.fkGrpEquipe=gr.id)
+							    LEFT JOIN   peusers                         pu  ON (do.fkClient=pu.fkClient   AND do.fkUserTuteur=pu.jos_users_id)
+								  WHERE %SESSION_ctxActBpCptrListAgregat% = '1'
+									AND 	t.fkDossier IS NULL AND ( obm.DateEcheance IS NULL OR obm.DateEcheance>now())
+								  AND   ( obm.xType like 'ObTutelle%%' OR obm.xType LIKE 'ObCur%%')
+								--	AND ( obm.xType like 'ObTutelle%' OR obm.xTypeLibCourt='CR')
+								  AND 	(NOW() - INTERVAL 3 MONTH) > obm.DateAudience
+								  AND 	do.fkclient=%SESSION_ClientId%
+									AND 	(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1) = '' OR do.fkGrpEquipe=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1))
+									AND ( ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2) = ''
+												OR (Length(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))>0 AND do.fkUserTuteur=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))
+									    )
+									AND 	('%SESSION_ctxActBpCptrListType%' = '' OR '%SESSION_ctxActBpCptrListType%' = 'DossiersSansNIR')
+								  GROUP BY t_ordre.ordre, name, do.fkclient, do.fkGrpEquipe,do.fkUserTuteur
+
+								UNION
+								-- DossiersSansMRH --  Assurance Multi-Risques Habitation
+								SELECT t_ordre.ordre, 'DossiersSansMRH_ACTIF' AS name, CONCAT(t_ordre.ordre,'|', do.fkclient,'|',IFNULL(do.fkGrpEquipe,''),'|',do.fkUserTuteur) as id_tableau, IFNULL(gr.LibelleLong,'') as Groupe
+								, pu.denomination_NP_initiale as Mandataire, 'Dossiers sans contrat de Multi-risques Habitation' as Compteur, COUNT(do.id) Valeur
+								,CONCAT('{',IFNULL(CONCAT('"globalAction":"TRANS:/../act_BpCptr_List?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0#et#SESSION_UserTuteurId=',do.fkUserTuteur,'/act_AssTr_DossAbsAssurance_MRH_List"'),''),'}') AS 'ICON_ACTION'
+								-- ,CONCAT('{',IFNULL(CONCAT('"globalAction":"TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_AssTr_DossAbsAssurance_MRH_List?POST_UserTuteurId=',do.fkUserTuteur,'"'),''),'}') AS 'ICON_ACTION'
+								FROM do_dossier do
+								LEFT JOIN (
+									SELECT fkClient,fkDossier,reference
+									FROM   ob_obligation
+									WHERE  xNature='ObAssurMRH'
+									AND    reference IS NOT NULL
+								)t ON (do.fkClient=t.fkClient AND do.id=t.fkDossier)
+								INNER JOIN 	peprotegee_completeread 				pe 	ON (do.fkClient=pe.fkClient 	AND do.id=pe.fkDossier AND do.fkPersProtegee=pe.id)
+								INNER JOIN 	obmesureprotection_completeread obm ON (do.fkClient=obm.fkClient 	AND do.id=obm.fkDossier)
+								INNER JOIN 	(SELECT MAX(ordre)+2 ordre  FROM nmbpcompteur) t_ordre
+								LEFT JOIN 	bp_groupe 											gr 	ON (do.fkClient=gr.fkClient 	AND do.fkGrpEquipe=gr.id)
+								LEFT JOIN   peusers                         pu  ON (do.fkClient=pu.fkClient   AND do.fkUserTuteur=pu.jos_users_id)
+								WHERE %SESSION_ctxActBpCptrListAgregat% = '1'
+								AND 	t.fkDossier IS NULL AND ( obm.DateEcheance IS NULL OR obm.DateEcheance>now())
+								AND   ( obm.xType like 'ObTutelle%%' OR obm.xType LIKE 'ObCur%%')
+							  --	AND ( obm.xType like 'ObTutelle%' OR obm.xTypeLibCourt='CR')
+								AND 	(NOW() - INTERVAL 3 MONTH) > obm.DateAudience
+								AND 	do.fkclient=%SESSION_ClientId%
+								AND 	(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1) = '' OR do.fkGrpEquipe=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1))
+								AND ( ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2) = ''
+											OR (Length(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))>0 AND do.fkUserTuteur=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))
+										)
+								AND 	('%SESSION_ctxActBpCptrListType%' = '' OR '%SESSION_ctxActBpCptrListType%' = 'DossiersSansMRH_ACTIF')
+								GROUP BY t_ordre.ordre, name, do.fkclient, do.fkGrpEquipe,do.fkUserTuteur
+
+								UNION
+								-- DossiersSans RC ACTIF --  Assurance Responsabilité Civile
+								SELECT t_ordre.ordre, 'DossiersSansRC_ACTIF' AS name, CONCAT(t_ordre.ordre,'|', do.fkclient,'|',IFNULL(do.fkGrpEquipe,''),'|',do.fkUserTuteur) as id_tableau, IFNULL(gr.LibelleLong,'') as Groupe
+								, pu.denomination_NP_initiale as Mandataire, 'Dossiers sans contrat de Responsabilité Civile' as Compteur, COUNT(do.id) Valeur
+								,CONCAT('{',IFNULL(CONCAT('"globalAction":"TRANS:/../act_BpCptr_List?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0#et#SESSION_UserTuteurId=',do.fkUserTuteur,'/act_AssTr_DossAbsAssurance_RC_List"'),''),'}') AS 'ICON_ACTION'
+								-- ,CONCAT('{',IFNULL(CONCAT('"globalAction":"TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_AssTr_DossAbsAssurance_RC_List?POST_UserTuteurId=',do.fkUserTuteur,'"'),''),'}') AS 'ICON_ACTION'
+								FROM do_dossier do
+								LEFT JOIN (
+									SELECT fkClient,fkDossier,reference
+									FROM   ob_obligation
+									WHERE  xNature='ObAssurRCMP'
+									AND    reference IS NOT NULL
+								)t ON (do.fkClient=t.fkClient AND do.id=t.fkDossier)
+								INNER JOIN 	peprotegee_completeread 				pe 	ON (do.fkClient=pe.fkClient 	AND do.id=pe.fkDossier AND do.fkPersProtegee=pe.id)
+								INNER JOIN 	obmesureprotection_completeread obm ON (do.fkClient=obm.fkClient 	AND do.id=obm.fkDossier)
+								INNER JOIN 	(SELECT MAX(ordre)+3 ordre  FROM nmbpcompteur) t_ordre
+								LEFT JOIN 	bp_groupe 											gr 	ON (do.fkClient=gr.fkClient 	AND do.fkGrpEquipe=gr.id)
+								LEFT JOIN   peusers                         pu  ON (do.fkClient=pu.fkClient   AND do.fkUserTuteur=pu.jos_users_id)
+								WHERE %SESSION_ctxActBpCptrListAgregat% = '1'
+								AND 	t.fkDossier IS NULL AND ( obm.DateEcheance IS NULL OR obm.DateEcheance>now())
+								AND   ( obm.xType like 'ObTutelle%%' OR obm.xType LIKE 'ObCur%%')
+							--	AND ( obm.xType like 'ObTutelle%' OR obm.xTypeLibCourt='CR')
+								AND 	(NOW() - INTERVAL 3 MONTH) > obm.DateAudience
+								AND 	do.fkclient=%SESSION_ClientId%
+								AND 	(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1) = '' OR do.fkGrpEquipe=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1))
+								AND ( ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2) = ''
+											OR (Length(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))>0 AND do.fkUserTuteur=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))
+										)
+								AND 	('%SESSION_ctxActBpCptrListType%' = '' OR '%SESSION_ctxActBpCptrListType%' = 'DossiersSansRC_ACTIF')
+								GROUP BY t_ordre.ordre, name, do.fkclient, do.fkGrpEquipe,do.fkUserTuteur
+
+								UNION
+								-- DossiersAvecComptesAvecSoldeMin --  Sur toutes les natures de compte sauf les comptes de crédit.
+								  SELECT ordre, 'DossiersAvecComptesAvecSoldeMin' AS name, CONCAT(ordre,'|', t.fkclient,'|',IFNULL(t.grp_id,''),'|',fkUser) as id_tableau,
+										grp_LibelleLong as Groupe, Mandataire,
+										CONCAT('Dossiers avec comptes avec solde inférieur à ',list_seuil,'€') AS Compteur
+										-- 'Dossiers avec comptes avec solde inférieur à SESSION_seuilDossiersAvecComptesAvecSoldeMin€' AS Compteur
+										-- , COUNT(t.fkdossier) Valeur
+										, CONCAT(  COUNT(t.fkdossier), ' (', sum(t.nb_comptes), ' compte',if(sum(t.nb_comptes)>1,'s',''),')') AS Valeur
+										, CONCAT('{',IFNULL(CONCAT('"globalAction":"TRANS:/../act_BpCptr_List?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0#et#SESSION_UserTuteurId=',fkUser,'/act_AssTr_CpteBanqueSoldeMin_List"'),''),'}') AS 'ICON_ACTION'
+									FROM (
+								    SELECT t_ordre.ordre,t.fkclient,t.fkUser,t.fkdossier,t.grp_id,count(t.fkcompte) AS nb_comptes, GROUP_CONCAT(DISTINCT(t.seuil) SEPARATOR '€; ') AS list_seuil,
+										 	Mandataire,
+								    	IFNULL(gr.LibelleCourt,'') AS grp_LibelleCourt, IFNULL(gr.LibelleLong,'') AS grp_LibelleLong FROM (
+								      SELECT obcbc.fkclient,do.fkGrpEquipe AS grp_id, do.fkUserTuteur AS fkUser,pu.denomination_NP_initiale as Mandataire,
+								      obcbc.fkdossier, obcbc.id as fkcompte, obcbc.CleComptable, obcbc.Intitule, obcbc.RIB ,SUM(cpta.MontantDebit-cpta.MontantCredit) solde
+											,ValeurPreference_v3(do.fkUserTuteur,obcbc.fkclient,do.fkEntite,do.id,'CpteBanqueSoldeMin','STD') AS seuil
+								      FROM obcomptebancaire_completeread obcbc
+								      inner join nmcptebqtype                 type ON (obcbc.xNature=type.Name)
+								      INNER JOIN cpta_ecriturecomptable       cpta ON (obcbc.fkClient=cpta.fkClient AND obcbc.fkDossier=cpta.fkDossier AND obcbc.CleComptable=cpta.xCleComptable)
+								      INNER JOIN do_dossier                   do   ON (obcbc.fkClient=do.fkClient AND obcbc.fkDossier=do.id)
+								      INNER JOIN 	peprotegee_completeread 		pe 	 ON (do.fkClient=pe.fkClient 	AND do.id=pe.fkDossier AND do.fkPersProtegee=pe.id)
+											LEFT JOIN   peusers                     pu  ON (do.fkClient=pu.fkClient   AND do.fkUserTuteur=pu.jos_users_id)
+								      WHERE %SESSION_ctxActBpCptrListAgregat% = '1'
+											AND obcbc.fkClient=%SESSION_ClientId%
+								      AND obcbc.DateFin IS NULL AND do.topArchive=0
+								      AND obcbc.xType='ObCompteBancaire' AND type.Groupe='Compte bancaire' AND type.TopObsolete=0 AND type.Name !='CCarte'
+											AND 	(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1) = '' OR do.fkGrpEquipe=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1))
+											AND ( ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2) = ''
+														OR (Length(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))>0 AND do.fkUserTuteur=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))
+											    )
+											AND 	('%SESSION_ctxActBpCptrListType%' = '' OR '%SESSION_ctxActBpCptrListType%' = 'DossiersAvecComptesAvecSoldeMin')
+								      GROUP BY seuil, obcbc.fkclient,fkUser, obcbc.fkdossier, obcbc.id, obcbc.CleComptable, obcbc.Intitule, obcbc.RIB
+											HAVING seuil>solde
+								      -- HAVING SESSION_seuilDossiersAvecComptesAvecSoldeMin>solde
+								      order by obcbc.fkclient,fkUser, obcbc.fkdossier
+								    )t
+								    LEFT JOIN 	bp_groupe 									gr 	 ON (t.fkClient=gr.fkClient 	AND t.grp_id=gr.id)
+								    INNER JOIN 	(SELECT MAX(ordre)+4 ordre  FROM nmbpcompteur) t_ordre
+								    group by t.fkclient, t.fkdossier, t.fkUser, Mandataire, grp_LibelleCourt, grp_LibelleLong
+								  )t group by t.fkclient, t.fkUser, Mandataire, t.grp_id, t.grp_LibelleCourt, t.grp_LibelleLong
+
+									UNION
+									-- DossiersAvecComptesAvecSoldeMax --  Sur toutes les natures de compte sauf les comptes de crédit.
+									  SELECT ordre, 'DossiersAvecComptesAvecSoldeMax' AS name, CONCAT(ordre,'|', t.fkclient,'|',IFNULL(t.grp_id,''),'|',fkUser) as id_tableau,
+											grp_LibelleLong as Groupe, Mandataire,
+											CONCAT('Dossiers avec comptes avec solde supérieur à ',list_seuil,'€') AS Compteur
+											-- 'Dossiers avec comptes avec solde supérieur à SESSION_seuilDossiersAvecComptesAvecSoldeMax€' AS Compteur,
+											-- COUNT(t.fkdossier) Valeur
+											, CONCAT(  COUNT(t.fkdossier), ' (', sum(t.nb_comptes), ' compte',if(sum(t.nb_comptes)>1,'s',''),')') AS Valeur
+											, CONCAT('{',IFNULL(CONCAT('"globalAction":"TRANS:/../act_BpCptr_List?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0#et#SESSION_UserTuteurId=',fkUser,'/act_AssTr_CpteBanqueSoldeMax_List"'),''),'}') AS 'ICON_ACTION'
+										FROM (
+									    SELECT t_ordre.ordre,t.fkclient,t.fkUser,t.fkdossier,t.grp_id,count(t.fkcompte) nb_comptes,GROUP_CONCAT(DISTINCT(t.seuil) SEPARATOR '€; ') AS list_seuil,
+												Mandataire,	IFNULL(gr.LibelleCourt,'') AS grp_LibelleCourt, IFNULL(gr.LibelleLong,'') AS grp_LibelleLong FROM (
+									      SELECT obcbc.fkclient,do.fkGrpEquipe AS grp_id, do.fkUserTuteur AS fkUser,pu.denomination_NP_initiale as Mandataire,
+									      obcbc.fkdossier, obcbc.id as fkcompte, obcbc.CleComptable, obcbc.Intitule, obcbc.RIB ,SUM(cpta.MontantDebit-cpta.MontantCredit) solde
+												,ValeurPreference_v3(do.fkUserTuteur,obcbc.fkclient,do.fkEntite,do.id,'CpteBanqueSoldeMax','STD') AS seuil
+									      FROM obcomptebancaire_completeread obcbc
+									      inner join nmcptebqtype                 type ON (obcbc.xNature=type.Name)
+									      INNER JOIN cpta_ecriturecomptable       cpta ON (obcbc.fkClient=cpta.fkClient AND obcbc.fkDossier=cpta.fkDossier AND obcbc.CleComptable=cpta.xCleComptable)
+									      INNER JOIN do_dossier                   do   ON (obcbc.fkClient=do.fkClient AND obcbc.fkDossier=do.id)
+									      INNER JOIN 	peprotegee_completeread 		pe 	 ON (do.fkClient=pe.fkClient 	AND do.id=pe.fkDossier AND do.fkPersProtegee=pe.id)
+												LEFT JOIN   peusers                     pu  ON (do.fkClient=pu.fkClient   AND do.fkUserTuteur=pu.jos_users_id)
+									      WHERE %SESSION_ctxActBpCptrListAgregat% = '1'
+												AND obcbc.fkClient=%SESSION_ClientId%
+									      AND obcbc.DateFin IS NULL AND do.topArchive=0
+									      AND obcbc.xType='ObCompteBancaire' AND type.Groupe='Compte bancaire' AND type.TopObsolete=0 AND type.Name !='CCarte'
+												AND 	(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1) = '' OR do.fkGrpEquipe=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1))
+												AND ( ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2) = ''
+															OR (Length(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))>0 AND do.fkUserTuteur=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))
+												    )
+												AND 	('%SESSION_ctxActBpCptrListType%' = '' OR '%SESSION_ctxActBpCptrListType%' = 'DossiersAvecComptesAvecSoldeMax')
+									      GROUP BY seuil, obcbc.fkclient,fkUser, obcbc.fkdossier, obcbc.id, obcbc.CleComptable, obcbc.Intitule, obcbc.RIB
+									      -- HAVING solde>SESSION_seuilDossiersAvecComptesAvecSoldeMax
+									      HAVING solde>seuil
+									      order by obcbc.fkclient,fkUser, obcbc.fkdossier
+									    )t
+									    LEFT JOIN 	bp_groupe 									gr 	 ON (t.fkClient=gr.fkClient 	AND t.grp_id=gr.id)
+									    INNER JOIN 	(SELECT MAX(ordre)+5 ordre  FROM nmbpcompteur) t_ordre
+									    group by t.fkclient, t.fkdossier, t.fkUser, Mandataire, grp_LibelleCourt, grp_LibelleLong
+									  )t group by t.fkclient, t.fkUser, Mandataire, t.grp_id, t.grp_LibelleCourt, t.grp_LibelleLong
+*/
+
+						--	)t GROUP BY ordre, name, Groupe, Mandataire, Compteur
+
+						)t ORDER BY id_utilisateur
+
+          </sql>
+          <liste>id_utilisateur</liste>
+        </defautValue>
+
+        <defautValue for="liste_entite" liste="liste">
+          <sql>
+						SELECT CONCAT(ordre,'|',fkclient,'|',IFNULL(e_LibelleCourt,''),'|',name,'|',IFNULL(e_id,''),'') as id_entite,
+									 CONCAT(IFNULL(e_LibelleCourt,''), ' - ', IFNULL(e_LibelleLong,'')) as Entite, LibelleCourt as Compteur, Valeur, nbDossiers as 'Nb Dossiers',ICON_ACTION
+						FROM (
+							-- CourrierMailAValider
+							SELECT nm.ordre,nm.name, c.fkclient, e.id as e_id, nm.LibelleCourt, COUNT(d.id) as nbDossiers, SUM(c.Valeur) Valeur,
+							nm.Filtre , IFNULL(e.LibelleCourt,'') as e_LibelleCourt, IFNULL(e.LibelleLong,'') as e_LibelleLong,
+							CONCAT('{',IFNULL(CONCAT('"globalAction":"',REPLACE(REPLACE( Filtre,'%SESSION_UserId%',fkUser),'TRANS:','DOWN:'),'?SESSION_EntiteId_Mail=',e.id,'"'),''),'}')
+							 AS 'ICON_ACTION'
+							FROM bp_compteur c
+							LEFT JOIN nmbpcompteur  nm  ON nm.Name=c.xNature
+							INNER JOIN do_dossier    d   ON (c.fkclient=d.fkclient AND c.fkDossier=d.id)
+							INNER JOIN do_entite     e   ON (c.fkclient=e.fkclient AND d.fkEntite=e.id)
+							WHERE  %SESSION_ctxActBpCptrListAgregat% = '2'
+							 AND  c.xNature='CourrierMailAValider'
+							 AND 	c.fkclient=%SESSION_ClientId%
+							 AND 	c.xType='BpCptrDoss'
+							 AND  c.Valeur>0
+							 AND  c.TopSuppr=0
+							 AND 	(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1) = '' OR d.fkGrpEquipe=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1))
+							 AND ( ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2) = ''
+										 OR (Length(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))>0 AND d.fkUserTuteur=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))
+									 )
+							 AND 	(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 3) = ''  OR e.id=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 3))
+							 AND 	('%SESSION_ctxActBpCptrListType%' = '' OR '%SESSION_ctxActBpCptrListType%' = 'CourrierMailAValider')
+							GROUP BY nm.ordre, nm.name, c.fkclient, nm.LibelleCourt, d.fkEntite, nm.Filtre, e_LibelleCourt, e_LibelleLong
+/*
+							UNION
+							-- MailMPNonLu
+							SELECT ordre,name,fkclient,e_id,LibelleCourt,nbDossiers,Valeur,Filtre,e_LibelleCourt,e_LibelleLong,CONCAT(
+                  SUBSTRING(ICON_ACTION,1,INSTR(ICON_ACTION,'SESSION_FiltreName=')-1)
+                  ,'SESSION_FiltreName=',e_id
+                  ,SUBSTRING(ICON_ACTION, INSTR(ICON_ACTION,'SESSION_FiltreName=')+LENGTH('SESSION_FiltreName='))
+                 ) AS ICON_ACTION
+                 FROM
+							(
+								SELECT nm.ordre,nm.name, c.fkclient, e.id as e_id, nm.LibelleCourt, COUNT(d.id) as nbDossiers, SUM(c.Valeur) Valeur,
+								nm.Filtre , IFNULL(e.LibelleCourt,'') as e_LibelleCourt, IFNULL(e.LibelleLong,'') as e_LibelleLong,
+								CONCAT('{',IFNULL(CONCAT('"globalAction":"',REPLACE(REPLACE( Filtre,'%SESSION_UserId%',fkUser),'TRANS:','DOWN:'),'"'),''),'}')
+								 AS 'ICON_ACTION'
+								FROM bp_compteur c
+								LEFT JOIN nmbpcompteur  nm  ON nm.Name=c.xNature
+								INNER JOIN do_dossier    d   ON (c.fkclient=d.fkclient AND c.fkDossier=d.id)
+								INNER JOIN do_entite     e   ON (c.fkclient=e.fkclient AND d.fkEntite=e.id)
+								WHERE  %SESSION_ctxActBpCptrListAgregat% = '2'
+								 AND  c.xNature='MailMPNonLu'
+								 AND 	c.fkclient=%SESSION_ClientId%
+								 AND 	c.xType='BpCptrDoss'
+								 AND  c.Valeur>0
+								 AND  c.TopSuppr=0
+								 AND 	(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1) = '' OR d.fkGrpEquipe=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1))
+								 AND ( ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2) = ''
+											 OR (Length(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))>0 AND d.fkUserTuteur=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))
+										 )
+								 AND 	(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 3) = ''  OR e.id=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 3))
+								 AND 	('%SESSION_ctxActBpCptrListType%' = '' OR '%SESSION_ctxActBpCptrListType%' = 'MailMPNonLu')
+								GROUP BY nm.ordre, nm.name, c.fkclient, nm.LibelleCourt, d.fkEntite, nm.Filtre, e_LibelleCourt, e_LibelleLong
+							) t
+
+							UNION
+							-- CompteEnAnomalie -> SoldeBancaireKO
+							SELECT ordre,name,fkclient,e_id,LibelleCourt,nbDossiers,Valeur,Filtre,e_LibelleCourt,e_LibelleLong,CONCAT(
+                  SUBSTRING(ICON_ACTION,1,INSTR(ICON_ACTION,'SESSION_FiltreName=')-1)
+                  ,'SESSION_FiltreName=',e_id
+                  ,SUBSTRING(ICON_ACTION, INSTR(ICON_ACTION,'SESSION_FiltreName=')+LENGTH('SESSION_FiltreName='))
+                 ) AS ICON_ACTION
+                 FROM
+							(
+								SELECT nm.ordre,nm.name, c.fkclient, e.id as e_id, nm.LibelleCourt, COUNT(d.id) as nbDossiers, SUM(c.Valeur) Valeur,
+								nm.Filtre , IFNULL(e.LibelleCourt,'') as e_LibelleCourt, IFNULL(e.LibelleLong,'') as e_LibelleLong,
+								CONCAT('{',IFNULL(CONCAT('"globalAction":"',REPLACE(REPLACE( Filtre,'%SESSION_UserId%',fkUser),'TRANS:','DOWN:'),'"'),''),'}')
+								 AS 'ICON_ACTION'
+								FROM bp_compteur c
+								LEFT JOIN nmbpcompteur  nm  ON nm.Name=c.xNature
+								INNER JOIN do_dossier    d   ON (c.fkclient=d.fkclient AND c.fkDossier=d.id)
+								INNER JOIN do_entite     e   ON (c.fkclient=e.fkclient AND d.fkEntite=e.id)
+								WHERE  %SESSION_ctxActBpCptrListAgregat% = '2'
+								 AND  c.xNature='SoldeBancaireKO'
+								 AND 	c.fkclient=%SESSION_ClientId%
+								 AND 	c.xType='BpCptrDoss'
+								 AND  c.Valeur>0
+								 AND  c.TopSuppr=0
+								 AND 	(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1) = '' OR d.fkGrpEquipe=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1))
+								 AND ( ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2) = ''
+											 OR (Length(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))>0 AND d.fkUserTuteur=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))
+										 )
+								 AND 	(ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 3) = ''  OR e.id=ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 3))
+								 AND 	('%SESSION_ctxActBpCptrListType%' = '' OR '%SESSION_ctxActBpCptrListType%' = 'SoldeBancaireKO')
+								GROUP BY nm.ordre, nm.name, c.fkclient, nm.LibelleCourt, d.fkEntite, nm.Filtre, e_LibelleCourt, e_LibelleLong
+							) t
+*/
+
+						)t ORDER BY id_entite
+          </sql>
+          <liste>id_entite</liste>
+        </defautValue>
+
+			</champsTexte>
+    </defaultValues>
+
+  <defautValuesHtml>
+    <defautValue for="Filtre">
+      <sql>
+  SELECT IF( ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1) = ''
+         , 'Toutes'
+         , (SELECT CONCAT(IFNULL(LibelleCourt,''), ' - ', IFNULL(LibelleLong,''))
+              FROM bp_groupe
+              WHERE fkClient=%SESSION_ClientId%
+                AND Id = ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 1))
+         ) AS v_Equipe
+     , IF( ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2) = ''
+         , 'Tous'
+         , (SELECT CONCAT(IFNULL(usr.trigramme,''), ' (', IFNULL(usr.denomination_NP,'-'),')')
+              FROM peusers usr
+              WHERE usr.fkClient = %SESSION_ClientId%
+                AND usr.jos_users_id = ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 2))
+         ) AS v_User
+     , IF( ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 3) = ''
+         , 'Toutes'
+         , (SELECT CONCAT(IFNULL(LibelleCourt,''), ' - ', IFNULL(LibelleLong,''))
+              FROM do_entite
+              WHERE fkClient=%SESSION_ClientId%
+                AND Id = ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 3))
+         ) AS v_Entite
+
+     /*, IF( ExtractString('%SESSION_ctxActBpCptrListFiltre%', '|', 3) = ''
+         , 'Tous'
+         , ExtractString('%SESSION_ctxActCliSuivActivAASyntListFiltre%', '|', 3)
+         ) AS v_NatureGroupe*/
+     /*, IF( ExtractString('%SESSION_ctxActCliSuivActivAASyntListFiltre%', '|', 4) = ''
+         , 'Tous'
+         , (SELECT LibelleLong
+              FROM nmbptachenature
+              WHERE (fkClient=%SESSION_ClientId% OR fkClient=0)
+                AND Name=ExtractString('%SESSION_ctxActCliSuivActivAASyntListFiltre%', '|', 4))
+         ) AS v_Nature*/
+     , IF( %SESSION_ctxActBpCptrListAgregat% = '1'
+         , 'par utilisateur'
+         , IF( %SESSION_ctxActBpCptrListAgregat% = '2'
+		         , 'par entite'
+		         , 'par équipe'
+		         )
+         ) AS v_AgregatUser
+     /*, IF( ExtractString('%SESSION_ctxActCliSuivActivAASyntListFiltre%', '|', 6) = '1'
+         , 'par nature de tâche'
+         , 'par groupe de natures de tâche'
+         ) AS v_AgregatTache*/
+      , CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+          , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+          , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+          , ' ; ctxActBpCptrListFiltre=', IFNULL('%SESSION_ctxActBpCptrListFiltre%','null')
+          -- , ' ; ctxActAssConFlReglerFiltre=', IFNULL('%SESSION_ctxActBpCptrListFiltre%','null') -- ????
+          ) AS v_session
+;
+      </sql>
+      <html>
+        <div class="font_default_color">
+          <table style="width:80%;border-collapse:collapse; border: 0px solid; margin:auto;">
+            <tr>
+              <td style="width:10%;padding:5px;">Agrégat :</td>
+              <td style="width:30%;padding:5px;"><b><var>v_AgregatUser</var></b></td>
+              <td style="width:30%;padding:5px;"><b><var> </var></b></td>
+              <!--<td style="width:30%;padding:5px;"><b><var>v_AgregatTache</var></b></td>-->
+            </tr>
+          </table>
+          <table style="width:80%;border-collapse:collapse; border: 0px solid; margin:auto;">
+            <tr>
+              <td style="width:10%;padding:5px;">Filtre :</td>
+              <td style="width:30%;padding:5px;">Equipe : <b><var>v_Equipe</var></b></td>
+              <td style="width:30%;padding:5px;">Entité : <b><var>v_Entite</var></b></td>
+              <!--<td style="width:30%;padding:5px;">Groupe de natures de tâche : <b><var>v_NatureGroupe</var></b></td>-->
+            </tr>
+            <tr>
+              <td style="width:10%;padding:5px;"></td>
+              <td style="width:30%;padding:5px;">Utilisateur : <b><var>v_User</var></b></td>
+              <!--<td style="width:30%;padding:5px;">Nature de tâche : <b><var>v_Nature</var></b></td>-->
+            </tr>
+          </table>
+<!--           <p><var>v_session</var></p>    -->
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+    <!-- ____________________  SQL de definition des listes de liens __________________________ -->
+    <liens/>
+    <!-- ___________________________    SQL des actions     ___________________________________ -->
+    <!--<actions>
+      <submitSauver>
+        <validation>
+          <sql>
+          CALL PS_Charge_4_VariableSession_Val(@xml
+          , 'ctxActCliSuivActivAASyntListFiltre'
+          , CONCAT_WS('|'
+                  ,IFNULL(%FIELD_e_filtreNature%,'')
+                  )
+          , NULL, NULL
+          , NULL, NULL
+          , NULL, NULL);
+          SELECT @xml;
+          </sql>
+        </validation>
+      </submitSauver>
+    </actions>-->
+  </formConfigSql>
+
+  <!--  _____________________________________________________________________
+            Mise en page du formulaire
+    _____________________________________________________________________ -->
+  <formConfigLayout>
+    <gauche>
+      <nouvellesActions>
+      </nouvellesActions>
+      <dossiers>
+          <input libelle="------ PILOTAGE ACTIVITE ------" 	lien="TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_CliTableauBord"/>
+          <input libelle="Répartition par MJPM" 						lien="TRANS:/../act_AssTr_DossParMjpmSynt_List?SESSION_FiltreName="/>
+          <input libelle="Statistiques DDETS" 								lien="TRANS:/../act_CliStatDDCS_List"/>
+          <input libelle="Suivi d'activité" 								lien="TRANS:/../act_CliSuivActivAASynt_List"/>
+          <input libelle="Check-lists de mon équipe" 				lien="TRANS:/../act_BpCptr_Equipes_List?SESSION_ProcessName=prc_BpCptr#et#SESSION_ctxActBpCptrListEquipesFiltre=%SESSION_GroupeId%||"/>
+          <input libelle="Mes check-lists" 									lien="TRANS:/../act_BpCptr_Users_List?SESSION_ProcessName=prc_BpCptr#et#SESSION_ctxActBpCptrListUsersFiltre=%SESSION_GroupeId%|%SESSION_UserId%|-1||"/>
+					<!--
+          <input libelle="Compteurs d'act. - Equipe" 				lien="TRANS:/../act_BpCptr_List?SESSION_ctxActBpCptrListAgregat=0#et#SESSION_ctxActBpCptrListType="/>
+          <input libelle="Compteurs d'act. - Utilisateur" 	lien="TRANS:/../act_BpCptr_List?SESSION_ctxActBpCptrListAgregat=1#et#SESSION_ctxActBpCptrListType="/>
+          <input libelle="Compteurs d'act. - Entité"				lien="TRANS:/../act_BpCptr_List?SESSION_ctxActBpCptrListAgregat=2#et#SESSION_ctxActBpCptrListType="/>-->
+          <!--<input libelle="Compteurs d'act. - Equipe" 				lien="TRANS:/../act_BpCptr_List?SESSION_ctxActBpCptrListFiltre=|||0|"/>
+          <input libelle="Compteurs d'act. - Utilisateur" 	lien="TRANS:/../act_BpCptr_List?SESSION_ctxActBpCptrListFiltre=|||1|"/>
+          <input libelle="Compteurs d'act. - Entité"				lien="TRANS:/../act_BpCptr_List?SESSION_ctxActBpCptrListFiltre=|||2|"/>-->
+      </dossiers>
+      <archives>
+      </archives>
+    </gauche>
+    <zone titre="Compteurs d'activité" id="zone1">
+      <groupement>
+   <!-- <input id="variables_session" type="note" /> -->
+        <html id="Filtre" />
+      </groupement>
+      <groupement type="static">
+        <input id="e_ModifFiltre" bouton="bas">
+          <lienPopup libelle="Modifier le filtre" url="#" idForm="frm_BpCptr_Filtre" />
+        </input>
+      </groupement>
+    </zone>
+	  <zone titre="Compteurs Niveau MJPM" id="zone2">
+      <groupement>
+        <input id="liste_equipe"  liste="liste"  nom="id_equipe"/>
+      </groupement>
+      <groupement>
+	      <input id="liste_utilisateur" liste="liste"  nom="id_utilisateur"/>
+      </groupement>
+      <groupement>
+	      <input id="liste_entite"  liste="liste"  nom="id_entite"/>
+      </groupement>
+    </zone>
+  </formConfigLayout>
+</user>
+</localhost>
+</form>

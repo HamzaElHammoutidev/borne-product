@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+			<passageSession>
+				<nom>PersonneId,ObligationId,BienId,CompteBancaireId</nom>
+				<valeur>null,null,null,null</valeur>
+			</passageSession>
+
+      <!-- ______________________________________________________
+						Configuration Zend du formulaire
+			______________________________________________________ -->
+      <formConfig>
+        <name>frm_CliGestionTeletrans_100605</name>
+        <!-- L'id html du formulaire : <form id="...  -->
+        <method>post</method>
+        <elements>
+          <!-- Eléments de la zone ZONE1  -->
+		  		<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+		  
+		  <note_01>
+		  	<type>textarea</type>
+			<options>
+				<readonly/>
+				<value>Ce menu vous permet de gérer vos télétransmissions :
+
+- Saisie, validation et envoi programmé de virements
+- Liste des comptes bancaires ayant des opérations récupérées auprès de la banque et en attente d'import (car le compte n'existe pas dans le logiciel) 
+- Paramétrage des liaisons avec les banques</value>
+				<cols>150</cols>
+				<rows>5</rows>
+			</options>
+		  </note_01>
+		  <note_02>
+		  	<type>textarea</type>
+			<options>
+				<readonly/>
+				<value></value>
+				<cols>100</cols>
+				<rows>10</rows>
+			</options>
+		  </note_02>
+		  
+        </elements>
+      </formConfig>
+      <!-- ________________ Configuration "métier" spécifique du formulaire ________________________ -->
+      <formConfigSql>
+        <defaultValues>
+          <!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+          <champsTexte>
+          	<defautValue>
+				<sql>
+				<!-- ATTENTION Tous les champs rapportes par le SELECT doivent avoir un element de meme nom -->
+					SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+							, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+							, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+							, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+							, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+							, ' ; ObligationId=', IFNULL(%SESSION_ObligationId%,'null')
+							) AS variables_session;
+				</sql>
+			</defautValue>
+          </champsTexte>
+          <!-- _________________ SQL d'alimentation des listes de références _________________________ -->
+
+        </defaultValues>
+        <!-- ______________________	SQL d'alimentation des liens __________________________________ -->
+        <!--	<liens>
+				</liens>		-->
+        <!-- ______________________	SQL d'execution des actions ___________________________________ -->
+        <actions>
+          <submitValider>
+            <validation>
+            </validation>
+          </submitValider>
+        </actions>
+      </formConfigSql>
+      <!-- _________________________________________________________________________
+							Mise en page du formulaire
+			______________________________________________________________________________ -->
+      <formConfigLayout>
+
+      	<gauche>
+					<nouvellesActions>
+						<input libelle="Virmt. - Saisir des virements" lien="TRANS://..//act_VirementChoixCpte_List" />
+						<input libelle="Virmt. - Virement multiple" lien="TRANS://..//act_AssCpta_MultiVirt" />
+						<input libelle="Virmt. - A Valider MJPM" lien="TRANS://..//act_VirementAValiderMjpm_List" />
+						<input libelle="Virmt. - A Valider hiérarchie" lien="TRANS://..//act_VirementAValiderSup_List" />
+						<input libelle="Virmt. - A Valider pour envoi" lien="TRANS://..//act_VirementAValider_List" />
+						<input libelle="Virmt. - Fax à envoyer" lien="TRANS://..//act_VirementFaxAEnvoyer_List" />
+					</nouvellesActions>
+					<dossiers>
+						<input libelle="Virmt. - Saisis" lien="TRANS://..//act_VirementSaisi_List" />
+						<input libelle="Virmt. - Validés" lien="TRANS://..//act_VirementValide_List" />
+						<input libelle="Virmt. - Envoyés (par remise)" lien="TRANS://..//act_LoRemiseVirt_List" />
+						<input libelle="Virmt. - Envoyés (tous)" lien="TRANS://..//act_VirementEnvoye_List" />
+						<input libelle="Virmt. - Non reçus en banque" lien="TRANS://..//act_VirementNonRecu_List" />
+						<input libelle="Virmt. - Délégations" lien="TRANS://..//act_BpOrgUsrUsr_List" />
+						<!-- <input libelle="Virmt. - Comptes autorisés" lien="TRANS://..//act_OcTeletransCpteVirt_List" /> -->
+						<input libelle="----------------------------------" lien="TRANS://..//act_CliGestionTeletrans" />
+						<input libelle="Rlv. - Opérations en attente" lien="TRANS://..//act_ImpEcEtape2_ListKO" />
+						<input libelle="Rlv. - Libellés non enrichis" lien="TRANS://..//act_CliGesBq_NonEnrichi_List" />
+						<input libelle="----------------------------------" lien="TRANS://..//act_CliGestionCptaPub" />
+						<input libelle="Comptabilité Publique" lien="TRANS://..//act_CliGestionCptaPub" />
+						<input libelle="Participation - Virt à valider" lien="TRANS:/../act_VirementAValider_List_AssCon" />
+						<input libelle="----------------------------------" lien="TRANS://..//act_CliGestionTeletrans" />
+            <input libelle="Vir.Pér. - Suivi d'avancement" lien="frm_AssTr_CpPat_SyntList" />
+            <input libelle="Vir.Pér. - Liste sur mes dossiers" lien="frm_AssTr_CpPat_UserList" />
+					</dossiers>
+	 			</gauche>
+        <zone titre="Télétransmission" id="zone1">
+          <groupement alignement="vertical">
+         <!-- 	<input id="variables_session" type="note" /> -->
+            <input id="note_01" type="note"/>
+          <!--   <input id="note_02" type="note"/>  -->
+          </groupement>
+        </zone>
+
+      </formConfigLayout>
+    </user>
+  </localhost>
+</form>

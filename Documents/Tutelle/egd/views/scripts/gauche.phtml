@@ -1,0 +1,207 @@
+<?php
+
+/*function executeRequete($table)
+{ $session = Zend_Registry::get('session');
+  $db = Zend_Db_Table_Abstract::getDefaultAdapter();
+  $logger = Zend_Registry::get('logger');
+  $requete = "SELECT Libelle, InfoBulle, Url FROM $table WHERE fkClient IN (0,".$session->ClientId.") AND xAction='".$session->ActionName."' AND xProfil='".$session->Profil."' AND IF(OptionsConcernees='*',1,FIND_IN_SET(OptionsConcernees,'".$session->Options."')) ORDER BY Poids ASC";
+  if($table == 'liassistance')
+  { $requete.=" LIMIT 3";
+  }
+  $logger->debug('Liens utiles et assistance : Execution de la requête : '.$requete);
+  // Récupération de la liste des éléments (liens utiles ou assistance) :
+  $resultat = $db->fetchAll($requete);
+  foreach($resultat AS $infos)
+  { $libelle = $infos['Libelle'];
+    $infobulle = $infos['InfoBulle'];
+    // Traitement des quotes :
+    $infobulle = str_replace("'","’",$infobulle);
+    
+    $url = $infos['Url'];
+    // Traitement du remplacement des mots clés dans l'url
+    $url = str_replace('$aide$',aide_lienUtile,$url);
+    $url = str_replace('$espace_gestion$',espace_gestion_lienUtile,$url);
+    $url = str_replace('$espace_editorial$',espace_editorial_lienUtile,$url);
+    $url = str_replace('$espace_solution$',espace_solution_lienUtile,$url);
+    $url = str_replace('$espace_ecommerce$',espace_ecommerce_lienUtile,$url);
+    // Fin traitement
+    
+    echo "<li><a href='$url' title='$infobulle' target='_blank'>$libelle</a></li>";
+  }
+}
+*/
+$session=Zend_Registry::get('session');
+
+// if($session->DossierId != NULL && $session->DossierId != 0 && $session->DossierId != 'null'){
+if($session->typeAction == "DossierMP")
+{ if($session->PersonneProtegeeId !=$session->LastPersonneProtegeeId && $session->PersonneProtegeeId !=NULL && $session->PersonneProtegeeId !='null')
+  { $session->LastPersonneProtegeeId = $session->PersonneProtegeeId ; 
+    $sql = "SELECT DISTINCT d.fkClient AS fkClient
+              , d.Id AS DossierId
+              , d.Ref AS DossierRef
+              , d.Ref2 AS DossierRef2
+              , IFNULL(d.topArchive,0) AS topArchive
+              , p.Id AS PersonneId
+              , CONCAT(ifnull(concat(p.Prenom, ' '), ''), ifnull(ifnull(p.NomUsage, p.Nom), 'X')) AS `Identite`
+              , p.Prenom AS `Prenom`
+              , p.NomUsage AS `NomUsage`
+              , p.FichierPhoto AS `FichierPhoto`
+              , d.cSynt_PeSitPerso AS `SituationPersonnelle`
+              , CONCAT(d.cSynt_PeSitPerso
+                    , '\n Créé le : ', DATE_FORMAT(d.Crea_Date,'%d%/%m%/%Y')
+                    , IFNULL(CONCAT(' par : ', u.trigramme), '')) AS `SituationPersonnelle_Infobulle`
+              , CONCAT(ifnull(ifnull(p.Adresse, 'Adresse inconnue'),''),IFNULL(CONCAT('\nTél. : ',p.TelFixe),''), '\n', SUBSTRING_INDEX(GROUP_CONCAT(IFNULL(CONCAT(co.NatureCourt, ' : ',co.Valeur),'') ORDER BY co.Id DESC SEPARATOR '\n'),'\n',2)) AS `Adresse`
+              , co2.Valeur AS `Mail`
+              , (SELECT ifnull(FormaterNumSS(ss.Reference),'') FROM ob_obligation ss WHERE ss.fkClient = d.fkClient AND ss.fkDossier = d.Id AND (ss.xType='ObSecuriteSociale' OR ss.xNature='ObSecuriteSociale') AND (ISNULL(ss.DateFin) OR ss.DateFin > NOW()) ORDER BY ss.Id DESC LIMIT 1) AS `NIR`
+              , 'Pas de projet défini' AS `ProjetDeVie`
+              , d.cSynt_PeMesure AS `Mesure`
+  FROM ((do_dossier d
+        LEFT JOIN peprotegee_completeread p ON (p.fkClient=d.fkClient AND p.fkDossier=d.Id AND p.Id=d.fkPersProtegee))
+        LEFT JOIN cocoordonnee co ON (co.fkClient=d.fkClient AND co.fkDossier=d.Id AND co.fkPers=d.fkPersProtegee AND co.xNature IN ('MobPerso','FixeDom','FixePro','MobPro'))
+        LEFT JOIN cocoordonnee co2 ON (co2.fkClient=d.fkClient AND co2.fkDossier=d.Id AND co2.fkPers=d.fkPersProtegee AND co2.xNature IN ('EmailGestion')))
+        LEFT JOIN peusers_shortread u ON u.fkClient=d.fkClient AND u.jos_users_id = d.Crea_User
+"
+// ." WHERE p.Id='".$session->PersonneProtegeeId."' AND d.fkClient='". $session->ClientId."' LIMIT 1";
+ ." WHERE d.Id='".$session->DossierId."' AND d.fkClient='". $session->ClientId."' LIMIT 1";
+
+    //$sql = "SELECT `fkClient`,`DossierId`,`DossierRef`,`PersonneId`,`Identite`,`Prenom`,`NomUsage`,`FichierPhoto`,`SituationPersonnelle`,CONCAT(ifnull(`Adresse`,''),'\nTÃ©l : ',ifnull(`TelFixe`,'')) AS `Adresse`,`ProjetDeVie`,`Mesure` FROM `synt_dossier` WHERE `PersonneId` = '".$session->PersonneProtegeeId."' LIMIT 1";
+    $logger=Zend_Registry::get('logger');
+    $db = Zend_Db_Table_Abstract::getDefaultAdapter();
+    $result = $db->fetchAll($sql);
+    $session->infoPersonneProtegee = $result[0];
+    $session->DossierId = $result[0]["DossierId"];
+    $identite = $result[0]["Identite"];
+    if($identite=="")
+      $identite = "Erreur";
+  }
+
+  $infoPersonneProtegee = $session->infoPersonneProtegee;
+  $photoPersonne = $this->baseUrl()."/img/exemple_photo.gif";
+
+  $db = Zend_Db_Table_Abstract::getDefaultAdapter();
+  if($session->DossierId != NULL )
+  { $requete = "SELECT Stock_doc_id FROM tr_document WHERE fkClient = ".$session->ClientId." AND fkDossier = ".$session->DossierId." AND xType = 'DcMedia' AND xNature = 'Photo' AND TopSuppr != 1 AND xFormatFichier IN('jpg', 'jpeg', 'gif', 'png') ORDER BY DCreation DESC LIMIT 1 ";
+    $resultat = $db->fetchAll($requete);
+    $tmpPhotoPersonne = root_lien_image_client.$session->ClientId.DIRECTORY_SEPARATOR.$resultat[0]['Stock_doc_id'];
+    $pathPhotoPersonne = root_doc_client.$session->ClientId.DIRECTORY_SEPARATOR.$resultat[0]['Stock_doc_id'];
+    
+      if(is_file($pathPhotoPersonne))
+    { list($width, $height, $type, $attr) = getimagesize($pathPhotoPersonne);
+      if($height!=0 && $width!=0)
+      { $photoPersonne = $tmpPhotoPersonne;
+        $width = $width * 55 / $height;
+        if ($width > 43)
+          $width = 43;
+      }
+    }
+
+  }
+  
+  $sql = "SELECT DATE_FORMAT(IFNULL(DATE_SUB(o.DateEcheance, INTERVAL IFNULL(o.DureePreavis, pr.Valeur) MONTH), '20990101'),'%Y%m%d') AS 'DatePreavis'
+               , DATE_FORMAT(DATE_SUB(DATE_ADD(p.DateNaissance, INTERVAL 18 YEAR), INTERVAL IFNULL(o.DureePreavis, pr.Valeur) MONTH),'%Y%m%d') AS 'DateMajorite'
+               , DATE_FORMAT(DATE_ADD(p.DateNaissance, INTERVAL 18 YEAR),'%d/%m/%Y') AS 'Majeur'
+          FROM obmesureprotection_shortread o
+          LEFT JOIN peprotegee_shortread p ON (p.fkClient = o.fkClient AND p.fkDossier = o.fkDossier)
+          LEFT JOIN tr_preference pr ON pr.fkClient = 0 AND pr.Name = 'FinMesureMineur'
+          LEFT JOIN mm_entite e ON e.Name = o.xType
+          WHERE o.fkClient=". $session->ClientId." AND o.fkDossier=". $session->DossierId."
+            AND ExtractValue(e.xml_Config, '/Protection') = 'Mineur'
+          ORDER BY o.DateAudience DESC
+          LIMIT 1";
+  
+  $alertemineur = $db->fetchAll($sql);
+  
+  if(COUNT($alertemineur) == 1) {
+    $PreavisMesure = new DateTime($alertemineur[0]["DatePreavis"]);
+    $MajoriteMineur = new DateTime($alertemineur[0]["DateMajorite"]);
+    $currentDateTime = new DateTime();
+    
+    if ($PreavisMesure > $MajoriteMineur)
+      $smallerDate = $MajoriteMineur;
+    else
+      $smallerDate = $PreavisMesure;
+    if($currentDateTime >= $smallerDate)
+      $afficheAlerteMineur = '<br><font color="red"><b> Majeur le '.$alertemineur[0]["Majeur"].'</b></font>';
+    else
+      $afficheAlerteMineur = '';
+  }
+  else
+    $afficheAlerteMineur = '';
+  
+  if($infoPersonneProtegee != NULL && $session->DossierId != 0)
+  { ?>
+  <div class="bloc proteg">
+    <div class="debut"></div>
+    <h3 class="vert"><?php //$identite64 = $infoPersonneProtegee['Identite'];
+    $infoPersonneProtegee['Identite'] = $infoPersonneProtegee['Identite'];
+    $identite = $infoPersonneProtegee['Identite'];
+    
+    echo '<a title="'.$infoPersonneProtegee["SituationPersonnelle_Infobulle"].'">'.$identite.'</a>';?></h3>
+    <?php
+		if($infoPersonneProtegee['topArchive']==1)
+  { echo '<div class="autres">';
+    echo '<h3 style="text-align: center; color: red; font-size: 1.5em;">Dossier archivé</h3>';
+    echo '</div>';
+  }
+	?>
+	<div class="photo">
+      <img src="<?php echo $photoPersonne; ?>" width="<?php echo $width ?>px" height="55px" alt=""/>
+      <h4><?php echo (!empty($identite64)) ? $identite64 : '';?></h4>
+      <?php $p = ($infoPersonneProtegee["DossierRef2"]!="") ? "<p style=\"border-bottom:none;padding: 0 0 4px;\">" : "<p>"; ?>
+	  <?php if($infoPersonneProtegee["DossierRef"]!="") echo $p."Réf. : ".$infoPersonneProtegee['DossierRef']."</p>";?>
+    <?php if($infoPersonneProtegee["DossierRef2"]!="") echo "<p>Réf. 2 : ".$infoPersonneProtegee['DossierRef2']."</p>";?>
+      <p>
+        <?php
+          $mesure = str_replace("\n","<br>",$infoPersonneProtegee['Mesure']);
+          echo $mesure;
+          echo $afficheAlerteMineur;
+        ?>
+      </p>
+    </div>
+    <div class="clear"></div>
+    <div class="adresse">
+      <img src="<?php echo $this->baseUrl(); ?>/img/picto_adresse.gif" alt="" />
+      <p>
+        <?php 
+        if($infoPersonneProtegee["Adresse"]=="")
+          echo "Adresse inconnue";
+        else
+        { $str = str_replace("\n", "<br>", $infoPersonneProtegee["Adresse"], $count);
+          for($i=0;$i<$count;$i++)
+          { $pos = strpos($str, "<br>");
+            $posDoublon = strpos($str, "<br><br>");
+            if($posDoublon !== FALSE)
+              $str= str_replace("<br><br>","<br>",$str);
+            elseif($pos !== FALSE && $pos==0)
+              $str= substr_replace($str, '', 0,4) ;
+          }
+          echo $str ;
+        }
+        ?>
+      </p>
+    </div>
+	<div class="clear"></div>
+	<div class="adresse" style="margin-left:16px;">
+		<p><?php echo $infoPersonneProtegee["Mail"];?></p>
+	</div>
+	<div class="clear"></div>
+    <div>
+      <p style="font-weight:bold">
+        <span title="Numéro d'Inscription au Répertoire des Personnes Physiques (numéro de sécurité sociale, numéro INSEE...)">NIR&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span>
+        <?php 
+        if($infoPersonneProtegee["NIR"]=="")
+        { $xml = base64_encode(urlencode("TRANS:DossierMP/act_ObSecuriteSociale_Create"));
+          echo '<a title="Cliquez-ici pour créer le contrat de sécurité sociale" href="'.$this->url(array('action'=>'index', 'controller'=>'index', 'xml'=>$xml),null,true).'">inconnu</a>';
+        }
+        else
+        { echo $infoPersonneProtegee["NIR"];
+        }
+        ?>
+      </p>
+    </div>
+    <div class="clear"></div>
+  </div>
+<?php
+  }
+}
+?>

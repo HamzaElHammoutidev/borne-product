@@ -1,0 +1,255 @@
+<?xml version="1.0" encoding="utf-8"?>
+<form>
+<localhost>
+<user>
+<passageSession>
+  <nom/>
+  <valeur/>
+</passageSession>
+<formConfig>
+  <name>frm_DcMoCourrierEmis_CreateCopyEDITEURV2</name>
+  <method>post</method>
+  <elements>
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly />
+        <value>Var session = ?</value>
+        <cols>100</cols>
+        <rows>1</rows>
+      </options>
+    </variables_session>
+
+    <note_01>
+      <type>textarea</type>
+      <options>
+        <readonly />
+        <value>Pour créer un modèle vous devez faire la copie d'un existant. Merci donc d'en choisir un parmi la liste ci-dessous  :
+        </value>
+        <cols>120</cols>
+        <rows>1</rows>
+      </options>
+    </note_01>
+
+    <e_modele>
+      <type>text</type>
+      <options>
+        <label>Liste des modèles</label>
+        <required>true</required>
+      </options>
+    </e_modele>
+    
+    <e_note>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>120</cols>
+        <rows>1</rows>
+      </options>
+    </e_note>
+    
+    <e_categorie>
+      <type>text</type>
+      <options>
+        <label>Catégorie</label>
+        <required>true</required>
+      </options>
+    </e_categorie>
+
+    <e_intitule>
+      <type>text</type>
+      <options>
+        <label>Intitulé du modèle</label>
+        <required>true</required>
+        <validators>
+          <Lenght>
+            <validator>StringLength</validator>
+            <options>
+              <max>50</max>
+            </options>
+          </Lenght>
+        </validators>
+      </options>
+    </e_intitule>
+
+    <e_description>
+      <type>text</type>
+      <options>
+        <label>Description</label>
+        <required>true</required>
+        <validators>
+          <Lenght>
+            <validator>StringLength</validator>
+            <options>
+              <max>511</max>
+            </options>
+          </Lenght>
+        </validators>
+      </options>
+    </e_description>
+
+    <e_objet>
+      <type>text</type>
+      <options>
+        <label>Objet du modèle</label>
+        <required>true</required>
+        <validators>
+          <Lenght>
+            <validator>StringLength</validator>
+            <options>
+              <max>100</max>
+            </options>
+          </Lenght>
+        </validators>
+      </options>
+    </e_objet>
+
+    <e_topActif>
+      <type>text</type>
+      <options>
+        <label>Actif</label>
+        <required>true</required>
+      </options>
+    </e_topActif>
+
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Valider</label>
+      </options>
+    </submitSauver>
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Annuler</label>
+      </options>
+    </submitAnnuler>
+  </elements>
+</formConfig>
+<formConfigSql>
+  <defaultValues>
+    <champsTexte>
+      <defautValue for="e_modele" liste="liste">
+        <sql>
+          -- SELECT IF(m.fkClient=0,'------------ MODÈLES PUBLICS ------------','------------ MODÈLES PRIVÉS ------------') AS Niveau
+             SELECT IF(m.xType= 'CourrierTypeRef','------------ MODÈLES PUBLICS ------------','------------ MODÈLES PRIVÉS ------------') AS Niveau
+               , d.LibelleLong AS 'Destinataires'
+               , m.Id AS Id
+               , m.Intitule AS Intitule
+               , n.LibelleLong AS Categorie
+               , m.Id AS JsBase_Compare
+               , CONCAT(m.Intitule, ' (copie)') AS e_intitule_input
+               , m.objet AS e_objet_input
+               , m.xNature AS e_categorie_input
+               , m.Description AS e_description_input
+               , m.topActif AS e_topActif_input
+               -- , CONCAT("Ce modèle vous permettra d\'écrire uniquement au(x) ", REPLACE(UPPER(d.LibelleLong),'DESTINATAIRES ','destinataire(s)')) AS e_note_input
+               , CONCAT("Ce modèle vous permettra d\'écrire au(x) ", REPLACE(UPPER(d.LibelleLong),'DESTINATAIRES ','destinataire(s) suivant(s)')) AS e_note_input
+          FROM cor_ct_modele m
+          LEFT JOIN nmcorctmodelenature n ON (n.fkClient IN (0, m.fkClient) AND n.Name=m.xNature)
+          LEFT JOIN nmdestmodele d ON (d.Name = m.xDest)
+          -- WHERE m.fkclient IN(0,%SESSION_ClientId%)
+          WHERE m.fkclient = %SESSION_ClientId%
+          AND m.xType IN ('CourrierType','CourrierTypeRef')
+          AND m.topCollabora=1
+          AND m.xNature!='Master'
+          AND m.topSuppr = 0
+          AND m.topArchive = 0
+          ORDER BY IF(m.xType='CourrierTypeRef','Z','A'), d.Ordre, n.LibelleLong, m.Intitule;
+          -- ORDER BY m.fkClient DESC,Categorie,Intitule;
+        </sql>
+        <valueCol>Id</valueCol>
+        <labelCol>Intitule</labelCol>
+        <groupList>
+          <group>Niveau</group>
+          <group>Destinataires</group>
+          <group>Categorie</group>
+        </groupList>
+        <pHolderLabel>-- Choisir un modèle --</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+      <defautValue for="e_categorie" liste="liste">
+        <sql>
+          SELECT IF(n.fkClient=0,UPPER('------------ Catégorie de modèles disponibles ------------'),UPPER('------------ Catégories privées ------------')) AS Niveau,
+          n.Name,n.LibelleLong AS Intitule
+          FROM nmcorctmodelenature n
+          WHERE n.fkClient IN (0,%SESSION_ClientId%)
+          ORDER BY n.fkClient desc, n.LibelleLong;
+        </sql>
+        <valueCol>Name</valueCol>
+        <labelCol>Intitule</labelCol>
+        <groupList>
+          <group>Niveau</group>
+        </groupList>
+        <pHolderLabel>-- Choisir une catégorie --</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+      <defautValue for="e_topActif" liste="liste">
+        <sql>
+          SELECT n.Name
+               , n.LibelleLong AS Intitule
+          FROM nmouinonbooleen n
+          ORDER BY n.Name DESC;
+        </sql>
+        <valueCol>Name</valueCol>
+        <labelCol>Intitule</labelCol>
+        <pHolderLabel></pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+    </champsTexte>
+  </defaultValues>
+  <actions>
+    <submitSauver>
+      <prevalidation/>
+      <validation>
+        <sql>
+  CALL PS_DcMoCourrierEmis_CreateCopy_Val_v2( @xml
+                                         , %SESSION_UserId%
+                                         , %SESSION_ClientId%
+                                         , %FIELD_e_modele%
+                                         , %FIELD_e_categorie%
+                                         , %FIELD_e_intitule%
+                                         , %FIELD_e_objet%
+                                         , %FIELD_e_description%
+                                         , %FIELD_e_topActif%
+                                         );
+  SELECT @xml;
+        </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+<formConfigLayout>
+  <zone titre="Sélection d'un modèle existant">
+    <groupement>
+      <input id="note_01" type="note" />
+    </groupement>
+    <groupement>
+      <input id="e_modele" taille="xlarge" class="ListeAutoComplete"/>
+      <!-- <input id="e_note" type="note"/> -->
+    </groupement>
+    <groupement>
+      <input id="e_note" type="note" />
+    </groupement>
+  </zone>
+  <zone titre="Détails du nouveau modèle">
+    <groupement alignement="vertical">
+      <input id="e_categorie" taille="xlarge" class="ListeAutoComplete"/>
+    </groupement>
+    <groupement alignement="vertical">
+      <input id="e_intitule"  taille="xxxl" />
+    </groupement>
+    <groupement alignement="vertical">
+      <input id="e_description"  taille="xxxl" />
+    </groupement>
+    <groupement alignement="vertical">
+      <input id="e_objet"  taille="xxxl" />
+    </groupement>
+    <groupement>
+      <input id="e_topActif" taille="medium" class="ListeAutoComplete"/>
+    </groupement>
+  </zone>
+</formConfigLayout>
+</user>
+</localhost>
+</form>

@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><!-- Le nom de la balise principale n'a pas d'impact -->
+	<localhost><!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+		<user><!-- On pourra réduire d'un niveau ici -->
+
+			<!-- ****** Preambule : variables de session, etc. ****** -->
+			<passageSession>
+				<nom></nom>
+				<valeur></valeur>
+			</passageSession>
+
+			<!-- ______________________________________________________
+						Configuration Zend du formulaire
+			___________________________________________________________ -->
+			<formConfig>
+				<name>frm_AssTr_FactAssiette_MultiValidConfirm</name><!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method>
+				<elements>
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+
+				<!-- Les boutons de niveau formulaire -->
+					<submitValider>
+						<type>submit</type>
+						<options>
+							<label>Valider</label>
+						</options>
+					</submitValider>
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>
+				</elements>
+			</formConfig>
+
+			<!-- ________________ Configuration "métier" spécifique du formulaire ______________________ -->
+			<formConfigSql>
+				<defaultValues>
+					<!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+					<champsTexte></champsTexte>
+					<!-- _________________ SQL d'alimentation des listes de références _________________________ -->
+					<listesReference>
+					</listesReference>
+				</defaultValues>
+				<defautValuesHtml>
+				 	<defautValue for="MessageSuppression">
+						<sql>
+						SELECT IF(count(t.Id)>1,'les factures suivantes:','la facture suivante:') AS e_Note
+						, (SELECT CONCAT('"',LibelleCourt,'"') FROM nmstatutinfo WHERE Name='%SESSION_ctxActAssTr_statutValidation_ValidMulti%') AS e_Statut
+						,GROUP_CONCAT('&lt;li&gt;', t.desc SEPARATOR '&lt;/li&gt;') AS e_Liste
+						FROM (
+						  SELECT  pe.Id
+						  ,CONCAT( 'Facture n°', pe.No 
+									, ', pour ', IFNULL(pe.p_Denomination,'')
+									, ', Intitulé : ', IFNULL(pe.Intitule,'-'))   AS 'desc'
+						  FROM fcpeprotegee pe
+						  WHERE pe.fkClient=%SESSION_ClientId% AND FIND_IN_SET(pe.Id, '%SESSION_ctxActAssTr_selectedFactures_ValidMulti%')
+						  )t
+						</sql>
+						<html>
+							<div class="font_warning_color warning">
+								<fieldset>
+									<legend><b>ATTENTION</b></legend>
+									<p>Vous êtes sur le point de mettre le statut <var>e_Statut</var> sur <var>e_Note</var></p>
+									<ul class="font_default_color"><var>e_Liste</var></ul>
+									<br/>
+									<p>Pour confirmer cette opération, cliquez sur le bouton "Valider", sinon "Annuler".</p>
+								</fieldset>
+							</div>
+						</html>
+				  	</defautValue>
+				</defautValuesHtml>
+				<!-- ______________________	SQL d'alimentation des liens __________________________________ -->
+				<!--	<liens>
+				</liens>		-->
+
+				<!-- ______________________	SQL d'execution des actions ___________________________________ -->
+				<actions>
+					<submitValider>
+						<validation>
+							<sql>
+								CALL PS_FcGenerique_ChgtStatutMulti_Val(@Xml
+																, %SESSION_UserId%
+																, %SESSION_ClientId%
+																, '%SESSION_ctxActAssTr_selectedFactures_ValidMulti%'
+																, '%SESSION_ctxActAssTr_statutValidation_ValidMulti%'
+																, NULL);
+								SELECT @xml;
+							</sql>
+						</validation>
+					</submitValider>
+				</actions>
+			</formConfigSql>
+			<!-- _________________________________________________________________________
+							Mise en page du formulaire
+			______________________________________________________________________________ -->
+			<formConfigLayout>
+				<zone titre="Validation des factures en masse" id="zone1">
+					<groupement type="static">
+						<html id="MessageSuppression" />
+					</groupement>
+				</zone>
+			</formConfigLayout>
+		</user>
+	</localhost>
+</form>

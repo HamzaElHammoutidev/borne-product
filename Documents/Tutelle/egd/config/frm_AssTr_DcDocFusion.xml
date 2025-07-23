@@ -1,0 +1,444 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+<localhost>
+<user>
+
+<passageSession>
+  <nom/>
+  <valeur/>
+</passageSession>
+
+<!-- ________________________________________________________________
+      Configuration Zend du formulaire
+__________________________________________________________________ -->
+
+<formConfig>
+  <name>frm_AssTr_DcDocFusion</name>
+  
+  <method>post</method>
+  <elements>
+    <!-- ____________________________   ZONE DE TABLEAU CLIQUABLE   ___________________________________ -->
+
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols>
+        <rows>1</rows>
+      </options>
+    </variables_session>
+
+    <e_action>
+      <type>Text</type>
+      <options>
+        <label>Actions associées</label>
+        <required>Oui</required>
+      </options>
+    </e_action>
+    
+    <listeTableau1>
+      <type>textarea</type>
+    </listeTableau1>
+    
+    <listeTableau2>
+      <type>textarea</type>
+    </listeTableau2>
+
+    <selection>
+      <type>hidden</type>
+    </selection>
+
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Confirmer l'action</label>
+      </options>
+    </submitSauver>
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Retour</label>
+      </options>
+    </submitAnnuler>
+  </elements>
+</formConfig>
+
+<!-- ______________________________________________________________________
+
+    Configuration "métier" spécifique du formulaire
+____________________________________________________________________________ -->
+
+<formConfigSql>
+  <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+  <defaultValues>
+    <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+    <champsTexte>
+
+      <defautValue>
+        <sql>
+          SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+            , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+            , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+            , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+            , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+            , ' ; FiltreName=',IFNULL('%SESSION_ctxActAssTr_DcDocFusion_Filtre%','null')
+          ) AS variables_session;
+        </sql>
+      </defautValue>
+
+      <defautValue for="e_action" liste="liste" execution="noExecution">
+        <sql>
+          SELECT '1' as Name, 'Créer un document fusionné (pdf)' as LibelleLong
+          UNION
+          SELECT '2' as Name, 'Créer une archive (zip)' as  LibelleLong
+          ;
+        </sql>
+        <valueCol>Name</valueCol>
+        <labelCol>LibelleLong</labelCol>
+        <pHolderLabel>--- Sélectionner une action ---</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+      
+      <defautValue for="listeTableau1" liste="liste">
+        <sql>
+          SELECT d.Id AS 'donneeListe'
+               , pp.Denomination_NP AS 'Dossier'
+               , d.Intitule AS 'Intitulé'
+               , CONCAT( IFNULL(ob.Intitule,'-')
+                       , '|'
+                       , IF( ISNULL(pe.Denomination_NP) OR pe.Denomination_NP = ''
+                           , '-'
+                           , pe.Denomination_NP
+                           )
+                       , '|'
+                       , IFNULL(b.Intitule,'-')
+                       ) AS 'Contrat|Correspondant|Bien'
+              , DATE_FORMAT(d.DCreation,'%%d%/%%m%/%%Y') AS 'Date Créa'
+            FROM dcgenerique d
+            JOIN hab_user_acces_c hab ON hab.fkClient=d.fkClient AND hab.fkUser=%SESSION_UserId% AND hab.xType='habUsrDosAcces' AND topListeTrans='1' AND hab.fkDossier=IFNULL(d.fkDossier,0)
+            LEFT JOIN do_dossier do
+              ON do.fkClient = d.fkClient
+              AND do.id = d.fkDossier 
+            LEFT JOIN peprotegee_shortread pp
+              ON pp.fkClient = do.fkClient
+                AND pp.Id = do.fkPersProtegee 
+            LEFT JOIN obgenerique_shortread ob
+              ON ob.fkClient = d.fkClient
+              AND ob.ID = d.fkOblig 
+            LEFT JOIN pegenerique_shortread pe
+              ON pe.fkClient = d.fkClient
+              AND pe.Id = d.fkPersonne 
+            LEFT JOIN bi_bien b
+              ON b.fkClient = d.fkClient
+              AND b.Id = d.fkBien
+            WHERE d.fkClient=%SESSION_ClientId% AND d.xFormatFichier = 'pdf'
+            %SESSION_ctxActAssTr_DcDocFusion_Filtre_sqlString%
+            ORDER BY d.DCreation DESC
+          ;
+        </sql>
+        <liste>donneeListe</liste>
+        <tri>
+          <champ  libelle="Intitulé">
+            <champsql  ordre="croissant">IFNULL(d.Intitule,'-') ASC</champsql>
+            <champsql  ordre="decroissant">IFNULL(d.Intitule,'-') DESC</champsql>
+          </champ>
+          <champ  libelle="Dossier">
+            <champsql  ordre="croissant">IFNULL(pp.Denomination_NP,'-') ASC</champsql>
+            <champsql  ordre="decroissant">IFNULL(pp.Denomination_NP,'-') DESC</champsql>
+          </champ>
+         <champ  libelle="Contrat">
+            <champsql  ordre="croissant">IFNULL(ob.Intitule,'-') ASC</champsql>
+            <champsql  ordre="decroissant">IFNULL(ob.Intitule,'-') DESC</champsql>
+          </champ>
+          <champ  libelle="Correspondant">
+            <champsql  ordre="croissant">IF( ISNULL(pe.Denomination_NP) OR pe.Denomination_NP = '', '-', pe.Denomination_NP) ASC</champsql>
+            <champsql  ordre="decroissant">IF( ISNULL(pe.Denomination_NP) OR pe.Denomination_NP = '', '-', pe.Denomination_NP) DESC</champsql>
+          </champ>
+          <champ  libelle="Bien">
+            <champsql  ordre="croissant">IFNULL(b.Intitule,'-') ASC</champsql>
+            <champsql  ordre="decroissant">IFNULL(b.Intitule,'-') DESC</champsql>
+          </champ>
+          <champ  libelle="Date Créa">
+            <champsql  ordre="croissant">IFNULL(d.DCreation,'-') ASC</champsql>
+            <champsql  ordre="decroissant">IFNULL(d.DCreation,'-') DESC</champsql>
+          </champ>
+          <champ  libelle="Date Maj">
+            <champsql  ordre="croissant">IFNULL(d.DMaj,'-') ASC</champsql>
+            <champsql  ordre="decroissant">IFNULL(d.DMaj,'-') DESC</champsql>
+          </champ>
+          
+        </tri>
+        <checktable id="unIdObligatoire" post="selection" libelle="Sél." position="gauche"/>
+      </defautValue>
+
+      <defautValue for="listeTableau2" liste="liste">
+        <sql>
+          SELECT d.Id AS 'donneeListe2'
+              , d.Intitule AS 'Intitulé'
+              , d.xFormatFichier AS 'Type de fichier'
+              , DATE_FORMAT(d.DCreation,'%%d%/%%m%/%%Y') AS 'Date Créa'
+              , CONCAT( '{'
+                      , ''
+                      , '"icon":['
+                      , IFNULL(CONCAT('{"type" : "DELETE" , "action" : "DOWN:act_DcRapport_Delete?POST_id2delete=', d.Id, '", "legend" : "Supprimer" , "mode" : "popup"}'),'{}')
+                      , IFNULL(CONCAT(',{"type" : "DOWNLOAD" , "action" : "NONE:act_DownloadFile?SESSION_id2download=', d.Id, '", "legend" : "Télécharger le fichier" , "mode" : "nopopup"}'),',{"class" : "iconEmpty"}')
+                      , ']}'
+                      ) AS 'ICON_ACTION'
+          FROM dcdocrecus_shortread d
+          WHERE d.fkClient = %SESSION_ClientId% AND d.fkDossier = 0 AND d.xNature IN ('DcDocFusion','DcDocZip')
+          ORDER BY d.DCreation DESC;
+        </sql>
+        <liste>donneeListe2</liste>
+        <tri>
+        </tri>
+      
+      </defautValue>
+      
+    </champsTexte>
+    <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+
+  <defautValuesHtml>
+    <defautValue for="Filtre">
+      <sql>
+   SELECT CONCAT('Date de création entre le &lt;b&gt;'
+              , DATE_FORMAT(IF(ExtractString('%SESSION_ctxActAssTr_DcDocFusion_Filtre%', '|', 1)='',DATE_ADD(CURDATE(), INTERVAL -1 MONTH),ExtractString('%SESSION_ctxActAssTr_DcDocFusion_Filtre%', '|', 1)), '%%d%/%%m%/%%Y')
+              ,'&lt;/b&gt; et le &lt;b&gt;'
+              , DATE_FORMAT(IF(ExtractString('%SESSION_ctxActAssTr_DcDocFusion_Filtre%', '|', 2)='',CURDATE(),ExtractString('%SESSION_ctxActAssTr_DcDocFusion_Filtre%', '|', 2)), '%%d%/%%m%/%%Y')
+              ,'&lt;/b&gt;') AS v_Date
+     , IF( ExtractString('%SESSION_ctxActAssTr_DcDocFusion_Filtre%', '|', 3) IN ('','-1') 
+         , 'Tous'
+         , (SELECT Denomination_NP
+            FROM peprotegee_shortread 
+            WHERE fkDossier = ExtractString('%SESSION_ctxActAssTr_DcDocFusion_Filtre%', '|', 3))
+         ) AS v_Dossier
+    , IF(ExtractString('%SESSION_ctxActAssTr_DcDocFusion_Filtre%', '|', 4) IN ('','-1')
+         , ''
+         , ExtractString('%SESSION_ctxActAssTr_DcDocFusion_Filtre%', '|', 4)
+         ) AS v_Intitule
+     , IF( ExtractString('%SESSION_ctxActAssTr_DcDocFusion_Filtre%', '|', 5)IN ('','-1')
+         , 'Tous'
+         , (SELECT Intitule 
+            FROM obgenerique_shortread
+            WHERE ID = ExtractString('%SESSION_ctxActAssTr_DcDocFusion_Filtre%', '|', 5))
+         ) AS v_Obligation
+     , IF( ExtractString('%SESSION_ctxActAssTr_DcDocFusion_Filtre%', '|', 6) IN ('','-1')
+         , 'Tous'
+         , (SELECT Denomination_NP 
+            FROM pegenerique_shortread
+            WHERE Id = ExtractString('%SESSION_ctxActAssTr_DcDocFusion_Filtre%', '|', 6))
+         ) AS v_Personne
+     , IF( ExtractString('%SESSION_ctxActAssTr_DcDocFusion_Filtre%', '|', 7) IN ('','-1')
+         , 'Tous'
+         , (SELECT Intitule 
+            FROM bi_bien
+            WHERE Id = ExtractString('%SESSION_ctxActAssTr_DcDocFusion_Filtre%', '|', 7))
+         ) AS v_Bien
+; 
+      </sql>
+      <html>
+        <div class="font_default_color">
+          <table style="width:80%;border-collapse:collapse; border: 0px solid; margin:auto;">
+            <tr>
+              <td style="width:50%;padding:5px;"><var>v_Date</var></td>
+              <td style="width:30%;padding:5px;">Intitulé : <b><var>v_Intitule</var></b></td>
+            </tr>
+            <tr>
+              <td style="width:30%;padding:5px;">Dossier : <b><var>v_Dossier</var></b></td>
+              <td style="width:30%;padding:5px;">Contrat : <b><var>v_Obligation</var></b></td>
+            </tr>
+            <tr>
+              <td style="width:30%;padding:5px;">Correspondant : <b><var>v_Personne</var></b></td>
+              <td style="width:30%;padding:5px;">Bien : <b><var>v_Bien</var></b></td>
+            </tr>
+          </table>
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+
+  <actions>
+    <submitSauver>
+      <validation>
+        <sql>
+  CALL PS_CheckAndCharge_Val ( @xml
+                             , 'frm_AssTr_DcDocFusion'
+                             , CONCAT_WS( '|'
+                                        , 'ctxActAssTr_DcDocFusionValidationMulti'
+                                        , IFNULL(%FIELD_selection%,'')
+                                        , %FIELD_e_action%
+                                        )
+                             );
+  SELECT @xml;
+        </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+<!-- ______________________________________________________________________
+
+        Mise en page du formulaire
+_________________________________________________________________________ -->
+<formConfigLayout>
+  <gauche>
+    <sql>
+						SELECT
+						  "Fusion" AS groupement
+						  , CONCAT('Annuaire - Correspondants') AS libelle
+						  , 'TRANS:/../act_ObGenerique_FusionCorrespondant' AS lien
+						  , 'Permet de fusionner deux correspondants de l''annuaire' AS infoBulle
+						  , 0 AS popup
+						UNION
+						<!-- SELECT -->
+						  <!-- "Correspondances" AS groupement -->
+						  <!-- , CONCAT('Codes comptables') AS libelle -->
+						  <!-- , 'DOWN:/../act_CorrespCpta_CodesComptables_List?SESSION_ctxCorrespCpta_CodesComptables_ListFiltre=||||||#et#SESSION_ctxCorrespCpta_CodesComptables_ListFiltre_sqlString=' AS lien -->
+						  <!-- , 'Permet de gérer la correspondance entre les anciens codes nature et codes comptable Proxima' AS infoBulle -->
+						  <!-- , 0 AS popup -->
+							<!-- FROM (select 1) a where %SESSION_ClientId% in (54,10100332,10000054,101475,101483,101480,101476,101474,101478,101467) -->
+						<!-- UNION -->
+						SELECT
+						  "Fusion" AS groupement
+						  , CONCAT('Fusionner des documents') AS libelle
+						  , 'TRANS:MonBureau/act_CliBoiteOutils/act_Asstr_DcDocFusion_Filtre' AS lien
+						  , 'Permet de fusionner plusieurs documents entre eux' AS infoBulle
+						  , 0 AS popup
+						UNION
+						SELECT
+						  "Correspondances" AS groupement
+						  , CONCAT('Nature des correspondants de l''annuaire') AS libelle
+						  , 'TRANS:/../act_CorrespPeNatureCorrespondants_List?' AS lien
+						  , 'Permet de gérer la correspondance des correspondants de l''annuaire' AS infoBulle
+						  , 0 AS popup
+							FROM (select 1) a where %SESSION_ClientId% in (54,10100332,10000054,101475,101483,101480,101476,101474,101478,101467)
+						UNION
+						SELECT
+						  "Correspondances" AS groupement
+						  , CONCAT('Nature de contrats') AS libelle
+						  , 'TRANS:/../act_CorrespObNatureContrats_List?' AS lien
+						  , 'Permet de gérer la correspondance des natures de contrat' AS infoBulle
+						  , 0 AS popup
+							FROM (select 1) a where %SESSION_ClientId% in (54,10100332,10000054,101475,101483,101480,101476,101474,101478,101467)
+						UNION
+						SELECT
+						  "Transfert" AS groupement
+						  , CONCAT('Dossiers') AS libelle
+						  , 'TRANS:/../act_DoDossier_Transfert' AS lien
+						  , 'Permet de transférer tous les dossiers actifs d''un utilisateur vers un autre' AS infoBulle
+						  , 0 AS popup
+						UNION
+						SELECT
+						  "Transfert" AS groupement
+						  , CONCAT('Dossiers en masse') AS libelle
+						  , 'TRANS:/../act_DoDossier_Transfert_Masse' AS lien
+						  , 'Permet de transférer en masse des dossiers avec options avancées à partir de critères de filtre' AS infoBulle
+						  , 0 AS popup
+						UNION
+						SELECT
+						  "Suppression" AS groupement
+						  , CONCAT('Dossiers archivés') AS libelle
+						  , "TRANS://..//act_AssTr_PeProtegeeToDelete_List?SESSION_ProcessName=prc_AssTr_PeProtegeeToDelete#et#SESSION_ctxActAssTr_PeProtegeeToDeleteFiltre=%SESSION_ctxActAssTr_PeProtegeeToDeleteFiltreInit%#et#SESSION_ctxActAssTr_PeProtegeeToDeleteFiltre_sqlString=%SESSION_ctxActAssTr_PeProtegeeToDeleteFiltre_sqlStringInit%" AS lien
+						  , 'Permet de supprimer en masse des dossiers archivés à partir de critères de filtre' AS infoBulle
+						  , 0 AS popup
+						UNION
+						SELECT
+						  "Suppression" AS groupement
+						  , CONCAT('Documents chargés') AS libelle
+						  , "TRANS://..//act_AssTr_DcDocRecusToDelete_List?SESSION_ProcessName=prc_AssTr_DcDocRecusToDelete#et#SESSION_ctxActAssTr_DcDocRecusToDeleteFiltre=%SESSION_ctxActAssTr_DcDocRecusToDeleteFiltreInit%#et#SESSION_ctxActAssTr_DcDocRecusToDeleteFiltre_sqlString=%SESSION_ctxActAssTr_DcDocRecusToDeleteFiltre_sqlStringInit%" AS lien
+						  , 'Permet de supprimer en masse des documents chargés à partir de critères de filtre' AS infoBulle
+						  , 0 AS popup
+						UNION
+						SELECT
+						  "Suppression" AS groupement
+						  , CONCAT('Courriers émis') AS libelle
+						  , "TRANS://..//act_AssTr_DcCourrierEmisToDelete_List?SESSION_ProcessName=prc_AssTr_DcCourrierEmisToDelete#et#SESSION_ctxActAssTr_DcCourrierEmisToDeleteFiltre=%SESSION_ctxActAssTr_DcCourrierEmisToDeleteFiltreInit%#et#SESSION_ctxActAssTr_DcCourrierEmisToDeleteFiltre_sqlString=%SESSION_ctxActAssTr_DcCourrierEmisToDeleteFiltre_sqlStringInit%" AS lien
+						  , 'Permet de supprimer en masse des courriers émis à partir de critères de filtre' AS infoBulle
+						  , 0 AS popup
+						UNION
+						SELECT
+						  "Participation MP" AS groupement
+						  , CONCAT('Supp. Années de ressources') AS libelle
+						  , 'TRANS://..//act_AssTr_SitAssiette_MultiDelete' AS lien
+						  , 'Permet de supprimer en masse des des années de ressources' AS infoBulle
+						  , 0 AS popup
+						UNION
+						SELECT
+							"Participation MP" AS groupement
+							, CONCAT('Valid. Années de ressources') AS libelle
+							, 'TRANS://..//act_AssTr_SitAssiette_MultiValid' AS lien
+							, 'Permet de valider en masse des ressources' AS infoBulle
+							, 0 AS popup
+						UNION
+						SELECT
+						  "Participation MP" AS groupement
+						  , CONCAT('Suppimer des ressources') AS libelle
+						  , 'TRANS://..//act_AssTr_RessAssiette_MultiDelete' AS lien
+						  , 'Permet de supprimer en masse des des années de ressources' AS infoBulle
+						  , 0 AS popup
+						UNION
+						SELECT
+							"Participation MP" AS groupement
+							, CONCAT('Valider des ressources') AS libelle
+							, 'TRANS://..//act_AssTr_RessAssiette_MultiValid' AS lien
+							, 'Permet de valider en masse des ressources' AS infoBulle
+							, 0 AS popup
+						UNION
+						SELECT
+							"Participation MP" AS groupement
+							, CONCAT('Statuts des factures') AS libelle
+							, 'TRANS://..//act_AssTr_FactAssiette_MultiValid' AS lien
+							, 'Permet de valider en masse des factures' AS infoBulle
+							, 0 AS popup
+						UNION
+						SELECT
+						  "Contrôle" AS groupement
+						  , CONCAT('Dates incohérentes') AS libelle
+						  , 'TRANS://..//act_AssTr_ObGeneriqueDateErreur_List' AS lien
+						  , 'Tous les contrats ayant des dates incohérentes (inférieures à l\'an 1900)' AS infoBulle
+						  , 0 AS popup
+						UNION
+						SELECT
+						  "Contrôle" AS groupement
+						  , CONCAT('Contrats/Docs incohérents') AS libelle
+						  , 'TRANS:/act_CliBoiteOutils/act_AssTr_DcDocRecusNatureErreur_List' AS lien
+						  , 'Documents dont le classement (univers, nature) est incohérent avec le contrat de rattachement' AS infoBulle
+						  , 0 AS popup
+						UNION
+						SELECT
+						  "Contrôle" AS groupement
+						  , CONCAT('Publipostage') AS libelle
+						  , 'TRANS:/../act_CliBoiteOutils_Publi' AS lien
+						  , '' AS infoBulle
+						  , 0 AS popup
+					</sql>
+  </gauche>
+  <zone titre="CRITÈRES DE FILTRE APPLIQUÉS" id="zone1">
+    <groupement>
+      <html id="Filtre" />
+    </groupement>
+  </zone>
+  <zone titre="Liste des documents" id="zone2">
+    <groupement>
+      <input id="selection"/>
+      <input id="listeTableau1" liste="liste"  nom="donneeListe"/>
+    </groupement>
+  </zone>
+  <zone titre="Action à sélectionner" id="zone3">
+    <groupement>
+      <input id="e_action" taille="large" class="ListeAutoComplete"/>
+    </groupement>
+    <displayButtons>bottom</displayButtons>
+  </zone>
+   <zone titre="Liste des documents fusionnés/archivés" id="zone4">
+   <groupement>
+      <input id="listeTableau2" liste="liste"  nom="donneeListe2"/>
+    </groupement>
+   </zone>
+</formConfigLayout>
+</user>
+</localhost>
+</form>

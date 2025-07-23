@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><!-- Le nom de la balise principale n'a pas d'impact -->
+	<localhost><!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+		<user><!-- On pourra réduire d'un niveau ici -->
+		<!--*****************************************************************************
+			*********  Partie 1 (formConfig): Configuration Zend du formulaire  *********-->
+			<formConfig>
+				<name>frm_Pref_AssTresoCptXId_Update</name><!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method>
+				<elements>
+				<!-- Les éléments de la zone "MISE A JOUR COORDONNEE" -->
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+					<peco_id>
+						<type>Text</type>
+						<options> <readonly/> </options>
+					</peco_id>
+
+					<peco_fkPers>
+						<type>Text</type>
+						<options>
+							<label>Titulaire</label>
+							<value>fkPers = ?</value>
+							<readonly/>
+						</options>
+					</peco_fkPers>
+
+					<peco_xNature>
+						<type>Select</type>
+						<options>
+							<label>Nature</label>
+							<required>True</required>
+						</options>
+					</peco_xNature>
+
+					<peco_Valeur>
+						<type>Text</type>
+						<options>
+							<label>Valeur</label>
+							<required>True</required>
+						</options>
+					</peco_Valeur>
+
+					<peco_Commentaires>
+						<type>Text</type>
+						<options>
+							<label>Commentaires</label>
+						</options>
+					</peco_Commentaires>
+
+				<!-- Les boutons de niveau formulaire -->
+					<submitSauver>
+						<type>submit</type>
+						<options>
+							<label>Valider</label>
+						</options>
+					</submitSauver>
+					
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>
+
+				</elements>
+			</formConfig>
+			
+		<!--*******************************************************************************************
+			*******  Partie 2 (formConfigSql): Configuration "métier" spécifique du formulaire  *******-->
+			<formConfigSql>
+				<!--****** Alimentation du formulaire *****-->
+				<defaultValues>
+					<!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+					<champsTexte>
+						<defautValue>
+							<sql>SELECT Id as peco_id, fkPers as peco_fkPers, xNature as peco_xNature, Valeur as peco_Valeur, Commentaires as peco_Commentaires
+							FROM pe_coordonnee
+							WHERE Id=%POST_id2update%;
+							</sql>					
+						</defautValue>			
+						<defautValue>
+							<sql>
+							SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+								, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+								, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+								, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+								, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+								, ' ; POST_id2update=',IFNULL(%POST_id2update%,'null')
+							) AS variables_session ;
+							</sql>
+						</defautValue>
+					</champsTexte>
+					
+				<!-- 	Contenu des listes de références -->
+					<listesReference>
+						<peco_xNature>
+							<sql>SELECT Name, LibelleLong FROM `nmcoordtype`;</sql>
+							<valueCol>Name</valueCol><!-- indique la colonne dont la valeur sera postée -->
+							<labelCol>LibelleLong</labelCol><!-- indique la colonne dont la valeur sera affichée -->
+						</peco_xNature>
+					</listesReference>
+				</defaultValues>
+				
+			<!--********** SQL des actions **********-->
+				<actions>
+					<submitSauver>
+						<prevalidation>
+						</prevalidation>
+						<validation>
+							<sql> CALL PS_CoCoordonnee_Update_Val(%SESSION_UserId%, %SESSION_ClientId%, %SESSION_DossierId%, @xml
+							, %POST_id2update%, %FIELD_peco_xNature%, %FIELD_peco_Valeur%
+							, %FIELD_peco_Commentaires%);
+							SELECT @xml;
+							</sql>
+						</validation>
+					</submitSauver>
+				</actions>
+			</formConfigSql>
+
+		<!--*****************************************************************************
+			*********  Partie 3 (formConfigLayout): Mise en page du formulaire  *********-->
+			<formConfigLayout>
+				<zone titre="Mise à jour d'une coordonnée">
+					<groupement type="vertical">
+        		<input id="peco_xNature" bouton="zone">
+							<lienPopup libelle=">Supprimer" url="SUITE" idForm="frm_CoCordonnee_Delete">
+								<params>
+									<param>
+										<paramName>id2delete</paramName>
+										<paramValue>%POST_id2update%</paramValue>
+									</param>
+								</params>
+							</lienPopup>
+						</input>
+        	</groupement>
+					<groupement alignement="vertical">
+<!--						<input id="variables_session" type="note" />
+-->					<input id="peco_Valeur" taille="large"/>
+						<input id="peco_Commentaires" taille="large"/>
+					</groupement>
+				</zone>
+			</formConfigLayout>
+			
+		</user>
+	</localhost>
+</form>

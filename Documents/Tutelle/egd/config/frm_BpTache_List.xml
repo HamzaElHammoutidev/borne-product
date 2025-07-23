@@ -1,0 +1,660 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+  <passageSession>
+    <nom></nom>
+    <valeur></valeur>
+  </passageSession>
+
+  <!-- _______________  Configuration Zend du formulaire  _______________ -->
+
+  <formConfig>
+    <name>frm_BpTache_List</name>   <!-- L'id html du formulaire : <form id="...  --> 
+    <method>post</method>
+    
+    <elements>
+      <variables_session>
+        <type>textarea</type>
+        <options>
+          <readonly/>
+          <value>Var session = ?</value>
+          <cols>100</cols> <rows>1</rows>
+        </options>
+      </variables_session>
+    
+    <e_fkUser>
+      <type>Text</type>
+      <options>
+        <label>En charge</label>
+      </options>
+    </e_fkUser>
+    
+    <e_fkOwner>
+      <type>Text</type>
+      <options>
+        <label>Créateur</label>
+      </options>
+    </e_fkOwner>
+    
+    <e_xNature>
+      <type>Text</type>
+      <options>
+        <label>Nature</label>
+      </options>
+    </e_xNature>
+
+    <e_xStatut>
+      <type>Text</type>
+      <options>
+        <label>Statut</label>
+      </options>
+    </e_xStatut>
+    
+    <e_Importance>
+      <type>Text</type>
+      <options>
+        <label>Importance</label>
+      </options>
+    </e_Importance>
+  
+  <e_Contrat>
+      <type>Text</type>
+      <options>
+        <label>Contrat</label>
+      </options>
+    </e_Contrat>
+    
+    <e_DateMin>
+      <type>customElement</type>
+      <options>
+        <validators>
+        <isDate>
+          <validator>Date</validator>
+        </isDate>
+        </validators>
+        <label>Début</label>
+      </options>
+    </e_DateMin>
+    
+    <e_DateMax>
+      <type>customElement</type>
+      <options>
+        <validators>
+        <isDate>
+          <validator>Date</validator>
+        </isDate>
+        </validators>
+        <label>Fin</label>
+      </options>
+      </e_DateMax>
+      
+    <e_FullDisplay>
+      <type>Text</type>
+      <options>
+        <label>Affichage</label>
+        <infoBulle>Permet d'afficher un résumé de la description de la tâche ou bien la totalité de la description</infoBulle>
+      </options>
+    </e_FullDisplay>
+
+      <!-- listeTableau va contenir par la suite le tableau.
+       Il faut toujours mettre une balise type, contenant l'information "textarea" -->
+      <listeTableau>
+        <type>textarea</type>
+      </listeTableau>
+
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Filtrer</label>
+      </options>
+    </submitSauver>
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Effacer le filtre</label>
+      </options>
+    </submitAnnuler>
+  
+    </elements>
+  </formConfig>
+  
+  <!-- ______________________________________________________________________
+      Configuration "métier" spécifique du formulaire
+  ____________________________________________________________________________ -->
+
+  <formConfigSql>
+    <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+    <defaultValues>
+      <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+      <champsTexte>
+        <defautValue>
+          <sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+            , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+            , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+            , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+            , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+        <!--		, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')	-->
+          ) AS variables_session;
+          </sql>
+        </defautValue>
+        <!-- Dans le cadre d'une liste, le tag "for" indiquant la zone où écrire est indispensable,
+         et le tag liste contenant "liste" permet d'indiquer qu'il s'agit d'une liste à afficher  -->
+
+      <defautValue>
+        <sql>
+SELECT  ExtractString('%SESSION_FiltreName%', '|', 1) AS e_fkUser
+      , ExtractString('%SESSION_FiltreName%', '|', 2) AS e_fkOwner
+      , ExtractString('%SESSION_FiltreName%', '|', 3) AS e_xNature
+      , ExtractString('%SESSION_FiltreName%', '|', 4) AS e_xStatut
+      , ExtractString('%SESSION_FiltreName%', '|', 5) AS e_Importance
+      , DATE_FORMAT(IF(ExtractString('%SESSION_FiltreName%', '|', 6)='', DATE_SUB(NOW(), INTERVAL 1 YEAR),ExtractString('%SESSION_FiltreName%', '|', 6)),'%%d%%m%%Y') AS e_DateMin
+      , DATE_FORMAT(IF(ExtractString('%SESSION_FiltreName%', '|', 7)='', DATE_ADD(NOW(), INTERVAL 10 YEAR),ExtractString('%SESSION_FiltreName%', '|', 7)),'%%d%%m%%Y') AS e_DateMax
+      , ExtractString('%SESSION_FiltreName%', '|', 8) AS e_FullDisplay
+      , ExtractString('%SESSION_FiltreName%', '|', 9) AS e_Contrat;
+        </sql>
+      </defautValue>
+
+      <defautValue for="e_fkUser" liste="liste" execution="noExecution">
+        <sql>
+    (SELECT 'OTHER' AS id, 'TOUS (sauf moi)' AS Name, null AS cadregroup)
+    UNION
+    (SELECT j.jos_users_id AS id
+          , j.denomination_NP AS Name
+          , j.fon_libelle AS cadregroup
+      FROM peusers_shortread_profil j
+      WHERE j.fkClient=%SESSION_ClientId% order by j.fon_id,j.name);
+        </sql>
+        <valueCol>id</valueCol>
+        <labelCol>Name</labelCol>
+        <group>cadregroup</group>
+        <pHolderLabel>TOUS</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+
+      <defautValue for="e_fkOwner" liste="liste" execution="noExecution">
+        <sql>
+SELECT  j.jos_users_id AS id
+      , j.denomination_NP AS Name
+      , j.fon_libelle AS cadregroup
+  FROM peusers_shortread_profil j
+  WHERE j.fkClient=%SESSION_ClientId% order by j.fon_id,j.name;
+        </sql>
+        <valueCol>id</valueCol>
+        <labelCol>Name</labelCol>
+        <group>cadregroup</group>
+        <pHolderLabel>TOUT</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+
+      <defautValue for="e_Contrat" liste="liste" execution="noExecution">
+        <sql>
+  SELECT ob.Id AS Id
+       , CONCAT( IFNULL(ob.Intitule,'')
+               , ' - ',IFNULL(ob.Reference,'')
+               , ' - ', IFNULL(ob.TiersRelation,'')       )                                    AS Libelle
+       , IF((ISNULL(ob.DateFin) OR ob.DateFin #sup# NOW()),'Contrats actifs','Contrats clos')  AS ActifClot
+       , IFNULL(ob.xNature_LibelleLong, ob.Type_LibelleLong)                                   AS Categorie
+    FROM obgenerique_completeread ob
+    WHERE ob.fkClient=%SESSION_ClientId%
+    AND ob.fkDossier=%SESSION_DossierId%
+    ORDER BY ActifClot,Categorie,Libelle;
+        </sql>
+        <valueCol>Id</valueCol>
+        <labelCol>Libelle</labelCol>
+        <groupList>
+          <group>ActifClot</group>
+          <group>Categorie</group>
+        </groupList>
+        <pHolderLabel>TOUT</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+
+      <defautValue for="e_xNature" liste="liste" execution="noExecution">
+        <sql>
+SELECT Name, LibelleLong, Name AS JsBase_Compare, LibelleLong AS e_Libelle_input
+  FROM nmbptachenature
+  WHERE fkClient IN (0, %SESSION_ClientId%);
+        </sql>
+        <valueCol>Name</valueCol>
+        <labelCol>LibelleLong</labelCol>
+        <pHolderLabel>TOUT</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+
+      <defautValue for="e_xStatut" liste="liste" execution="noExecution">
+        <sql>
+(SELECT '1' AS Name, 'ACTIVE (non débutée, en cours ou à valider)' AS LibelleLong)
+UNION
+(SELECT Name, LibelleLong FROM nmbptachestatut)
+UNION
+(SELECT '0' AS Name, 'INACTIVE (validée, suspendue ou annulée)' AS LibelleLong)
+;
+        </sql>
+        <valueCol>Name</valueCol>
+        <labelCol>LibelleLong</labelCol>
+        <pHolderLabel>TOUT</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+
+      <defautValue for="e_Importance" liste="liste" execution="noExecution">
+        <sql>
+SELECT Name, LibelleCourt FROM nmimportance;
+        </sql>
+        <valueCol>Name</valueCol>
+        <labelCol>LibelleCourt</labelCol>
+        <pHolderLabel>TOUT</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+
+      <defautValue for="e_FullDisplay" liste="liste" execution="noExecution">
+        <sql>
+SELECT 1 AS Name, 'Complet' AS LibelleLong;
+        </sql>
+        <valueCol>Name</valueCol>
+        <labelCol>LibelleLong</labelCol>
+        <pHolderLabel>Résumé</pHolderLabel>
+        <pHolderValue>0</pHolderValue>
+      </defautValue>
+
+      <defautValue for="listeTableau" liste="liste">
+          <sql>
+SELECT DISTINCT t.ID AS id2update2
+    , DATE_FORMAT(t.DEcheance,'%%d/%%m/%%Y') AS 'Echéance'
+  <!-- Critere Affichage complet (position 8) -->
+  , IF( ExtractString('%SESSION_FiltreName%', '|', 8)=0
+    , CONCAT(UPPER(t.Libelle),IFNULL(CONCAT('\n',LEFT(t.Annotation,40),IF(CHAR_LENGTH(t.Annotation)>40,'...','')),''))
+    , CONCAT(UPPER(t.Libelle),IFNULL(CONCAT('\n', t.Annotation),''))
+    ) AS 'Détail'
+    , t.xNature_LibelleCourt AS 'Nature'
+    , CONCAT(t.xStatut_LibelleCourt,'|',t.xImportance) AS 'Statut|Importance'
+    , IFNULL(j.trigramme,'') AS 'En Charge'
+  , CONCAT( IFNULL(TIME_FORMAT(SEC_TO_TIME(t.Duree), '%%H:%%i'),'')
+      , '|' , IFNULL(t.Km,'')
+      , '|' , IFNULL(t.Frais,'')
+      ) AS 'Durée|Km|Frais'
+    , CONCAT(DATE_FORMAT(t.DCreation,'%%d/%%m/%%Y'),'\n', IFNULL(j2.trigramme,'')) AS 'Création'
+    , CONCAT(DATE_FORMAT(t.DMAJ,'%%d/%%m/%%Y\n%%H:%%i')) AS 'Dernière&lt;br/&gt;modif'
+    , CONCAT(t.AfficheCRG_LibelleCourt,'|',t.AfficheIP_LibelleCourt) AS 'CRG|IP'
+    , CONCAT( '{'
+            , IFNULL(CONCAT('"globalAction":"DOWN:act_BpTache_UpdateSuivi?SESSION_BpId=', t.Id,'",'), '')
+            , '"icon":['
+            , Nav_ICON_ACTION( CONCAT('DOWN:act_BpTache_Update?SESSION_BpId=', t.Id)   -- in_action VARCHAR(50)
+                             , 'iconUpdate'                       -- in_class VARCHAR(20)
+                             , 'Permanent'                        -- in_comportement ENUM('Permanent','Fixe','Amovible')
+                             , 'Détailler ou modifier la tâche'   -- in_legend TEXT
+                             , 'popup'                            -- in_mode VARCHAR(20)
+                             )
+            , ','
+            , Nav_ICON_ACTION( CONCAT('DOWN:act_BpGenerique_Delete?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', t.Id)    -- in_action VARCHAR(50)
+                             , 'iconDelete'                   -- in_class VARCHAR(20)
+                             , 'Permanent'                    -- in_comportement ENUM('Permanent','Fixe','Amovible')
+                             , 'Supprimer la tâche'           -- in_legend TEXT
+                             , 'popup'                        -- in_mode VARCHAR(20)
+                             )
+            , ','
+            , Nav_ICON_ACTION( CONCAT('NONE:act_DownloadFile?SESSION_id2download=', t.fkDocument)    -- in_action VARCHAR(50)
+                             , 'iconDownload'                     -- in_class VARCHAR(20)
+                             , 'Fixe'                             -- in_comportement ENUM('Permanent','Fixe','Amovible')
+                             , 'Visualiser le document rattaché'  -- in_legend TEXT
+                             , 'nopopup'                          -- in_mode VARCHAR(20)
+                             )
+            , ']}'
+            ) AS 'ICON_ACTION'
+    , CONCAT('{"Détail" : "',REPLACE(t.Annotation,'"',"''"),'"}') AS 'INFO_BULLE'
+  FROM bptache_completeread t
+    LEFT JOIN peusers_shortread j ON (j.jos_users_id=t.fkuserencharge)
+    LEFT JOIN peusers_shortread j2 ON (j2.jos_users_id=t.fkuser)
+    LEFT JOIN ob_obligation ob ON (ob.fkClient = t.fkClient AND ob.fkDossier = t.fkDossier AND ob.ID = t.fkobligation)
+  
+  WHERE t.xType='BpTache' AND t.fkclient=%SESSION_ClientId% AND t.fkdossier=%SESSION_DossierId%
+         <!-- Critere User (position 1) -->
+         AND (CASE
+             WHEN ExtractString('%SESSION_FiltreName%', '|', 1) = 'OTHER'
+       THEN
+        t.fkuserencharge != %SESSION_UserId%
+       WHEN ExtractString('%SESSION_FiltreName%', '|', 1) != '' AND ExtractString('%SESSION_FiltreName%', '|', 1) != 'OTHER'
+             THEN
+              t.fkuserencharge = ExtractString('%SESSION_FiltreName%', '|', 1)
+             ELSE
+              1 = 1
+          END)
+        <!-- Critere Owner (position 2) -->
+         AND (CASE
+             WHEN ExtractString('%SESSION_FiltreName%', '|', 2) != ''
+             THEN
+              t.fkUserOwner = ExtractString('%SESSION_FiltreName%', '|', 2)
+             ELSE
+              1 = 1
+          END)
+        <!-- Critere xNature (position 3) -->
+         AND (CASE
+             WHEN ExtractString('%SESSION_FiltreName%', '|', 3) != ''
+             THEN
+              t.xNature = ExtractString('%SESSION_FiltreName%', '|', 3)
+             ELSE
+              1 = 1
+          END)
+        <!-- Critere xStatut (position 4) -->
+         AND (CASE
+              WHEN ExtractString('%SESSION_FiltreName%', '|', 4) = ''
+                THEN  1 = 1
+              WHEN ExtractString('%SESSION_FiltreName%', '|', 4) = '0'
+                THEN t.xStatut NOT IN ('AValider','EnCours','NonDebutee')
+              WHEN ExtractString('%SESSION_FiltreName%', '|', 4) = '1'
+                THEN t.xStatut IN ('AValider','EnCours','NonDebutee')
+              ELSE
+                t.xStatut = ExtractString('%SESSION_FiltreName%', '|', 4)
+            END)
+        <!-- Critere xImportance (position 5) -->
+         AND (CASE
+             WHEN ExtractString('%SESSION_FiltreName%', '|', 5) != ''
+             THEN
+              t.xImportance = ExtractString('%SESSION_FiltreName%', '|', 5)
+             ELSE
+              1 = 1
+          END)
+        <!-- Critere Date (position 6 à 7) -->
+    <!-- MAN_202003016_optimisation_XML_Taches_Dates : Forcer les dates bébut et fin entre N-1 et N+10 si les filtres de date ont été désactivés --> 
+        <!-- AND (CASE
+            WHEN (ExtractString('%SESSION_FiltreName%', '|', 6)!='' AND ExtractString('%SESSION_FiltreName%', '|', 7)!='')
+            THEN
+              t.DEcheance BETWEEN ExtractString('%SESSION_FiltreName%', '|', 6) AND ExtractString('%SESSION_FiltreName%', '|', 7)
+            ELSE
+              1 = 1
+          END)
+     --> 
+    AND t.DEcheance BETWEEN IF (ExtractString('%SESSION_FiltreName%', '|', 6)='', DATE_SUB(NOW(), INTERVAL 1 YEAR),ExtractString('%SESSION_FiltreName%', '|', 6)) 
+      AND IF(ExtractString('%SESSION_FiltreName%', '|', 7)='', DATE_ADD(NOW(), INTERVAL 10 YEAR),ExtractString('%SESSION_FiltreName%', '|', 7))  
+
+          <!-- Critere Contrat (position 9) -->
+       AND (CASE
+             WHEN ExtractString('%SESSION_FiltreName%', '|', 9) != ''
+             THEN ob.ID = ExtractString('%SESSION_FiltreName%', '|', 9)
+             ELSE 1 = 1
+            END)
+      
+  ORDER BY IFNULL(t.DEcheance,'20991231') DESC, t.DMAJ DESC;
+          </sql>
+          <tri>
+            <champ libelle="Echéance">
+              <champsql  ordre="croissant">t.DEcheance ASC</champsql>
+              <champsql  ordre="decroissant">t.DEcheance DESC</champsql>
+            </champ>
+            <champ libelle="Nature">
+              <champsql  ordre="croissant">t.xNature_LibelleLong ASC</champsql>
+              <champsql  ordre="decroissant">t.xNature_LibelleLong DESC</champsql>
+            </champ>
+            <champ libelle="Intitulé">
+              <champsql  ordre="croissant">Libelle ASC</champsql>
+              <champsql  ordre="decroissant">Libelle DESC</champsql>
+            </champ>
+            <champ libelle="Statut">
+              <champsql  ordre="croissant">t.xStatut_LibelleCourt ASC</champsql>
+              <champsql  ordre="decroissant">t.xStatut_LibelleCourt DESC</champsql>
+            </champ>
+            <champ libelle="Importance">
+              <champsql  ordre="croissant">t.xImportance ASC</champsql>
+              <champsql  ordre="decroissant">t.xImportance DESC</champsql>
+            </champ>
+            <champ libelle="Création">
+              <champsql  ordre="croissant">t.DCreation ASC</champsql>
+              <champsql  ordre="decroissant">t.DCreation DESC</champsql>
+            </champ>
+            <champ libelle="Dernière&lt;br/&gt;modif">
+              <champsql  ordre="croissant">t.DMAJ ASC</champsql>
+              <champsql  ordre="decroissant">t.DMAJ DESC</champsql>
+            </champ>
+            <champ libelle="CRG">
+              <champsql  ordre="croissant">t.AfficheCRG_LibelleCourt ASC</champsql>
+              <champsql  ordre="decroissant">t.AfficheCRG_LibelleCourt DESC</champsql>
+            </champ>
+            <champ libelle="IP">
+              <champsql  ordre="croissant">t.AfficheIP_LibelleCourt ASC</champsql>
+              <champsql  ordre="decroissant">t.AfficheIP_LibelleCourt DESC</champsql>
+            </champ>
+          </tri>
+          <!-- Il faut mettre encore deux balises "liste" la donnée que l'on veut passer en paramètre pour plus tard
+           ET QUI NE SERA PAS AFFICHEE dans le tableau ( par exemple l'ID d'une personne)
+          Cette donnée servira dans le fichier XML indiqué dans la mise en page du formulaire sous le tag 'lien' (cf plus bas),
+           et sera récupérée sous la forme %POST_donneeListe% -->
+          <liste>id2update2</liste>
+        </defautValue>
+    
+    <defautValue for="listeTotal" liste="liste">
+          <sql>
+SELECT 0 AS total
+     , t.xNature_LibelleLong AS 'Nature'
+     , COUNT(t.Id) AS 'Nb tâches'
+     , TIME_FORMAT(SEC_TO_TIME(SUM(t.Duree)), '%%H:%%i') AS 'Total durée (hh:mm)'
+     , SUM(t.Km) AS 'Total distance (Km)'
+     , SUM(t.Frais) AS 'Total frais (€)'
+  FROM bptache_shortread t
+    LEFT JOIN peusers_shortread j ON (j.jos_users_id=t.fkuserencharge)
+    LEFT JOIN peusers_shortread j2 ON (j2.jos_users_id=t.fkuser)
+    LEFT JOIN ob_obligation ob ON (ob.fkClient = t.fkClient AND ob.fkDossier = t.fkDossier AND ob.ID = t.fkobligation)
+  WHERE t.xType='BpTache' AND t.fkclient=%SESSION_ClientId% AND t.fkdossier=%SESSION_DossierId%
+         <!-- Critere User (position 1) -->
+         AND (CASE
+               WHEN ExtractString('%SESSION_FiltreName%', '|', 1) = 'OTHER'
+               THEN
+                t.fkuserencharge != %SESSION_UserId%
+               WHEN ExtractString('%SESSION_FiltreName%', '|', 1) != '' AND ExtractString('%SESSION_FiltreName%', '|', 1) != 'OTHER'
+               THEN
+                t.fkuserencharge = ExtractString('%SESSION_FiltreName%', '|', 1)
+               ELSE
+                1 = 1
+              END)
+        <!-- Critere Owner (position 2) -->
+         AND (CASE
+               WHEN ExtractString('%SESSION_FiltreName%', '|', 2) != ''
+               THEN
+                t.fkUserOwner = ExtractString('%SESSION_FiltreName%', '|', 2)
+               ELSE
+                1 = 1
+              END)
+        <!-- Critere xNature (position 3) -->
+         AND (CASE
+               WHEN ExtractString('%SESSION_FiltreName%', '|', 3) != ''
+               THEN
+                t.xNature = ExtractString('%SESSION_FiltreName%', '|', 3)
+               ELSE
+                1 = 1
+              END)
+        <!-- Critere xStatut (position 4) -->
+         AND (CASE
+                WHEN ExtractString('%SESSION_FiltreName%', '|', 4) = ''
+                  THEN  1 = 1
+                WHEN ExtractString('%SESSION_FiltreName%', '|', 4) = '0'
+                  THEN t.xStatut NOT IN ('AValider','EnCours','NonDebutee')
+                WHEN ExtractString('%SESSION_FiltreName%', '|', 4) = '1'
+                  THEN t.xStatut IN ('AValider','EnCours','NonDebutee')
+                ELSE
+                  t.xStatut = ExtractString('%SESSION_FiltreName%', '|', 4)
+              END)
+        <!-- Critere xImportance (position 5) -->
+         AND (CASE
+               WHEN ExtractString('%SESSION_FiltreName%', '|', 5) != ''
+               THEN
+                t.xImportance = ExtractString('%SESSION_FiltreName%', '|', 5)
+               ELSE
+                1 = 1
+              END)
+        <!-- Critere Date (position 6 à 7) -->
+        
+    <!-- AND (CASE
+            WHEN (ExtractString('%SESSION_FiltreName%', '|', 6)!='' AND ExtractString('%SESSION_FiltreName%', '|', 7)!='')
+            THEN
+              t.DEcheance BETWEEN ExtractString('%SESSION_FiltreName%', '|', 6) AND ExtractString('%SESSION_FiltreName%', '|', 7)
+            ELSE
+              1 = 1
+          END)
+     --> 
+     <!-- MAN_ 202003016_optimisation_XML_Taches_Dates : Forcer les dates bébut et fin entre N-1 et N+10 si les filtres de date ont été désactivés --> 
+         AND t.DEcheance BETWEEN IF (ExtractString('%SESSION_FiltreName%', '|', 6)='', DATE_SUB(NOW(), INTERVAL 1 YEAR),ExtractString('%SESSION_FiltreName%', '|', 6)) 
+          AND IF(ExtractString('%SESSION_FiltreName%', '|', 7)='', DATE_ADD(NOW(), INTERVAL 10 YEAR),ExtractString('%SESSION_FiltreName%', '|', 7))  
+  
+          <!-- Critere Contrat (position 9) -->
+         AND (CASE
+               WHEN ExtractString('%SESSION_FiltreName%', '|', 9) != ''
+               THEN ob.ID = ExtractString('%SESSION_FiltreName%', '|', 9)
+               ELSE 1 = 1
+              END)
+    GROUP BY t.xNature
+    ;
+          </sql>
+          <tri>
+            <champ libelle="Echéance">
+              <champsql  ordre="croissant">t.DEcheance ASC</champsql>
+              <champsql  ordre="decroissant">t.DEcheance DESC</champsql>
+            </champ>
+            <champ libelle="Nature">
+              <champsql  ordre="croissant">t.xNature_LibelleLong ASC</champsql>
+              <champsql  ordre="decroissant">t.xNature_LibelleLong DESC</champsql>
+            </champ>
+            <champ libelle="Intitulé">
+              <champsql  ordre="croissant">Libelle ASC</champsql>
+              <champsql  ordre="decroissant">Libelle DESC</champsql>
+            </champ>
+            <champ libelle="Statut">
+              <champsql  ordre="croissant">t.xStatut_LibelleCourt ASC</champsql>
+              <champsql  ordre="decroissant">t.xStatut_LibelleCourt DESC</champsql>
+            </champ>
+            <champ libelle="Importance">
+              <champsql  ordre="croissant">t.xImportance ASC</champsql>
+              <champsql  ordre="decroissant">t.xImportance DESC</champsql>
+            </champ>
+            <champ libelle="Création">
+              <champsql  ordre="croissant">t.DCreation ASC</champsql>
+              <champsql  ordre="decroissant">t.DCreation DESC</champsql>
+            </champ>
+            <champ libelle="Dernière&lt;br/&gt;modif">
+              <champsql  ordre="croissant">t.DMAJ ASC</champsql>
+              <champsql  ordre="decroissant">t.DMAJ DESC</champsql>
+            </champ>
+            <champ libelle="CRG">
+              <champsql  ordre="croissant">t.AfficheCRG_LibelleCourt ASC</champsql>
+              <champsql  ordre="decroissant">t.AfficheCRG_LibelleCourt DESC</champsql>
+            </champ>
+            <champ libelle="IP">
+              <champsql  ordre="croissant">t.AfficheIP_LibelleCourt ASC</champsql>
+              <champsql  ordre="decroissant">t.AfficheIP_LibelleCourt DESC</champsql>
+            </champ>
+          </tri>
+          <!-- Il faut mettre encore deux balises "liste" la donnée que l'on veut passer en paramètre pour plus tard
+           ET QUI NE SERA PAS AFFICHEE dans le tableau ( par exemple l'ID d'une personne)
+          Cette donnée servira dans le fichier XML indiqué dans la mise en page du formulaire sous le tag 'lien' (cf plus bas),
+           et sera récupérée sous la forme %POST_donneeListe% -->
+          <liste>total</liste>
+        </defautValue>
+    
+      </champsTexte>
+
+      <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+      <listesReference>
+      </listesReference>
+    </defaultValues>
+    
+    <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+    <liens>
+    </liens>
+
+    <!-- _________________________________    SQL des actions     _____________________________________________ -->
+    <actions>
+      <submitSauver>
+      <validation>
+      <sql>
+      CALL PS_Charge_4_VariableSession_Val(@xml
+      , 'FiltreName'
+      , CONCAT_WS( '|'
+                 , IFNULL(%FIELD_e_fkUser%,'')
+                 , IFNULL(%FIELD_e_fkOwner%,'')
+                 , IFNULL(%FIELD_e_xNature%,'')
+                 , IFNULL(%FIELD_e_xStatut%,'')
+                 , IFNULL(%FIELD_e_Importance%,'')
+                 , IFNULL(%FIELD_e_DateMin%,'')
+                 , IFNULL(%FIELD_e_DateMax%,'')
+                 , IFNULL(%FIELD_e_FullDisplay%,'')
+                 , IFNULL(%FIELD_e_Contrat%,'')
+                 )
+      , NULL, NULL
+      , NULL, NULL
+      , NULL, NULL);
+      SELECT @xml;
+      </sql>
+      </validation>
+      </submitSauver>
+    </actions>
+  </formConfigSql>
+  
+  <!-- ______________________________________________________________________
+
+          Mise en page du formulaire
+  _________________________________________________________________________ -->
+  <formConfigLayout>
+    <gauche>
+      <sql>
+    SELECT
+      "Actions" AS groupement
+      , 'Créer une tâche' AS libelle
+      , 'DOWN://act_BpTache_Create?SESSION_DocumentId=0#et#SESSION_ObligationId=0' AS lien
+      , '' AS infoBulle
+      , 0 AS popup
+    UNION
+    SELECT
+      "Filtre" AS groupement
+      , 'Effacer le filtre' AS libelle
+      , 'TRANS:DossierMP//act_BpTache_List?SESSION_FiltreName=|||||||' AS lien
+      , '' AS infoBulle
+      , 0 AS popup
+    <!-- SELECT 
+      "Filtrer sur nature" AS groupement
+      , LibelleLong AS libelle
+      , CONCAT("TRANS:DossierMP//act_BpTache_List?SESSION_FiltreName=||", Name, "|||||") AS lien
+      , NULL AS infoBulle
+      , 0 AS popup
+      , fkClient AS fkClient
+    FROM nmbptachenature WHERE fkClient IN (0,%SESSION_ClientId%)
+    ORDER BY groupement, fkClient DESC, Libelle -->
+      </sql>
+    </gauche>
+  
+  <zone titre="Tâches" id="zone1">
+      <groupement>
+<!--				<input id="variables_session" type="note" />
+-->				<!-- Ici encore il faut indiquer que l'on traite une liste (par  liste="liste" )
+         et il faut indiquer le fichier vers lequel on va se rediriger grace au tag "lien" -->
+        <input id="listeTableau" liste="liste" nom="id2update2"/>
+      </groupement>
+    </zone>
+  
+    <zone titre="Résumé/Totaux" id="zone2">
+    <groupement>
+      <input id="listeTotal" liste="liste" nom="total" droite="2,3,4,5"/>
+    </groupement>
+  </zone>
+  
+  <zone titre="Filtrer" id="zone3">
+    <groupement>
+      <input id="e_fkUser" taille="large" class="ListeAutoComplete"/>
+      <input id="e_fkOwner" taille="large" class="ListeAutoComplete"/>
+    </groupement>
+    <groupement>
+      <input id="e_xNature" taille="moyen" class="ListeAutoComplete"/>
+      <input id="e_xStatut" taille="moyen" class="ListeAutoComplete"/>
+      <input id="e_Importance" taille="moyen" class="ListeAutoComplete"/>
+    </groupement>
+    <groupement>
+      <input id="e_FullDisplay" taille="moyen" class="ListeAutoComplete"/>
+      <input id="e_Contrat" taille="large" class="ListeAutoComplete"/>
+    </groupement>
+    <groupement libelle="Echéance" alignement="horizontal" position="top">
+      <input id="e_DateMin" date="both"/>
+      <input id="e_DateMax" date="both"/>
+    </groupement>
+  </zone>
+  
+  </formConfigLayout>
+
+    </user>
+  </localhost>
+</form>

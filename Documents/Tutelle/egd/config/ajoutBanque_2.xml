@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><!-- Le nom de la balise principale n'a pas d'impact -->
+	<localhost><!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+		<user><!-- On pourra réduire d'un niveau ici -->
+		
+			<!-- ______________________________________________________
+
+						Configuration Zend du formulaire
+			
+			______________________________________________________ -->
+			
+			<formConfig>
+				<name>ajoutBanque</name><!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method>
+				<elements>
+					<!-- ______________________________________________________
+								BANQUE
+					______________________________________________________ -->
+					<nomBanque>
+						<type>select</type>
+						
+						<options>
+							<label>Nom Banque</label>
+						</options>
+					</nomBanque>
+					
+					<raisonSociale>
+						<type>text</type>
+						<options>
+							<label>Raison Sociale</label>
+						</options>
+					</raisonSociale>
+					
+					<adresse1>
+						<type>text</type>
+						<options>
+							<label>Complement Adresse 1</label>
+							<QAS>QAS1</QAS>
+							<class>xl</class>
+						</options>
+					</adresse1>
+					
+					<adresse2>
+						<type>text</type>
+						<options>
+							<label>Complement Adresse 2</label>
+							<QAS>QAS1</QAS>
+							<class>xl</class>
+						</options>
+					</adresse2>
+					<lieudit>
+						<type>text</type>
+						<options>
+							<label>BP ou lieu dit</label>
+							<QAS>QAS1</QAS>
+							<class>xl</class>
+						</options>
+					</lieudit>
+					<libelle>
+						<type>text</type>
+						<options>
+							<label>N° libellé voie</label>
+							<QAS>QAS1</QAS>
+							<class>xl</class>
+						</options>
+					</libelle>
+					
+					
+					
+					<codepostal>
+						<type>text</type>
+						<options>
+							<label>Code postal</label>
+							<QAS>QAS1</QAS>
+							<class>moyen</class>
+						</options>
+					</codepostal>
+					
+					<ville>
+						<type>text</type>
+						<options>
+							<label>Localité</label>
+							<QAS>QAS1</QAS>
+							<class>large</class>
+						</options>
+					</ville>
+					
+					<submitValider>
+						<type>submit</type>
+						<options>
+							<label>Valider</label>
+						</options>
+					</submitValider>
+				</elements>
+			</formConfig>
+			
+			<!-- ______________________________________________________
+
+					Configuration "métier" spécifique du formulaire
+			
+			______________________________________________________ -->
+
+			<formConfigSql><!-- Exemple d'architecture pour les requêtes SQL -->
+			
+				<!-- _____________________________________________
+							Alimentation des champs
+				_____________________________________________ -->
+				<defaultValues>
+					<!-- _____________________________________________
+								Champs simples
+					_____________________________________________ -->
+					<!-- TODO 2008/10/09 : trouver la syntaxe SQL pour pré alimenter les champs texte simple -->
+					
+					<!-- _____________________________________________
+								Liste de références
+					_____________________________________________ -->
+					<listesReference><!-- Liste des champs devant faire l'objet d'une requête SQL pour alimentation -->
+						<!-- Liste des champs devant faire l'objet d'une requête SQL pour alimentation -->
+						<nomBanque>     
+							<sql>SELECT * FROM pebanque_shortread WHERE 1;</sql>
+							<valueCol>ID</valueCol><!-- indique la colonne représentant les valeurs qui seront postées -->
+							<labelCol>denomination</labelCol><!-- indique la colonne représentant les libellés -->
+						</nomBanque>
+					</listesReference>
+				</defaultValues>
+				
+				<liens>
+				</liens>
+				<!-- _____________________________________________
+								SQL des actions
+				_____________________________________________ -->
+				<actions>
+					<submitValider>
+						<validation>
+							<sql>CALL PS_Ajout_BanqueAdresse(%SESSION_UserId%, %SESSION_ClientId%, @xml, %FIELD_nomBanque%, %FIELD_raisonSociale%);
+                SELECT @xml;</sql>
+						</validation>
+					</submitValider>
+				</actions>
+			</formConfigSql>
+			
+			<!-- ______________________________________________________
+
+					Mise en page du formulaire
+			
+			______________________________________________________ -->
+			<formConfigLayout>
+				<zone titre="Nouvelle Banque">
+					<!-- KLEE : l'ajout du champ alignement permet de savoir si on veut afficher les champs texte collés les uns en dessous des autres (alignement="vertical") 
+					ou si on les veut coller les uns à coté des autre (alignement="horizontal"). Par défaut (cas où rien n'est indiqué, les champs sont les uns en dessous des autres).-->
+					<groupement alignement="vertical">
+						<!-- La taille  "petit" "moyen" ou "grand" permet d'avoir différentes tailles de champ texte: -->
+						<input id="nomBanque" />
+						<input id="raisonSociale" taille="xl" />
+						<input name="QAS" reference="QAS1" />
+					</groupement>
+				</zone>
+
+			</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

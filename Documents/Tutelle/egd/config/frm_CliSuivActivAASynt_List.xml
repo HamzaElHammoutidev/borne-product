@@ -1,0 +1,276 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+	<!-- Le nom de la balise principale n'a pas d'impact -->
+	<localhost>
+		<!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+<user>
+  <passageSession>
+  </passageSession>
+  <!-- _____________________	Configuration Zend du formulaire
+  __________________________________________________________________ -->
+  <formConfig>
+    <name>frm_CliSuivActivAASynt_List</name>
+    <!-- L'id html du formulaire : <form id="...  -->
+    <method>post</method>
+    <elements>
+      <variables_session>
+        <type>textarea</type>
+        <options>
+          <readonly/>
+          <value>Var session = ?</value>
+          <cols>100</cols>
+          <rows>1</rows>
+        </options>
+      </variables_session>
+
+      <e_ModifFiltre>
+        <type>textarea</type>
+        <options>
+          <readonly/>
+          <cols>100</cols>
+          <rows>3</rows>
+        </options>
+      </e_ModifFiltre>
+
+      <liste_tableau>
+        <type>textarea</type>
+      </liste_tableau>
+
+<!--			<submitSauver>
+				<type>submit</type>
+				<options>
+					<label>Filtrer</label>
+				</options>
+			</submitSauver>
+-->
+			<submitAnnuler>
+				<type>submit</type>
+				<options>
+					<label>Retour</label>
+				</options>
+			</submitAnnuler>
+
+    </elements>
+  </formConfig>
+  <!-- ______________________________________________________________________
+
+      Configuration "métier" spécifique du formulaire
+  ____________________________________________________________________________ -->
+  <formConfigSql>
+    <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+    <defaultValues>
+      <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+      <champsTexte>
+        <defautValue>
+          <sql>
+SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+              , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+              , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+              , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+              , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+              ) AS variables_session;
+          </sql>
+        </defautValue>
+
+        <defautValue for="liste_tableau" liste="liste">
+          <sql>
+SELECT bp.fkUserEnCharge AS donneeListe
+    , IF( ExtractString('%SESSION_ctxActCliSuivActivAASyntListFiltre%', '|', 5) = '1'
+        , CONCAT(IFNULL(usr.trigramme,'')
+                ,'|', IFNULL(GROUP_CONCAT(DISTINCT eq.LibelleCourt ORDER BY eq.LibelleCourt),''))
+        , IFNULL(eq.LibelleCourt,''))        AS 'Acteur|Equipe'
+    , IF( ExtractString('%SESSION_ctxActCliSuivActivAASyntListFiltre%', '|', 6) = '1'
+        , CONCAT(IFNULL(bpg.LibelleLong,'Aucun'),' : ', IFNULL(bpn.LibelleCourt,''))
+        , CONCAT(IFNULL(bpg.LibelleLong,'Aucun'),' : toutes'))        AS 'Nature de tâche'
+    , FormaterInt0Blanc(COUNT(DISTINCT IF(bp.xStatut IN ('Annulee','Suspendue','Validee') AND DATEDIFF(NOW(),bp.DMAJ) #inf# 90,bp.Id,Null))) AS 'TOTAL\nCLOT\n&lt; 90 j'
+    , FormaterInt0Blanc(COUNT(DISTINCT IF(bp.xStatut IN ('Annulee','Suspendue') AND DATEDIFF(NOW(),bp.DMAJ) #inf# 90,bp.Id,Null))) AS 'Annul.\nou susp.\n&lt; 90 j'
+    , FormaterInt0Blanc(COUNT(DISTINCT IF(bp.xStatut = 'Validee' AND DATEDIFF(NOW(),bp.DMAJ) BETWEEN 61 AND 90,bp.Id,Null))) AS 'Valid.\n61-90j'
+    , FormaterInt0Blanc(COUNT(DISTINCT IF(bp.xStatut = 'Validee' AND DATEDIFF(NOW(),bp.DMAJ) BETWEEN 31 AND 60,bp.Id,Null))) AS ' \n31-60j'
+    , FormaterInt0Blanc(COUNT(DISTINCT IF(bp.xStatut = 'Validee' AND DATEDIFF(NOW(),bp.DMAJ) BETWEEN 0 AND 30,bp.Id,Null))) AS ' \n0-30j'
+    , FormaterInt0Blanc(COUNT(DISTINCT IF(bp.xStatut = 'Validee' AND DATEDIFF(NOW(),bp.DMAJ) BETWEEN 0 AND 7,bp.Id,Null))) AS 'dont\n&lt; 7j'
+
+    , COUNT(DISTINCT IF(bp.xStatut IN ('AValider','EnCours','NonDebutee'),bp.Id,Null)) AS 'TOTAL\nEN \nCOURS'
+    , FormaterInt0Blanc(COUNT(DISTINCT IF(bp.xStatut IN ('AValider','EnCours','NonDebutee') AND bp.DEcheance IS NULL,bp.Id,Null))) AS 'Sans \néch.'
+    , FormaterInt0Blanc(COUNT(DISTINCT IF(bp.xStatut IN ('AValider','EnCours','NonDebutee') AND bp.DEcheance #sup# NOW(),bp.Id,Null))) AS 'Non \néchues'
+    , FormaterInt0Blanc(COUNT(DISTINCT IF(bp.xStatut IN ('AValider','EnCours','NonDebutee') AND DATEDIFF(NOW(),bp.DEcheance) BETWEEN 0 AND 7,bp.Id,Null))) AS 'Echues\n&lt;7j'
+    , FormaterInt0Blanc(COUNT(DISTINCT IF(bp.xStatut IN ('AValider','EnCours','NonDebutee') AND DATEDIFF(NOW(),bp.DEcheance) BETWEEN 8 AND 30,bp.Id,Null))) AS '\n8-30j'
+    , FormaterInt0Blanc(COUNT(DISTINCT IF(bp.xStatut IN ('AValider','EnCours','NonDebutee') AND DATEDIFF(NOW(),bp.DEcheance) #sup# 30,bp.Id,Null))) AS '\n&gt;30j'
+    , CONCAT('DOWN:act_AssTr_BpTache_List?SESSION_FiltreName='
+            , IF( ExtractString('%SESSION_ctxActCliSuivActivAASyntListFiltre%', '|', 5) = '1'
+                , CONCAT('|', IFNULL(usr.jos_users_id,''))
+                , CONCAT(IFNULL(org.fkGroup,''), '|')
+                )
+            , '||'
+            , IF( ExtractString('%SESSION_ctxActCliSuivActivAASyntListFiltre%', '|', 6) = '1'
+                , IFNULL(bp.xNature,'')
+                , ''
+                )
+            , '|1|||'
+            ) AS 'META_NAVIGATION'
+FROM bp_tache bp
+  LEFT JOIN nmbptachenature bpn
+    ON (bpn.fkClient=0 OR bpn.fkClient = bp.fkClient)
+    AND bpn.Name = bp.xNature
+  LEFT JOIN nmbptachegroupe bpg
+    ON (bpg.fkClient=0 OR bpg.fkClient = bp.fkClient)
+    AND bpg.Name = bpn.Groupe
+  LEFT JOIN do_dossier do
+    ON do.fkClient=bp.fkClient
+    AND do.Id = bp.fkDossier
+  LEFT JOIN peusers usr
+    ON usr.fkClient = bp.fkClient
+    AND usr.jos_users_id = bp.fkUserEnCharge
+  LEFT JOIN bp_orga org
+    ON org.fkClient=usr.fkClient
+    AND org.xType='OrgEquipe'
+    AND org.xNature='Appartient'
+    AND org.fkUser1=usr.jos_users_id
+  LEFT JOIN bp_groupe eq
+    ON eq.fkClient=org.fkClient
+    AND eq.Id=org.fkGroup
+
+WHERE bp.fkClient = %SESSION_ClientId%
+  AND bp.xType = 'BpTache'
+  AND do.topArchive = 0
+  AND usr.trigramme IS NOT NULL
+  %SESSION_ctxActCliSuivActivAASyntListFiltre_sqlString%
+;
+          </sql>
+          <liste>donneeListe</liste>
+        </defautValue>
+      </champsTexte>
+    </defaultValues>
+
+
+  <defautValuesHtml>
+    <defautValue for="Filtre">
+      <sql>
+  SELECT IF( ExtractString('%SESSION_ctxActCliSuivActivAASyntListFiltre%', '|', 1) = ''
+         , 'Toutes'
+         , (SELECT CONCAT(IFNULL(LibelleCourt,''), ' - ', IFNULL(LibelleLong,''))
+              FROM bp_groupe
+              WHERE fkClient=%SESSION_ClientId%
+                AND Id = ExtractString('%SESSION_ctxActCliSuivActivAASyntListFiltre%', '|', 1))
+         ) AS v_Equipe
+     , IF( ExtractString('%SESSION_ctxActCliSuivActivAASyntListFiltre%', '|', 2) = ''
+         , 'Tous'
+         , (SELECT CONCAT(IFNULL(usr.trigramme,''), ' (', IFNULL(usr.denomination_NP,'-'),')')
+              FROM peusers usr
+              WHERE usr.fkClient = %SESSION_ClientId%
+                AND usr.jos_users_id = ExtractString('%SESSION_ctxActCliSuivActivAASyntListFiltre%', '|', 2))
+         ) AS v_User
+
+     , IF( ExtractString('%SESSION_ctxActCliSuivActivAASyntListFiltre%', '|', 3) = ''
+         , 'Tous'
+         , ExtractString('%SESSION_ctxActCliSuivActivAASyntListFiltre%', '|', 3)
+         ) AS v_NatureGroupe
+     , IF( ExtractString('%SESSION_ctxActCliSuivActivAASyntListFiltre%', '|', 4) = ''
+         , 'Tous'
+         , (SELECT LibelleLong
+              FROM nmbptachenature
+              WHERE (fkClient=%SESSION_ClientId% OR fkClient=0)
+                AND Name=ExtractString('%SESSION_ctxActCliSuivActivAASyntListFiltre%', '|', 4))
+         ) AS v_Nature
+
+     , IF( ExtractString('%SESSION_ctxActCliSuivActivAASyntListFiltre%', '|', 5) = '1'
+         , 'par utilisateur'
+         , 'par équipe'
+         ) AS v_AgregatUser
+     , IF( ExtractString('%SESSION_ctxActCliSuivActivAASyntListFiltre%', '|', 6) = '1'
+         , 'par nature de tâche'
+         , 'par groupe de natures de tâche'
+         ) AS v_AgregatTache
+
+      , CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+          , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+          , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+          , ' ; ctxActAssConFlReglerFiltre=', IFNULL('%SESSION_ctxActCliSuivActivAASyntListFiltre%','null')
+          ) AS v_session
+;
+      </sql>
+      <html>
+        <div class="font_default_color">
+          <table style="width:80%;border-collapse:collapse; border: 0px solid; margin:auto;">
+            <tr>
+              <td style="width:10%;padding:5px;">Agrégat :</td>
+              <td style="width:30%;padding:5px;"><b><var>v_AgregatUser</var></b></td>
+              <td style="width:30%;padding:5px;"><b><var>v_AgregatTache</var></b></td>
+            </tr>
+          </table>
+          <table style="width:80%;border-collapse:collapse; border: 0px solid; margin:auto;">
+            <tr>
+              <td style="width:10%;padding:5px;">Filtre :</td>
+              <td style="width:30%;padding:5px;">Equipe : <b><var>v_Equipe</var></b></td>
+              <td style="width:30%;padding:5px;">Groupe de natures de tâche : <b><var>v_NatureGroupe</var></b></td>
+            </tr>
+            <tr>
+              <td style="width:10%;padding:5px;"></td>
+              <td style="width:30%;padding:5px;">Utilisateur : <b><var>v_User</var></b></td>
+              <td style="width:30%;padding:5px;">Nature de tâche : <b><var>v_Nature</var></b></td>
+            </tr>
+          </table>
+<!--           <p><var>v_session</var></p>    -->
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+    <!-- ____________________  SQL de definition des listes de liens __________________________ -->
+    <liens/>
+    <!-- ___________________________    SQL des actions     ___________________________________ -->
+    <actions>
+      <submitSauver>
+        <validation>
+          <sql>
+          CALL PS_Charge_4_VariableSession_Val(@xml
+          , 'ctxActCliSuivActivAASyntListFiltre'
+          , CONCAT_WS('|'
+                  ,IFNULL(%FIELD_e_filtreNature%,'')
+                  )
+          , NULL, NULL
+          , NULL, NULL
+          , NULL, NULL);
+          SELECT @xml;
+          </sql>
+        </validation>
+      </submitSauver>
+    </actions>
+  </formConfigSql>
+
+  <!--  _____________________________________________________________________
+            Mise en page du formulaire
+    _____________________________________________________________________ -->
+  <formConfigLayout>
+    <gauche>
+      <nouvellesActions>
+      </nouvellesActions>
+      <dossiers>
+          <input libelle="------ PILOTAGE ACTIVITE ------" lien="TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_CliTableauBord" />
+          <input libelle="Répartition par MJPM" lien="TRANS:/../act_AssTr_DossParMjpmSynt_List?SESSION_FiltreName=" />
+          <input libelle="Statistiques DDETS" lien="TRANS:/../act_CliStatDDCS_List" />
+          <input libelle="Suivi d'activité" lien="TRANS:/../act_CliSuivActivAASynt_List" />
+          <input libelle="Check-lists de mon équipe" 				lien="TRANS:/../act_BpCptr_Equipes_List?SESSION_ProcessName=prc_BpCptr#et#SESSION_ctxActBpCptrListEquipesFiltre=%SESSION_GroupeId%||"/>
+          <input libelle="Mes check-lists" 									lien="TRANS:/../act_BpCptr_Users_List?SESSION_ProcessName=prc_BpCptr#et#SESSION_ctxActBpCptrListUsersFiltre=%SESSION_GroupeId%|%SESSION_UserId%|-1||"/>
+					<!--<input libelle="Compteurs d'activité" lien="TRANS:/../act_BpCptr_List" />
+					<input libelle="Compteurs de mon équipe" lien="TRANS:/../act_BpCptr_Equipes_List" />-->
+      </dossiers>
+      <archives>
+      </archives>
+    </gauche>
+    <zone titre="Suivi d'activité (tâches)" id="zone1">
+      <groupement>
+  <!--      <input id="variables_session" type="note" /> -->
+        <html id="Filtre" />
+      </groupement>
+      <groupement type="static">
+        <input id="e_ModifFiltre" bouton="bas">
+          <lienPopup libelle="Modifier le filtre" url="#" idForm="frm_CliSuivActivAASynt_List_filtre" />
+        </input>
+      </groupement>
+      <groupement>
+        <input id="liste_tableau" liste="liste" droite="3,4,5,6,7,8,9,10,11,12,13,14" />
+      </groupement>
+    </zone>
+  </formConfigLayout>
+</user>
+</localhost>
+</form>

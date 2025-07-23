@@ -1,0 +1,291 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+	<passageSession>
+		<nom>ObligationId</nom>
+		<valeur>%POST_donneeListe%</valeur>
+	</passageSession>
+
+		<!-- ****** Preambule : variables de session, etc. ****** -->
+			
+			<!-- ______________________________________________________
+						Configuration Zend du formulaire
+			___________________________________________________________ -->
+			<formConfig>
+				<name>frm_ObGenerique_CompleteRead</name><!-- L'id html du formulaire : <form id="...  -->
+				<method>post</method>
+				<elements>
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+					<!-- ______________________________________________________
+								DESCRIPTION DE L'OBLIGATION
+					___________________________________________________________ -->
+					<tout_sur_obligation>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<cols>100</cols> <rows>8</rows>
+						</options>
+					</tout_sur_obligation>
+					<listeDocuments>
+						<type>textarea</type>
+					</listeDocuments>
+					<ajoutDocument>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<cols>100</cols><!-- KLEE: A ne pas changer -->
+							<rows>3</rows>
+						</options>
+					</ajoutDocument>
+					<!-- ______________________________________________________
+								ZONE RELEVES DE COMPTE
+					___________________________________________________________ -->
+
+					<listeEcritures>
+						<type>textarea</type>
+					</listeEcritures>
+					<ajoutEcriture>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<cols>100</cols><!-- KLEE: A ne pas changer -->
+							<rows>3</rows>
+						</options>
+					</ajoutEcriture>
+					
+					<ajoutImpayee>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<cols>100</cols><!-- KLEE: A ne pas changer -->
+							<rows>3</rows>
+						</options>
+					</ajoutImpayee>
+					
+					<xType>
+						<type>hidden</type>
+					</xType>
+
+					<!-- <submitSauver>
+						<type>submit</type>
+						<options>
+							<label>Sauver</label>
+						</options>
+					</submitSauver> -->
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>
+				</elements>
+			</formConfig>
+			
+<!-- **************************************************************************
+____________   Configuration "métier" spécifique du formulaire    ___________
+_______________________________________________________________________________ -->
+
+<formConfigSql>
+	<defaultValues>
+		<!-- Lecture de l'objet présenté par le formulaire  -->
+		<champsTexte>
+			<defautValue>
+				<sql>
+				<!-- ATTENTION Tous les champs rapportes par le SELECT doivent avoir un element de meme nom -->
+					SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+							, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+							, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+							, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+							, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+							, ' ; ObligationId=', IFNULL(%SESSION_ObligationId%,'null')
+							, ' ; POST_donneeListe=', IFNULL(%POST_donneeListe%,'null')
+							) AS variables_session;
+				</sql>
+			</defautValue>
+
+			<defautValue>
+				<sql>
+				SELECT CONCAT('Contrat "'
+						, IFNULL(o.Intitule, ' ? ')
+						, '" ('
+						, IFNULL(o.xNature_LibelleLong, ' # Nature inconnue #'),') \n\n'
+						, IFNULL(o.TiersRelation, 'Fournisseur inconnu')
+						, '\n\nRéférence : ', IFNULL(o.Reference, ' Aucune ')
+						, '\nOuvert le '
+						, IFNULL(DATE_FORMAT(o.DateDebut, '%%d%/%%m%/%%Y'), '?')
+						, ' - '
+						, IFNULL(CONCAT('Résilié le ', DATE_FORMAT(o.DateFin, '%%d%/%%m%/%%Y')), 'Non résilié')
+						, '\nEchéance au '
+						, IFNULL(DATE_FORMAT(o.DateEcheance, '%%d%/%%m%/%%Y'), '?')
+						, ' - '
+						, CONCAT('Préavis de ', IFNULL(o.DureePreavis, '?'), ' mois')
+						, '\nCommentaire(s) : ', IFNULL(o.Commentaires, ' Aucun ')
+						) AS tout_sur_obligation
+						, o.xType AS xType
+				FROM obgenerique_completeread o
+				WHERE o.fkClient=%SESSION_ClientId% AND o.fkDossier=%SESSION_DossierId% AND o.Id=%POST_donneeListe%;
+  				</sql>
+			</defautValue>
+
+			<defautValue for="listeEcritures" liste="liste">
+				<sql>	SELECT Id AS donneeListe
+						     , DATE_FORMAT(DateComptable,'%%d%/%%m%/%%Y') AS Date
+						     , xCleComptable AS 'Catégorie'
+						     , Libelle AS 'Libellé'
+						     , MontantCredit AS 'Crédit'
+						     , MontantDebit AS 'Débit'
+						     , xStatut AS 'Statut'
+						     , CONCAT('act_', xType, '_Update') AS 'ACTION_FORM'
+					FROM cpta_ecriture
+					WHERE fkClient=%SESSION_ClientId% AND fkDossier=%SESSION_DossierId%
+					AND xType='EcGenerique'
+					AND fkObligation=%SESSION_ObligationId%
+					ORDER BY DateComptable DESC ;
+				</sql>
+				<liste>donneeListe</liste>
+			</defautValue>
+			
+			<defautValue for="listeImpayees" liste="liste">
+				<sql>	SELECT Id AS id2update2
+						     , DATE_FORMAT(DateComptable,'%%d%/%%m%/%%Y') AS Date
+						     , Libelle AS 'Libellé'
+						     , MontantDebit AS 'Montant'
+						     , CONCAT('act_', xType, '_Update') AS 'ACTION_FORM'
+					FROM cpta_ecriture
+					WHERE fkClient=%SESSION_ClientId% AND fkDossier=%SESSION_DossierId%
+						AND xType='EcImpayee'
+						AND fkObligation=%SESSION_ObligationId%
+					ORDER BY DateComptable DESC ;
+				</sql>
+				<liste>id2update2</liste>
+			</defautValue>
+						
+			<defautValue for="listeDocuments" liste="liste">
+				<sql>
+					SELECT Id AS donneeListeDoc
+						, Intitule AS 'Intitulé'
+						, xNature AS 'Nature'
+						, DATE_FORMAT(DateReelle, '%%d%/%%m%/%%Y') AS 'Date réelle'
+						, TailleFichier AS 'Taille (en ko)'
+						, CONCAT('act_',xType,'_CompleteRead') AS ACTION_FORM
+					FROM dcgenerique
+					WHERE fkClient=%SESSION_ClientId%
+						AND fkDossier=%SESSION_DossierId%
+						AND fkOblig=%SESSION_ObligationId%
+					ORDER BY Intitule,DateReelle ;
+				</sql>
+				<liste>donneeListeDoc</liste>
+			</defautValue>
+
+		</champsTexte>
+
+		<!-- _______  Liste de références  _____________ -->
+		<listesReference><!-- Liste des champs devant faire l'objet d'une requête SQL pour alimentation -->
+		</listesReference>
+					
+	</defaultValues>
+
+<!--	<liens>
+		<lien id="conventionDeCompteId">
+			<sql>SELECT Intitule as nom, URL_acces_doc as adresse FROM `tr_document` WHERE xType='DcReleveCompte';</sql>
+		</lien>
+		<lien id="avisImposition">
+			<sql>SELECT Intitule as nom, URL_acces_doc as adresse FROM `tr_document` WHERE xType='DcAvisImposiion' AND Intitule NOT LIKE '' AND URL_acces_doc NOT LIKE 'NULL';</sql>
+		</lien>
+	</liens>
+-->
+
+	<!-- ________	SQL des actions  ______________ -->
+	<actions>
+		<submitSauver>
+			<validation>
+				<sql></sql>
+			</validation>
+		</submitSauver>
+	</actions>
+</formConfigSql>
+
+
+			<!-- ______________________________________________________
+					Mise en page du formulaire
+			______________________________________________________ -->
+			<formConfigLayout>
+			
+				<zone titre="Caractéristiques du contrat" id="zone1">
+					<groupement type="static">
+			<!--			<input id="variables_session" type="note" />
+			-->			<input id="tout_sur_obligation" bouton="zone">
+							<lienPopup libelle=">Modifier ou Supprimer" url="#" idForm="act_ObGenerique_Update">
+								<params>
+									<param>
+										<paramName>id2update</paramName>
+										<paramValue>%SESSION_ObligationId%</paramValue>
+									</param>
+								</params>
+							</lienPopup>
+						</input>
+					</groupement>
+				</zone>
+				<zone titre="Ecritures" id="zone2">
+					<groupement>
+						<input id="listeEcritures" liste="liste" nom="donneeListe"/>
+						<input id="ajoutEcriture" bouton="bas">
+							<!-- KLEE : Bouton qui permet l'ouverture du fichier destinataire dans une même page, sans popup : indiquer url="NOPOPUP" 
+									Fonctionne avec et sans passage de paramètres. -->
+							<lienPopup libelle="+ Saisir une nouvelle écriture" url="NOPOPUP" idForm="act_EcGenerique_Create">
+								<params>
+									<param>
+										<paramName>compte_id</paramName>
+										<paramValue>%SESSION_ObligationId%</paramValue>
+									</param>
+								</params>
+							</lienPopup>
+						</input>
+					</groupement>
+				</zone>
+				<zone titre="Impayés" id="zone3">
+					<groupement>
+						<input id="listeImpayees" liste="liste" nom="id2update2"/>
+						<input id="ajoutImpayee" bouton="bas">
+							<!-- KLEE : Bouton qui permet l'ouverture du fichier destinataire dans une même page, sans popup : indiquer url="NOPOPUP" 
+									Fonctionne avec et sans passage de paramètres. -->
+							<lienPopup libelle="+ Saisir un nouvel impayé" url="NOPOPUP" idForm="act_EcImpayee_Create">
+								<params>
+									<param>
+										<paramName>compte_id</paramName>
+										<paramValue>%SESSION_ObligationId%</paramValue>
+									</param>
+								</params>
+							</lienPopup>
+						</input>
+					</groupement>
+				</zone>
+				<zone titre="Documents" id="zone4">
+					<groupement>
+						<input id="listeDocuments" liste="liste" nom="donneeListeDoc"/>
+						<input id="ajoutDocument" bouton="bas">
+							<!-- KLEE : Bouton qui permet l'ouverture du fichier destinataire dans une même page, sans popup : indiquer url="NOPOPUP" 
+									Fonctionne avec et sans passage de paramètres. -->
+							<lienPopup libelle="+ Charger un document" url="NOPOPUP" idForm="act_DcDocRecus_Chargement">
+								<params>
+									<param>
+										<paramName>compte_id</paramName>
+										<paramValue>%SESSION_ObligationId%</paramValue>
+									</param>
+								</params>
+							</lienPopup>
+						</input>
+					</groupement>
+				</zone>
+			</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

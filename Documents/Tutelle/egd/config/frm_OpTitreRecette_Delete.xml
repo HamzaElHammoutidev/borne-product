@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+		
+			<!-- ______________________________________________________
+
+						Configuration Zend du formulaire
+			______________________________________________________ -->
+			
+	<formConfig>
+		<name>frm_OpTitreRecette_Delete</name><!-- L'id html du formulaire : <form id="...  -->
+		<method>post</method>
+		<elements>
+
+			<variables_session>
+				<type>textarea</type>
+				<options>
+					<readonly/>
+					<value>Var session = ?</value>
+					<cols>100</cols> <rows>1</rows>
+				</options>
+			</variables_session>
+
+		<!-- Les boutons de niveau formulaire -->
+			<submitValider>
+				<type>submit</type>
+				<options>
+					<label>Retirer</label>
+				</options>
+			</submitValider>
+			<submitAnnuler>
+				<type>submit</type>
+				<options>
+					<label>Annuler</label>
+				</options>
+			</submitAnnuler>
+		</elements>
+	</formConfig>
+			
+			<!-- ________________ Configuration "métier" spécifique du formulaire ______________________ -->
+			<formConfigSql>
+				<defaultValues>
+					<!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+					<champsTexte>
+						<defautValue>
+							<sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+								, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+								, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+								, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+								, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+								, ' ; POST_id2delete=',IFNULL(%POST_id2delete%,'null')
+							) AS variables_session;
+							</sql>
+						</defautValue>
+					</champsTexte>
+					<!-- _________________ SQL d'alimentation des listes de références _________________________ -->
+					<listesReference>
+					</listesReference>
+				</defaultValues>
+
+				<defautValuesHtml>
+				  <defautValue for="e_SyntheseTitre">
+				    <sql>
+SELECT DATE_FORMAT(op.DateComptable, '%%d%/%%m%/%%Y') AS v_DateEmission
+			, t.ExerciceCptaPub AS v_ExerciceCptaPub
+			, t.Ref AS v_Ref
+			, IFNULL(CONCAT(ecs.xCleComptable, ' : ', pc.LibelleLong), '') AS v_CpteEmetteur
+			, ecs.MontantDebit AS v_Montant
+			, t.fkComptebancaire AS e_fkCompteBancaire
+			, t.BeneficiaireDenomination AS v_Beneficiaire
+			, t.BeneficiaireAdresse AS v_Adresse
+			, op.Libelle AS v_Libelle
+			, op.Commentaires AS v_Commentaires
+			, t.xStatutLibelleLong AS v_Statut
+			, op.NumPiece AS v_NumPiece
+--			, op.fkDocument AS v_fkDocument
+--			, op.fkObligation AS e_fkObligation
+--			, op.fkBien AS e_fkBien
+--			, op.xCleComptable AS e_xCleCompta
+			, CONCAT("op.Id=", IFNULL(op.Id,'Null'), " ; t.Id=", IFNULL(t.Id,'Null')
+							,	" ; t.xStatut=", IFNULL(t.xStatut,'Null')) AS v_LesIds
+		FROM cpta_ecriture op
+			LEFT JOIN cpta_ecriturecomptable ecs
+					ON 		ecs.fkClient=op.fkClient 
+						AND ecs.fkDossier=op.fkDossier 
+						AND ecs.fkEcriturePrincipale=op.Id 
+						AND ecs.xCleComptable LIKE '54__1'
+						AND ecs.MontantCredit=0
+			LEFT JOIN pititrerecette t
+					ON (t.fkClient=op.fkClient and t.fkDossier=op.fkDossier AND t.fkEcriture=op.Id)
+			LEFT JOIN cpta_plancomptable_c pc ON (pc.fkClient=ecs.fkClient AND pc.fkDossier=ecs.fkDossier AND pc.CleComptable=ecs.xCleComptable)
+		WHERE op.fkClient=%SESSION_ClientId% AND op.Id=%POST_id2delete%;
+
+						</sql>
+				    <html>
+				      <div class="font_default_color">
+								<fieldset id="e_SyntheseTitre">
+									<legend>Titre de Recette</legend>
+									<img src="/img/virement.jpg" alt="Virement" style="float:left; margin:5px 10px 5px 5px;" />
+									<table>
+										<tr>
+											<td>Exercice</td><td><strong><var>v_ExerciceCptaPub</var></strong></td><td>Titre n°</td><td><strong><var>v_Ref</var></strong></td>
+										</tr>
+										<tr>
+											<td>Compte émetteur</td><td colspan="3"><strong><var>v_CpteEmetteur</var></strong></td>
+										</tr>
+										<tr>
+											<td>Débiteur</td><td colspan="3"><strong><var>v_Beneficiaire</var><br/><var>v_Adresse</var></strong></td>
+										</tr>
+										<tr>
+											<td>Date émission</td><td><strong><var>v_DateEmission</var></strong></td><td>Montant</td><td><strong><var>v_Montant</var></strong></td>
+										</tr>
+										<tr>
+											<td>Libellé</td><td colspan="3"><strong><var>v_Libelle</var></strong></td>
+										</tr>
+										<tr>
+											<td>Commentaires</td><td colspan="3"><strong><var>v_Commentaires</var></strong></td>
+										</tr>
+									</table>
+<!--									<p>Statut : <var>Statut</var></p>
+									<p><em>Réf internes : <var>v_LesIds</var></em></p>
+-->								</fieldset>
+								<p><br /><strong>Voulez-vous vraiment SUPPRIMER ce titre ?</strong></p>
+				      </div>
+				    </html>
+				  </defautValue>
+				</defautValuesHtml>
+
+				<!-- ______________________	SQL d'alimentation des liens __________________________________ -->
+			<!--	<liens>
+				</liens>		-->
+
+				<!-- ______________________	SQL d'execution des actions ___________________________________ -->
+				<actions>
+					<submitValider>
+						<validation>
+							<sql>
+CALL PS_OpTitreRecette_Delete_Val(@xml, %SESSION_UserId%, %SESSION_ClientId%, %SESSION_DossierId%
+														, %POST_id2delete% );
+SELECT @xml;
+							</sql>
+						</validation>
+					</submitValider>
+				</actions>
+			</formConfigSql>
+			
+			<!-- _________________________________________________________________________
+							Mise en page du formulaire
+			______________________________________________________________________________ -->
+			<formConfigLayout>
+				<zone titre="Suppression" id="zone1">
+<!--					<groupement>
+						<input id="variables_session" type="note"/>
+					</groupement>
+-->
+					<groupement>
+						<html id="e_SyntheseTitre" />  
+					</groupement>
+				</zone>
+			</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

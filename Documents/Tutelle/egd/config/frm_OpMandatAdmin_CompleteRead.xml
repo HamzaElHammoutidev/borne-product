@@ -1,0 +1,248 @@
+<?xml version="1.0" encoding="utf-8"?>
+<form>
+  <localhost>
+    <user>
+      <!-- *********** XML genere le 2009-04-19 02:12:26 avec la version 1 de tools_ConstruireXml ******** -->
+      <!-- ****** Preambule : variables de session, etc. ****** -->
+      <!-- Pas de preambule requis pour ce formulaire -->
+
+      <!-- ****** Configuration Zend du formulaire ******* -->
+      <formConfig>
+        <name>frm_OpMandatAdmin_CompleteRead</name>
+        <method>post</method>
+        <elements>
+        	<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols> <rows>1</rows>
+						</options>
+					</variables_session>
+					
+					<listeEcritures>
+						<type>textarea</type>
+					</listeEcritures>
+					
+          <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Retour</label>
+            </options>
+          </submitAnnuler>
+        </elements>
+      </formConfig>
+      <!-- ****** Configuration metier du formulaire ******* -->
+      <formConfigSql>
+        <defaultValues>
+          <!-- SQL de lecture du (ou des) objet(s) existant -->
+          <champsTexte>
+            <defautValue>
+							<sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+							, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+							, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+							, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+							, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+              , ' ; SESSION_OpId=', IFNULL(%SESSION_OpId%,'null')
+							) AS variables_session;
+							</sql>
+						</defautValue>
+						<defautValue for="listeEcritures" liste="liste">
+							<sql>
+SELECT ec.Id AS donneeListe
+  , ec.Id AS 'ec_Id'
+  , ec2.Id AS 'ec2Id'
+--  , ec.xCleComptable AS 'Clé'
+--  , ec.MontantDebit
+--  , ec.MontantCredit
+	, CONCAT(IF((ec.MontantCredit-ec.MontantDebit) #sup# 0, "Emetteur : ", "Bénéficiaire : ")
+					, LEFT(ec.xCleComptable,4),'0 - '
+					, IFNULL(LEFT(pc.LibelleCourt,20),'')) AS Compte
+	, IF(	(ec.fkLettrage IS NOT NULL AND ec.fkLettrage>0)
+			<!-- Si l'écriture en 54xx1 est lettrée c'est que le mandat a été pointé ("encaissé" ou "décaissé") et on résume l'op bancaire-->
+			, CONCAT("OUI : ", IF((ec.MontantCredit-ec.MontantDebit) #sup# 0, "débité", "crédité")
+							, " le ", DATE_FORMAT(ec2.DateComptable, '%%d%/%%m%/%%Y')
+							, "\n Libellé : ", IFNULL(ec2.Libelle,''))
+			<!-- Si l'écriture en 54xx1 n'est pas lettrée c'est que le mandat n'est pas encore pointé ("encaissé" ou "décaissé") -->
+			, CONCAT("NON : ce compte n'a pas encore été ", IF((ec.MontantCredit-ec.MontantDebit) #sup# 0, "débité", "crédité"), " par la trésorerie (ou banque).")
+			) AS 'Pointé ?'
+
+  , CONCAT( '{"Compte":"Compte à débiter ou à créditer"'
+					, ', "Pointé ?":"'
+					,	IF(	(ec.fkLettrage IS NOT NULL AND ec.fkLettrage #sup# 0)
+							, CONCAT('ec#', IFNULL(ec2.Id,'-'), "\n", IFNULL(op2.Commentaires,''))
+							, CONCAT('Pointez le mandat dès que vous aurez constaté que le compte a bien été '
+											, IF((ec.MontantCredit-ec.MontantDebit) #sup# 0, "débité", "crédité")
+											, '. Pour cela cliquez sur le bouton ci-contre.'
+											)
+							)
+					, '"}') AS INFO_BULLE 
+			
+	, CONCAT( '{'
+					, '"icon":['
+<!-- 1ère colonne action = COMPLETEREAD => uniquement si POINTEE (ENCAISSEE/DECAISSEE) sur l'op bancaire -->
+<!-- Non opérationnel pour l'instant car les CompleteRead n'existent pas.
+, IFNULL( IF(	(ec.fkLettrage IS NOT NULL AND ec.fkLettrage>0)
+						, CONCAT('{"action":"DOWN:act_', op2.xType, '_CompleteRead?SESSION_OpId=', op2.Id, '"'
+								, ', "class":"iconRead", "legend":"Voir les détails"}')
+						, '{"class":"iconEmpty"}')
+				, '{}') -->
+				, '{"class":"iconEmpty"}'
+
+<!-- 2ème colonne action = MODIFICATION PARTIELLE si pointée ou ENCAISSEMENT si pas encore pointée (sous réserve, pour le virt télétransmis, qu'il ait été émis) -->
+, ','
+, IFNULL(	IF(	(ec.fkLettrage IS NOT NULL AND ec.fkLettrage>0)
+            , '{"class":"iconEmpty"}'
+-- Pour l'instant on ne permet pas l'update très restreint sur les mandats administratifs car compatibilité non testée
+--            , Nav_ICON_ACTION_Std( ec2.fkEcriturePrincipale  							-- in_objet_id BIGINT
+--                                  , 'act_EcGenerique_Update_TresRestreint'	-- in_action VARCHAR(50)
+--                                  , 'iconUpdate'														-- in_class VARCHAR(20)
+--                                  , 'Modification partielle'								-- in_legend TEXT
+--                                  , Null )					-- in_mode VARCHAR(20)
+
+						,	CASE
+								WHEN vir.Id IS NOT NULL THEN					<!-- S'il s'agit d'un virement de télétransmission on vérifie le statut -->
+									IF( vir.xStatut='Envoye'
+										, CONCAT('{"action":"DOWN:act_AssCpta_Encaisser?SESSION_IdAEncaisser=', ec.Id, '"'
+														, ', "class":"iconEncaisser", "legend":"Pointer", "mode":"popup"}')
+										, CONCAT('{"action":"", "class":"iconNoDelete", "legend":"Encaissement impossible car virement non encore émis."}')
+										)
+								ELSE 				<!-- S'il s'agit d'un autre moyen de paiement (Virt manuel, Chq, TIP, etc.) -->
+										CONCAT('{"action":"DOWN:act_AssCpta_Encaisser?SESSION_IdAEncaisser=', ec.Id, '"'
+													, ', "class":"iconEncaisser", "legend":"Pointer", "mode":"popup"}')
+						END)
+				, '{}')
+<!-- 3ème colonne action = ANNULATION DU POINTAGE si pointée (encaissée/décaissée), rien sinon -->
+, ','
+, IFNULL( IF(	(ec.fkLettrage IS NOT NULL AND ec.fkLettrage>0)
+						, CONCAT('{"action":"DOWN:act_AssCpta_EncaisserAnnuler?SESSION_EcASupprimerId=', ec2.Id, '"'
+								, ', "class":"iconDelete", "legend":"Annuler le pointage"}')
+						, '{"class":"iconEmpty"}')
+				, '{}')
+					, ']}'
+					) AS 'ICON_ACTION'
+			
+			FROM ((((cpta_ecriturecomptable ec
+			LEFT JOIN cpta_virement vir ON ((vir.fkClient=ec.fkClient) AND (vir.fkDossier=ec.fkDossier) AND vir.fkEcriture=ec.fkEcriturePrincipale))
+			LEFT JOIN cpta_plancomptable_c pc ON (pc.fkClient = ec.fkClient AND pc.fkDossier = ec.fkDossier AND pc.CleComptable = CONCAT(LEFT(ec.xCleComptable,4),'0')))
+			LEFT JOIN cpta_ecriturecomptable ec2 ON (ec2.fkClient=ec.fkClient AND ec2.fkDossier=ec.fkDossier AND ec2.fkLettrage=ec.fkLettrage AND ec2.Id!=ec.Id))
+			LEFT JOIN cpta_ecriture op2 ON ((op2.fkClient=ec2.fkClient) AND (op2.fkDossier=ec2.fkDossier) AND (op2.Id=ec2.fkEcriturePrincipale)))
+	WHERE ec.fkClient=%SESSION_ClientId% AND ec.fkDossier=%SESSION_DossierId% 
+		AND ec.fkEcriturePrincipale=%SESSION_OpId%
+		AND ec.xCleComptable LIKE '54__1'
+	ORDER BY ec.Id DESC;
+							</sql>
+							<liste>donneeListe</liste>
+						</defautValue>
+          </champsTexte>
+          <!-- SQL d'alimentation des listes deroulantes  -->
+          <listesReference>
+
+          </listesReference>
+        </defaultValues>
+
+				<defautValuesHtml>
+				  <defautValue for="e_SyntheseMandat">
+				    <sql>
+SELECT DATE_FORMAT(op.DateComptable, '%%d%/%%m%/%%Y') AS v_DateEmission
+			, m.ExerciceCptaPub AS v_ExerciceCptaPub
+			, m.Ref AS v_Ref
+			, IFNULL(CONCAT(ecs.xCleComptable, ' : ', pc.LibelleLong), '') AS v_CpteEmetteur
+			, ecs.MontantCredit AS v_Montant
+			, m.fkComptebancaire AS e_fkCompteBancaire
+			, m.Ref AS e_NumMandat
+			, m.BeneficiaireDenomination AS v_Beneficiaire
+			, IFNULL(CONCAT(m.RibBeneficiaireBanque
+										, '-', m.RibBeneficiaireGuichet
+										, '-', m.RibBeneficiaireCompte
+										, '-', m.RibBeneficiaireCle)
+							, '')	AS v_RibBeneficiaire
+			, IFNULL(m.RibBeneficiaireNomBanque, '') AS v_RibBeneficiaireNomBanque
+			, op.Libelle AS v_Libelle
+			, op.Commentaires AS v_Commentaires
+			, m.xStatutLibelleLong AS v_Statut
+			, op.NumPiece AS v_NumPiece
+--			, op.fkDocument AS v_fkDocument
+--			, op.fkObligation AS e_fkObligation
+--			, op.fkBien AS e_fkBien
+--			, op.xCleComptable AS e_xCleCompta
+			, CONCAT("op.Id=", IFNULL(op.Id,'Null'), " ; m.Id=", IFNULL(m.Id,'Null')
+							,	" ; m.xStatut=", IFNULL(m.xStatut,'Null')
+              ) AS v_LesIds
+		FROM cpta_ecriture op
+			LEFT JOIN cpta_ecriturecomptable ecs
+					ON 		ecs.fkClient=op.fkClient 
+						AND ecs.fkDossier=op.fkDossier 
+						AND ecs.fkEcriturePrincipale=op.Id 
+						AND ecs.xCleComptable LIKE '54__1'
+						AND ecs.MontantDebit=0
+			LEFT JOIN pimandatadmin m
+					ON (m.fkClient=op.fkClient and m.fkDossier=op.fkDossier AND m.fkEcriture=op.Id)
+			LEFT JOIN cpta_plancomptable_c pc ON (pc.fkClient=ecs.fkClient AND pc.fkDossier=ecs.fkDossier AND pc.CleComptable=ecs.xCleComptable)
+		WHERE op.fkClient=%SESSION_ClientId% AND op.Id=%SESSION_OpId%;
+
+						</sql>
+				    <html>
+				      <div class="font_default_color">
+								<fieldset id="e_SyntheseMandat">
+									<legend>Mandat de dépense</legend>
+									<img src="/img/virement.jpg" alt="Virement" style="float:left; margin:5px 10px 5px 5px;" />
+									<table>
+										<tr>
+											<td>Exercice</td><td><strong><var>v_ExerciceCptaPub</var></strong></td><td>Mandat n°</td><td><strong><var>v_Ref</var></strong></td>
+										</tr>
+										<tr>
+											<td>Compte émetteur</td><td colspan="3"><strong><var>v_CpteEmetteur</var></strong></td>
+										</tr>
+										<tr>
+											<td>Bénéficiaire</td><td colspan="3"><strong><var>v_Beneficiaire</var><br/><var>v_RibBeneficiaire</var></strong></td>
+										</tr>
+										<tr>
+											<td>Date émission</td><td><strong><var>v_DateEmission</var></strong></td><td>Montant</td><td><strong><var>v_Montant</var></strong></td>
+										</tr>
+										<tr>
+											<td>Libellé</td><td colspan="3"><strong><var>v_Libelle</var></strong></td>
+										</tr>
+										<tr>
+											<td>Commentaires</td><td colspan="3"><strong><var>v_Commentaires</var></strong></td>
+										</tr>
+									</table>
+									<p>Statut : <var>Statut</var></p>
+									<p><em>Réf internes : <var>v_LesIds</var></em></p>
+								</fieldset>
+				      </div>
+				    </html>
+				  </defautValue>
+				</defautValuesHtml>
+
+        <!-- SQL d'execution des actions -->
+        <actions>
+          <submitSauver>
+          </submitSauver>
+        </actions>
+      </formConfigSql>
+      <!-- *********** Mise en page du formulaire *********** -->
+      <formConfigLayout>
+      	<gauche>
+					<nouvellesActions>
+						<!--<input libelle="Retour à la liste des virements" lien="act_Virement_List"/> -->
+					</nouvellesActions>
+					<dossiers>
+					</dossiers>
+	 			</gauche>
+        <!-- Début de formConfigLayout -->
+        <zone titre="Mandat de dépense" id="zone1">
+          <groupement>
+<!--  <input id="variables_session" type="note" />  -->
+		        <html id="e_SyntheseMandat" />
+          </groupement>
+        </zone>
+        <zone titre="Suivi de l'exécution du mandat" id="zone2">
+          <groupement>
+						<input id="listeEcritures" liste="liste" popup="true" />
+          </groupement>
+        </zone>
+      </formConfigLayout>
+    </user>
+  </localhost>
+</form>

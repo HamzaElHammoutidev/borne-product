@@ -1,0 +1,248 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><!-- Le nom de la balise principale n'a pas d'impact -->
+<localhost><!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+<user><!-- On pourra réduire d'un niveau ici -->
+
+<!-- ______________________________________________________
+
+      Configuration Zend du formulaire
+______________________________________________________ -->
+
+<formConfig>
+  <name>frm_DcMoCorEmisVarianteCollabora_UpdateEDITEURV2</name><!-- L'id html du formulaire : <form id="...  -->
+  <method>post</method>
+  <elements>
+
+  <!-- Eléments de la zone IDENTITE -->
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+    
+    <note_01>
+      <type>textarea</type>
+      <options>
+        <readonly />
+        <value>Note
+        </value>
+        <cols>150</cols>
+        <rows>5</rows>
+      </options>
+    </note_01>
+    <e_Intitule>
+      <type>text</type>
+      <options>
+        <label>Intitulé (max 50 caractères)</label>
+        <validators>
+          <Lenght>
+            <validator>StringLength</validator>
+            <options>
+              <max>50</max>
+            </options>
+          </Lenght>
+        </validators>
+        <required>true</required>
+      </options>
+    </e_Intitule>
+    <e_Description>
+      <type>text</type>
+      <options>
+        <label>Description (max 255 caractères)</label>
+        <validators>
+          <Lenght>
+            <validator>StringLength</validator>
+            <options>
+              <max>255</max>
+            </options>
+          </Lenght>
+        </validators>
+      </options>
+    </e_Description>
+    <e_DataSignataire >
+      <type>textarea</type>
+      <options>
+        <label>Signataire responsable</label>
+        <cols>100</cols> <rows>3</rows>
+      </options>
+    </e_DataSignataire >
+    <e_DataSignataireSup>
+      <type>textarea</type>
+      <options>
+        <label>Signataire hiérarchique</label>
+        <cols>100</cols> <rows>3</rows>
+      </options>
+    </e_DataSignataireSup>
+    <e_AfficheEnTete>
+      <type>checkbox</type>
+      <options>
+        <label>Insérer l'en-tête</label>
+      </options>
+    </e_AfficheEnTete>
+    <e_AffichePiedDePage>
+      <type>checkbox</type>
+      <options>
+        <label>Insérer le pied-de-page</label>
+      </options>
+    </e_AffichePiedDePage>
+    <e_topActif>
+      <type>text</type>
+      <options>
+        <label>Active</label>
+        <required>true</required>
+      </options>
+    </e_topActif>
+    <e_topArchive>
+      <type>text</type>
+      <options>
+        <label>Archivée</label>
+        <required>true</required>
+      </options>
+    </e_topArchive>
+
+  <!-- Les boutons de niveau formulaire -->
+    <submitValider>
+      <type>submit</type>
+      <options>
+        <label>Valider</label>
+      </options>
+    </submitValider>
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Annuler</label>
+      </options>
+    </submitAnnuler>
+  </elements>
+</formConfig>
+
+<!-- ________________ Configuration "métier" spécifique du formulaire ______________________ -->
+<formConfigSql>
+  <defaultValues>
+    <!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+   SELECT HtmlToText_v2(Intitule) AS e_Intitule
+        , HtmlToText_v2(Description) AS e_Description
+        , AfficheEnTete AS e_AfficheEnTete
+        , AffichePiedDePage AS e_AffichePiedDePage
+        , DataSignataire AS e_DataSignataire
+        , DataSignataireSup AS e_DataSignataireSup
+        , topActif AS e_topActif
+        , topArchive AS e_topArchive
+    FROM cor_ct_variante
+    WHERE fkClient=%SESSION_ClientId%
+    AND Id=%POST_id2update%;
+        </sql>
+      </defautValue>
+      <defautValue>
+        <sql>
+        SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+          , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+          , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+          , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+          , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+        ) AS variables_session ;
+        </sql>
+      </defautValue>
+      <defautValue for="e_topActif" liste="liste">
+        <sql>
+          SELECT n.Name
+               , n.LibelleLong AS Intitule
+          FROM nmouinonbooleen n
+          WHERE IF( '@refList' = 1
+                , 0
+                , Name = 1
+                )
+          ;
+        </sql>
+        <valueCol>Name</valueCol>
+        <labelCol>Intitule</labelCol>
+        <pHolderLabel>Non</pHolderLabel>
+        <pHolderValue>0</pHolderValue>
+      </defautValue>
+
+      <defautValue for="e_topArchive" liste="liste">
+        <sql>
+          SELECT n.Name
+               , n.LibelleLong AS Intitule
+          FROM nmouinonbooleen n
+          ORDER BY n.Name;
+        </sql>
+        <valueCol>Name</valueCol>
+        <labelCol>Intitule</labelCol>
+      </defautValue>
+    </champsTexte>
+    <!-- _________________ SQL d'alimentation des listes de références _________________________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+
+  <!-- ______________________	SQL d'alimentation des liens __________________________________ -->
+<!--	<liens>
+  </liens>		-->
+
+  <!-- ______________________	SQL d'execution des actions ___________________________________ -->
+  <actions>
+    <submitValider>
+      <validation>
+        <sql>
+  CALL PS_DcMoCorEmisVarianteCollabora_Update_Val_v2( @xml
+                                                    , %SESSION_UserId%
+                                                    , %SESSION_ClientId%
+                                                    , %POST_id2update%
+                                                    , %FIELD_e_Intitule%
+                                                    , %FIELD_e_Description%
+                                                    , %FIELD_e_DataSignataire%
+                                                    , %FIELD_e_DataSignataireSup%
+                                                    , %FIELD_e_AfficheEnTete%
+                                                    , %FIELD_e_AffichePiedDePage%
+                                                    , %FIELD_e_topActif%
+                                                    , %FIELD_e_topArchive%
+                                                    );
+  SELECT @xml;
+        </sql>
+      </validation>
+    </submitValider>
+  </actions>
+</formConfigSql>
+
+<!-- _________________________________________________________________________
+        Mise en page du formulaire
+______________________________________________________________________________ -->
+<formConfigLayout>
+  <zone titre="Modification d'une variante" id="zone1">
+    <groupement alignement="vertical">
+      <input id="e_Intitule" taille ="xxl"/>
+    </groupement>
+    <groupement alignement="vertical">
+      <input id="e_Description" taille ="xxxxl"/>
+    </groupement>
+    <groupement alignement="vertical">
+      <input id="e_DataSignataire" taille ="xxl"/>
+    </groupement>
+    <groupement alignement="vertical">
+      <input id="e_DataSignataireSup" taille ="xxl"/>
+    </groupement>
+    <groupement>
+      <input id="e_topActif" reference="e_topArchive" taille="medium" class="ListeAutoComplete"/>
+    </groupement>
+    <groupement>
+      <input id="e_topArchive" taille="medium" class="ListeAutoComplete"/>
+    </groupement>
+    <groupement alignement="vertical">
+      <input id="e_AfficheEnTete" />
+    </groupement>
+    <groupement alignement="vertical">
+      <input id="e_AffichePiedDePage" />
+    </groupement>
+  </zone>
+</formConfigLayout>
+
+</user>
+</localhost>
+</form>

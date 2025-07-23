@@ -1,0 +1,200 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><localhost><user>
+
+<!-- ****************************************************
+*********  Configuration Zend du formulaire  ************
+********************************************************* -->
+<formConfig>
+  <name>frm_PrPrefChapitreRapport_Filtre</name>
+  <method>post</method>
+  <elements>
+    <!-- Elements -->
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+
+    <e_Inclus>
+      <type>Text</type>
+      <options>
+        <label>Chapitre inclus </label>
+      </options>
+    </e_Inclus>
+
+    <e_Type>
+      <type>Text</type>
+      <options>
+        <label>Type de rapport</label>
+      </options>
+    </e_Type>
+
+    <e_Niveau>
+      <type>Text</type>
+      <options>
+        <label>Chapitre Public/Privé</label>
+      </options>
+    </e_Niveau>
+
+    <e_Modele>
+      <type>Text</type>
+      <options>
+        <label>Modèle de rapport</label>
+      </options>
+    </e_Modele>
+
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Filtrer</label>
+      </options>
+    </submitSauver>
+
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Annuler</label>
+      </options>
+    </submitAnnuler>
+
+  </elements>
+</formConfig>
+
+
+<!-- **************************************************
+*******  Comportement "metier" du formulaire    *******
+******************************************************* -->
+
+<formConfigSql>
+  <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+  <defaultValues>
+    <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+            SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+            , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+            , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+            ) AS variables_session;
+        </sql>
+      </defautValue>
+      <!-- Dans le cadre d'une liste, le tag "for" indiquant la zone où écrire est indispensable,
+       et le tag liste contenant "liste" permet d'indiquer qu'il s'agit d'une liste à afficher  -->
+      <defautValue>
+        <sql>
+  SELECT ExtractString('%SESSION_ctxActPrPrefChapitreRapport%', '|', 1)  AS e_Inclus
+       , ExtractString('%SESSION_ctxActPrPrefChapitreRapport%', '|', 2)  AS e_Type
+       , ExtractString('%SESSION_ctxActPrPrefChapitreRapport%', '|', 3)  AS e_Niveau
+       , ExtractString('%SESSION_ctxActPrPrefChapitreRapport%', '|', 4)  AS e_Modele;
+        </sql>
+      </defautValue>
+      <defautValue for="e_Niveau" liste="liste" execution="noExecution">
+        <sql>
+  SELECT %SESSION_ClientId% AS fkClient, 'Privé' AS Libelle
+UNION
+  SELECT 0 AS fkClient, 'Public' AS Libelle
+;
+        </sql>
+        <valueCol>fkClient</valueCol>
+        <labelCol>Libelle</labelCol>
+        <pHolderLabel>TOUS</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+      <defautValue for="e_Type" liste="liste" execution="noExecution">
+        <sql>
+  SELECT 1 AS idType, 'DIPM' AS Libelle
+UNION
+  SELECT 2 AS idType, 'CRG' AS Libelle
+UNION
+  SELECT 3 AS idType, 'IP' AS Libelle
+        </sql>
+        <valueCol>idType</valueCol>
+        <labelCol>Libelle</labelCol>
+      </defautValue>
+      <defautValue for="e_Inclus" liste="liste" execution="noExecution">
+        <sql>
+  SELECT 1 AS idInclus, 'Oui' AS Libelle
+UNION
+  SELECT 0 AS idInclus, 'Non' AS Libelle
+        </sql>
+        <valueCol>idInclus</valueCol>
+        <labelCol>Libelle</labelCol>
+        <pHolderLabel>TOUS</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+
+      <defautValue for="e_Modele" liste="liste" execution="noExecution">
+        <sql>
+  SELECT rm.id AS idInclus, rm.NomVisuel AS Libelle
+    FROM report_modele rm
+    WHERE rm.fkClient IN (0,%SESSION_ClientId%)
+    AND (CASE 
+          WHEN ''@refList'' = 1
+            THEN rm.DcRp_xNature = 'DcRpDIPM'
+          WHEN ''@refList'' = 2
+            THEN rm.DcRp_xNature IN ('DcRpCRGAnnuel','DcRpCRDiligences')
+          WHEN ''@refList'' = 3
+            THEN rm.DcRp_xNature = 'DcRpIP'
+          ELSE
+            0
+         END);
+        </sql>
+        <valueCol>idInclus</valueCol>
+        <labelCol>Libelle</labelCol>
+        <pHolderLabel>TOUS</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+    </champsTexte>
+    <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+  <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+  <liens>
+  </liens>
+  <!-- _________________________________    SQL des actions     _____________________________________________ -->
+  <actions>
+    <submitSauver>
+      <validation>
+        <sql>
+  CALL PS_Charge_4_VariableSession_Val( @xml
+                                      , 'ctxActPrPrefChapitreRapport' <!-- Modifié -->
+                                      , CONCAT_WS( '|'
+                                                 , IFNULL(%FIELD_e_Inclus%,'')
+                                                 , IFNULL(%FIELD_e_Type%,'')
+                                                 , IFNULL(%FIELD_e_Niveau%,'')
+                                                 , IFNULL(%FIELD_e_Modele%,'')
+                                                 )
+                                      , NULL, NULL
+                                      , NULL, NULL
+                                      , NULL, NULL);
+  SELECT @xml;
+        </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+<!-- ****************************************************
+*************  Mise en page du formulaire  **************
+********************************************************* -->
+<formConfigLayout>
+  <zone titre="Filtre des chapitres" id="zone1">
+    <groupement>
+		<input id="e_Type" taille="moyen" class="ListeAutoComplete"/>
+    </groupement>
+    <groupement>
+		<input id="e_Modele" reference="e_Type" taille="xlarge" class="ListeAutoComplete"/>
+    </groupement>
+    <groupement>
+		<input id="e_Niveau"  reference="e_Type" taille="moyen" class="ListeAutoComplete"/>
+    </groupement>
+    <groupement>
+		<input id="e_Inclus" taille="moyen" class="ListeAutoComplete"/>
+    </groupement>
+  </zone>
+</formConfigLayout>
+</user></localhost></form>

@@ -1,0 +1,322 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+<localhost>
+<user>
+
+<passageSession>
+  <nom/>
+  <valeur/>
+</passageSession>
+
+<!-- ________________________________________________________________
+      Configuration Zend du formulaire
+__________________________________________________________________ -->
+
+<formConfig>
+  <name>frm_MsgMailIn_ListMAIL_MP</name>
+  <!-- L'id html du formulaire : <form id="...  -->
+  <method>post</method>
+  <elements>
+    <!-- ____________________________   ZONE DE TABLEAU CLIQUABLE   ___________________________________ -->
+
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols>
+        <rows>1</rows>
+      </options>
+    </variables_session>
+    
+    <e_ModifFiltre>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>100</cols>
+        <rows>3</rows>
+      </options>
+    </e_ModifFiltre>
+    
+    <e_action>
+      <type>Text</type>
+      <options>
+        <label>Actions associées</label>
+        <required>Oui</required>
+      </options>
+    </e_action>
+    
+    <listeTableau1>
+      <type>textarea</type>
+    </listeTableau1>
+
+    <selection>
+      <type>hidden</type>
+    </selection>
+
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Confirmer l'action</label>
+      </options>
+    </submitSauver>
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Retour</label>
+      </options>
+    </submitAnnuler>
+  </elements>
+</formConfig>
+
+<!-- ______________________________________________________________________
+
+    Configuration "métier" spécifique du formulaire
+____________________________________________________________________________ -->
+
+<formConfigSql>
+  <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+  <defaultValues>
+    <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+    <champsTexte>	
+      <defautValue>
+        <sql>
+          SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+            , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+            , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+            , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+            , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+            <!-- , ' ; FiltreName=',IFNULL('%SESSION_ctxActMsgMailIn_ListMAIL_MPFiltre%','null') -->
+          ) AS variables_session;
+        </sql>
+      </defautValue>
+      
+      <defautValue for="e_action" liste="liste" execution="noExecution">
+        <sql>
+          SELECT '2' as Name, 'Marquer comme lu' as LibelleLong
+          UNION
+          SELECT '3' as Name, 'Marquer comme non lu' as LibelleLong
+          UNION
+          SELECT '1' as Name, 'Supprimer la sélection' as  LibelleLong
+            FROM (SELECT 1) a
+            WHERE hab_UserEstAutorise(%SESSION_UserId%, %SESSION_ClientId%, IFNULL(0,0), IFNULL(%SESSION_DossierId%,0), 'act_MsgMailIn_DeleteMAIL_MP') in (2,3);
+        </sql>
+        <valueCol>Name</valueCol>
+        <labelCol>LibelleLong</labelCol>
+        <pHolderLabel>--- Sélectionner une action ---</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+      </defautValue>
+
+      <defautValue for="listeTableau1" liste="liste">
+        <sql>
+        SELECT  m.Id AS 'donneeListe'
+              , IF(m.topRead=0, 'x', '') AS "Non lu"
+              , DATE_FORMAT(m.date, '%%d%/%%m%/%%y %%H:%%i') AS 'Date'
+              , REPLACE(SUBSTR(m.from, INSTR(m.from, '&lt;') + 1), '&gt;', '') AS Emetteur
+              <!-- , LEFT(m.subject, 50) AS 'Objet' -->
+              <!-- , LEFT(REPLACE(IF(m.text = '' OR ISNULL(m.text), '...',  HtmlToText_v2(m.text)), CHAR(10), ' '), 30) AS 'Corps' -->
+              , CONCAT( LEFT(m.subject, 50)
+                      , '|'
+                      , '&lt;i&gt;'
+                      , LEFT(REPLACE(IF(m.text = '' OR ISNULL(m.text), '...',  m.text), CHAR(10), ' '), 30)
+                      , '&lt;/i&gt;'
+                      ) AS 'Objet|Corps'
+              ,'&amp;nbsp;' AS '&amp;nbsp;'
+              <!-- , IF(ISNULL(m.fkObligation) AND ISNULL(m.fkPersonne) AND ISNULL(m.fkBien),'Non','Oui') As 'Rattaché' -->
+              , CONCAT( IFNULL(ob.Intitule,'-')
+                      , '|'
+                      , IF( ISNULL(pe.Denomination_NP) OR pe.Denomination_NP = ''
+                          , '-'
+                          , pe.Denomination_NP
+                          )
+                      , '|'
+                      , IFNULL(b.Intitule,'-')
+                      ) AS 'Contrat|Correspondant|Bien'
+              , CONCAT( '{'
+                      , IFNULL(CONCAT('"globalAction":"DOWN:act_MsgMailIn_CompleteReadMAIL_MP?SESSION_MailId=', m.Id,'#et#SESSION_ProcessName=prc_MsgMailIn",'), '')
+                      , '"icon":['
+                      , IFNULL(CONCAT('{"type" : "READ" , "action" : "DOWN:act_MsgMailIn_CompleteReadMAIL_MP?SESSION_MailId=', m.Id, '#et#SESSION_ProcessName=prc_MsgMailIn", "legend" : "Afficher le détail du mail" , "mode" : "nopopup"}'),'{}')
+                      , IFNULL(CONCAT(',{"type" : "UPDATE" , "action" : "DOWN:act_MsgMailIn_UpdateRat_MP?SESSION_MailId=', m.Id, '", "legend" : "Modifier le rattachement" , "mode" : "nopopup"}'),'{}')
+                      , IF( hab_UserEstAutorise(%SESSION_UserId%, %SESSION_ClientId%, IFNULL(0,0), IFNULL(%SESSION_DossierId%,0), 'act_MsgMailIn_DeleteMAIL_MP') in (2,3)
+                          , IFNULL(CONCAT(',{"type" : "DELETE" , "action" : "DOWN:act_MsgMailIn_DeleteMAIL_MP?SESSION_HierarchiqueRetourN=0#et#POST_id2delete=', m.Id, '#et#SESSION_DossierId=', m.fkDossier, '", "legend" : "Supprimer le mail" , "mode" : "popup"}'),'{}')
+                          , ''
+                          )
+                      , ']}'
+                      ) AS 'ICON_ACTION'
+              , CONCAT( '{"all" : "'
+                      , IF(m.topRead=0,'font-weight:bold','')
+                      <!-- , '",' -->
+                      <!-- , '"Corps" : "' -->
+                      <!-- , IF(m.topRead=0,'font-weight:normal','')                , CONCAT('{"&amp;nbsp;" : "Contient des pièces jointes"}') AS 'INFO_BULLE' -->
+                      ,'"}'
+                      ) AS 'CSS_STYLE'
+              , CONCAT( '{"&amp;nbsp;" : "'
+                      , IF(COUNT(a.Id)>0,'iconAttach','')
+                      , '"}'
+                      ) AS 'CSS_CLASS'
+
+
+              ,CONCAT('{"Objet|Corps"',
+                      IF((ISNULL(m.subject) OR m.subject=''),''
+						                  ,CONCAT(' : " Objet : ', m.subject))
+                      ,IF(m.text = '' OR ISNULL(m.text), ''
+                              ,CONCAT (' \n Corps : ', LEFT(m.text,1000)))
+                      ,'"'
+                      , ',"&amp;nbsp;" : "Contient des pièces jointes"'
+                      '}') AS INFO_BULLE
+
+          FROM msg_mail m
+          LEFT JOIN msg_mail_attach a
+            ON a.fkclient=m.fkclient
+            AND a.fkdossier=m.fkdossier
+            AND a.fkMail=m.Id
+          LEFT JOIN obgenerique_shortread ob
+            ON ob.fkClient = m.fkClient
+            AND ob.ID = m.fkObligation
+          LEFT JOIN pegenerique_shortread pe
+            ON (pe.fkClient = m.fkClient OR pe.fkClient = 0)
+            AND pe.Id = m.fkPersonne
+          LEFT JOIN bi_bien b
+            ON b.fkClient = m.fkClient
+            AND b.fkDossier = m.fkDossier
+            AND b.Id = m.fkBien
+          WHERE m.fkClient=%SESSION_ClientId% AND m.fkDossier=%SESSION_DossierId% AND m.TopSuppr = 0
+          %SESSION_ctxActMsgMailIn_ListMAIL_MPFiltre_sqlString%
+          AND (CASE WHEN ExtractString('%SESSION_ctxActMsgMailIn_ListMAIL_MPFiltre%', '|', 1) IN ('0', '1')
+              THEN m.topRead = ExtractString('%SESSION_ctxActMsgMailIn_ListMAIL_MPFiltre%', '|', 1)
+              ELSE 1 = 1
+              END)
+          GROUP BY m.Id
+          ORDER BY m.date DESC;
+        </sql>
+        <liste>donneeListe</liste>
+        <tri>
+          <champ  libelle="Non lu">
+            <champsql  ordre="croissant">m.topRead ASC</champsql>
+            <champsql  ordre="decroissant">m.topRead DESC</champsql>
+          </champ>
+          <champ  libelle="Date">
+            <champsql  ordre="croissant">m.date ASC</champsql>
+            <champsql  ordre="decroissant">m.date DESC</champsql>
+          </champ>
+          <champ  libelle="Emetteur">
+            <champsql  ordre="croissant">m.from ASC</champsql>
+            <champsql  ordre="decroissant">m.from DESC</champsql>
+          </champ>
+          <champ  libelle="Objet">
+            <champsql  ordre="croissant">m.subject ASC</champsql>
+            <champsql  ordre="decroissant">m.subject DESC</champsql>
+          </champ>
+          <champ  libelle="Corps">
+            <champsql  ordre="croissant">m.text ASC</champsql>
+            <champsql  ordre="decroissant">m.text DESC</champsql>
+          </champ>
+          <champ  libelle="Contrat">
+            <champsql  ordre="croissant">IFNULL(ob.Intitule,'-') ASC</champsql>
+            <champsql  ordre="decroissant">IFNULL(ob.Intitule,'-') DESC</champsql>
+          </champ>
+          <champ  libelle="Correspondant">
+            <champsql  ordre="croissant">IF( ISNULL(pe.Denomination_NP) OR pe.Denomination_NP = '', '-', pe.Denomination_NP) ASC</champsql>
+            <champsql  ordre="decroissant">IF( ISNULL(pe.Denomination_NP) OR pe.Denomination_NP = '', '-', pe.Denomination_NP) DESC</champsql>
+          </champ>
+          <champ  libelle="Bien">
+            <champsql  ordre="croissant">IFNULL(b.Intitule,'-') ASC</champsql>
+            <champsql  ordre="decroissant">IFNULL(b.Intitule,'-') DESC</champsql>
+          </champ>
+        </tri>
+        <checktable id="unIdObligatoire" post="selection" libelle="Sél." position="gauche"/>
+      </defautValue>
+    </champsTexte>
+    <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+  
+  <defautValuesHtml>
+    <defautValue for="Filtre">
+      <sql>
+          SELECT 
+              IF( ExtractString('%SESSION_ctxActMsgMailIn_ListMAIL_MPFiltre%', '|', 1) = ''
+                 , 'Tous'
+                 , IF( ExtractString('%SESSION_ctxActMsgMailIn_ListMAIL_MPFiltre%', '|', 1) = '0'
+                     , 'Non lu'
+                     , 'Lu'
+                     )
+                 ) AS v_TopRead
+             , ExtractString('%SESSION_ctxActMsgMailIn_ListMAIL_MPFiltre%', '|', 2) AS v_From
+             , ExtractString('%SESSION_ctxActMsgMailIn_ListMAIL_MPFiltre%', '|', 3) AS v_Subject
+        ;
+      </sql>
+      <html>
+        <div class="font_default_color">
+          <table style="width:80%;border-collapse:collapse; border: 0px solid; margin:auto;">
+            <tr>
+              <td style="width:30%;padding:5px;">Lu - Non lu : <b><var>v_TopRead</var></b></td>
+              <td style="width:30%;padding:5px;">Emetteur : <b><var>v_From</var></b></td>
+              <td style="width:30%;padding:5px;">Objet : <b><var>v_Subject</var></b></td>
+            </tr>
+          </table>
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+
+  <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+  <liens>
+  </liens>
+
+  <!-- _________________________________    SQL des actions     _____________________________________________ -->
+  <actions>
+    <submitSauver>
+      <validation>
+        <sql>
+          CALL PS_Charge_5_VariableSession_Val( @xml
+                                              , NULL, NULL
+                                              , NULL, NULL
+                                              , NULL, NULL
+                                              , NULL, NULL
+                                              , 'ctxActMsgMailIn_UpdateMulti'
+                                              , CONCAT_WS( '|'
+                                                         , IFNULL(%FIELD_selection%,'')
+                                                         , %FIELD_e_action%
+                                                         )
+                                              );
+          SELECT @xml;
+        </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+<!-- ______________________________________________________________________
+
+        Mise en page du formulaire
+_________________________________________________________________________ -->
+<formConfigLayout>
+  <gauche>
+  </gauche>
+  <zone titre="Filtrer" id="zone1">
+    <groupement>
+ <!-- <input id="variables_session" type="note" /> -->
+      <html id="Filtre" />
+    </groupement>
+    <groupement type="static">
+      <input id="e_ModifFiltre" bouton="bas">
+        <lienPopup libelle="Modifier le filtre" url="NOPOPUP" idForm="DOWN:act_MsgMailIn_ListMAIL_MP_Filtre?SESSION_ProcessName=" />
+      </input>
+    </groupement>
+  </zone>
+  <zone titre="Liste des mails" id="zone1">
+    <html id="Filtre" />
+    <groupement>
+      <input id="selection"/>
+      <input id="listeTableau1" liste="liste"/>
+    </groupement>
+    <groupement>
+      <input id="e_action" 			taille="large" class="ListeAutoComplete"/>
+    </groupement>
+  </zone>
+</formConfigLayout>
+</user>
+</localhost>
+</form>

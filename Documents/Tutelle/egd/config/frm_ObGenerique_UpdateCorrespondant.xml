@@ -1,0 +1,206 @@
+<?xml version="1.0" encoding="utf-8"?>
+<form>
+  <localhost>
+    <user>
+      <passageSession>
+        <nom></nom>
+        <valeur></valeur>
+      </passageSession>
+      <!--*****************************************************************************
+          *********  Partie 1 (formConfig): Configuration Zend du formulaire  *********-->
+      <formConfig>
+        <name>frm_ObGenerique_UpdateCorrespondant</name>
+        <!-- L'id html du formulaire : <form id="...  -->
+        <method>post</method>
+        <elements>
+          <variables_session>
+            <type>textarea</type>
+            <options>
+              <readonly />
+              <value>Var session = ?</value>
+              <cols>100</cols>
+              <rows>1</rows>
+            </options>
+          </variables_session>
+          <e_fkDossier>
+            <type>Select</type>
+            <options>
+              <label>Protégé</label>
+            </options>
+          </e_fkDossier>
+		  <Contrat>
+            <type>Select</type>
+            <options>
+              <label>Contrat à modifier</label>
+			  <MultiOptions>
+				<_000>Choisir un contrat</_000>
+			  </MultiOptions>
+			  <disabled />
+            </options>
+          </Contrat>
+		 <NouveauTiers>
+            <type>Select</type>
+            <options>
+              <label>Nouveau correspondant</label>
+            </options>
+          </NouveauTiers>
+          <!-- Les boutons de niveau formulaire -->
+          <submitSauver>
+            <type>submit</type>
+            <options>
+              <label>Valider</label>
+            </options>
+          </submitSauver>
+          <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Annuler</label>
+            </options>
+          </submitAnnuler>
+        </elements>
+      </formConfig>
+      <!--*******************************************************************************************
+          *******  Partie 2 (formConfigSql): Configuration "métier" spécifique du formulaire  *******-->
+      <formConfigSql>
+        <!-- Exemple d'architecture pour les requêtes SQL -->
+        <!--******** Si aiguillage statique **********-->
+        <!--****** SQL d'alimentation des champs *****-->
+        <defaultValues>
+          <!-- Lecture de l'objet présenté par le formulaire  -->
+          <champsTexte>
+            <!--    <defautValue>
+                        <sql>
+                         SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+                                , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+                                , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+                                , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+                                , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+                                ) AS variables_session ;
+                        </sql>
+                    </defautValue> -->
+          </champsTexte>
+          <!-- Rien puisqu'il s'agit d'un formulaire pour une création -->
+          <!--    Contenu des listes de références -->
+          <listesReference>
+            <!-- Liste des champs devant faire l'objet d'une requête SQL pour alimentation -->
+            <e_fkDossier>
+              <sql>	SELECT d.Id AS Id, p.Denomination_NP AS Intitule 
+						FROM do_dossier d LEFT JOIN peprotegee_shortread p ON (d.fkPersProtegee = p.Id)
+						WHERE d.fkClient=%SESSION_ClientId% AND d.TopArchive != 1
+					ORDER BY Intitule;</sql>
+              <valueCol>Id</valueCol>
+              <labelCol>Intitule</labelCol>
+            </e_fkDossier>
+			<NouveauTiers>     
+				<sql>(SELECT p.Id AS Id, CONCAT(p.Denomination_NP, ' (',IF( p.xType = 'PeFournisseur', n.LibelleCourt, m.LibelleCourt ),')') AS Denomination
+					FROM pegenerique_shortread p
+						LEFT JOIN pe_relationsociale rs ON (p.ID = rs.fkPE1)
+							LEFT JOIN nmcatfournastel n ON ( p.xCategorie = n.Name )
+							LEFT JOIN mm_entite m ON ( p.xType = m.Name ) 
+					WHERE (p.fkClient =%SESSION_ClientId%
+						 AND (p.xType NOT IN ('PeProche','PeProtegee') 
+							OR (p.xType ='PeProche' AND p.fkDossier=%SESSION_DossierId%) 
+							OR (p.xType ='Peprotegee' AND p.fkDossier=%SESSION_DossierId%)
+							)
+						)
+						OR (rs.fkClient = %SESSION_ClientId% AND rs.xType != 'RsLienProche')
+					)
+				UNION
+					(SELECT 0 AS Id, '-- Choisir un correspondant --' AS Denomination
+					)
+				ORDER BY Denomination;</sql>
+				<valueCol>Id</valueCol><!-- indique la colonne représentant les valeurs qui seront postées -->
+				<labelCol>Denomination</labelCol><!-- indique la colonne représentant les libellés -->
+			</NouveauTiers>
+          </listesReference>
+		  <sessionJavascript>
+			   <nomSession nom="listeContrat">
+				  <sql>SELECT fkDossier AS IDCOMPARAISON, CONCAT(Intitule, ' - Correspondant actuel : ', IFNULL(Guichet,'?')) AS LIBELLE, Id AS ID
+				  FROM obgenerique_shortread
+				  WHERE fkClient = %SESSION_ClientId%
+				  ORDER BY LIBELLE;</sql>
+			   </nomSession>
+			</sessionJavascript>
+        </defaultValues>
+        <!--********** SQL des actions **********-->
+        <actions>
+          <submitSauver>
+            <prevalidation></prevalidation>
+            <validation>
+              <sql>CALL PS_ObGenerique_UpdateTiers_Val(@xml, %SESSION_UserId%, %SESSION_ClientId%, %FIELD_e_fkDossier%, %FIELD_Contrat%, null, %FIELD_NouveauTiers%, %FIELD_NouveauTiers%);
+              SELECT @xml;</sql>
+            </validation>
+          </submitSauver>
+        </actions>
+      </formConfigSql>
+      <!--*****************************************************************************
+          *********  Partie 3 (formConfigLayout): Mise en page du formulaire  *********-->
+      <formConfigLayout>
+				<gauche>
+					<sql>
+						SELECT
+						  "Fusion" AS groupement
+						  , CONCAT('Annuaire - Correspondants') AS libelle
+						  , 'TRANS:/../act_ObGenerique_FusionCorrespondant' AS lien
+						  , 'Permet de fusionner deux correspondants de l''annuaire' AS infoBulle
+						  , 0 AS popup
+						UNION
+						SELECT
+						  "Transfert" AS groupement
+						  , CONCAT('Dossiers') AS libelle
+						  , 'TRANS:/../act_DoDossier_Transfert' AS lien
+						  , 'Permet de transférer tous les dossiers actifs d''un utilisateur vers un autre' AS infoBulle
+						  , 0 AS popup
+						UNION
+						SELECT
+						  "Transfert" AS groupement
+						  , CONCAT('Dossiers en masse') AS libelle
+						  , 'TRANS:/../act_DoDossier_Transfert_Masse' AS lien
+						  , 'Permet de transférer en masse des dossiers avec options avancées à partir de critères de filtre' AS infoBulle
+						  , 0 AS popup
+						UNION
+						SELECT
+						  "Suppression" AS groupement
+						  , CONCAT('Dossiers archivés') AS libelle
+						  , "TRANS://..//act_AssTr_PeProtegeeToDelete_List?SESSION_ProcessName=prc_AssTr_PeProtegeeToDelete#et#SESSION_ctxActAssTr_PeProtegeeToDeleteFiltre=%SESSION_ctxActAssTr_PeProtegeeToDeleteFiltreInit%#et#SESSION_ctxActAssTr_PeProtegeeToDeleteFiltre_sqlString=%SESSION_ctxActAssTr_PeProtegeeToDeleteFiltre_sqlStringInit%" AS lien
+						  , 'Permet de supprimer en masse des dossiers archivés à partir de critères de filtre' AS infoBulle
+						  , 0 AS popup
+						  UNION
+						SELECT
+						  "Suppression" AS groupement
+						  , CONCAT('Documents') AS libelle
+						  , 'TRANS://..//act_AssTr_DcGeneriqueToDelete_List?SESSION_ProcessName=prc_AssTr_DcDocRecusToDelete' AS lien
+						  , 'Permet de supprimer en masse des documents à partir de critères de filtre' AS infoBulle
+						  , 0 AS popup
+						UNION
+						SELECT
+						  "Contrôle" AS groupement
+						  , CONCAT('Dates incohérentes') AS libelle
+						  , 'TRANS:/../act_AssTr_ObGeneriqueDateErreur_List' AS lien
+						  , '' AS infoBulle
+						  , 0 AS popup							  
+					</sql>				
+				</gauche>
+		<javascript>    
+		   <titreFonctionJS>changerContrat</titreFonctionJS>
+		   <tableauInformation>%SESSION_listeContrat%</tableauInformation>
+		   <nomInputReference>e_fkDossier</nomInputReference>
+		   <nomInputDestination>Contrat</nomInputDestination>
+		   <messageInputReferenceZero>Choisissez un protégé</messageInputReferenceZero>
+		   <messageInputDestinationZero>Aucun contrat à afficher</messageInputDestinationZero>
+		</javascript>
+
+        <zone titre="Changer le correspondant d'un contrat">
+          <!--  <groupement>
+             <input id="variables_session" type="note" />
+          </groupement> -->
+		   <groupement alignement="vertical">
+			  <input id="e_fkDossier" javascript="reference" action="changerContrat"/>
+			  <input id="Contrat" javascript="destination" />
+			  <input id="NouveauTiers" taille="xl"/>
+		   </groupement>
+		</zone>
+      </formConfigLayout>
+    </user>
+  </localhost>
+</form>

@@ -1,0 +1,218 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+      
+      <!-- ****** Preambule : variables de session, etc. ****** -->
+      
+      <!-- ______________________________________________________
+	   Configuration Zend du formulaire
+	   ___________________________________________________________ -->
+<formConfig>
+	<name>frm_LoBordereau_CompleteRead</name>
+	<!-- L'id html du formulaire : <form id="...  -->
+        <method>post</method>
+	<elements>
+	  <variables_session>
+	    <type>textarea</type>
+	    <options>
+	      <readonly/>
+	      <value>Var session = ?</value>
+	      <cols>143</cols> <rows>2</rows>
+	    </options>
+	  </variables_session>
+
+	  <listeTableau>
+	    <type>textarea</type>
+	  </listeTableau>
+	
+	  <submitSauver>
+	  	<type>submit</type>
+	  	<options>
+	  		<label>Cliquez ici pour indiquer que le bordereau a été envoyé</label>
+	  	</options>
+	  </submitSauver>
+					
+	  <submitAnnuler>
+	    <type>submit</type>
+	    <options>
+	      <label>Retour</label>
+	    </options>
+	  </submitAnnuler>
+	</elements>
+</formConfig>
+
+      <!-- **************************************************************************
+	   ____________   Configuration "métier" spécifique du formulaire    ___________
+	   _______________________________________________________________________________ -->
+<formConfigSql>
+	<defaultValues>
+		<!-- Lecture de l'objet présenté par le formulaire  -->
+		<champsTexte>
+			<defautValue>
+				<sql>
+	<!-- ATTENTION Tous les champs rapportes par le SELECT doivent avoir un element de meme nom -->
+	SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+								, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+								, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+								, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+								, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+								) AS variables_session;
+				</sql>
+			</defautValue>
+
+						<defautValue for="listeTableau" liste="liste">
+							<sql>
+SELECT DISTINCT m.Id AS donneeListeContenu
+			, m.Ref AS 'No'
+			, m.PeProtegeeDenomination AS 'Majeur protégé'
+			, CONCAT(IFNULL(m.BeneficiaireDenomination,''),'|',IFNULL(m.LibelleEmetteur,'')) AS 'Bénéficiaire|Libellé'
+			, m.Montant AS Montant
+			, m.xStatutLibelleCourt AS Statut
+
+			, CONCAT( '{"No":"PiId=', IFNULL(m.Id,'-'), ' ; fkEc=', IFNULL(m.fkEcriture,'-'), ' ; xType=', IFNULL(m.xType,'-'), '"'
+							, ', "Bénéficiaire|Libellé":"', IFNULL(m.RibBeneficiaireBanque,''),'-'
+							, IFNULL(m.RibBeneficiaireGuichet,''),'-', IFNULL(m.RibBeneficiaireCompte,''),'-'
+							, IFNULL(m.RibBeneficiaireCle,''), '"'
+							, '}') AS INFO_BULLE 
+
+				FROM pimandatadmin_completeread m
+		LEFT JOIN do_dossier do ON (do.fkClient=m.fkClient AND do.Id=m.fkDossier)
+		LEFT JOIN peprotegee_completeread pe ON (pe.fkClient=m.fkClient AND pe.fkDossier=m.fkDossier)
+	WHERE m.fkclient=%SESSION_ClientId% 
+		AND m.fkLotId=%SESSION_LoBordereauId%
+	ORDER BY m.Ref ASC;
+							</sql>
+							<tabEntry>
+								<champ libelle="No" />
+								<champ libelle="Majeur protégé" />
+								<champ libelle="Bénéficiaire|Libellé" />
+								<champ libelle="Montant" />
+								<champ libelle="Statut" />
+							</tabEntry>
+							<liste>donneeListeContenu</liste>
+						</defautValue>
+
+		</champsTexte>
+
+	  <!-- _______  Liste de références  _____________ -->
+	  <listesReference><!-- Liste des champs devant faire l'objet d'une requête SQL pour alimentation -->
+	  </listesReference>
+	  
+	</defaultValues>
+	
+				<defautValuesHtml>
+				  <defautValue for="e_SyntheseBordereau">
+				    <sql>
+SELECT DISTINCT l.ExerciceCptaPub AS b_Exercice
+							, l.Ref AS b_Ref
+							, l.NatLibelleCourt AS b_Nature
+							, l.Commentaires AS b_Objet
+							, COUNT(pi.Id) AS b_Nb
+							, SUM(IFNULL(pi.montant,0)) AS b_MontantTotal
+							, IF(l.xStatut='Envoye'
+									, CONCAT('Envoyé le ', IFNULL(DATE_FORMAT(l.DateEmission,'%%d/%%m/%%Y'),''))
+									,'En préparation') AS b_Statut
+							, u.denomination AS b_Signataire
+							,	IF(l.xStatut='Envoye'
+									, 'Le bordereau a été envoyé'
+									, UPPER("! Attention ! Ce bordereau n'a pas été envoyé !")
+									) AS b_AlerteStatut
+			FROM lobordereau l
+				LEFT JOIN cpta_virement pi ON (pi.fkClient = l.fkClient AND pi.fkLotId = l.Id)
+				LEFT JOIN peusers u ON u.fkClient=l.fkClient AND u.jos_users_id=l.fkSignataire
+			WHERE l.fkclient=%SESSION_ClientId%
+				AND l.xType='LoBordereau'
+				AND l.Id=%SESSION_LoBordereauId%
+			GROUP BY l.Id;
+						</sql>
+				    <html>
+				      <div class="font_default_color">
+								<fieldset id="Bordereau">
+									<legend>Bordereau</legend>
+									<table style="width:500px;">
+										<tr>
+											<td>Exercice</td><td><strong><var>b_Exercice</var></strong></td>
+											<td>Nature</td><td><strong><var>b_Nature</var></strong></td>
+										</tr>
+										<tr>
+											<td>Bordereau n°</td><td><strong><var>b_Ref</var></strong></td>
+											<td>Objet</td><td><strong><var>b_Objet</var></strong></td>
+										</tr>
+										<tr>
+											<td>Statut</td><td><strong><var>b_Statut</var></strong></td>
+											<td>Nombre de pièces</td><td><strong><var>b_Nb</var></strong></td>
+										</tr>
+										<tr>
+											<td>Signataire</td><td><strong><var>b_Signataire</var></strong></td>
+											<td>Montant total </td><td><strong><var>b_MontantTotal</var></strong></td>
+										</tr>
+										<tr>
+											<td></td><td></td>
+											<td colspan="2"><strong><var>b_AlerteStatut</var></strong></td>
+										</tr>
+									</table>
+	<!--						<p><em>Réf internes : <var>v_LesIds</var></em></p>		-->
+								</fieldset>
+				      </div>
+				    </html>
+				  </defautValue>
+				</defautValuesHtml>
+
+				<liens>
+					<lien id="Download">
+						<sql>
+					SELECT rpt.Doc_nom as nom, rpt.Url_Zoho AS adresse 
+						FROM lobordereau l
+							LEFT JOIN dcrapport rpt ON (rpt.fkClient=l.fkClient AND rpt.Id = l.fkFaxConfirmation)
+						WHERE l.fkclient=%SESSION_ClientId% AND l.Id=%SESSION_LoBordereauId%;
+						</sql>
+					</lien>
+					<lien id="Download2">
+						<sql>
+					SELECT rpt.Doc_nom as nom, rpt.Url_Zoho AS adresse 
+						FROM lobordereau l
+							LEFT JOIN dcrapport rpt ON (rpt.fkClient=l.fkClient AND rpt.Id = l.fkFaxConfirmDetail)
+						WHERE l.fkclient=%SESSION_ClientId% AND l.Id=%SESSION_LoBordereauId%;
+						</sql>
+					</lien>
+				</liens>
+	
+	<!-- ________	SQL des actions  ______________ -->
+	<actions>
+		<submitSauver>
+			<prevalidation>
+			</prevalidation>
+			<validation>
+				<sql>
+	CALL PS_LoBordereau_Valider(@xml, %SESSION_UserId%, %SESSION_ClientId%
+															, %SESSION_LoBordereauId%);
+	SELECT @xml;
+				</sql>
+			</validation>
+		</submitSauver>
+	</actions>
+</formConfigSql>
+
+<!-- _________________________________________________
+________  Mise en page du formulaire  ________________
+______________________________________________________ -->
+<formConfigLayout>
+	<zone titre="Détail du bordereau" id="zone1">
+		<groupement type="static">
+				<!--<input id="variables_session" type="note" />-->
+		        <html id="e_SyntheseBordereau" />  
+		</groupement>
+	</zone>
+	<zone titre="Edition du bordereau" id="zone2">
+		<groupement>
+			<liens libelle="Télécharger le bordereau >>> " id="Download" typeLien="rapport"/>
+			<liens libelle="Télécharger les mandats ou titres >>> " id="Download2" typeLien="rapport"/>
+		</groupement>
+	</zone>
+	<zone titre="Liste des mandats de ce bordereau" id="zone3">
+		<groupement>
+			<input id="listeTableau" liste="liste"/>
+		</groupement>
+	</zone>
+</formConfigLayout>
+
+</user> </localhost> </form>

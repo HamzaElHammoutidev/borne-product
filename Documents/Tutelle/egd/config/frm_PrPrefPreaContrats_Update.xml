@@ -1,0 +1,203 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><localhost><user>
+
+<!-- ___________________________________________________________
+    Configuration Zend du formulaire 
+__________________________________________________________________ -->
+
+<formConfig>
+  <name>frm_PrPrefPreaContrats_Update</name>
+  <method>post</method>
+  <elements>
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols>
+        <rows>1</rows>
+      </options>
+    </variables_session>
+    <e_preavis>
+      <type>text</type>
+      <options>
+        <label>Préavis (en mois) :</label>
+        <validators>
+          <nomdufiltre>
+          <validator>Int</validator>
+          </nomdufiltre>
+        </validators>
+      </options>
+    </e_preavis>
+    <e_codecomptable>
+      <type>Text</type>
+      <options>
+        <label>Code comptable : </label>
+        <validators>
+          <nomdufiltre>
+          <validator>Int</validator>
+          </nomdufiltre>
+        </validators>
+      </options>
+    </e_codecomptable>
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Valider</label>
+      </options>
+    </submitSauver>
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Retour</label>
+      </options>
+    </submitAnnuler>
+  </elements>
+</formConfig>
+<!-- ______________________________________________________________________
+    Configuration "métier" spécifique du formulaire
+____________________________________________________________________________ -->
+<formConfigSql>
+  <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+  <defaultValues>
+    <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+  SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+         , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+         , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+         , ' ; Id2Update=',IFNULL('%SESSION_Id2Update%','null')
+            ) AS variables_session;
+        </sql>
+      </defautValue>
+      <defautValue>
+        <sql>
+  SELECT IFNULL(pr.Valeur,'') AS e_preavis
+       , IFNULL(p.Valeur,'') AS e_codecomptable
+    FROM peclient cl
+    LEFT JOIN tr_preference pr
+       ON pr.fkClient = cl.ccl_id
+      AND pr.Name = '%SESSION_Id2Update%'
+      AND pr.xType = 'PrPrefContratPreavis'
+    LEFT JOIN tr_preference p
+       ON p.fkClient = cl.ccl_id
+      AND p.Name = '%SESSION_Id2Update%'
+      AND p.xType = 'PrPrefContratCodeCmpt'
+    WHERE cl.ccl_id = %SESSION_ClientId%;
+        </sql>
+      </defautValue>
+      <defautValue for="e_codecomptable" liste="liste" execution="noExecution">
+        <sql>
+  (SELECT CONCAT(N1_Code, ' - ', N1_LibelleLong) AS cadre1
+        , CONCAT(N2_Code, ' - ', N2_LibelleLong) AS cadre2
+        , CleComptable AS Cle
+        , CONCAT(CleComptable, ' - ', LibelleLong) AS Libelle
+        , CleComptable AS JsBase_Compare
+        , LibelleLong AS e_Libelle_input  
+    FROM cpta_plancomptable_completeread
+    WHERE (fkClient = %SESSION_ClientId% AND fkDossier = %SESSION_DossierId% AND Visible=1)
+  )
+  ORDER BY cadre1, cadre2, Cle;
+        </sql>
+        <valueCol>Cle</valueCol>
+        <labelCol>Libelle</labelCol>
+        <pHolderLabel>-- Aucun --</pHolderLabel>
+        <pHolderValue>null</pHolderValue>
+        <groupList>
+          <group>cadre1</group>
+          <group>cadre2</group>
+        </groupList>
+      </defautValue>
+    </champsTexte>
+    <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+  <defautValuesHtml>
+    <defautValue for="info_Constante">
+      <sql>
+        SELECT IFNULL(pr.Valeur,'-') AS v_preavis
+             , IFNULL(p.Valeur,'-') AS v_codecomptable
+             , n.LibelleLong AS v_nom
+          FROM peclient cl
+          LEFT JOIN tr_preference pr
+             ON pr.fkClient = cl.ccl_id
+            AND pr.Name = '%SESSION_Id2Update%'
+            AND pr.xType = 'PrPrefContratPreavis'
+          LEFT JOIN nmobnature n
+            ON n.Name = '%SESSION_Id2Update%'
+          LEFT JOIN tr_preference p
+             ON p.fkClient = cl.ccl_id
+            AND p.Name = '%SESSION_Id2Update%'
+            AND p.xType = 'PrPrefContratCodeCmpt'
+          LEFT JOIN cpta_plancomptable_completeread pc
+            ON pc.fkClient = %SESSION_ClientId%
+           AND pc.CleComptable = p.valeur
+          WHERE cl.ccl_id = %SESSION_ClientId%;
+        </sql>
+        <html>
+          <div style="width:100%;clear:both;" class="font_default_color">
+            <br/>
+            <fieldset>
+              <legend><strong>Valeur actuelle</strong></legend>
+              <table style="margin-bottom:0px;">
+                <tr><td valign="top" style="text-align:left;font-weight:bold;width:125px;">Nom du contrat : </td><td><var>v_nom</var></td></tr>
+                <tr><td valign="top" style="text-align:left;font-weight:bold;">Préavis (en mois) : </td><td><var>v_preavis</var></td></tr>
+                   @###PRE_XML_IF condition ="SELECT IF(n.filtre != 'ObAsh', 1, 0) AS filtre_status FROM  nmobnature n WHERE  n.Name = '%SESSION_Id2Update%';" ###@
+                <tr><td valign="top" style="text-align:left;font-weight:bold;">Code comptable : </td><td><var>v_codecomptable</var></td></tr>
+                  @###PRE_XML_END_IF ###@
+              </table>
+            </fieldset>
+          </div>
+        </html>
+    </defautValue>
+  </defautValuesHtml>
+  <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+  <liens>
+  </liens>
+
+  <!-- _________________________________    SQL des actions     _____________________________________________ -->
+  <actions>
+    <submitSauver>
+      <validation>
+        <sql>
+        CALL PS_PrPrefContrat_Update_val( @xml
+                                            , %SESSION_UserId%
+                                            ,'frm_PrPrefPreaContrats_Update'
+                                            ,'act_PrPrefPreaContrats_Update'
+                                            , %SESSION_ClientId%
+                                            , '%SESSION_Id2Update%'
+                                            , IFNULL(%FIELD_e_preavis%,'')
+                                            , IFNULL(%FIELD_e_codecomptable%,'')
+                                            ,'1'
+                                            );
+        SELECT @xml; 
+        </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+<!-- ______________________________________________________________________
+
+        Mise en page du formulaire 
+_________________________________________________________________________ -->
+<formConfigLayout>
+  <gauche>
+  </gauche>
+  <zone titre="Modification des valeurs de la préférence" id="zone1">
+    <groupement>
+      <html id="info_Constante" />
+    </groupement> 
+    <groupement>
+      <input id="e_preavis" taille="moyen"/>
+    </groupement>
+    <groupement>
+          @###PRE_XML_IF condition ="SELECT IF(n.filtre != 'ObAsh', 1, 0) AS filtre_status FROM  nmobnature n WHERE  n.Name = '%SESSION_Id2Update%';" ###@
+      <input id="e_codecomptable" taille="xlarge" class="ListeAutoComplete"/>
+          @###PRE_XML_END_IF ###@
+    </groupement>
+  </zone>
+</formConfigLayout>
+
+</user></localhost></form>

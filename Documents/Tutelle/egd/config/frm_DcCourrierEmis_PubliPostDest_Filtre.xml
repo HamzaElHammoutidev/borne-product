@@ -1,0 +1,197 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><localhost><user>
+
+<!-- ___________________________________________________________
+    Configuration Zend du formulaire
+__________________________________________________________________ -->
+
+<formConfig>
+  <name>frm_DcCourrierEmis_PubliPostDest_Filtre</name>
+  <method>post</method>
+  <elements>
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols>
+        <rows>1</rows>
+      </options>
+    </variables_session>
+
+    <e_ModifFiltre>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>100</cols>
+        <rows>2</rows>
+      </options>
+    </e_ModifFiltre>
+  <!-- Critères organisationnels -->
+		<e_fkTypeEnvoi>
+		 <type>Text</type>
+		 <options>
+			 <label>Type envoi</label>
+			 <!--<required>True</required>-->
+		 </options>
+		</e_fkTypeEnvoi>
+    <e_fkCategorie>
+      <type>Text</type>
+      <options>
+        <label>Categorie</label>
+      </options>
+    </e_fkCategorie>
+    <e_fkDenomination>
+      <type>Text</type>
+      <options>
+        <label>Denomination</label>
+      </options>
+    </e_fkDenomination>
+
+    <submitSauver>
+      <type>submit</type>
+      <options>
+        <label>Filtrer</label>
+      </options>
+    </submitSauver>
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Effacer le filtre</label>
+      </options>
+    </submitAnnuler>
+
+  </elements>
+</formConfig>
+
+<!-- ______________________________________________________________________
+    Configuration "métier" spécifique du formulaire
+____________________________________________________________________________ -->
+
+<formConfigSql>
+  <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+  <defaultValues>
+    <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>
+          SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+            , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+            , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+            ) AS variables_session;
+        </sql>
+      </defautValue>
+      <!-- Dans le cadre d'une liste, le tag "for" indiquant la zone où écrire est indispensable,
+       et le tag liste contenant "liste" permet d'indiquer qu'il s'agit d'une liste à afficher  -->
+
+      <defautValue>
+        <sql>
+          SELECT  ExtractString('%SESSION_ctxDcCourrierEmisPubliPostDestFiltre%', '|', 1)	AS e_fkTypeEnvoi,
+                  ExtractString('%SESSION_ctxDcCourrierEmisPubliPostDestFiltre%', '|', 2)	AS e_fkCategorie,
+                  ExtractString('%SESSION_ctxDcCourrierEmisPubliPostDestFiltre%', '|', 3)	AS e_fkDenomination
+                ;
+        </sql>
+      </defautValue>
+
+      <defautValue for="e_fkTypeEnvoi" liste="liste" >
+				<sql>
+            SELECT t1.Libelle FROM (
+                     SELECT 'Postal' AS Libelle
+                     UNION
+                     SELECT 'Mail'   AS Libelle
+                  )t1 WHERE %SESSION_ctxMail% -- Option Mail
+             UNION
+                SELECT 'Postal' AS Libelle
+				</sql>
+				<valueCol>Libelle</valueCol>
+				<labelCol>Libelle</labelCol>
+        <pHolderLabel>TOUS</pHolderLabel>
+        <pHolderValue></pHolderValue>
+			</defautValue>
+
+			<defautValue for="e_fkCategorie" liste="liste" execution="noExecution">
+				<sql>
+             SELECT DISTINCT  CONCAT(IF((ISNULL(p.LibelleCourt) || p.LibelleCourt = 'Fournisseur'),'',p.LibelleCourt), IFNULL(p.Nature_LibelleCourt,'')) AS Libelle from pe_relationsociale rs
+             INNER JOIN  pegenerique p ON ((p.fkClient = rs.fkClient OR p.fkClient = 0) AND p.ID = rs.fkPE1)
+             WHERE (rs.fkClient=%SESSION_ClientId% OR rs.fkClient = 0) AND rs.fkPE2 = %SESSION_PersonneProtegeeId% AND rs.fkPE1 != %SESSION_PersonneProtegeeId% -- AND p.LibelleCourt=ExtractString('%SESSION_ctxDcCourrierEmisPubliPostDestFiltre%', '|', 2)
+             ORDER BY CONCAT(IF((ISNULL(p.LibelleCourt) || p.LibelleCourt = 'Fournisseur'),'',p.LibelleCourt), IFNULL(p.Nature_LibelleCourt,''))
+             ;
+				</sql>
+				<valueCol>Libelle</valueCol>
+				<labelCol>Libelle</labelCol>
+        <pHolderLabel>TOUTES</pHolderLabel>
+        <pHolderValue></pHolderValue>
+			</defautValue>
+
+			<defautValue for="e_fkDenomination" liste="liste" execution="noExecution">
+				<sql>
+             SELECT DISTINCT  IFNULL(Denomination_NP,'') AS Libelle from pe_relationsociale rs
+             INNER JOIN  pegenerique p ON ((p.fkClient = rs.fkClient OR p.fkClient = 0) AND p.ID = rs.fkPE1)
+             WHERE (rs.fkClient=%SESSION_ClientId% OR rs.fkClient = 0) AND rs.fkPE2 = %SESSION_PersonneProtegeeId% AND rs.fkPE1 != %SESSION_PersonneProtegeeId% -- AND p.LibelleCourt=ExtractString('%SESSION_ctxDcCourrierEmisPubliPostDestFiltre%', '|', 2)
+             ORDER BY Denomination_NP
+             ;
+				</sql>
+				<valueCol>Libelle</valueCol>
+				<labelCol>Libelle</labelCol>
+        <pHolderLabel>TOUTES</pHolderLabel>
+        <pHolderValue></pHolderValue>
+			</defautValue>
+
+    </champsTexte>
+
+    <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+
+  <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+  <liens>
+  </liens>
+
+  <!-- _________________________________    SQL des actions     _____________________________________________ -->
+  <actions>
+    <submitSauver>
+      <validation>
+        <sql>
+            CALL PS_Charge_4_VariableSession_Val( @xml
+                                              , 'ctxDcCourrierEmisPubliPostDestFiltre'
+                                              , CONCAT_WS('|'
+                                                        , IFNULL(%FIELD_e_fkTypeEnvoi%,     '')
+                                                        , IFNULL(%FIELD_e_fkCategorie%,     '')
+                                                        , IFNULL(%FIELD_e_fkDenomination%,  '')
+                                                        )
+                                              , NULL, NULL
+                                              , NULL, NULL
+                                              , NULL, NULL);
+              SELECT @xml;
+        </sql>
+      </validation>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+
+<!--
+ ______________________________________________________________________
+
+        Mise en page du formulaire
+_________________________________________________________________________ -->
+<formConfigLayout>
+  <zone titre="Critères de filtre" id="zone1">
+    <!--
+    <groupement>
+      <input id="e_ModifFiltre" bouton="bas">
+        <lienPopup libelle="Initialiser le filtre" url="NOPOPUP" idForm="TRANS:/../act_DcCourrierEmis_PubliPostDest?SESSION_ProcessName=prc_Publipostage#et#SESSION_ctxDcCourrierEmisPubliPostDestFiltre=||" />
+      </input>
+    </groupement>
+    <groupement> </groupement>- Groupement vide pour espacer le bouton filtre init filtre du formulaire-
+    -->
+    <groupement alignement="vertical">
+      <input id="e_fkTypeEnvoi"     taille="large" class="ListeAutoComplete"/>
+      <input id="e_fkCategorie"     taille="large" class="ListeAutoComplete"/>
+      <input id="e_fkDenomination"  taille="large" class="ListeAutoComplete"/>
+    </groupement>
+  </zone>
+</formConfigLayout>
+
+</user></localhost></form>

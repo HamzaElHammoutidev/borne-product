@@ -1,0 +1,914 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form><localhost><user>
+
+<passageSession>
+  <nom/>
+  <valeur/>
+</passageSession>
+
+<!-- ****************************************************
+*********  Configuration Zend du formulaire  ************
+********************************************************* -->
+<formConfig>
+  <name>frm_AssCon_EtatNominatifMemoireFact</name>
+  <method>post</method>
+  <elements>
+    <!-- Elements -->
+
+    <e_ListePeriode_c>
+      <type>textarea</type>
+    </e_ListePeriode_c>
+
+    <e_ModifConfig>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>100</cols>
+        <!-- KLEE: A ne pas changer -->
+        <rows>3</rows>
+      </options>
+    </e_ModifConfig>
+
+    <!-- Boutons action -->
+    <!--
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Annuler</label>
+      </options>
+    </submitAnnuler>
+    -->
+  </elements>
+</formConfig>
+
+
+<!-- **************************************************
+*******  Comportement "métier" du formulaire    *******
+******************************************************* -->
+<formConfigSql>
+
+  <defaultValues>
+    <!-- ______  SQL de lecture de l'objet affiche  ___________ -->
+    <champsTexte>
+      <defautValue for="e_ListePeriode_c" liste="liste" execution="noExecution"> 
+        <sql>
+-- *****************************
+-- TOTAL
+-- *****************************
+		(
+SELECT 1 AS donneeListe6
+      , NULL AS 'Majeur Protégé'
+      , NULL AS 'Identifiant'
+      , NULL AS 'Début'
+      , NULL AS 'Fin'
+      , NULL AS 'Mesure'
+      , NULL AS 'Protection'
+      , NULL AS 'Lieu vie'
+      , NULL AS 'Période'
+      , 'TOTAL' AS 'Ressources'
+-- *****************************
+  , SUM(IF(	(		(pm.Mois+1) #sup# MONTH(dc.Rapport_param03) 
+						AND (pm.Mois-1) #inf# MONTH(DATE_SUB(dc.Rapport_param04, INTERVAL 1 DAY)))
+					, pm.per_FcRemMens
+					, 0)
+					) AS Total
+-- *****************************
+  , SUM(IF(	(		(pm.Mois+1) #sup# MONTH(dc.Rapport_param03) 
+						AND (pm.Mois-1) #inf# MONTH(DATE_SUB(dc.Rapport_param04, INTERVAL 1 DAY)))
+						, pm.per_FcMajeurReel
+						, 0)) AS 'Protégé'
+-- *****************************
+  , SUM(IF(	(		(pm.Mois+1) #sup# MONTH(dc.Rapport_param03) 
+						AND (pm.Mois-1) #inf# MONTH(DATE_SUB(dc.Rapport_param04, INTERVAL 1 DAY)))
+					, pm.per_FcFinPubReel
+					, 0)
+        ) AS Etat
+-- *****************************
+  , CONCAT('{"all":"font-weight:bold"}') AS 'CSS_STYLE'
+-- *****************************
+
+	FROM tr_document dc
+      LEFT JOIN do_entite e
+            ON e.fkClient=dc.fkClient AND (e.Id=dc.Rapport_param02 OR IFNULL(dc.Rapport_param02,0)=0)   -- On traite soit une entité particulière soit toutes 
+      LEFT JOIN do_dossier d
+            ON d.fkClient=e.fkClient AND d.fkEntite=e.Id
+      LEFT JOIN asscon_annee_c a
+            ON  a.fkClient=d.fkClient AND a.fkDossier=d.Id AND a.Annee= YEAR(dc.Rapport_param03)
+      LEFT JOIN asscon_periode_c_m_completeread pm
+            ON  pm.fkClient=d.fkClient AND pm.fkDossier=d.Id AND pm.Annee= YEAR(dc.Rapport_param03)
+            -- Ajout LCH 20/08/2015
+            AND pm.IndMes_Valeur IN ('ObCurRenforcee','ObCurSimple','ObMaj','ObMandatSpecial','ObSauvDeJustice','ObSubroCur','ObSubroge','ObSubroTut','ObTutelle')
+  WHERE dc.fkClient=%SESSION_ClientId%
+    AND dc.Id = ( SELECT doc.Id
+                    FROM tr_document doc
+                    WHERE doc.fkClient=%SESSION_ClientId%
+                      AND doc.fkDossier=0
+                      AND doc.xType='DcRpFinPubSimEtatNXL'
+                      AND doc.xNature='DcRpFinPubSimEtatNXL'
+                      AND doc.Rapport_param03 IS NOT NULL
+                      AND doc.Rapport_param04 IS NOT NULL
+                    ORDER BY doc.Id
+                    LIMIT 1)
+    AND IF((IFNULL(dc.Rapport_param05,1)=1), True, (a.FcFinPub_Reel #sup# 0))
+    AND pm.Annee IS NOT NULL   -- Nécessaire pour filtrer les dossiers inactifs sur l'année
+	)
+-- *****************************
+-- LIGNE VIDE
+-- *****************************
+UNION ALL
+			(
+				SELECT 2 AS donneeListe6,'','','','','','','','','', Null, Null, Null, Null
+			)
+-- *****************************
+-- DETAIL
+-- *****************************
+	UNION ALL
+	
+		(SELECT  CONCAT(pp.Denomination_NP, IF(     DAYOFMONTH(tmp.perc_DDebIncluse)=1
+              AND MONTH(tmp.perc_DDebIncluse)=1
+            , IF( MIN(pprec.per_DDebIncluse)='2010-01-01'
+                , tmp.IndMiss_DDebMesure
+                , IFNULL(MIN(pprec.per_DDebIncluse), tmp.perc_DDebIncluse)
+                )
+            , tmp.perc_DDebIncluse
+            )) AS donneeListe6
+      , pp.Denomination_NP AS 'Majeur Protégé'
+      , tmp.SitFin_Identifiant AS 'Identifiant'
+      <!--, tmp.SitFin_Ref AS 'Ref'-->
+      , DATE_FORMAT(
+          IF(     DAYOFMONTH(tmp.perc_DDebIncluse)=1
+              AND MONTH(tmp.perc_DDebIncluse)=1
+            , IF( MIN(pprec.per_DDebIncluse)='2010-01-01'
+                , tmp.IndMiss_DDebMesure
+                , IFNULL(MIN(pprec.per_DDebIncluse), tmp.perc_DDebIncluse)
+                )
+            , tmp.perc_DDebIncluse
+            )
+                  , '%%d%/%%m%/%%y')       AS 'Début'
+
+    , DATE_FORMAT(
+        IF( tmp.perc_DFinExcluse=CAST(CONCAT(CAST((tmp.Annee+1) AS CHAR),'-01-01') AS DATE)
+          -- Si on est sur la dernière période de l'année
+          , CASE
+            -- Si on est sur une mission encore en cours ou sur une mission en train de s'achever (donc date de fin connue)
+            -- Alors on affiche la date de fin de la mission
+            WHEN (   (tmp.IndMiss_DFinMesure IS NULL)
+                  OR (tmp.IndMiss_DFinMesure IS NOT NULL AND tmp.IndPhase_Valeur='Fin')
+                  ) THEN
+              tmp.IndMiss_DFinMesure
+            -- Si on est sur une mission achevée ultérieurement sans avoir entamée la période de fin
+            -- Alors on n'affiche rien car on n'est pas censé savoir que la mission s'achèvera
+            WHEN (tmp.IndMiss_DFinMesure IS NOT NULL AND tmp.IndPhase_Valeur!='Fin') THEN
+              Null
+            -- Les conditions ci-dessus sont censées couvrir tous les cas, mais à défaut on affichera la date de fin de période calculée (donc le 31/12 de l'année)
+            ELSE
+              DATE_SUB(tmp.perc_DFinExcluse, INTERVAL 1 DAY)
+            END
+          -- Sinon on affiche simplement la date de fin de la période
+          , DATE_SUB(tmp.perc_DFinExcluse, INTERVAL 1 DAY)
+          )
+                  ,'%%d%/%%m%/%%y') AS 'Fin'
+
+-- ****************************
+		, tmp.IndMes_LibCourt AS 'Mesure'
+
+    , CASE
+      WHEN tmp.xBaremeRem IN ('Rem68','Rem2009') THEN 'non applicable'
+      ELSE IFNULL(CASE tmp.IndCouv_LibCourt WHEN 'biens et personne' THEN 'BP' WHEN 'biens' THEN 'B' WHEN 'personne' THEN 'P' ELSE tmp.IndCouv_LibCourt END,'')
+      END
+              AS 'Protection'
+
+    , CASE
+      WHEN tmp.xBaremeRem ='Rem68' THEN 'non applicable'
+      ELSE IFNULL(tmp.IndHeb_LibCourt,'')
+      END
+              AS 'Lieu vie'
+
+    , CASE
+      WHEN tmp.xBaremeRem IN ('Rem68','Rem2009') THEN 'non applicable'
+      ELSE IFNULL(tmp.IndPhase_LibCourt,'')
+      END
+              AS 'Période'
+
+    , CASE
+      WHEN tmp.xBaremeRem = 'Rem2009' THEN
+        CONCAT(       IFNULL(tmp.IndResProv_Annee,''),' : ', IFNULL(tmp.IndResProv_Valeur,'-')
+              , '\n', IFNULL(tmp.IndResReel_Annee,''),' : ', IFNULL(tmp.IndResReel_Valeur,'-')
+              )
+      WHEN tmp.xBaremeRem = 'Rem68' THEN 'non applicable'
+      ELSE  IF( tmp.Contrib2011_8_FcAnneeRess=tmp.IndResProv_Annee
+              , CONCAT(IFNULL(tmp.IndResProv_Valeur,''), IFNULL(CONCAT(' (',tmp.Contrib2011_8_FcAnneeRess,')'),''))
+              , IFNULL(tmp.IndResReel_Valeur,'')
+              )
+      END
+              AS 'Ressources'
+
+    <!--, CASE
+      WHEN tmp.xBaremeRem = 'Rem68' THEN 'non applicable'
+      ELSE IFNULL(tmp.SitFin_XL, ' - ')
+      END
+              AS 'Principale prestation sociale'
+	
+    , CASE
+      WHEN tmp.xBaremeRem = 'Rem68' THEN 'non applicable'
+      ELSE IFNULL(tmp.SitFinFin_LibCourt, ' - ')
+      END
+            AS 'Financeur'
+	-->
+-- *****************************
+  , CASE
+    WHEN tmp.xBaremeContrib = 'Contrib2009' THEN
+      CONCAT( "Prov : ", IFNULL(tmp.FcRemMensProv, '-')
+            , "\nDéf : ", IFNULL(tmp.FcRemMens, '-')
+            )
+    WHEN tmp.xBaremeRem = 'Rem68' THEN
+      'NA'
+    ELSE IFNULL(tmp.FcRemMens, '-')
+    END AS 'Total'
+-- *****************************
+
+  , CASE
+    WHEN tmp.xBaremeContrib = 'Contrib2009' THEN
+      CONCAT( "Prov : ", IFNULL(tmp.FcMajeurProv, '-')
+            , "\nDéf : ", IFNULL(tmp.FcMajeurReel, '-')
+            )
+    WHEN tmp.xBaremeRem = 'Rem68' THEN
+        'NA'
+    ELSE IFNULL(tmp.FcMajeurReel, '-')
+    END
+            AS 'Protégé'	
+-- *****************************
+
+  , CASE
+    WHEN tmp.xBaremeContrib = 'Contrib2009' THEN
+      CONCAT( "Prov : ", IFNULL(tmp.FcFinPubProv, '-')
+            , "\nDéf : ", IFNULL(tmp.FcFinPubReel, '-')
+            )
+    WHEN tmp.xBaremeRem = 'Rem68' THEN
+      'NA'
+    ELSE IFNULL(tmp.FcFinPubReel, '-')
+    END
+            AS 'Etat'
+-- *****************************
+  , NULL AS CSS_STYLE
+
+	FROM (
+SELECT dc.fkClient AS fkClient
+    , dc.fkDossier AS dc_fkDossier
+    , dc.Id AS dc_Id
+    , dc.Rapport_param02 AS dc_Rapport_param02
+    , dc.Rapport_param03 AS dc_Rapport_param03
+    , dc.Rapport_param04 AS dc_Rapport_param04
+    , dc.Rapport_param05 AS dc_Rapport_param05
+    , pm.fkDossier
+	, ob.Reference AS SitFin_Identifiant
+		, pm.SitFin_Ref
+    , pm.Annee
+    , pm.Mois
+    , pm.perc_DDebIncluse
+    , pm.perc_DFinExcluse
+    , pm.IndMiss_DDebMesure
+    , pm.IndMiss_DFinMesure
+    , pm.IndPhase_Valeur
+    , pm.IndPhase_LibCourt
+    , pm.IndMes_Valeur
+    , pm.IndMes_LibCourt
+
+    , pm.xBaremeRem
+    , pm.IndCouv_Valeur
+    , pm.IndCouv_LibCourt
+    , pm.IndHeb_Valeur
+    , pm.IndHeb_XL AS IndHeb_LibCourt
+    , pm.xBaremeContrib
+    , pm.Contrib2011_8_FcAnneeRess
+    , pm.IndResProv_Annee
+    , pm.IndResProv_Valeur
+    , pm.IndResReel_Valeur
+    , pm.IndResReel_Annee
+
+    , pm.SitFin_Valeur
+    , pm.SitFin_XL
+    , pm.SitFinFin_LibCourt
+
+-- *****************************
+  , SUM(IF(	(		(pm.Mois+1) #sup# MONTH(dc.Rapport_param03) 
+						AND (pm.Mois-1) #inf# MONTH(DATE_SUB(dc.Rapport_param04, INTERVAL 1 DAY)))
+					, pm.per_FcFinPubReel
+					, 0)
+        ) AS FcFinPubReel
+  , SUM(IF(	(		(pm.Mois+1) #sup# MONTH(dc.Rapport_param03) 
+						AND (pm.Mois-1) #inf# MONTH(DATE_SUB(dc.Rapport_param04, INTERVAL 1 DAY)))
+					, pm.per_FcFinPubProv
+					, 0)
+        ) AS FcFinPubProv
+-- *****************************
+  , SUM(IF(	(		(pm.Mois+1) #sup# MONTH(dc.Rapport_param03) 
+						AND (pm.Mois-1) #inf# MONTH(DATE_SUB(dc.Rapport_param04, INTERVAL 1 DAY)))
+						, pm.per_FcMajeurReel
+						, 0)) AS FcMajeurReel
+  , SUM(IF(	(		(pm.Mois+1) #sup# MONTH(dc.Rapport_param03) 
+						AND (pm.Mois-1) #inf# MONTH(DATE_SUB(dc.Rapport_param04, INTERVAL 1 DAY)))
+					, pm.per_FcMajeurProv
+					, 0)) AS FcMajeurProv
+-- *****************************
+  , SUM(IF(	(		(pm.Mois+1) #sup# MONTH(dc.Rapport_param03) 
+						AND (pm.Mois-1) #inf# MONTH(DATE_SUB(dc.Rapport_param04, INTERVAL 1 DAY)))
+					, pm.per_FcRemMens
+					, 0)
+					) AS FcRemMens
+  , SUM(IF(	(		(pm.Mois+1) #sup# MONTH(dc.Rapport_param03) 
+						AND (pm.Mois-1) #inf# MONTH(DATE_SUB(dc.Rapport_param04, INTERVAL 1 DAY)))
+					, pm.per_FcRemMensProv
+					, 0)) AS FcRemMensProv
+-- *****************************
+
+	FROM tr_document dc
+      LEFT JOIN do_entite e
+            ON e.fkClient=dc.fkClient AND (e.Id=dc.Rapport_param02 OR IFNULL(dc.Rapport_param02,0)=0)   -- On traite soit une entité particulière soit toutes 
+      LEFT JOIN do_dossier d
+            ON d.fkClient=e.fkClient AND d.fkEntite=e.Id
+	  LEFT JOIN do_dossier_c d2
+            ON d2.fkClient=d.fkClient AND d2.Id=d.Id
+	  LEFT JOIN ob_obligation ob
+			ON ob.fkclient=d2.fkclient AND ob.fkdossier=d2.Id AND ob.Id=d2.Miss_FinObId
+      LEFT JOIN asscon_annee_c a
+            ON  a.fkClient=d.fkClient AND a.fkDossier=d.Id AND a.Annee= YEAR(dc.Rapport_param03)
+      LEFT JOIN asscon_periode_c_m_completeread pm
+            ON  pm.fkClient=d.fkClient AND pm.fkDossier=d.Id AND pm.Annee= YEAR(dc.Rapport_param03)
+            -- Ajout LCH 20/08/2015
+            AND pm.IndMes_Valeur IN ('ObCurRenforcee','ObCurSimple','ObMaj','ObMandatSpecial','ObSauvDeJustice','ObSubroCur','ObSubroge','ObSubroTut','ObTutelle')
+  WHERE dc.fkClient=%SESSION_ClientId%
+    AND dc.Id = ( SELECT doc.Id
+                    FROM tr_document doc
+                    WHERE doc.fkClient=%SESSION_ClientId%
+                      AND doc.fkDossier=0
+                      AND doc.xType='DcRpFinPubSimEtatNXL'
+                      AND doc.xNature='DcRpFinPubSimEtatNXL'
+                      AND doc.Rapport_param03 IS NOT NULL
+                      AND doc.Rapport_param04 IS NOT NULL
+                    ORDER BY doc.Id
+                    LIMIT 1)
+    AND IF((IFNULL(dc.Rapport_param05,1)=1), True, (a.FcFinPub_Reel>0))
+    AND pm.Annee IS NOT NULL   -- Nécessaire pour filtrer les dossiers inactifs sur l'année
+
+  GROUP BY pm.fkClient, pm.fkDossier, pm.Annee, pm.perc_DDebIncluse
+) tmp
+
+      LEFT JOIN peprotegee_completeread pp
+          ON pp.fkClient=tmp.fkClient AND pp.fkDossier=tmp.fkDossier
+      LEFT JOIN asscon_periode_c pprec
+        ON    pprec.fkClient = tmp.fkClient AND pprec.fkDossier = tmp.fkDossier
+          AND pprec.per_DDebIncluse #inf#= tmp.perc_DDebIncluse
+          AND pprec.IndHeb_Valeur = tmp.IndHeb_Valeur
+          AND pprec.IndMiss_Mes = tmp.IndMes_Valeur
+          AND pprec.IndMiss_Couv = tmp.IndCouv_Valeur
+  --        AND pprec.IndPhase_Valeur = tmp.IndPhase_Valeur
+          AND pprec.SitFin_Valeur = tmp.SitFin_Valeur
+
+GROUP BY tmp.fkClient, tmp.fkDossier, tmp.Annee, tmp.perc_DDebIncluse
+ORDER BY pp.Denomination_NP, tmp.perc_DDebIncluse ASC
+)
+-- *****************************
+-- LIGNE VIDE
+-- *****************************
+UNION ALL
+			(
+				SELECT "ZZ" AS donneeListe6,'','','','','','','','','', Null, Null, Null, Null
+			)
+-- *****************************
+-- TOTAL
+-- *****************************
+UNION ALL
+			(
+SELECT 'ZZZZ' AS donneeListe6
+      , NULL AS 'Majeur Protégé'
+      , NULL AS 'Identifiant'
+      , NULL AS 'Début'
+      , NULL AS 'Fin'
+      , NULL AS 'Mesure'
+      , NULL AS 'Protection'
+      , NULL AS 'Lieu vie'
+      , NULL AS 'Période'
+      , 'TOTAL' AS 'Ressources'
+-- *****************************
+  , SUM(IF(	(		(pm.Mois+1) #sup# MONTH(dc.Rapport_param03) 
+						AND (pm.Mois-1) #inf# MONTH(DATE_SUB(dc.Rapport_param04, INTERVAL 1 DAY)))
+					, pm.per_FcRemMens
+					, 0)
+					) AS Total
+-- *****************************
+  , SUM(IF(	(		(pm.Mois+1) #sup# MONTH(dc.Rapport_param03) 
+						AND (pm.Mois-1) #inf# MONTH(DATE_SUB(dc.Rapport_param04, INTERVAL 1 DAY)))
+						, pm.per_FcMajeurReel
+						, 0)) AS 'Protégé'
+-- *****************************
+  , SUM(IF(	(		(pm.Mois+1) #sup# MONTH(dc.Rapport_param03) 
+						AND (pm.Mois-1) #inf# MONTH(DATE_SUB(dc.Rapport_param04, INTERVAL 1 DAY)))
+					, pm.per_FcFinPubReel
+					, 0)
+        ) AS Etat
+-- *****************************
+  , CONCAT('{"all":"font-weight:bold"}') AS 'CSS_STYLE'
+-- *****************************
+	FROM tr_document dc
+      LEFT JOIN do_entite e
+            ON e.fkClient=dc.fkClient AND (e.Id=dc.Rapport_param02 OR IFNULL(dc.Rapport_param02,0)=0)   -- On traite soit une entité particulière soit toutes 
+      LEFT JOIN do_dossier d
+            ON d.fkClient=e.fkClient AND d.fkEntite=e.Id
+      LEFT JOIN asscon_annee_c a
+            ON  a.fkClient=d.fkClient AND a.fkDossier=d.Id AND a.Annee= YEAR(dc.Rapport_param03)
+      LEFT JOIN asscon_periode_c_m_completeread pm
+            ON  pm.fkClient=d.fkClient AND pm.fkDossier=d.Id AND pm.Annee= YEAR(dc.Rapport_param03)
+            -- Ajout LCH 20/08/2015
+            AND pm.IndMes_Valeur IN ('ObCurRenforcee','ObCurSimple','ObMaj','ObMandatSpecial','ObSauvDeJustice','ObSubroCur','ObSubroge','ObSubroTut','ObTutelle')
+  WHERE dc.fkClient=%SESSION_ClientId%
+    AND dc.Id = ( SELECT doc.Id
+                    FROM tr_document doc
+                    WHERE doc.fkClient=%SESSION_ClientId%
+                      AND doc.fkDossier=0
+                      AND doc.xType='DcRpFinPubSimEtatNXL'
+                      AND doc.xNature='DcRpFinPubSimEtatNXL'
+                      AND doc.Rapport_param03 IS NOT NULL
+                      AND doc.Rapport_param04 IS NOT NULL
+                    ORDER BY doc.Id
+                    LIMIT 1)
+    AND IF((IFNULL(dc.Rapport_param05,1)=1), True, (a.FcFinPub_Reel #sup# 0))
+    AND pm.Annee IS NOT NULL   -- Nécessaire pour filtrer les dossiers inactifs sur l'année
+	)
+	ORDER BY donneeListe6
+;
+        </sql>
+        <sqlcount>
+SELECT COUNT(*) as `nb_ligne` 
+  FROM tr_document dc
+    LEFT JOIN do_entite e
+            ON e.fkClient=dc.fkClient AND (e.Id=dc.Rapport_param02 OR IFNULL(dc.Rapport_param02,0)=0)  -- On traite soit une entité particulière soit toutes 
+    LEFT JOIN do_dossier d
+            ON d.fkClient=e.fkClient AND d.fkEntite=e.Id
+    LEFT JOIN asscon_annee_c a
+            ON  a.fkClient=d.fkClient AND a.fkDossier=d.Id AND a.Annee= YEAR(dc.Rapport_param03)
+    LEFT JOIN asscon_periode_c p
+            ON  p.fkClient=d.fkClient AND p.fkDossier=d.Id AND p.Annee=YEAR(dc.Rapport_param03)
+            -- Ajout LCH 20/08/2015
+            AND p.IndMiss_Mes IN ('ObCurRenforcee','ObCurSimple','ObMaj','ObMandatSpecial','ObSauvDeJustice','ObSubroCur','ObSubroge','ObSubroTut','ObTutelle')
+            
+  WHERE dc.fkClient=%SESSION_ClientId%
+    AND dc.fkDossier=0
+    AND dc.Id = ( SELECT doc.Id
+                    FROM tr_document doc
+                    WHERE doc.fkClient=%SESSION_ClientId%
+                      AND doc.fkDossier=0
+                      AND doc.xType='DcRpFinPubSimEtatNXL'
+                      AND doc.xNature='DcRpFinPubSimEtatNXL'
+                      AND doc.Rapport_param03 IS NOT NULL
+                      AND doc.Rapport_param04 IS NOT NULL
+                    ORDER BY doc.Id
+                    LIMIT 1)
+    AND IF((IFNULL(dc.Rapport_param05,1)=1), True, (a.FcFinPub_Reel>0))
+    AND p.Annee IS NOT NULL   -- Nécessaire pour filtrer les dossiers inactifs sur l'année
+    ;
+        </sqlcount>
+        <tabEntry>
+          <champ libelle="Majeur Protégé" />
+          <champ libelle="Identifiant" />
+          <!--<champ libelle="Ref" />-->
+          <champ libelle="Début" />
+          <champ libelle="Fin" />
+          <champ libelle="Mes." />
+          <champ libelle="Prot." />
+          <champ libelle="Lieu" />
+          <champ libelle="Période" />
+          <champ libelle="Ressources" />
+          <!--<champ libelle="Principale prestation sociale" />
+          <champ libelle="Financeur" />-->
+          <champ libelle="Total" />
+		  <champ libelle="Protégé" />
+		  <champ libelle="Etat" />
+        </tabEntry>
+		
+		<tri>
+			<champ  libelle="Majeur Protégé">
+				<champsql  ordre="croissant">donneeListe6 ASC</champsql>
+				<champsql  ordre="decroissant">donneeListe6 ASC</champsql>
+			</champ>
+			<champ  libelle="Identifiant">
+				<champsql  ordre="croissant">donneeListe6 ASC</champsql>
+				<champsql  ordre="decroissant">donneeListe6 ASC</champsql>
+			</champ>
+			<champ libelle="Début" >
+				<champsql  ordre="croissant">donneeListe6 ASC</champsql>
+				<champsql  ordre="decroissant">donneeListe6 ASC</champsql>
+			</champ>
+			<champ libelle="Fin" >
+				<champsql  ordre="croissant">donneeListe6 ASC</champsql>
+				<champsql  ordre="decroissant">donneeListe6 ASC</champsql>
+			</champ>
+			<champ libelle="Mes." >
+				<champsql  ordre="croissant">donneeListe6 ASC</champsql>
+				<champsql  ordre="decroissant">donneeListe6 ASC</champsql>
+			</champ>
+			<champ libelle="Prot." >
+				<champsql  ordre="croissant">donneeListe6 ASC</champsql>
+				<champsql  ordre="decroissant">donneeListe6 ASC</champsql>
+			</champ>
+			<champ libelle="Lieu" >
+				<champsql  ordre="croissant">donneeListe6 ASC</champsql>
+				<champsql  ordre="decroissant">donneeListe6 ASC</champsql>
+			</champ>
+			<champ libelle="Période" >
+				<champsql  ordre="croissant">donneeListe6 ASC</champsql>
+				<champsql  ordre="decroissant">donneeListe6 ASC</champsql>
+			</champ>
+			<champ libelle="Ressources" >
+				<champsql  ordre="croissant">donneeListe6 ASC</champsql>
+				<champsql  ordre="decroissant">donneeListe6 ASC</champsql>
+			</champ>
+			<champ libelle="Total" >
+				<champsql  ordre="croissant">donneeListe6 ASC</champsql>
+				<champsql  ordre="decroissant">donneeListe6 ASC</champsql>
+			</champ>
+			<champ libelle="Protégé" >
+				<champsql  ordre="croissant">donneeListe6 ASC</champsql>
+				<champsql  ordre="decroissant">donneeListe6 ASC</champsql>
+			</champ>
+			<champ libelle="Etat" >
+				<champsql  ordre="croissant">donneeListe6 ASC</champsql>
+				<champsql  ordre="decroissant">donneeListe6 ASC</champsql>
+			</champ>
+		</tri>
+		
+        <liste>donneeListe6</liste>
+      </defautValue>
+
+    </champsTexte>
+
+    <!-- _______  SQL d'alimentation des listes deroulantes  ________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+
+  <defautValuesHtml>
+    
+
+	<defautValue for="e_NoteInfoSociete">
+      <sql>
+SELECT us.civilite AS v_Civilite
+	, us.firstname AS v_Prenom
+	, us.name AS v_Nom
+	, us.email AS v_Mel
+	, IFNULL(c.ccl_telephone, IFNULL(us.uti_telephone, us.uti_portable)) AS v_Tel
+	, c.ccl_siren AS v_SIREN
+	, IF(ad.Id IS NULL,c.ccl_L4_No_Voie,ad.L4_No_Voie) AS v_Adresse1
+	, IF(ad.Id IS NULL
+		,`egd`.`concat_adresse_rueligne`(c.ccl_L2_Apt_Esc,
+		  c.ccl_L3_Residence,
+		  NULL,
+		  c.ccl_L5_BP_LieuDit)
+		,`egd`.`concat_adresse_rueligne`(ad.L2_Apt_Esc,
+		  ad.L3_Residence,
+		  NULL,
+		  ad.L5_BP_LieuDit)
+		) AS v_Adresse2
+	, IF(ad.Id IS NULL
+		, CONCAT(c.ccl_CP, ' ', c.ccl_Localite)
+		, CONCAT(ad.CP, ' ', ad.Localite)
+		) AS v_CPVille
+	, IF(ISNULL(dc.Rapport_param02)
+			,'Toutes entités'
+			, e.LibelleLong) AS v_Entite
+	<!-- 202003002_optimisation_XML_Dcrapport : utilisation de la vue dcrapport_shortread au lieu de dcrapport -->
+	<!-- FROM dcrapport dc -->
+	FROM dcrapport_shortread dc
+		LEFT JOIN peclient c
+			ON c.ccl_id=dc.fkClient
+		LEFT JOIN do_entite e
+			ON e.fkClient=dc.fkClient AND (e.Id=dc.Rapport_param02 OR IFNULL(dc.Rapport_param02,0)=0)
+		JOIN peusers_shortread us
+			ON (us.fkClient=dc.fkClient AND us.jos_users_id=%SESSION_UserId%)
+		LEFT JOIN tr_adresse ad
+			ON ad.fkClient=e.fkClient AND ad.fkEntite=e.Id
+	WHERE dc.fkClient=%SESSION_ClientId%
+		AND dc.fkDossier=0
+		AND dc.Id = ( SELECT doc.Id
+										<!-- FROM dcrapport doc -->
+										FROM dcrapport_shortread doc
+										WHERE doc.fkClient=dc.fkClient
+											AND doc.fkDossier=0
+											AND doc.xType='DcRpFinPubSimEtatNXL'
+                    ORDER BY doc.Id
+										LIMIT 1)
+	GROUP BY dc.Id
+	;
+      </sql>
+      <html>
+        <div class="font_default_color">
+          <table style="width:100%;border-collapse:collapse; margin:auto;">
+			<tr>
+              <td style="text-align:right;font-style: italic;">Montants exprimés en €</td>
+            </tr>
+          </table>
+		  <table style="width:100%;border-collapse:collapse; border: 1px solid; margin:auto;">
+            <tr style="text-align:center;border: 1px solid;padding:15px;font-size:1.5em;font-weight:bold;">
+              <td style="border: 1px solid;padding:15px;">MÉMOIRE DE FACTURATION</td>
+            </tr>
+          </table>
+		  <br/>
+		  <br/>
+		</div> 
+		<div class="font_default_color">
+          <table style="width:50%;border-collapse:collapse; border: 1px solid; margin:auto;">
+            <tr style="text-align:center;border: 1px solid;padding:15px;font-size:1.3em;font-weight:bold;">
+              <td style="border: 1px solid;padding:5px;">RENSEIGNEMENTS CONCERNANT LE CRÉANCIER</td>
+            </tr>
+          </table>
+		  <br/>
+		</div>  
+		<div class="font_default_color">
+		  <table style="border-collapse:collapse; border: 1px solid; margin:auto;">
+            <tr>
+              <td style="width:10%;border: 1px solid;padding:5px;">Civilité</td>
+              <td style="width:20%;border: 1px solid;padding:5px;font-weight:bold;">
+                <var>v_Civilite</var>
+              </td>
+              <td style="width:10%;border: 1px solid;padding:5px;">N° SIREN</td>
+              <td style="width:20%;border: 1px solid;padding:5px;font-weight:bold;">
+                <var>v_SIREN</var>
+              </td>
+			  <td style="width:10%;border: 1px solid;padding:5px;">Adresse</td>
+			  <td style="width:20%;border: 1px solid;padding:5px;font-weight:bold;">
+                <var>v_Adresse1</var>
+              </td>
+            </tr>
+            <tr>
+              <td style="width:10%;border: 1px solid;padding:5px;">Prénom</td>
+              <td style="width:20%;border: 1px solid;padding:5px;font-weight:bold;">
+                <var>v_Prenom</var>
+              </td>
+              <td style="width:10%;border: 1px solid;padding:5px;">Tél</td>
+              <td style="width:20%;border: 1px solid;padding:5px;font-weight:bold;">
+                <var>v_Tel</var>
+              </td>
+			  <td style="width:10%;border: 1px solid;padding:5px;">Adresse</td>
+			  <td style="width:20%;border: 1px solid;padding:5px;font-weight:bold;">
+                <var>v_Adresse2</var>
+              </td>
+            </tr>
+			<tr>
+              <td style="width:10%;border: 1px solid;padding:5px;">Nom</td>
+              <td style="width:20%;border: 1px solid;padding:5px;font-weight:bold;">
+                <var>v_Nom</var>
+              </td>
+              <td style="width:10%;border: 1px solid;padding:5px;">Mél</td>
+              <td style="width:20%;border: 1px solid;padding:5px;font-weight:bold;">
+                <var>v_Mel</var>
+              </td>
+			  <td style="width:10%;border: 1px solid;padding:5px;">CP / Ville</td>
+			  <td style="width:20%;border: 1px solid;padding:5px;font-weight:bold;">
+                <var>v_CPVille</var>
+              </td>
+            </tr>
+          </table>
+<!--      <p><var>v_Trace</var></p>
+          <p class="font_warning_color" style="text-align:center;padding:10px;"><var>v_MessageInitialisation</var></p>    -->
+        </div>
+      </html>
+    </defautValue>
+	
+	<defautValue for="e_NoteCreance">
+      <sql>
+SELECT YEAR(dc.Rapport_param03) AS v_Annee
+	, CASE
+		WHEN DATE_SUB(dc.Rapport_param04, INTERVAL 1 YEAR)=DATE(dc.Rapport_param03) THEN
+			CAST('Année civile' AS CHAR)
+		WHEN MONTH(dc.Rapport_param03)=1 AND MONTH(dc.Rapport_param04)=4 THEN
+			'1er trimestre'
+		WHEN MONTH(dc.Rapport_param03)=4 AND MONTH(dc.Rapport_param04)=7 THEN
+			'2ème trimestre'
+		WHEN MONTH(dc.Rapport_param03)=7 AND MONTH(dc.Rapport_param04)=10 THEN
+			'3ème trimestre'
+		WHEN MONTH(dc.Rapport_param03)=10 AND MONTH(dc.Rapport_param04)=1 THEN
+			'4ème trimestre'
+		WHEN MONTH(dc.Rapport_param03)=MONTH(DATE_SUB(dc.Rapport_param04, INTERVAL 1 DAY)) THEN
+			CASE MONTH(dc.Rapport_param03)
+				WHEN 1 THEN 'Janvier'
+				WHEN 2 THEN 'Février'
+				WHEN 3 THEN 'Mars'
+				WHEN 4 THEN 'Avril'
+				WHEN 5 THEN 'Mai'
+				WHEN 6 THEN 'Juin'
+				WHEN 7 THEN 'Juillet'
+				WHEN 8 THEN 'Août'
+				WHEN 9 THEN 'Septembre'
+				WHEN 10 THEN 'Octobre'
+				WHEN 11 THEN 'Novembre'
+				WHEN 12 THEN 'Décembre'
+			END
+		ELSE
+			CONCAT(MONTH(dc.Rapport_param03),'-',(MONTH(dc.Rapport_param04)-1),'/',YEAR(dc.Rapport_param03))
+		END     AS v_Periode_financement
+-- *****************************
+  , FormaterMontant(SUM(IF(	(		(pm.Mois+1) #sup# MONTH(dc.Rapport_param03) 
+						AND (pm.Mois-1) #inf# MONTH(DATE_SUB(dc.Rapport_param04, INTERVAL 1 DAY)))
+					, pm.per_FcRemMens
+					, 0)
+					)) AS v_Total
+-- *****************************
+  , FormaterMontant(SUM(IF(	(		(pm.Mois+1) #sup# MONTH(dc.Rapport_param03) 
+						AND (pm.Mois-1) #inf# MONTH(DATE_SUB(dc.Rapport_param04, INTERVAL 1 DAY)))
+					, pm.per_FcFinPubReel
+					, 0)
+					)) AS v_Etat
+-- *****************************
+  , FormaterMontant(SUM(IF(	(		(pm.Mois+1) #sup# MONTH(dc.Rapport_param03) 
+						AND (pm.Mois-1) #inf# MONTH(DATE_SUB(dc.Rapport_param04, INTERVAL 1 DAY)))
+						, pm.per_FcMajeurReel
+					, 0)
+					)) AS v_Protege
+-- *****************************
+	FROM tr_document dc
+      LEFT JOIN do_entite e
+            ON e.fkClient=dc.fkClient AND (e.Id=dc.Rapport_param02 OR IFNULL(dc.Rapport_param02,0)=0)   -- On traite soit une entité particulière soit toutes 
+      LEFT JOIN do_dossier d
+            ON d.fkClient=e.fkClient AND d.fkEntite=e.Id
+      LEFT JOIN asscon_annee_c a
+            ON  a.fkClient=d.fkClient AND a.fkDossier=d.Id AND a.Annee= YEAR(dc.Rapport_param03)
+      LEFT JOIN asscon_periode_c_m_completeread pm
+            ON  pm.fkClient=d.fkClient AND pm.fkDossier=d.Id AND pm.Annee= YEAR(dc.Rapport_param03)
+            -- Ajout LCH 20/08/2015
+            AND pm.IndMes_Valeur IN ('ObCurRenforcee','ObCurSimple','ObMaj','ObMandatSpecial','ObSauvDeJustice','ObSubroCur','ObSubroge','ObSubroTut','ObTutelle')
+  WHERE dc.fkClient=%SESSION_ClientId%
+    AND dc.Id = ( SELECT doc.Id
+                    FROM tr_document doc
+                    WHERE doc.fkClient=%SESSION_ClientId%
+                      AND doc.fkDossier=0
+                      AND doc.xType='DcRpFinPubSimEtatNXL'
+                      AND doc.xNature='DcRpFinPubSimEtatNXL'
+                      AND doc.Rapport_param03 IS NOT NULL
+                      AND doc.Rapport_param04 IS NOT NULL
+                    ORDER BY doc.Id
+                    LIMIT 1)
+    AND IF((IFNULL(dc.Rapport_param05,1)=1), True, (a.FcFinPub_Reel #sup# 0))
+    AND pm.Annee IS NOT NULL   -- Nécessaire pour filtrer les dossiers inactifs sur l'année
+	
+	
+      </sql>
+      <html>
+        <br/>
+		<div class="font_default_color">
+		  <br/>
+		  <table style="width:50%;border-collapse:collapse; border: 1px solid; margin:auto;">
+            <tr style="text-align:center;border: 1px solid;padding:15px;font-size:1.3em;font-weight:bold;">
+              <td style="border: 1px solid;padding:5px;">RENSEIGNEMENTS CONCERNANT LES CRÉANCES</td>
+            </tr>
+          </table>
+		  <br/>
+		</div>  
+		<div class="font_default_color">
+		  <table style="width:100%;border-collapse:collapse; border: 1px solid; margin:auto;text-align:center;">
+            <tr>
+              <td style="width:10%;border: 1px solid;padding:5px;">Année considérée</td>
+			  <td style="width:10%;border: 1px solid;padding:5px;">Période considérée</td>
+              <td style="width:10%;border: 1px solid;padding:5px;">Coût Total des Mesures</td>
+			  <td style="width:10%;border: 1px solid;padding:5px;">Participation Protégés</td>
+			  <td style="width:10%;border: 1px solid;padding:5px;">Financement État</td>
+            </tr>
+            <tr>
+              <td style="width:20%;border: 1px solid;padding:5px;font-weight:bold;">
+                <var>v_Annee</var>
+              </td>
+			  <td style="width:20%;border: 1px solid;padding:5px;font-weight:bold;">
+                <var>v_Periode_financement</var>
+              </td>
+			  <td style="width:20%;border: 1px solid;padding:5px;font-weight:bold;">
+                <var>v_Total</var>
+              </td>
+			  <td style="width:20%;border: 1px solid;padding:5px;font-weight:bold;">
+                <var>v_Protege</var>
+              </td>
+			  <td style="width:20%;border: 1px solid;padding:5px;font-weight:bold;">
+                <var>v_Etat</var>
+              </td>
+            </tr>
+          </table>
+<!--      <p><var>v_Trace</var></p>
+          <p class="font_warning_color" style="text-align:center;padding:10px;"><var>v_MessageInitialisation</var></p>    -->
+        </div>
+      </html>
+    </defautValue>
+	
+	<defautValue for="e_Signature">
+      <sql>SELECT DATE_FORMAT(NOW(),'%%d/%%m/%%Y') AS v_Date;</sql>
+	  <html>
+        <br/>
+		<div class="font_default_color">
+		  <table style="width:100%;border-collapse:collapse; margin:auto;font-weight:bold;">
+			<tr></tr>
+			<tr>
+			  <td style="width:70%;"></td>
+			  <td>Fait le <var>v_Date</var></td>
+			</tr>
+			<tr>
+			  <td style="width:70%;"></td>
+			  <td>Signature : <br/><br/><br/><br/><br/><br/><br/><br/></td>
+			</tr>
+          </table>
+		  <table style="width:50%;border-collapse:collapse; border: 1px solid; margin:auto;">
+            <tr style="text-align:center;border: 1px solid;padding:15px;font-size:1.3em;font-weight:bold;">
+              <td style="border: 1px solid;padding:5px;">DÉTAIL PAR PROTÉGÉ ET PAR PÉRIODE</td>
+            </tr>
+          </table>
+        </div>
+      </html>
+    </defautValue>
+	
+		
+	
+	
+		
+  </defautValuesHtml>
+
+  <!-- ________  SQL de definition des listes de liens  _____ -->
+  <liens>
+    <lien id="DownloadXls">
+      <sql>SELECT 'Etat_Nominatif.xls' as nom, Url_Zoho_xls as adresse
+    FROM `dcrapport`
+    WHERE fkClient=%SESSION_ClientId% AND fkDossier=0 AND xType='DcRpFinPubSimEtatNXL'
+    ORDER BY Id
+    LIMIT 1;
+      </sql>
+    </lien>
+    <lien id="DownloadPdf">
+      <sql>SELECT 'Etat_Nominatif.pdf' as nom, Url_Zoho as adresse
+    FROM `dcrapport`
+    WHERE fkClient=%SESSION_ClientId% AND fkDossier=0 AND xType='DcRpFinPubSimEtatNXL'
+    ORDER BY Id
+    LIMIT 1;
+      </sql>
+    </lien>
+  </liens>
+
+  <!-- ________   SQL des actions   _________ -->
+  <actions>
+  </actions>
+
+</formConfigSql>
+
+
+<!-- ****************************************************
+*************  Mise en page du formulaire  **************
+********************************************************* -->
+<formConfigLayout> 
+  <gauche>
+    <nouvellesActions>
+    </nouvellesActions>
+    <dossiers>
+      <input libelle="--------   FINANCEMENT   -----------" lien="TRANS:/../act_SitAssiette_CreateMulti" />
+      <input libelle="Suivi participations" lien="TRANS:/../act_AssCon_Contribution_List" />
+      <input libelle="Suivi ressources" lien="TRANS:/../act_SitAssiette_CreateMulti" />
+      <input libelle="Suivi factures" lien="TRANS:/../act_AssCon_Facture_List" />
+      <input libelle="Règlement factures" lien="TRANS:/../act_AssCon_ReglerMultiMP" />
+      <input libelle="Fin. public - Etat nominatif" lien="TRANS:/../act_AssCon_EtatNominatif" />
+    </dossiers>
+  </gauche>
+
+  <zone titre="Etat nominatif" id="zone10">
+    <!--<groupement>
+		<html id="e_NoteFiche" />
+	</groupement>-->
+	<!--<groupement>
+      <html id="e_NoteEtatNominatif" />
+    </groupement>-->
+    <groupement type="static">
+      <input id="e_ModifConfig" bouton="bas">
+        <lienPopup libelle="Modifier les paramètres" url="#" idForm="act_AssCon_EtatNominatif_config" />
+      </input>
+    </groupement>
+	<groupement>
+      <html id="e_NoteInfoSociete" />
+    </groupement>
+	<groupement>
+      <html id="e_NoteCreance" />
+    </groupement>
+	<groupement>
+      <html id="e_Signature" />
+    </groupement>
+	<!--<groupement>
+      <html id="e_NoteEtatNominatif_2" />
+    </groupement>
+    <groupement>
+      <liens libelle="Format Excel >" id="DownloadXls" typeLien='rapport'/>
+    </groupement>
+	<groupement>
+      <html id="e_Bareme" />
+    </groupement>-->
+    <!--<groupement>
+      <liens libelle="Télécharger format pdf >" id="DownloadPdf" typeLien='rapport'/>
+    </groupement>-->
+    <groupement>
+      <input id="e_ListePeriode_c" liste="liste" popup="false" droite="9,10,11,12" autoPagination="toutes"/>
+    </groupement>
+  </zone>
+
+</formConfigLayout>
+
+</user></localhost></form>

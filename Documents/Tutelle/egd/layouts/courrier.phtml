@@ -1,0 +1,85 @@
+<?php 
+echo $this->docType();
+// Base de l'url pour les images
+$baseUrl = $this->baseUrl();
+?>
+
+<script type="text/javascript">
+		function attente(id){
+			if (document.all) {
+				document.getElementById('divattente').style.setAttribute("cssText","display:none;");
+				document.getElementById('textattente').style.setAttribute("cssText","display:block;height:180px;padding-top:50px;text-align:center;");
+			}
+			document.getElementById('divattente').setAttribute("style","display:none;");
+			document.getElementById('textattente').setAttribute("style","display:block;height:180px;padding-top:50px;text-align:center;");
+		}
+	</script>
+
+<?php 
+include_once 'entete.phtml';
+include_once 'menu.phtml';
+?>
+	<div id="corps">
+		<div id="colgauche">
+		<?php echo $this->render("gauche.phtml") ?>
+		</div>
+			<div id="colcentre">
+				<h3 class="vert">Envoi de courrier</h3>
+					<div align="center">
+						<?php if(empty($this->retourcourrier)){?>
+						<div id="divattente">
+						<form id="formulaire" method="POST" action="<?php echo $this->baseUrl(); ?>/courrier" enctype="multipart/form-data">
+							<div style="margin-top:0px;padding:2px;border:solid 1px #bab69d;">
+							<div style="color:#5e5e5e;verticel-align:top;text-align:left;">&nbsp;Pièces jointes disponibles&nbsp;:</div>
+							<div style="text-align:left;padding-left:130px;">
+								<input type='checkbox' id='listeclient[]' name='listeclient[]' checked value='/home/kleedev/tmp/25/upload/TutelleEditionLettreGenerique_27.pdf' />
+								&nbsp;&nbsp;Test : TutelleEditionLettreGenerique_27.pdf
+							</div>
+							</div>
+							<br />
+							<?php if(!empty($session->client_piece_jointe)){?>
+									<div style="margin-top:0px;padding:2px;border:solid 1px #bab69d;">
+									<div style="color:#5e5e5e;verticel-align:top;text-align:left;">&nbsp;Vos pièces jointes&nbsp;:</div>
+									<div style="text-align:left;padding-left:130px;">
+									<?php 
+									foreach ($session->client_piece_jointe as $k => $val){
+										$nomval = strrev($val);
+										$nomfichier = explode('/',$nomval);
+										echo '<input type=\'checkbox\' id=\'listeclient[]\' name=\'listeclient[]\' checked value=\''.$val.'\' />&nbsp;&nbsp;'.strrev($nomfichier[0])."<br />";			
+									}
+									?>
+									</div>
+									</div>
+							<?php }?>
+							<input type='hidden' name='MAX_FILE_SIZE'  VALUE=<?php echo max_file_size; ?> />
+							<table width="556px" border=0>
+								<tr>
+									<td width="200px" align="right">Ajouter une pièce jointe&nbsp;:&nbsp;</td>
+									<td width="255px" align="left"><input type="file" name="upjointe" /></td>
+									<td><div class='bouton' style="margin-top:5px;margin-left:3px;margin-bottom:0px;"><input type="submit" id="upload" name="upload" value="Ajouter" /></div></td>
+								</tr>
+								<tr>
+									<td align="right" nowrap>Confirmation d'envoi de courrier&nbsp;:&nbsp;</td>
+									<td>
+										<div class='bouton' style="margin-right:0px;"><input id="envoyer" name="envoyer" type="submit" value="Envoyer" onclick="javascript:attente('textattente');" /></div>
+									</td>
+									<td><div class='bouton' style="margin-left:3px;margin-right:0px;"><input id="annuler" name="annuler" type="submit" value="Annuler" /></div></td>
+								</tr>
+							</table>
+						</form>
+						</div>
+						<div id="textattente" style="display:none;">Connexion au service...</div>
+						<?php } else { ?>
+						<div style="height:180px;padding-top:40px;">
+						<?php echo $this->retourcourrier; ?>
+						<br><br /><br />
+						<a href="<?php echo $this->baseUrl(); ?>/listing">Liste des documents >></a><br />&nbsp;
+						</div>
+						<?php } ?>
+					</div>				
+			</div>
+
+			<?php include_once('lienEtPiedPage.phtml');?>
+</div>
+</body>
+</html>

@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form> <localhost> <user>
+
+<!-- ______________________________________________________
+
+      Configuration Zend du formulaire
+______________________________________________________ -->
+
+<formConfig>
+  <name>frm_PrPrefParticipMinVirement_Delete</name><!-- L'id html du formulaire : <form id="...  -->
+  <method>post</method>
+  <elements>
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols> <rows>1</rows>
+      </options>
+    </variables_session>
+    <xType>
+      <type>hidden</type>
+    </xType>
+  <!-- Les boutons de niveau formulaire -->
+    <submitValider>
+      <type>submit</type>
+      <options>
+        <label>Supprimer</label>
+      </options>
+    </submitValider>
+    <submitAnnuler>
+      <type>submit</type>
+      <options>
+        <label>Annuler</label>
+      </options>
+    </submitAnnuler>
+  </elements>
+</formConfig>
+<!-- ________________ Configuration "métier" spécifique du formulaire ______________________ -->
+<formConfigSql>
+  <defaultValues>
+    <!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+    <champsTexte>
+        <defautValue>
+          <sql>
+            SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+                      , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+                      , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+                          ) AS variables_session;
+          </sql>
+        </defautValue>
+    </champsTexte>
+    <!-- _________________ SQL d'alimentation des listes de références _________________________ -->
+    <listesReference>
+    </listesReference>
+  </defaultValues>
+  <defautValuesHtml>
+    <defautValue for="Denomination">
+      <sql>
+        SELECT CONCAT( 'Voulez-vous vraiment supprimer la préférence &lt;b&gt;"minimum en deçous duquel les virements de participation ne seraient pas proposés au règlement" &lt;/b&gt;'
+                      , IF(!ISNULL(e.LibelleCourt), CONCAT('pour l\'entité &lt;b&gt;"',e.LibelleCourt,'"&lt;/b&gt;'), '')
+                      , '?') AS v_Denomination
+          FROM tr_preference pr 
+          LEFT JOIN do_entite e ON pr.fkClient = e.fkClient AND e.Id = pr.fkEntite 
+          WHERE pr.fkClient = %SESSION_ClientId%
+            AND pr.fkEntite = '%POST_id2delete%'
+            AND pr.xType = 'PrPreference'
+            AND pr.Name = 'AssConMinVirm';
+      </sql>
+      <html>
+        <div class="font_default_color">
+          <var>v_Denomination</var>
+        </div>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+  <!-- ______________________	SQL d'alimentation des liens __________________________________ -->
+<!--	<liens>
+  </liens>		-->
+  <!-- ______________________	SQL d'execution des actions ___________________________________ -->
+  <actions>
+    <submitValider>
+      <validation>
+        <sql>
+          CALL PS_PrPrefParticipMinVirement_Delete_val(@xml
+                                            , %SESSION_UserId%
+                                            , %SESSION_ClientId%
+                                            , '%POST_id2delete%'
+                                            , 'AssConMinVirm');
+
+          SELECT @xml; 
+        </sql>
+      </validation>
+    </submitValider>
+  </actions>
+</formConfigSql>
+
+<!-- _________________________________________________________________________
+        Mise en page du formulaire
+______________________________________________________________________________ -->
+<formConfigLayout>
+  <zone titre="Suppression" id="zone1">
+  <!-- Pour voir les variables_session en mode debug: -->
+  <!--<groupement alignement="vertical"><input id="variables_session" /></groupement>-->
+    <groupement type="static">
+      <html id="Denomination" />
+    </groupement>
+  </zone>
+</formConfigLayout>
+</user>
+</localhost>
+</form>
+

@@ -1,0 +1,345 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+	<!-- Le nom de la balise principale n'a pas d'impact -->
+	<localhost>
+		<!-- Nom de la "zone" de configuration à la Zend. Permet de définir plusieurs configurations dans un même fichier -->
+		<user>
+<!-- _______________     Configuration Zend du formulaire    _______________ -->
+<formConfig>
+  <name>frm_CliStatDDCS_AssActivite</name>
+  <!-- L'id html du formulaire : <form id="...  -->
+  <method>post</method>
+  <elements>
+    <variables_session>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <value>Var session = ?</value>
+        <cols>100</cols>
+        <rows>1</rows>
+      </options>
+    </variables_session>
+
+    <e_ModifFiltre>
+      <type>textarea</type>
+      <options>
+        <readonly/>
+        <cols>100</cols>
+        <rows>3</rows>
+      </options>
+    </e_ModifFiltre>
+
+    <NombreMesures>
+      <type>textarea</type>
+    </NombreMesures>
+
+    <Flux>
+      <type>textarea</type>
+    </Flux>
+
+  </elements>
+</formConfig>
+
+<!-- __________    Configuration "métier" spécifique du formulaire     _________ -->
+<formConfigSql>
+  <!-- __________________________________   Alimentation des champs   ___________________________________________ -->
+  <defaultValues>
+    <!-- __________________________________  SQL de lecture de l'objet affiche  __________________________________________ -->
+    <champsTexte>
+      <defautValue>
+        <sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+          , ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+          , ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+          , ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+          , ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+          <!--	, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')	-->
+          ) AS variables_session;
+        </sql>
+      </defautValue>
+
+      <defautValue for="NombreMesures" liste="liste">
+        <sql>
+SELECT liste_NombreMesures
+    , NatureMesure AS 'Nature de la mesure'
+    , NatureHebergement AS Hébergement
+    , SUM(AnneeN1) AS 'Année N-1'
+    , SUM(FinN1) AS 'Mesures\nau 31/12/N-1'
+    , SUM(AnneeN) AS 'Année N'
+    , SUM(FinN) AS 'Mesures\nau 31/12/N'
+--    , Ordre
+  FROM (
+        (
+        SELECT CONCAT(da.Annee, '|', da.Fin_NatureMesure, '|', da.Fin_NatureHebergement) AS liste_NombreMesures
+            , da.Fin_OrdreNatureMesure  AS Ordre
+            , da.Fin_NatureMesure       AS NatureMesure
+            , da.Fin_NatureHebergement  AS NatureHebergement
+            , da.Annee AS AnneeN1
+            , SUM(da.TopFin) AS FinN1
+            , 0 AS AnneeN
+            , 0 AS FinN
+          FROM ddcsstats_asscptadm2012 da  
+          WHERE da.fkClient = %SESSION_ClientId%
+            AND da.Annee = %SESSION_ctxActCliStatDDCSFiltre%-1
+          GROUP BY NatureMesure, NatureHebergement, AnneeN1
+        )
+        UNION
+        (
+        SELECT CONCAT(da.Annee, '|', '*', '|', '*') AS liste_NombreMesures
+            , 99 AS Ordre
+            , '-----' AS NatureMesure
+            , '----  TOTAL  ----' AS NatureHebergement
+            , da.Annee AS AnneeN1
+            , SUM(da.TopFin) AS FinN1
+            , 0 AS AnneeN
+            , 0 AS FinN
+          FROM ddcs_stats da  
+            WHERE da.fkClient = %SESSION_ClientId%
+              AND da.Annee = %SESSION_ctxActCliStatDDCSFiltre%-1
+            GROUP BY AnneeN1
+        )
+        UNION
+        (
+        SELECT CONCAT(da.Annee, '|', da.Fin_NatureMesure, '|', da.Fin_NatureHebergement) AS liste_NombreMesures
+            , da.Fin_OrdreNatureMesure  AS Ordre
+            , da.Fin_NatureMesure       AS NatureMesure
+            , da.Fin_NatureHebergement  AS NatureHebergement
+            , 0 AS AnneeN1
+            , 0 AS FinN1
+            , da.Annee AS AnneeN
+            , SUM(da.TopFin) AS FinN
+          FROM ddcsstats_asscptadm2012 da  
+          WHERE da.fkClient = %SESSION_ClientId%
+            AND da.Annee = %SESSION_ctxActCliStatDDCSFiltre%
+          GROUP BY NatureMesure, NatureHebergement, AnneeN
+        )
+        UNION
+        (
+        SELECT CONCAT(da.Annee, '|', '*', '|', '*') AS liste_NombreMesures
+            , 99 AS Ordre
+            , '-----' AS NatureMesure
+            , '----  TOTAL  ----' AS NatureHebergement
+            , 0 AS AnneeN1
+            , 0 AS FinN1
+            , da.Annee AS AnneeN
+            , SUM(da.TopFin) AS FinN
+          FROM ddcs_stats da  
+            WHERE da.fkClient = %SESSION_ClientId%
+              AND da.Annee = %SESSION_ctxActCliStatDDCSFiltre%
+            GROUP BY AnneeN
+        )
+      ) tmp
+    
+  GROUP BY NatureMesure, NatureHebergement
+  ORDER BY Ordre, NatureHebergement DESC
+;
+        </sql>
+        <liste>liste_NombreMesures</liste>
+      </defautValue>
+
+      <defautValue for="Flux" liste="liste">
+        <sql>
+SELECT NatureMesure AS liste_Flux
+  , NatureMesure AS 'Nature des mesures'
+--  , AnN2  AS 'Année\nN-2'
+--  , SUM(DebN2) AS 'Mesures au\n01/01/N-2'
+--  , SUM(Nouv1ereN2) AS 'Nouv. N-2\n1ère ord.' 
+--  , SUM(NouvChgtN2) AS 'Nouv. N-2\nliées autre mes.'
+--  , SUM(SortDefN2) AS 'Sorties N-2\ndéfinitive'
+--  , SUM(SortChgtN2) AS 'Sorties N-2\nchgt de mes.'
+--  , SUM(FinN2) AS 'Mesures au\n31/12/N-2'
+  
+  , AnN1 AS 'Année\nN-1'
+  , SUM(DebN1) AS 'Mesures au\n01/01/N-1'
+  , SUM(Nouv1ereN1) AS 'Nouv. N-1\n1ère ord.'
+  , SUM(NouvChgtN1) AS 'Nouv. N-1\nliées'
+  , SUM(SortDefN1) AS 'Sorties N-1\ndéfinitive'
+  , SUM(SortChgtN1) AS 'Sorties N-1\nchgt de mes.'
+  , SUM(FinN1) AS 'Mesures au\n31/12/N-1'
+
+  , AnN AS 'Année\nN'
+  , SUM(DebN) AS 'Mesures au\n01/01/N'
+  , SUM(Nouv1ereN) AS 'Nouv. N\n1ère ord.'
+  , SUM(NouvChgtN) AS 'Nouv. N\nliées'
+  , SUM(SortDefN) AS 'Sorties N\ndéfinitive'
+  , SUM(SortChgtN) AS 'Sorties N\nchgt de mes.'
+  , SUM(FinN) AS 'Mesures \nà ce jour'
+
+FROM (
+(
+SELECT da.Deb_NatureMesure AS NatureMesure
+  , da.Deb_OrdreNatureMesure AS OrdreNatureMesure
+  , %SESSION_ctxActCliStatDDCSFiltre%-2 AS AnN2
+  , COUNT(DISTINCT IF(da.Annee=%SESSION_ctxActCliStatDDCSFiltre%-2 AND da.TopDebut=1,da.fkDossier,Null)) AS DebN2
+  , COUNT(DISTINCT IF(da.Annee=%SESSION_ctxActCliStatDDCSFiltre%-2 AND FluxDebNat_TopNouv1ere=1,da.fkDossier,Null)) AS Nouv1ereN2
+  , 0 AS NouvChgtN2
+  , 0 AS SortDefN2
+  , COUNT(DISTINCT IF(da.Annee=%SESSION_ctxActCliStatDDCSFiltre%-2 AND FluxDebNat_TopSortChgt=1,da.fkDossier,Null)) AS SortChgtN2
+  , 0 AS FinN2
+  
+  , %SESSION_ctxActCliStatDDCSFiltre%-1 AS AnN1
+  , COUNT(DISTINCT IF(da.Annee=%SESSION_ctxActCliStatDDCSFiltre%-1 AND da.TopDebut=1,da.fkDossier,Null)) AS DebN1
+  , COUNT(DISTINCT IF(da.Annee=%SESSION_ctxActCliStatDDCSFiltre%-1 AND FluxDebNat_TopNouv1ere=1,da.fkDossier,Null)) AS Nouv1ereN1
+  , 0 AS NouvChgtN1
+  , 0 AS SortDefN1
+  , COUNT(DISTINCT IF(da.Annee=%SESSION_ctxActCliStatDDCSFiltre%-1 AND FluxDebNat_TopSortChgt=1,da.fkDossier,Null)) AS SortChgtN1
+  , 0 AS FinN1
+
+  , %SESSION_ctxActCliStatDDCSFiltre% AS AnN
+  , COUNT(DISTINCT IF(da.Annee=%SESSION_ctxActCliStatDDCSFiltre% AND da.TopDebut=1,da.fkDossier,Null)) AS DebN
+  , COUNT(DISTINCT IF(da.Annee=%SESSION_ctxActCliStatDDCSFiltre% AND FluxDebNat_TopNouv1ere=1,da.fkDossier,Null)) AS Nouv1ereN
+  , 0 AS NouvChgtN
+  , 0 AS SortDefN
+  , COUNT(DISTINCT IF(da.Annee=%SESSION_ctxActCliStatDDCSFiltre% AND FluxDebNat_TopSortChgt=1,da.fkDossier,Null)) AS SortChgtN
+  , 0 AS FinN
+
+FROM ddcsstats_asscptadm2012 da
+WHERE da.fkClient = %SESSION_ClientId%
+--    AND da.Deb_IndMiss_Valeur!='ObMasp'
+    AND da.Annee #sup# (%SESSION_ctxActCliStatDDCSFiltre%-2)
+GROUP BY da.Deb_NatureMesure
+)
+UNION
+(
+SELECT da.Fin_NatureMesure AS NatureMesure
+  , da.Fin_OrdreNatureMesure AS OrdreNatureMesure
+  , %SESSION_ctxActCliStatDDCSFiltre%-2 AS AnN2
+  , 0 AS DebN2
+  , 0 AS Nouv1ereN2
+  , COUNT(DISTINCT IF(da.Annee=%SESSION_ctxActCliStatDDCSFiltre%-2 AND FluxFinNat_TopNouvChgt=1,da.fkDossier,Null)) AS NouvChgtN2
+  , COUNT(DISTINCT IF(da.Annee=%SESSION_ctxActCliStatDDCSFiltre%-2 AND FluxFinNat_TopSortDef=1,da.fkDossier,Null)) AS SortDefN2
+  , 0 AS SortChgtN2
+  , COUNT(DISTINCT IF(da.Annee=%SESSION_ctxActCliStatDDCSFiltre%-2 AND da.TopFin=1,da.fkDossier,Null)) AS FinN2
+  
+  , %SESSION_ctxActCliStatDDCSFiltre%-1 AS AnN1
+  , 0 AS DebN1
+  , 0 AS Nouv1ereN1
+  , COUNT(DISTINCT IF(da.Annee=%SESSION_ctxActCliStatDDCSFiltre%-1 AND FluxFinNat_TopNouvChgt=1,da.fkDossier,Null)) AS NouvChgtN1
+  , COUNT(DISTINCT IF(da.Annee=%SESSION_ctxActCliStatDDCSFiltre%-1 AND FluxFinNat_TopSortDef=1,da.fkDossier,Null)) AS SortDefN1
+  , 0 AS SortChgtN1
+  , COUNT(DISTINCT IF(da.Annee=%SESSION_ctxActCliStatDDCSFiltre%-1 AND da.TopFin=1,da.fkDossier,Null)) AS FinN1
+
+  , %SESSION_ctxActCliStatDDCSFiltre% AS AnN
+  , 0 AS DebN
+  , 0 AS Nouv1ereN
+  , COUNT(DISTINCT IF(da.Annee=%SESSION_ctxActCliStatDDCSFiltre% AND FluxFinNat_TopNouvChgt=1,da.fkDossier,Null)) AS NouvChgtN
+  , COUNT(DISTINCT IF(da.Annee=%SESSION_ctxActCliStatDDCSFiltre% AND FluxFinNat_TopSortDef=1,da.fkDossier,Null)) AS SortDefN
+  , 0 AS SortChgtN
+  , COUNT(DISTINCT IF(da.Annee=%SESSION_ctxActCliStatDDCSFiltre% AND da.TopFin=1,da.fkDossier,Null)) AS FinN
+
+FROM ddcsstats_asscptadm2012 da
+WHERE da.fkClient = %SESSION_ClientId%
+    AND da.Fin_IndMiss_Valeur!='ObMasp'
+    AND da.Annee #sup# (%SESSION_ctxActCliStatDDCSFiltre%-2)
+GROUP BY da.Fin_NatureMesure
+)
+      ) tmp
+
+GROUP BY NatureMesure
+ORDER BY OrdreNatureMesure
+;
+        </sql>
+        <liste>liste_Flux</liste>
+      </defautValue>
+      
+    </champsTexte>
+    
+    <!-- ______________________________  SQL d'alimentation des listes deroulantes _______________________________________ -->
+    <listesReference/>
+  </defaultValues>
+        
+  <defautValuesHtml>
+    <defautValue for="html_Introduction">
+      <sql>SELECT %SESSION_ctxActCliStatDDCSFiltre% AS v_Annee;</sql>
+      <html>
+        <div class="font_default_color">
+          <p>Les tableaux ci-dessous fournissent les informations nécessaires pour renseigner le fichier "activité-indicateurs".</p>
+          <p>  - NB : Si le libellé "DONNEE MANQUANTE" ou un libellé vide apparaît alors référez-vous au tableau "Données détaillées" pour trouver les dossiers qui ne sont pas complets.</p>
+          <p>  Une fois identifiée l'information manquante il vous suffit d'aller la compléter dans le dossier concerné.</p>
+          <p></p>
+          <table style="width:40%;border-collapse:collapse; border: 0px solid; margin:auto;">
+            <tr>
+              <td style="width:20%;padding:5px;">Année affichée :</td>
+              <td style="width:20%;padding:5px;"><b><var>v_Annee</var></b></td>
+            </tr>
+          </table>
+        </div>
+      </html>
+    </defautValue>
+    <defautValue for="html_Activite1">
+      <sql>SELECT 'e' AS void;</sql>
+      <html>
+        <h4>1 - Nombre de mesures au 31/12</h4>
+      </html>
+    </defautValue>
+    <defautValue for="html_Activite2">
+      <sql>SELECT 'e' AS void;</sql>
+      <html>
+        <h4>2 - Flux des mesures</h4>
+      </html>
+    </defautValue>
+  </defautValuesHtml>
+  <!-- ______________________________  SQL de definition des listes de liens _____________________________________________ -->
+  <liens/>
+  <!-- _________________________________    SQL des actions     _____________________________________________ -->
+  <actions>
+    <submitSauver>
+      <validation/>
+    </submitSauver>
+  </actions>
+</formConfigSql>
+
+<!-- _________   Mise en page du formulaire     ______________ -->
+<formConfigLayout>
+  <gauche>
+    <nouvellesActions>
+       <input libelle="Retour Tableau de Bord" lien="TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_CliTableauBord" />
+    </nouvellesActions>
+    <dossiers>
+      <input libelle="-------   DGF   -------" lien="TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_CliStatDDCS_List" />
+<!--      <input libelle="Activité - Revenus" lien="frm_CliStatDDCSN_List_Ass" />   -->
+      <input libelle="Points" lien="frm_CliStatDDCS_AssPoints" />
+      <input libelle="Activité" lien="frm_CliStatDDCS_AssActivite" />
+      <input libelle="Revenus" lien="frm_CliStatDDCS_AssRevenus" />
+      <input libelle="Financeurs" lien="frm_CliStatDDCS_AssFinanceurs" />
+      <input libelle="------" lien="TRANS:MonBureau?SESSION_DossierId=0#et#SESSION_PersonneProtegeeId=0/act_CliStatDDCS_List" />
+      <input libelle="Données de détail" lien="frm_CliStatDDCSDet_List_Ass" />
+      <input libelle="Statistiques DDETS Enquête" lien="frm_CliStatDDCS_AssEnquete" />
+      <input libelle="Anomalies mesures" lien="frm_AssTr_DossMesAno_List" />
+<!--		<input libelle="Statistiques diverses" lien="frm_CliStatDiverses" />
+-->
+    </dossiers>
+  </gauche>
+  
+  <zone titre="DGF : Tableaux activité et indicateurs MJPM" id="zone0">
+    <groupement>
+      <html id="html_Introduction" />  
+    </groupement>
+    <groupement type="static">
+      <input id="e_ModifFiltre" bouton="bas">
+        <lienPopup libelle="Modifier l'année" url="#" idForm="frm_CliStatDDCS_filtre" />
+      </input>
+    </groupement>
+  </zone>
+  <zone titre='Onglet "Activité" (CA) ou "activité N-1-N-N+1" (BP)' id="zone2">
+    <groupement>
+      <html id="html_Activite1" />
+    </groupement>
+    <groupement>
+      <input id="NombreMesures" liste="liste" nom="liste_NombreMesures" droite="3,4,5,6" />
+    </groupement>
+    <groupement>
+<!--	<input id="variables_session" type="note" />        
+      <html id="html_Points1" />
+    </groupement>
+    <groupement>    -->
+      <html id="html_Activite2" />
+    </groupement>
+    <groupement>
+      <input id="Flux" liste="liste" nom="liste_Flux" droite="2,3,4,5,6,7,8,9,10,11,12,13,14,15" />
+    </groupement>
+  </zone>
+</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

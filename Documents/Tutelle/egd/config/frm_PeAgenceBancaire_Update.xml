@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<form>
+	<localhost>
+		<user>
+
+			<!-- ______________	Configuration Zend du formulaire
+			______________________________________________________ -->
+
+			<formConfig>
+				<name>frm_PeAgenceBancaire_Update</name>
+				<method>post</method>
+				<elements>
+					<variables_session>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>Var session = ?</value>
+							<cols>100</cols>
+							<rows>1</rows>
+						</options>
+					</variables_session>
+					<!-- Eléments de la zone IDENTITE -->
+					<e_NomBanque>
+						<type>text</type>
+						<options>
+							<label>Organisme financier</label>
+							<required>true</required>
+						</options>
+					</e_NomBanque>
+					<e_raisonsociale>
+						<type>text</type>
+						<options>
+							<label>Nom de l'agence</label>
+							<required>true</required>
+						</options>
+					</e_raisonsociale>
+					<note_01>
+						<type>textarea</type>
+						<options>
+							<readonly/>
+							<value>
+! Attention ! Il est recommandé de préfixer le nom de l'agence par "Agence".
+Exemple : "Agence LCL Antibes".
+Cela permettra de l'identifier de suite dans les écrans et listes du logiciel.</value>
+							<cols>100</cols>
+							<rows>4</rows>
+						</options>
+					</note_01>
+
+					<e_CodeGuichet>
+						<type>text</type>
+						<options>
+							<label>Code Guichet sur 5 chiffres</label>
+							<validators>
+								<Lenght>
+									<validator>StringLength</validator>
+									<options>
+										<min>5</min>
+										<max>5</max>
+									</options>
+								</Lenght>
+							</validators>
+						</options>
+					</e_CodeGuichet>
+
+					<e_BIC>
+						<type>text</type>
+						<options>
+							<label>Code BIC (8 ou 11 caractères)</label>
+							<validators>
+								<Lenght>
+									<validator>StringLength</validator>
+									<options>
+										<min>8</min>
+										<max>11</max>
+									</options>
+								</Lenght>
+							</validators>
+						</options>
+					</e_BIC>
+
+					<!-- Les boutons de niveau formulaire -->
+					<submitValider>
+						<type>submit</type>
+						<options>
+							<label>Valider</label>
+						</options>
+					</submitValider>
+					<submitAnnuler>
+						<type>submit</type>
+						<options>
+							<label>Annuler</label>
+						</options>
+					</submitAnnuler>
+				</elements>
+			</formConfig>
+
+			<!-- ________________ Configuration "métier" spécifique du formulaire ______________________ -->
+			<formConfigSql>
+				<defaultValues>
+					<!-- _________________ SQL de lecture du (ou des) objet(s) existant __________________________ -->
+					<champsTexte>
+						<defautValue>
+							<sql>SELECT CONCAT('ClientId=',IFNULL(%SESSION_ClientId%,'null')
+								, ' ; UserId=',IFNULL(%SESSION_UserId%,'null')
+								, ' ; DossierId=',IFNULL(%SESSION_DossierId%,'null')
+								, ' ; PersonneProtegeeId=',IFNULL(%SESSION_PersonneProtegeeId%,'null')
+								, ' ; PersonneId=',IFNULL(%SESSION_PersonneId%,'null')
+								<!--		, ' ; adresse_id=',IFNULL(%SESSION_adresse_id%,'null')	-->
+							) AS variables_session;
+							</sql>
+						</defautValue>
+						<defautValue>
+							<sql>SELECT denomination AS e_raisonsociale, CodeAgence AS e_CodeGuichet, BIC AS e_BIC, fkPE2 AS e_NomBanque
+								FROM peagencebancaire_shortread
+								WHERE Id=%POST_id2update%;
+							</sql>
+						</defautValue>
+						<defautValue for="e_NomBanque" liste="liste">
+							<sql>
+								SELECT ID AS Id, CONCAT(IFNULL(denomination,''),IFNULL(CONCAT(' (',codebanque,')'),'')) as Libelle, Categorie_LibelleLong AS categorie
+						  FROM pebanque_shortread
+						  ORDER BY Categorie_Ordre, denomination;
+							</sql>
+							<valueCol>Id</valueCol>
+							<labelCol>Libelle</labelCol>
+							<group>categorie</group>
+						</defautValue>
+					</champsTexte>
+					<!-- _________________ SQL d'alimentation des listes de références _________________________ -->
+					<listesReference>
+					</listesReference>
+				</defaultValues>
+
+				<!-- ______________________	SQL d'alimentation des liens __________________________________ -->
+				<!--	<liens>
+				</liens>		-->
+
+				<!-- ______________________	SQL d'execution des actions ___________________________________ -->
+				<actions>
+					<submitValider>
+						<validation>
+							<sql>CALL PS_PeAgenceBancaire_Update_Val(@xml,
+								%SESSION_UserId%, %SESSION_ClientId%, %SESSION_DossierId%, %POST_id2update%,
+								'PeAgenceBancaire', %FIELD_e_raisonsociale%,
+								IFNULL(%FIELD_e_CodeGuichet%,'00000'), IFNULL(%FIELD_e_BIC%,'00000000'),%FIELD_e_NomBanque%);
+                					SELECT @xml;
+							</sql>
+						</validation>
+					</submitValider>
+				</actions>
+			</formConfigSql>
+
+			<!-- _________________________________________________________________________
+							Mise en page du formulaire
+			______________________________________________________________________________ -->
+			<formConfigLayout>
+				<zone titre="Modification d'une agence" id="zone1">
+					<!--<groupement>
+						<input id="variables_session" type="note" />
+					</groupement>
+			-->	
+					<!--<groupement alignement="vertical">	
+						<input id="note_01" type="note"/>
+					</groupement> -->
+					<groupement alignement="vertical">
+						<input id="e_NomBanque" taille="xl" class="ListeAutoComplete"/>
+					</groupement>
+					<groupement type="vertical">
+						<input id="e_raisonsociale" taille="xl" />
+					</groupement>
+					<groupement alignement="vertical">
+						<input id="e_CodeGuichet"  />
+					</groupement>
+					<groupement alignement="vertical">
+						<input id="e_BIC" taille="xl" />
+					</groupement>
+				</zone>
+			</formConfigLayout>
+
+		</user>
+	</localhost>
+</form>

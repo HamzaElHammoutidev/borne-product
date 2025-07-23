@@ -1,0 +1,206 @@
+<?php 
+include_once 'entete.phtml';
+include_once 'menu.phtml';
+
+function conversionPrix($montant)
+{
+	// tests sur le montant :
+	// - y a t'il un point?
+	$pos = strpos($montant,".");
+	if($pos===FALSE)
+	{
+		$montant = $montant.",00";
+	}
+	else
+	{
+		// il y a un point!
+		$taille = strlen($montant) - 1; // -1 pour avoir le meme rapport avec $pos
+		$montant = str_replace(".",",",$montant);
+				
+		if($pos == ($taille - 1))
+		{
+			$montant .= "0";
+		}
+
+	}
+  	return $montant;
+
+}
+?>
+<script type="text/javascript">
+
+window.onload = Load;
+
+function Load() 
+{
+
+    var dateClick = document.getElementById("dateClick");
+  	var destinataireClick = document.getElementById("destinataireClick");
+  	var objetClick = document.getElementById("objetClick");
+  	var prixClick = document.getElementById("prixClick");
+  	
+    if (dateClick && destinataireClick && objetClick) 
+    {
+    	dateClick.onclick = changeOrdreDate;
+		destinataireClick.onclick = changeOrdreDestinataire;
+    	objetClick.onclick = changeOrdreObjet;
+    	prixClick.onclick = changeOrdrePrix;
+	}
+}
+
+function changeOrdreDate()
+{
+	document.getElementById('changeOrdre').value = 'date';
+	document.forms[0].submit();
+	return true;
+}
+function changeOrdreDestinataire()
+{
+	document.getElementById('changeOrdre').value = 'destinataire';
+	document.forms[0].submit();
+	return true;
+}
+function changeOrdreObjet()
+{
+	document.getElementById('changeOrdre').value = 'objet';
+	document.forms[0].submit();
+	return true;
+}
+
+function changeOrdrePrix()
+{
+	document.getElementById('changeOrdre').value = 'montant';
+	document.forms[0].submit();
+	return true;
+}
+
+function setActionToDo(actionToDo)
+{
+	document.getElementById('actionToDo').value = actionToDo;
+	document.forms[0].submit();
+	return true;
+}
+
+function submitEtRedirect(adresse)
+{
+	document.getElementById('adresseChangement').value = adresse;
+	document.getElementById('form').submit();
+}
+
+
+</script>	
+
+<?php 
+$icone = $this->icone;
+$decroissant = $this->decroissant;
+$croissant = $this->croissant;
+$actif = $this->actif;
+?>
+	<div id="corps">
+		<div id="colgauche">
+			<?php echo $this->render("gauche.phtml") ?>
+		</div>
+		<div id="colcentre">
+			<h3 class="vert">tarif de l'envoi des courriers</h3>
+			<form id='form' name='form' enctype="application/x-www-form-urlencoded" method="post" action="">
+				<div class="zone">
+				<a href="#">
+					<img class="bouton" alt="Réduire" src="<?php echo $this->baseUrl() ?>/img/bt_moins.gif"/>
+				</a>
+				<h3>Liste des courriers à envoyer et tarif pour chaque envoi</h3>
+				<div class="intzone">
+					<input type="hidden" name='decroissant' value="<?php echo $decroissant?>">
+					<input type="hidden" name='croissant' value="<?php echo $croissant?>">
+					<input type="hidden" name="actif" value="<?php echo $actif?>">
+					<input type="hidden" name="changeOrdre" id="changeOrdre" value="<?php echo $actif?>">
+					<input type="hidden" name="adresseChangement" id="adresseChangement" value="">
+					
+					<table class='tableau' style="border:1px solid black;text-align:left;width:550px;">
+						<tr style="font-weight:bold;height:25px;padding-left:1px;font-family:arial;font-size:11px;">						
+							<th style="width:25px;"><a href='#' id="dateClick">Date</a> <?php echo ($actif=='date'?$icone:'');?></th>
+							<th style="width:155px;"><a href='#' id="destinataireClick">Destinataire</a> <?php echo ($actif=='destinataire'?$icone:'');?></th>
+							<th style="width:155px;"><a href='#' id="objetClick">Intitulé</a> <?php echo ($actif=='objet'?$icone:'');?></th>
+							<th style="width:155px;"><a href='#' id="prixClick">Montant de l'envoi</a> <?php echo ($actif=='montant'?$icone:'');?></th>
+							
+						</tr>
+			
+			<?php 
+			$listeCourrier = $this->listeCourrier;
+			$listeTarif = $this->tableauTarif;
+			//zend_debug::dump($listeCourrier);die();
+			$numeroLigne=0;
+			foreach($listeCourrier as $infos)
+			{
+				$style = '';
+				$styleTr = '';
+				if ( strpos($_SERVER['HTTP_USER_AGENT'], 'MSIE' ) !== FALSE ) 
+				{ 
+					$style = ' style="padding-left:4px;"';
+					$styleTr = ' style="height:9px;"';
+				}
+				
+				$classFirstTd = 'specialTd';
+				$checked='';
+				//Zend_debug::dump($session->courrierCocheEnvoi);die;
+				$idCourrierAncien = 0;
+				foreach ($session->courrierCocheEnvoi AS $page=>$reste)	
+				{                           
+					foreach ($reste AS $idCourrier =>$donnees)
+					{  
+						if($donnees['check']=='on' && $infos['id'] == $idCourrier)
+						{
+							//if($infos['id'] == $idCourrier)
+							
+							echo "<tr>";			
+							echo "<td style=\"font-family:arial;font-size:11px;\">".$infos['date']."</td>";
+							echo "<td style=\"font-family:arial;font-size:11px;\"><a href='#'>".$infos['destinataire']."</a></td>";
+							echo "<td style=\"font-family:arial;font-size:11px;\">".$infos['objet']."</td>";				
+							echo "<td style=\"font-family:arial;font-size:11px;\">".conversionPrix($infos['tarif'])." €</td></tr>";
+						}
+					}
+				}
+				
+				$numeroLigne++;
+			}
+			echo "</table><div class='clear'></div><div style=\"text-align:center;\">".$this->listeCourrier."</div>";
+			?>
+			<div class='clear'></div>
+			<?php 
+			
+			if($this->encours>=$this->autorisationDecouvert)
+			{
+				echo "<div class='static'><br>Nouveau solde de votre compte après envoi de ces courriers :  ".conversionPrix($this->encours)." €<br><br>";
+				echo "Si vous souhaitez envoyer les courriers, cliquez sur « Envoyer les courriers ».<br>";
+				echo "Cliquez sur « Annuler » pour revenir à la liste des courriers.</div>";
+				$action = "envoyerCourrier";
+				$texte = "Envoyer les courriers";
+				
+			}
+			else
+			{
+				echo "<div class='static'><br>Nouveau solde de votre compte après envoi de ces courriers :  ".$this->encours." €<br><br>
+					Le solde de votre compte est insuffisant : cliquez sur « Annuler » pour revenir à la liste des courriers ou « Je souhaite réapprovisionner mon compte ».</div>";
+				$action = "reapprovisionner";
+				$texte = "Je souhaite réapprovisionner mon compte";
+			}
+			?>
+				<div class="boutons">
+					<div class="bouton">
+						<input type="submit" name="annuler" id="annuler" value="Annuler"/>
+					</div>		
+					<div class="bouton">
+						<input type="submit" name="<?php echo $action?>" id="<?php echo $action?>" value="<?php echo $texte?>" onClick='javascript:setActionToDo("envoyer");'/>
+					</div>		
+				</div><!-- fin de <div class="boutons"> -->
+						
+				<div class="clear"></div>
+				
+				</div>
+			</div>	
+			</form>
+		</div>
+		
+<?php include_once('lienEtPiedPage.phtml');?>
+</div>
+</body>
+</html>

@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="utf-8"?>
+<form>
+  <localhost>
+    <user>
+      <!-- ****** Preambule : variables de session, etc. ****** -->
+      <!-- Pas de preambule requis pour ce formulaire -->
+      <!-- ****** Configuration Zend du formulaire ******* -->
+      <formConfig>
+        <name>frm_SitFinanceur_Create</name>
+        <method>post</method>
+        <elements>
+          <e_xAllocPrincipale>
+            <type>select</type>
+            <options>
+              <label>Allocation principale</label>
+              <required>True</required>
+            </options>
+          </e_xAllocPrincipale>
+          <e_DateDebut>
+            <type>customElement</type>
+            <options>
+              <validators>
+                <isDate>
+                  <validator>Date</validator>
+                </isDate>
+              </validators>
+              <label>Date de début (inclus)</label>
+            </options>
+          </e_DateDebut>
+          <e_DateFin>
+            <type>customElement</type>
+            <options>
+              <validators>
+                <isDate>
+                  <validator>Date</validator>
+                </isDate>
+              </validators>
+              <label>Date de fin (inclus)</label>
+            </options>
+          </e_DateFin>
+					
+					<e_Identifiant>
+						<type>text</type>
+						<options>
+							<label>Identifiant</label>
+							<infoBulle>La MSA souhaite que l’identifiant soit le N° de Sécu.&lt;br/&gt;La CAF souhaite que l’identifiant soit le N° Allocataire.</infoBulle>
+						</options>
+					</e_Identifiant>
+					<e_Ref>
+						<type>text</type>
+						<options>
+							<label>Ref</label>
+							<infoBulle>La MSA souhaite que la référence soit le régime salarial à savoir S pour le régime salarié (ouvriers agricoles en exercice ou à la retraite) et NS pour le régime non salarié (exploitants agricoles en exercice ou à la retraite).&lt;br/&gt;La CAF souhaite que la référence soit le numéro du département dont la caisse verse les allocations au protégé.</infoBulle>
+						</options>
+					</e_Ref>
+					<e_Commentaires>
+						<type>textarea</type>
+						<options>
+							<label>Commentaires</label>
+							<cols>60</cols> <rows>2</rows>
+							<maxlength>1000</maxlength>
+							<warningLimit>100</warningLimit>
+						</options>
+					</e_Commentaires>
+
+          <submitSauver>
+            <type>submit</type>
+            <options>
+              <label>Valider</label>
+            </options>
+          </submitSauver>
+          <submitAnnuler>
+            <type>submit</type>
+            <options>
+              <label>Annuler</label>
+            </options>
+          </submitAnnuler>
+        </elements>
+      </formConfig>
+
+      <!-- ****** Configuration métier du formulaire ******* -->
+      <formConfigSql>
+        <defaultValues>
+          <!-- SQL de lecture du (ou des) objet(s) existant -->
+          <champsTexte>
+          </champsTexte>
+          <!-- SQL d'alimentation des listes deroulantes  -->
+          <listesReference>
+            <e_xAllocPrincipale>
+              <sql>
+			(	SELECT Null AS Name, "-- Indiquer la principale prestation sociale perçue --" AS Libelle, 0 AS Ordre, null AS JsBase_Compare, null AS e_Identifiant_input, null AS e_Ref_input
+			)
+		UNION
+			(	SELECT nm.Name AS Name, nm.LibelleLong AS Libelle, nm.Ordre AS Ordre, Name AS JsBase_Compare
+, ob.Reference AS e_Identifiant_input, IF(nm.Filtre='ObAllocAutre',LEFT(ad.CP,2),null) AS e_Ref_input
+				FROM nmprincprestsoc nm
+        LEFT JOIN ob_obligation ob ON (ob.fkClient=%SESSION_ClientId% AND ob.fkDossier=%SESSION_DossierId% AND xType='ObGenerique' AND xNature=nm.Filtre AND (ISNULL(ob.DateFin) OR ob.DateFin > NOW()))
+        LEFT JOIN tr_adresse ad ON (ad.fkClient IN (0,%SESSION_ClientId%) AND ad.fkPers=ob.fkTiersRelation)
+        GROUP BY nm.Name 
+			)
+		ORDER BY Ordre, Name;
+              </sql>
+              <valueCol>Name</valueCol>
+              <labelCol>Libelle</labelCol>
+			  <jsBase>e_xAllocPrincipale</jsBase>
+            </e_xAllocPrincipale>
+          </listesReference>
+        </defaultValues>
+
+				<defautValuesHtml>
+				  <defautValue for="e_Explications">
+				    <sql>
+SELECT 	CASE
+					WHEN COUNT(Id)=0 THEN "Pour cette première saisie il est inutile de préciser des dates. Par la suite vous pourrez ajouter des périodes supplémentaires."
+					WHEN COUNT(Id)>0 THEN "Une des 2 dates ci-dessus doit rester vide :"
+				END			AS v_Texte1
+			, CASE 
+					WHEN COUNT(Id)=0 THEN ""
+					WHEN COUNT(Id)>0 THEN "* Une date de début vide place la nouvelle période comme la plus ancienne. La date de fin doit alors être antérieure à la fin des périodes existantes."
+				END			AS v_Texte2
+			, CASE
+					WHEN COUNT(Id)=0 THEN ""
+					WHEN COUNT(Id)>0 THEN "* Une date de fin vide place la nouvelle période comme la plus récente. La date de début doit alors être postérieure au début des périodes existantes."
+				END			AS v_Texte3
+	FROM sitfinanceur 
+	WHERE fkClient=%SESSION_ClientId% AND fkDossier=%SESSION_DossierId%;
+						</sql>
+				    <html>
+				      <div class="font_default_color" style="padding-left:40px;">
+								<p><strong>NB : </strong><var>v_Texte1</var></p>
+								<p><var>v_Texte2</var></p>
+								<p><var>v_Texte3</var></p>
+				      </div>
+				    </html>
+				  </defautValue>
+				</defautValuesHtml>
+
+        <!-- SQL d'execution des actions -->
+        <actions>
+          <submitSauver>
+            <validation>
+              <sql>
+CALL PS_SitFinanceur_Create_Val(@xml, %SESSION_UserId%, %SESSION_ClientId%, %SESSION_DossierId%
+															, 'SitFinanceur'
+															, %FIELD_e_xAllocPrincipale%
+															, %FIELD_e_DateDebut%
+															, DATE_ADD(%FIELD_e_DateFin%, INTERVAL 1 DAY)
+															, %FIELD_e_Identifiant%
+															, %FIELD_e_Ref%
+															, %FIELD_e_Commentaires%);
+SELECT @xml;</sql>
+            </validation>
+          </submitSauver>
+        </actions>
+      </formConfigSql>
+      <!-- *********** Mise en page du formulaire *********** -->
+      <formConfigLayout>
+		<jsRemplissage>Remplissage</jsRemplissage>
+        <!-- Début de formConfigLayout -->
+				<zone titre="Changement de principale prestation sociale perçue" id="zone1">
+					<groupement libelle="Période" alignement="horizontal" position="top">
+						<input id="e_DateDebut" taille="large" date="both" />
+						<input id="e_DateFin" taille="large" date="both" />
+					</groupement>
+					<groupement>
+						<html id="e_Explications" />  
+					</groupement>
+					<groupement alignement="vertical">
+						<input id="e_xAllocPrincipale" taille="large" jsBase='jsBase'/>
+					</groupement>
+					<groupement libelle="Références financeur" alignement="horizontal" position="top" infobulle="test">
+						<input id="e_Identifiant" taille="moyen" />
+						<input id="e_Ref" taille="petit" />
+					</groupement>
+					<groupement alignement="vertical">
+						<input id="e_Commentaires"  taille="xl" />
+					</groupement>
+				</zone>
+        <!-- Fin de formConfigLayout -->
+      </formConfigLayout>
+    </user>
+  </localhost>
+</form>

@@ -1,195 +1,86 @@
-import React, { useEffect, useState } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
-import { TooltipProvider } from '@/components/ui/tooltip';
-import { Toaster } from 'sonner';
-import ErrorBoundary from './components/ErrorBoundary';
-import ProtectedRoute from './components/ProtectedRoute';
-import RoleBasedRoute from './components/RoleBasedRoute';
-import userDataService from './services/userDataService';
-import syncService from './services/syncService';
-import AppInitializer from './components/AppInitializer';
-import AppLoading from './components/AppLoading';
 
-// Providers
-import AuthProvider, { useAuth } from './context/AuthProvider';
-import ClientProvider from './context/ClientProvider';
-import InvoiceProvider from './context/InvoiceProvider';
-import { TranslationProvider } from './context/TranslationContext';
-import { EnterpriseProvider } from './context/EnterpriseContext';
-import { QuoteProvider } from './context/QuoteContext';
-import { NumberingProvider } from './context/NumberingContext';
+import { Toaster } from "@/components/ui/toaster";
+import { Toaster as Sonner } from "@/components/ui/sonner";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
+import { ThemeProvider } from 'next-themes';
+import { AuthProvider } from "./context/AuthContext";
+import { NumberingProvider } from "./context/NumberingContext";
+import { ClientProvider } from "./context/ClientContext";
+import { QuoteProvider } from "./context/QuoteContext";
+import { InvoiceProvider } from "./context/InvoiceContext";
+import { ProductProvider } from './context/ProductContext';
 
-// Auth Pages
-import Login from './pages/Auth/Login';
-import Register from './pages/Auth/Register';
-import ForgotPassword from './pages/Auth/ForgotPassword';
-import ResetPassword from './pages/Auth/ResetPassword';
-import BusinessRegistration from './pages/Auth/BusinessRegistration';
+// Pages
+import Index from "./pages/Index";
+import Login from "./pages/Auth/Login";
+import Register from "./pages/Auth/Register";
+import BusinessRegistration from "./pages/Auth/BusinessRegistration";
+import ForgotPassword from "./pages/Auth/ForgotPassword";
+import ResetPassword from "./pages/Auth/ResetPassword";
+import Dashboard from "./pages/Dashboard";
+import SequentialNumbering from "./pages/SequentialNumbering";
+import ClientManagement from "./pages/ClientManagement";
+import Quotes from "./pages/Quotes";
+import NewQuote from "./pages/NewQuote";
+import EditQuote from "./pages/EditQuote";
+import ViewQuote from "./pages/ViewQuote";
+import Invoices from "./pages/Invoices";
+import NewInvoice from "./pages/NewInvoice";
+import EditInvoice from "./pages/EditInvoice";
+import ViewInvoice from "./pages/ViewInvoice";
+import ProductManagement from "./pages/ProductManagement";
+import Settings from "./pages/Settings";
+import NotFound from "./pages/NotFound";
 
-// Dashboard Pages
-import Dashboard from './pages/Dashboard';
-import Settings from './pages/Settings';
-import Profile from './pages/Settings';
-import SequentialNumbering from './pages/SequentialNumbering';
+const queryClient = new QueryClient();
 
-// Client Pages
-import ClientManagement from './pages/ClientManagement';
-import ClientDetails from './pages/ClientDetails';
-
-// Quote Pages
-import Quotes from './pages/Quotes';
-import QuoteDetails from './pages/QuoteDetails';
-import NewQuote from './pages/NewQuote';
-
-// Invoice Pages
-import Invoices from './pages/Invoices';
-import InvoiceDetails from './pages/InvoiceDetails';
-import NewInvoice from './pages/NewInvoice';
-
-// Admin Pages
-import UserManagement from './pages/Admin/UserManagement';
-import EnterpriseUserManagement from './pages/Admin/EnterpriseUserManagement';
-import EnterpriseManagement from './pages/Admin/EnterpriseManagement';
-import EnterpriseUsers from './pages/Admin/EnterpriseUsers';
-
-// Initialize services with proper error handling
-const initializeServices = () => {
-  try {
-    console.log("App: Initializing userDataService...");
-    userDataService.initialize();
-    console.log("App: userDataService initialized");
-    
-    console.log("App: Initializing syncService...");
-    syncService.initialize();
-    console.log("App: syncService initialized");
-  } catch (error) {
-    console.error("Error initializing services:", error);
-  }
-};
-
-// Initialize on app load
-initializeServices();
-
-// Wrapper component that uses the auth context
-const AppWithAuth: React.FC = () => {
-  const auth = useAuth();
-  
-  return (
-    <AppInitializer isAuthLoading={auth.isLoading}>
-      <EnterpriseProvider>
-        <NumberingProvider>
-          <ClientProvider>
-            <QuoteProvider>
-              <InvoiceProvider>
-                <ErrorBoundary>
-                  <Routes>
-                    {/* Auth Routes - No contexts needed at this level */}
-                    <Route path="/login" element={<Login />} />
-                    <Route path="/register" element={<Register />} />
-                    <Route path="/forgot-password" element={<ForgotPassword />} />
-                    <Route path="/reset-password" element={<ResetPassword />} />
-                    <Route path="/business-registration" element={<BusinessRegistration />} />
-
-                    {/* Protected Routes */}
-                    <Route element={<ProtectedRoute />}>
-                      {/* Dashboard */}
-                      <Route path="/dashboard" element={<Dashboard />} />
-                      <Route path="/settings" element={<Settings />} />
-                      <Route path="/profile" element={<Profile />} />
-                      <Route path="/sequential-numbering" element={<SequentialNumbering />} />
-
-                      {/* Clients */}
-                      <Route path="/clients" element={<ClientManagement />} />
-                      <Route path="/clients/:id" element={<ClientDetails />} />
-
-                      {/* Quotes */}
-                      <Route path="/quotes" element={<Quotes />} />
-                      <Route path="/quotes/new" element={<NewQuote />} />
-                      <Route path="/quotes/:id" element={<QuoteDetails />} />
-                      <Route path="/quotes/:id/edit" element={<NewQuote />} />
-
-                      {/* Invoices */}
-                      <Route path="/invoices" element={<Invoices />} />
-                      <Route path="/invoices/new" element={<NewInvoice />} />
-                      <Route path="/invoices/:id" element={<InvoiceDetails />} />
-                      <Route path="/invoices/:id/edit" element={<NewInvoice />} />
-
-                      {/* Admin Routes */}
-                      <Route element={<RoleBasedRoute allowedRoles={['superadmin']} />}>
-                        <Route path="/admin/users" element={<UserManagement />} />
-                      </Route>
-
-                      {/* Enterprise Admin Routes */}
-                      <Route element={<RoleBasedRoute allowedRoles={['admin']} />}>
-                        <Route path="/admin/enterprise-users" element={<EnterpriseUserManagement />} />
-                      </Route>
-
-                      {/* Super Admin Routes */}
-                      <Route element={<RoleBasedRoute allowedRoles={['superadmin']} />}>
-                        <Route path="/admin/enterprises" element={<EnterpriseManagement />} />
-                        <Route path="/admin/enterprises/:enterpriseId/users" element={<EnterpriseUsers />} />
-                      </Route>
-                    </Route>
-
-                    {/* Redirect root to dashboard or login */}
-                    <Route path="/" element={<Navigate to="/dashboard" replace />} />
-                    <Route path="*" element={<Navigate to="/dashboard" replace />} />
-                  </Routes>
-                </ErrorBoundary>
-              </InvoiceProvider>
-            </QuoteProvider>
-          </ClientProvider>
-        </NumberingProvider>
-      </EnterpriseProvider>
-    </AppInitializer>
-  );
-};
-
-function App() {
-  // Clean up on unmount
-  useEffect(() => {
-    return () => {
-      syncService.cleanup();
-    };
-  }, []);
-
-  // Handle errors at the application level
-  const handleAppError = (error: Error, errorInfo: React.ErrorInfo) => {
-    console.error('Application error:', error, errorInfo);
-    // Here you could send the error to a monitoring service like Sentry
-  };
-
-  // State to track if the app is initially loading
-  const [isInitialLoading, setIsInitialLoading] = useState(true);
-  
-  // Effect to simulate initial loading
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setIsInitialLoading(false);
-    }, 1000);
-    
-    return () => clearTimeout(timer);
-  }, []);
-  
-  // Show loading screen during initial load
-  if (isInitialLoading) {
-    return <AppLoading />;
-  }
-
-  return (
-    <ErrorBoundary onError={handleAppError}>
+const App = () => (
+  <ThemeProvider defaultTheme="light" storageKey="theme">
+    <QueryClientProvider client={queryClient}>
       <TooltipProvider>
-        <TranslationProvider>
-          <Router>
-            <AuthProvider>
-              <AppWithAuth />
-            </AuthProvider>
-          </Router>
-          <Toaster position="top-right" closeButton />
-        </TranslationProvider>
+        <Toaster />
+        <Sonner />
+        <Router>
+          <AuthProvider>
+            <NumberingProvider>
+              <ClientProvider>
+                <ProductProvider>
+                  <QuoteProvider>
+                    <InvoiceProvider>
+                      <Routes>
+                        <Route path="/" element={<Index />} />
+                        <Route path="/login" element={<Login />} />
+                        <Route path="/register" element={<Register />} />
+                        <Route path="/business-registration" element={<BusinessRegistration />} />
+                        <Route path="/forgot-password" element={<ForgotPassword />} />
+                        <Route path="/reset-password/:token" element={<ResetPassword />} />
+                        <Route path="/dashboard" element={<Dashboard />} />
+                        <Route path="/sequential-numbering" element={<SequentialNumbering />} />
+                        <Route path="/clients" element={<ClientManagement />} />
+                        <Route path="/quotes" element={<Quotes />} />
+                        <Route path="/quotes/new" element={<NewQuote />} />
+                        <Route path="/quotes/:id" element={<EditQuote />} />
+                        <Route path="/view-quote/:id" element={<ViewQuote />} />
+                        <Route path="/invoices" element={<Invoices />} />
+                        <Route path="/invoices/new" element={<NewInvoice />} />
+                        <Route path="/invoices/:id" element={<EditInvoice />} />
+                        <Route path="/view-invoice/:id" element={<ViewInvoice />} />
+                        <Route path="/products" element={<ProductManagement />} />
+                        <Route path="/settings" element={<Settings />} />
+                        <Route path="*" element={<NotFound />} />
+                      </Routes>
+                    </InvoiceProvider>
+                  </QuoteProvider>
+                </ProductProvider>
+              </ClientProvider>
+            </NumberingProvider>
+          </AuthProvider>
+        </Router>
       </TooltipProvider>
-    </ErrorBoundary>
-  );
-}
+    </QueryClientProvider>
+  </ThemeProvider>
+);
 
 export default App;

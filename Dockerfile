@@ -1,33 +1,33 @@
-
-# Use Node.js as the build environment
-FROM node:20-alpine as build
+# Build stage
+FROM node:18-alpine as build
 
 # Set working directory
 WORKDIR /app
 
-# Copy package files
+# Copy package.json and package-lock.json
 COPY package*.json ./
 
 # Install dependencies
-RUN npm install
+RUN npm ci
 
-# Copy project files
+# Copy all files
 COPY . .
 
-# Build the application
+# Build the app
 RUN npm run build
 
-# Production stage using Nginx
+# Production stage
 FROM nginx:alpine
 
-# Copy built files from build stage
+# Copy built files from build stage to nginx serve directory
 COPY --from=build /app/dist /usr/share/nginx/html
 
-# Copy nginx configuration
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+# Copy custom nginx configuration to use port 8083
+RUN rm /etc/nginx/conf.d/default.conf
+COPY nginx.conf /etc/nginx/conf.d/
 
-# Expose port
-EXPOSE 8082
+# Expose port 8083
+EXPOSE 8083
 
-# Start Nginx
-CMD ["nginx", "-g", "daemon off;"]
+# Start nginx
+CMD ["nginx", "-g", "daemon off;"] 

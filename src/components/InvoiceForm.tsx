@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { format } from 'date-fns';
-import { PlusCircle, Trash2, Plus } from 'lucide-react';
+import { fr } from 'date-fns/locale';
+import { PlusCircle, Trash2, Search, Plus } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Invoice, InvoiceItem, InvoiceStatus, Client, CreateClientInput } from '@bizsecure/shared';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -26,26 +26,25 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import {
   Table,
   TableBody,
   TableCell,
+  TableFooter,
   TableHead,
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { useToast } from '@/hooks/use-toast';
-import { useClients } from '@/context/ClientProvider';
-import { useInvoice } from '@/context/InvoiceProvider';
+import { useClient } from '@/context/ClientContext';
+import { useInvoice, Invoice, InvoiceItem } from '@/context/InvoiceContext';
 import { useQuote } from '@/context/QuoteContext';
+import { useProduct, Product } from '@/context/ProductContext';
 
 const formSchema = z.object({
   clientId: z.string().min(1, { message: "Sélectionnez un client" }),
@@ -53,63 +52,60 @@ const formSchema = z.object({
   date: z.string().min(1, { message: "La date est requise" }),
   dueDate: z.string().min(1, { message: "La date d'échéance est requise" }),
   notes: z.string().optional(),
-  status: z.enum(["draft", "sent", "paid", "overdue", "cancelled", "archived"], {
+  description: z.string().optional(),
+  status: z.enum(["draft", "paid", "overdue", "cancelled"], {
     required_error: "Sélectionnez un statut",
   }),
-});
-
-const newClientSchema = z.object({
-  name: z.string().min(1, { message: "Le nom est requis" }),
-  email: z.string().email({ message: "Email invalide" }).optional().or(z.literal('')),
-  phone: z.string().optional(),
-  address: z.string().optional(),
+  vatRate: z.coerce.number().min(0).max(100),
 });
 
 type InvoiceFormValues = z.infer<typeof formSchema>;
-type NewClientValues = z.infer<typeof newClientSchema>;
 
 interface InvoiceFormProps {
   isEditing?: boolean;
-  isDialogMode?: boolean;
-  onComplete?: () => void;
+  initialQuoteId?: string | null;
 }
 
-const InvoiceForm: React.FC<InvoiceFormProps> = ({ 
-  isEditing = false, 
-  isDialogMode = false,
-  onComplete
-}) => {
+const InvoiceForm: React.FC<InvoiceFormProps> = ({ isEditing = false, initialQuoteId = null }) => {
   const { toast } = useToast();
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
-  const { clients, addClient } = useClients();
+  const { clients } = useClient();
   const { addInvoice, updateInvoice, getInvoiceById } = useInvoice();
-  const { quotes } = useQuote();
+  const { quotes, getQuoteById } = useQuote();
+  const { products, updateStock } = useProduct();
   
   const [items, setItems] = useState<InvoiceItem[]>([]);
   const [totalHT, setTotalHT] = useState(0);
   const [totalTTC, setTotalTTC] = useState(0);
-  const [isNewClientDialogOpen, setIsNewClientDialogOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [isProductDropdownOpen, setIsProductDropdownOpen] = useState(false);
+
+  const getInvoiceSettings = () => {
+    const savedSettings = localStorage.getItem('invoiceSettings');
+    if (savedSettings) {
+      try {
+        return JSON.parse(savedSettings);
+      } catch (error) {
+        console.error('Error parsing invoice settings:', error);
+      }
+    }
+    return { paymentDueInDays: '30', defaultVatRate: '20' };
+  };
+
+  const invoiceSettings = getInvoiceSettings();
 
   const form = useForm<InvoiceFormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
       clientId: "",
-      quoteId: "",
+      quoteId: initialQuoteId || "none",
       date: format(new Date(), 'yyyy-MM-dd'),
-      dueDate: format(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), 'yyyy-MM-dd'),
+      dueDate: format(new Date(Date.now() + parseInt(invoiceSettings.paymentDueInDays) * 24 * 60 * 60 * 1000), 'yyyy-MM-dd'),
       notes: "",
+      description: "",
       status: "draft",
-    },
-  });
-
-  const newClientForm = useForm<NewClientValues>({
-    resolver: zodResolver(newClientSchema),
-    defaultValues: {
-      name: "",
-      email: "",
-      phone: "",
-      address: "",
+      vatRate: parseInt(invoiceSettings.defaultVatRate),
     },
   });
 
@@ -119,11 +115,13 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
       if (invoice) {
         form.reset({
           clientId: invoice.clientId,
-          quoteId: invoice.quoteId || "",
+          quoteId: invoice.quoteId || "none",
           date: invoice.date,
           dueDate: invoice.dueDate,
           notes: invoice.notes,
+          description: invoice.description || "",
           status: invoice.status,
+          vatRate: invoice.vatRate || parseInt(invoiceSettings.defaultVatRate),
         });
         setItems([...invoice.items]);
       } else {
@@ -134,22 +132,63 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
         });
         navigate("/invoices");
       }
+    } else if (initialQuoteId) {
+      const quote = getQuoteById(initialQuoteId);
+      if (quote) {
+        form.reset({
+          clientId: quote.clientId,
+          quoteId: quote.id,
+          date: format(new Date(), 'yyyy-MM-dd'),
+          dueDate: format(new Date(Date.now() + parseInt(invoiceSettings.paymentDueInDays) * 24 * 60 * 60 * 1000), 'yyyy-MM-dd'),
+          notes: quote.notes,
+          description: quote.description || "",
+          status: "draft",
+          vatRate: quote.vatRate || parseInt(invoiceSettings.defaultVatRate),
+        });
+        setItems([...quote.items]);
+      } else {
+        toast({
+          variant: "destructive",
+          title: "Erreur",
+          description: "Devis non trouvé",
+        });
+      }
     }
-  }, [isEditing, id, getInvoiceById, form, navigate, toast]);
+  }, [isEditing, id, initialQuoteId, getInvoiceById, getQuoteById, form, navigate, toast, invoiceSettings.defaultVatRate, invoiceSettings.paymentDueInDays]);
+
+  const handleQuoteChange = (quoteId: string) => {
+    form.setValue("quoteId", quoteId);
+    
+    if (quoteId === "none") {
+      return;
+    }
+    
+    const quote = getQuoteById(quoteId);
+    if (quote) {
+      form.setValue("clientId", quote.clientId);
+      form.setValue("description", quote.description || "");
+      form.setValue("notes", quote.notes || "");
+      form.setValue("vatRate", quote.vatRate || parseInt(invoiceSettings.defaultVatRate));
+      setItems([...quote.items]);
+      toast({
+        title: "Devis sélectionné",
+        description: `Les informations du devis ${quote.number} ont été importées.`,
+      });
+    }
+  };
 
   useEffect(() => {
     let sumHT = 0;
-    let sumTTC = 0;
+    const vatRate = form.watch("vatRate") || 0;
 
     items.forEach(item => {
       const lineTotal = item.quantity * item.unitPrice;
       sumHT += lineTotal;
-      sumTTC += lineTotal * (1 + item.taxRate / 100);
     });
 
     setTotalHT(sumHT);
-    setTotalTTC(sumTTC);
-  }, [items]);
+    setTotalTTC(sumHT * (1 + vatRate / 100));
+  }, [items, form.watch("vatRate")]);
 
   const handleAddItem = () => {
     const newItem: InvoiceItem = {
@@ -157,7 +196,6 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
       description: "",
       quantity: 1,
       unitPrice: 0,
-      taxRate: 20,
     };
     setItems([...items, newItem]);
   };
@@ -175,32 +213,46 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
     }));
   };
 
-  const handleNewClientSubmit = async (data: NewClientValues) => {
-    try {
-      const newClient = await addClient({
-        name: data.name,
-        email: data.email || "",
-        phone: data.phone || "",
-        address: data.address || "",
+  const handleAddProduct = (product: Product) => {
+    const newItem: InvoiceItem = {
+      id: Date.now().toString(),
+      description: product.name,
+      quantity: 1,
+      unitPrice: product.sellingPrice,
+    };
+    setItems([...items, newItem]);
+    
+    if (!form.getValues("vatRate")) {
+      form.setValue("vatRate", product.vatRate);
+    }
+    
+    setIsProductDropdownOpen(false);
+  };
+
+  const handleStockUpdate = async (invoiceData: InvoiceFormValues, items: InvoiceItem[]) => {
+    if (!isEditing || (isEditing && invoiceData.status === 'paid')) {
+      const itemsToProcess = items.filter(item => {
+        const product = products.find(p => p.name === item.description);
+        return product && product.type === 'product';
       });
       
-      form.setValue("clientId", newClient.id);
-      
-      newClientForm.reset();
-      
-      setIsNewClientDialogOpen(false);
-      
-      toast({
-        title: "Client ajouté",
-        description: `${data.name} a été ajouté avec succès.`,
-      });
-    } catch (error) {
-      console.error('Error adding client:', error);
-      toast({
-        variant: "destructive",
-        title: "Erreur",
-        description: "Impossible d'ajouter le client.",
-      });
+      for (const item of itemsToProcess) {
+        const product = products.find(p => p.name === item.description);
+        if (product && product.type === 'product') {
+          try {
+            await updateStock(
+              product.id,
+              item.quantity,
+              'out',
+              `Facture ${invoiceData.quoteId ? `(Devis: ${invoiceData.quoteId})` : ''}`,
+              'sale',
+              `Vente sur facture`
+            );
+          } catch (error) {
+            console.error(`Error updating stock for product ${product.name}:`, error);
+          }
+        }
+      }
     }
   };
 
@@ -216,37 +268,45 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
 
     try {
       const invoiceData = {
+        ...values,
+        items,
+        totalHT,
+        totalTTC,
+        quoteId: values.quoteId === "none" ? "" : values.quoteId || "",
+        status: values.status || "draft",
         clientId: values.clientId,
         date: values.date,
         dueDate: values.dueDate,
         notes: values.notes || "",
-        items,
-        totalHT,
-        totalTTC,
-        quoteId: values.quoteId || "",
-        status: values.status,
-        number: "TEMP"
+        description: values.description || "",
+        vatRate: values.vatRate,
       };
 
       if (isEditing && id) {
         await updateInvoice(id, invoiceData);
+        
+        const currentInvoice = getInvoiceById(id);
+        if (currentInvoice && currentInvoice.status !== 'paid' && values.status === 'paid') {
+          await handleStockUpdate(values, items);
+        }
+        
         toast({
           title: "Facture mise à jour",
           description: "La facture a été modifiée avec succès",
         });
       } else {
-        await addInvoice(invoiceData);
+        const newInvoice = await addInvoice(invoiceData);
+        
+        if (values.status === 'paid') {
+          await handleStockUpdate(values, items);
+        }
+        
         toast({
           title: "Facture créée",
           description: "La facture a été créée avec succès",
         });
       }
-      
-      if (isDialogMode && onComplete) {
-        onComplete();
-      } else {
-        navigate("/invoices");
-      }
+      navigate("/invoices");
     } catch (error) {
       console.error('Error saving invoice:', error);
       toast({
@@ -264,116 +324,44 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
     }).format(amount);
   };
 
+  const filteredProducts = products
+    .filter(product => product.isActive)
+    .filter(product => 
+      product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      product.code.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (product.description && product.description.toLowerCase().includes(searchQuery.toLowerCase()))
+    )
+    .sort((a, b) => a.name.localeCompare(b.name));
+
   return (
     <div className="space-y-6">
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="space-y-2">
-              <FormField
-                control={form.control}
-                name="clientId"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Client</FormLabel>
-                    <div className="flex items-center space-x-2">
-                      <Select 
-                        value={field.value} 
-                        onValueChange={field.onChange}
-                      >
-                        <FormControl>
-                          <SelectTrigger className="w-full">
-                            <SelectValue placeholder="Sélectionnez un client" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          {clients.map((client) => (
-                            <SelectItem key={client.id} value={client.id}>
-                              {client.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <Dialog open={isNewClientDialogOpen} onOpenChange={setIsNewClientDialogOpen}>
-                        <DialogTrigger asChild>
-                          <Button type="button" variant="outline" size="icon">
-                            <Plus className="h-4 w-4" />
-                          </Button>
-                        </DialogTrigger>
-                        <DialogContent>
-                          <DialogHeader>
-                            <DialogTitle>Ajouter un nouveau client</DialogTitle>
-                            <DialogDescription>
-                              Remplissez les informations du client ci-dessous.
-                            </DialogDescription>
-                          </DialogHeader>
-                          <Form {...newClientForm}>
-                            <form onSubmit={newClientForm.handleSubmit(handleNewClientSubmit)} className="space-y-4">
-                              <FormField
-                                control={newClientForm.control}
-                                name="name"
-                                render={({ field }) => (
-                                  <FormItem>
-                                    <FormLabel>Nom</FormLabel>
-                                    <FormControl>
-                                      <Input placeholder="Nom du client" {...field} />
-                                    </FormControl>
-                                    <FormMessage />
-                                  </FormItem>
-                                )}
-                              />
-                              <FormField
-                                control={newClientForm.control}
-                                name="email"
-                                render={({ field }) => (
-                                  <FormItem>
-                                    <FormLabel>Email</FormLabel>
-                                    <FormControl>
-                                      <Input placeholder="Email du client" {...field} />
-                                    </FormControl>
-                                    <FormMessage />
-                                  </FormItem>
-                                )}
-                              />
-                              <FormField
-                                control={newClientForm.control}
-                                name="phone"
-                                render={({ field }) => (
-                                  <FormItem>
-                                    <FormLabel>Téléphone</FormLabel>
-                                    <FormControl>
-                                      <Input placeholder="Téléphone du client" {...field} />
-                                    </FormControl>
-                                    <FormMessage />
-                                  </FormItem>
-                                )}
-                              />
-                              <FormField
-                                control={newClientForm.control}
-                                name="address"
-                                render={({ field }) => (
-                                  <FormItem>
-                                    <FormLabel>Adresse</FormLabel>
-                                    <FormControl>
-                                      <Input placeholder="Adresse du client" {...field} />
-                                    </FormControl>
-                                    <FormMessage />
-                                  </FormItem>
-                                )}
-                              />
-                              <DialogFooter>
-                                <Button type="submit">Ajouter</Button>
-                              </DialogFooter>
-                            </form>
-                          </Form>
-                        </DialogContent>
-                      </Dialog>
-                    </div>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
+            <FormField
+              control={form.control}
+              name="clientId"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Client</FormLabel>
+                  <Select onValueChange={field.onChange} defaultValue={field.value}>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Sélectionnez un client" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {clients.map((client) => (
+                        <SelectItem key={client.id} value={client.id}>
+                          {client.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
             <FormField
               control={form.control}
@@ -381,17 +369,20 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Devis (optionnel)</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
+                  <Select 
+                    onValueChange={(value) => handleQuoteChange(value)} 
+                    defaultValue={field.value}
+                  >
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue placeholder="Sélectionnez un devis" />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      <SelectItem value="no-quote">Aucun devis</SelectItem>
+                      <SelectItem value="none">Aucun devis</SelectItem>
                       {quotes.map((quote) => (
                         <SelectItem key={quote.id} value={quote.id}>
-                          {quote.number} - {clients.find(client => client.id === quote.clientId)?.name || 'Client inconnu'}
+                          {quote.number} - {clients.find(client => client.id === quote.clientId)?.name}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -407,7 +398,7 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Statut</FormLabel>
-                  <Select onValueChange={field.onChange} value={field.value}>
+                  <Select onValueChange={field.onChange} defaultValue={field.value}>
                     <FormControl>
                       <SelectTrigger>
                         <SelectValue placeholder="Sélectionnez un statut" />
@@ -415,11 +406,9 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
                     </FormControl>
                     <SelectContent>
                       <SelectItem value="draft">Brouillon</SelectItem>
-                      <SelectItem value="sent">Envoyée</SelectItem>
                       <SelectItem value="paid">Payée</SelectItem>
                       <SelectItem value="overdue">En retard</SelectItem>
                       <SelectItem value="cancelled">Annulée</SelectItem>
-                      <SelectItem value="archived">Archivée</SelectItem>
                     </SelectContent>
                   </Select>
                   <FormMessage />
@@ -454,7 +443,82 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
                 </FormItem>
               )}
             />
+
+            <FormField
+              control={form.control}
+              name="vatRate"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Taux de TVA (%)</FormLabel>
+                  <FormControl>
+                    <Input type="number" min="0" max="100" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
           </div>
+
+          <div className="mb-6">
+            <h3 className="text-lg font-medium mb-2">Sélectionner des produits ou services du catalogue</h3>
+            <Popover open={isProductDropdownOpen} onOpenChange={setIsProductDropdownOpen}>
+              <PopoverTrigger asChild>
+                <Button variant="outline" className="w-full justify-start">
+                  <Search className="mr-2 h-4 w-4" />
+                  <span>Rechercher un produit ou service...</span>
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-full p-0" align="start">
+                <Command>
+                  <CommandInput 
+                    placeholder="Rechercher un produit..." 
+                    value={searchQuery}
+                    onValueChange={setSearchQuery}
+                  />
+                  <CommandList>
+                    <CommandEmpty>Aucun produit trouvé</CommandEmpty>
+                    <CommandGroup>
+                      {filteredProducts.map((product) => (
+                        <CommandItem
+                          key={product.id}
+                          onSelect={() => handleAddProduct(product)}
+                          className="flex flex-col items-start"
+                        >
+                          <div className="font-medium">{product.name}</div>
+                          <div className="text-xs text-muted-foreground">{formatCurrency(product.sellingPrice)} HT</div>
+                          <div className="text-xs">
+                            {product.type === 'product' && (
+                              <span className={product.inStock <= 0 ? 'text-destructive' : ''}>
+                                Stock: {product.inStock}
+                              </span>
+                            )}
+                          </div>
+                        </CommandItem>
+                      ))}
+                    </CommandGroup>
+                  </CommandList>
+                </Command>
+              </PopoverContent>
+            </Popover>
+          </div>
+
+          <FormField
+            control={form.control}
+            name="description"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Description</FormLabel>
+                <FormControl>
+                  <Textarea
+                    placeholder="Description générale de la facture..."
+                    className="h-24"
+                    {...field}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
 
           <div>
             <h3 className="text-lg font-medium mb-2">Articles</h3>
@@ -462,26 +526,23 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="w-[40%]">Description</TableHead>
+                    <TableHead className="w-[60%]">Description</TableHead>
                     <TableHead>Quantité</TableHead>
                     <TableHead>Prix unitaire</TableHead>
-                    <TableHead>TVA (%)</TableHead>
                     <TableHead>Total HT</TableHead>
-                    <TableHead>Total TTC</TableHead>
                     <TableHead></TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {items.length === 0 && (
                     <TableRow>
-                      <TableCell colSpan={7} className="h-24 text-center">
+                      <TableCell colSpan={5} className="h-24 text-center">
                         Aucun article ajouté
                       </TableCell>
                     </TableRow>
                   )}
                   {items.map((item) => {
                     const lineTotal = item.quantity * item.unitPrice;
-                    const lineTotalTTC = lineTotal * (1 + item.taxRate / 100);
                     return (
                       <TableRow key={item.id}>
                         <TableCell>
@@ -510,18 +571,7 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
                             className="w-24"
                           />
                         </TableCell>
-                        <TableCell>
-                          <Input
-                            type="number"
-                            min="0"
-                            max="100"
-                            value={item.taxRate}
-                            onChange={(e) => handleItemChange(item.id, 'taxRate', parseFloat(e.target.value) || 0)}
-                            className="w-20"
-                          />
-                        </TableCell>
                         <TableCell>{formatCurrency(lineTotal)}</TableCell>
-                        <TableCell>{formatCurrency(lineTotalTTC)}</TableCell>
                         <TableCell>
                           <Button
                             type="button"
@@ -536,6 +586,23 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
                     );
                   })}
                 </TableBody>
+                <TableFooter>
+                  <TableRow>
+                    <TableCell colSpan={3} className="text-right font-medium">Total HT</TableCell>
+                    <TableCell className="text-right">{formatCurrency(totalHT)}</TableCell>
+                    <TableCell></TableCell>
+                  </TableRow>
+                  <TableRow>
+                    <TableCell colSpan={3} className="text-right font-medium">TVA ({form.watch("vatRate")}%)</TableCell>
+                    <TableCell className="text-right">{formatCurrency(totalHT * (form.watch("vatRate") / 100))}</TableCell>
+                    <TableCell></TableCell>
+                  </TableRow>
+                  <TableRow className="bg-primary/10">
+                    <TableCell colSpan={3} className="text-right font-bold">Total TTC</TableCell>
+                    <TableCell className="text-right font-bold text-lg">{formatCurrency(totalTTC)}</TableCell>
+                    <TableCell></TableCell>
+                  </TableRow>
+                </TableFooter>
               </Table>
             </div>
             <Button
@@ -548,17 +615,6 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
               <PlusCircle className="mr-2 h-4 w-4" />
               Ajouter un article
             </Button>
-
-            <div className="flex justify-end space-x-4 text-right">
-              <div>
-                <p className="text-sm text-muted-foreground">Total HT</p>
-                <p className="text-xl font-semibold">{formatCurrency(totalHT)}</p>
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Total TTC</p>
-                <p className="text-xl font-semibold">{formatCurrency(totalTTC)}</p>
-              </div>
-            </div>
           </div>
 
           <FormField
@@ -580,17 +636,7 @@ const InvoiceForm: React.FC<InvoiceFormProps> = ({
           />
 
           <div className="flex justify-end space-x-4">
-            <Button 
-              type="button" 
-              variant="outline" 
-              onClick={() => {
-                if (isDialogMode && onComplete) {
-                  onComplete();
-                } else {
-                  navigate("/invoices");
-                }
-              }}
-            >
+            <Button type="button" variant="outline" onClick={() => navigate("/invoices")}>
               Annuler
             </Button>
             <Button type="submit">

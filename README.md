@@ -50,6 +50,40 @@ npm run dev
 - Click on "New codespace" to launch a new Codespace environment.
 - Edit files directly within the Codespace and commit and push your changes once you're done.
 
+## Docker Deployment
+
+You can easily deploy this application using Docker. The provided Docker configuration will build and serve the application on port 8083.
+
+### Using Docker Compose (Recommended)
+
+```sh
+# Build and start the container
+docker-compose up -d
+
+# View logs
+docker-compose logs -f
+
+# Stop the container
+docker-compose down
+```
+
+### Using Docker Directly
+
+```sh
+# Build the Docker image
+docker build -t bizsecure-portal .
+
+# Run the container
+docker run -d -p 8083:8083 --name bizsecure-portal bizsecure-portal
+
+# Stop the container
+docker stop bizsecure-portal
+```
+
+Once deployed, the application will be available at http://localhost:8083
+
+**Note**: When deploying to a production environment, make sure to update the `server_name` in `nginx.conf` to match your domain.
+
 ## What technologies are used for this project?
 
 This project is built with .

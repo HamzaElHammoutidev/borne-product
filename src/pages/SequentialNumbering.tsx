@@ -1,5 +1,8 @@
+
 import React, { useState } from 'react';
-import { PlusCircle, Save, X, Edit, Trash, Loader2 } from 'lucide-react';
+import { PlusCircle, Save, X, Edit, Trash } from 'lucide-react';
+import { format } from 'date-fns';
+import { fr } from 'date-fns/locale';
 
 import DashboardLayout from '@/components/DashboardLayout';
 import { Button } from '@/components/ui/button';
@@ -21,27 +24,17 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { useNumbering } from '@/context/NumberingContext';
-import { DocumentType, NumberingFormat } from '@bizsecure/shared';
-import { toast } from "sonner";
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import { useTranslation } from '@/context/TranslationContext';
+import { useToast } from '@/hooks/use-toast';
 
 const SequentialNumbering = () => {
-  const { formats, addFormat, updateFormat, deleteFormat, generateNumber, isLoading, error } = useNumbering();
-  const { t } = useTranslation();
+  const { formats, addFormat, updateFormat, generateNumber } = useNumbering();
+  const { toast } = useToast();
   
   const [isEditing, setIsEditing] = useState(false);
   const [selectedFormat, setSelectedFormat] = useState<string | null>(null);
   
   const [formData, setFormData] = useState({
-    docType: 'Quote' as DocumentType,
+    docType: '',
     year: new Date().getFullYear(),
     prefix: '',
     startNumber: 1,
@@ -56,22 +49,17 @@ const SequentialNumbering = () => {
     }));
   };
 
-  const handleSelectChange = (value: string) => {
-    setFormData(prev => ({
-      ...prev,
-      docType: value as DocumentType
-    }));
-  };
-
-  const handleAddFormat = async () => {
+  const handleAddFormat = () => {
     if (!formData.docType) {
-      toast(t('common.error'), {
-        description: t('numbering.documentTypeRequired')
+      toast({
+        variant: "destructive",
+        title: "Erreur",
+        description: "Le type de document est requis."
       });
       return;
     }
 
-    await addFormat({
+    addFormat({
       docType: formData.docType,
       year: formData.year,
       prefix: formData.prefix,
@@ -81,11 +69,16 @@ const SequentialNumbering = () => {
     
     // Reset form
     setFormData({
-      docType: 'Quote',
+      docType: '',
       year: new Date().getFullYear(),
       prefix: '',
       startNumber: 1,
       format: '{year}-{prefix}-{number:00000}'
+    });
+    
+    toast({
+      title: "Format ajouté",
+      description: "Le format de numérotation a été ajouté avec succès."
     });
   };
 
@@ -106,7 +99,7 @@ const SequentialNumbering = () => {
 
   const handleCancelEdit = () => {
     setFormData({
-      docType: 'Quote',
+      docType: '',
       year: new Date().getFullYear(),
       prefix: '',
       startNumber: 1,
@@ -116,9 +109,9 @@ const SequentialNumbering = () => {
     setIsEditing(false);
   };
 
-  const handleUpdate = async () => {
+  const handleUpdate = () => {
     if (selectedFormat && formData.docType) {
-      await updateFormat(selectedFormat, {
+      updateFormat(selectedFormat, {
         docType: formData.docType,
         year: formData.year,
         prefix: formData.prefix,
@@ -127,7 +120,7 @@ const SequentialNumbering = () => {
       });
       
       setFormData({
-        docType: 'Quote',
+        docType: '',
         year: new Date().getFullYear(),
         prefix: '',
         startNumber: 1,
@@ -135,32 +128,26 @@ const SequentialNumbering = () => {
       });
       setSelectedFormat(null);
       setIsEditing(false);
-    }
-  };
-
-  const handleDelete = async (id: string) => {
-    if (confirm(t('numbering.confirmDelete'))) {
-      await deleteFormat(id);
-    }
-  };
-
-  const handleGenerateExample = async (format: any) => {
-    try {
-      // Generate a real number
-      const generatedNumber = await generateNumber(format.docType);
       
-      toast(t('numbering.preview'), {
-        description: `${generatedNumber}`
-      });
-    } catch (error) {
-      console.error('Error generating number:', error);
-      toast(t('common.error'), {
-        description: t('numbering.previewError')
+      toast({
+        title: "Format mis à jour",
+        description: "Le format de numérotation a été mis à jour avec succès."
       });
     }
+  };
+
+  const handleGenerateExample = (format: any) => {
+    // Don't call generateNumber here as it modifies state which causes re-renders
+    // Instead, preview what the number would look like without incrementing
+    const previewNumber = previewFormattedNumber(format);
+    
+    toast({
+      title: "Exemple de numérotation",
+      description: `${previewNumber}`
+    });
   };
   
-  // Preview a number without incrementing the counter
+  // New function to preview a number without incrementing the counter
   const previewFormattedNumber = (format: any): string => {
     let result = format.format;
     
@@ -183,33 +170,15 @@ const SequentialNumbering = () => {
     return result;
   };
 
-  // Get user-friendly document type label
-  const getDocTypeLabel = (docType: DocumentType): string => {
-    switch (docType) {
-      case 'Quote':
-        return t('common.quotes');
-      case 'Invoice':
-        return t('common.invoices');
-      default:
-        return docType;
-    }
-  };
-
   return (
     <DashboardLayout>
       <div className="container mx-auto py-6">
         <div className="mb-8">
-          <h1 className="text-3xl font-bold">{t('numbering.sequentialNumbering')}</h1>
+          <h1 className="text-3xl font-bold">Gestion de la Numérotation</h1>
           <p className="text-muted-foreground">
-            {t('numbering.configureFormats')}
+            Configurez les formats de numérotation pour vos documents
           </p>
         </div>
-
-        {error && (
-          <Alert variant="destructive" className="mb-6">
-            <AlertDescription>{error}</AlertDescription>
-          </Alert>
-        )}
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div className="lg:col-span-4">
@@ -217,65 +186,57 @@ const SequentialNumbering = () => {
               <CardHeader>
                 <CardTitle>
                   {isEditing 
-                    ? t('numbering.editFormat') 
-                    : t('numbering.addFormat')}
+                    ? "Modifier le Format de Numérotation" 
+                    : "Nouveau Format de Numérotation"}
                 </CardTitle>
                 <CardDescription>
                   {isEditing 
-                    ? t('numbering.editFormatDescription') 
-                    : t('numbering.addFormatDescription')}
+                    ? "Modifiez les détails du format sélectionné" 
+                    : "Définissez un nouveau format de numérotation pour vos documents"}
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div>
-                  <Label htmlFor="docType">{t('numbering.documentType')} *</Label>
-                  <Select 
-                    value={formData.docType} 
-                    onValueChange={handleSelectChange}
-                    disabled={isLoading}
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder={t('numbering.selectDocumentType')} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="Quote">{t('common.quotes')}</SelectItem>
-                      <SelectItem value="Invoice">{t('common.invoices')}</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  <Label htmlFor="docType">Type de Document *</Label>
+                  <Input
+                    id="docType"
+                    name="docType"
+                    placeholder="ex: Devis, Facture"
+                    value={formData.docType}
+                    onChange={handleInputChange}
+                  />
                   <p className="text-xs text-muted-foreground mt-1">
-                    {t('numbering.documentTypeDescription')}
+                    Identifiant unique pour ce type de document
                   </p>
                 </div>
                 
                 <div>
-                  <Label htmlFor="year">{t('numbering.year')}</Label>
+                  <Label htmlFor="year">Année</Label>
                   <Input
                     id="year"
                     name="year"
                     type="number"
                     value={formData.year}
                     onChange={handleInputChange}
-                    disabled={isLoading}
                   />
                 </div>
                 
                 <div>
-                  <Label htmlFor="prefix">{t('numbering.prefix')}</Label>
+                  <Label htmlFor="prefix">Préfixe</Label>
                   <Input
                     id="prefix"
                     name="prefix"
                     placeholder="ex: DVS, FACT"
                     value={formData.prefix}
                     onChange={handleInputChange}
-                    disabled={isLoading}
                   />
                   <p className="text-xs text-muted-foreground mt-1">
-                    {t('numbering.prefixDescription')}
+                    Sera inclus dans le numéro unique (optionnel)
                   </p>
                 </div>
                 
                 <div>
-                  <Label htmlFor="startNumber">{t('numbering.startNumber')}</Label>
+                  <Label htmlFor="startNumber">Numéro de Départ</Label>
                   <Input
                     id="startNumber"
                     name="startNumber"
@@ -283,49 +244,39 @@ const SequentialNumbering = () => {
                     min="1"
                     value={formData.startNumber}
                     onChange={handleInputChange}
-                    disabled={isLoading}
                   />
                 </div>
                 
                 <div>
-                  <Label htmlFor="format">{t('numbering.format')}</Label>
+                  <Label htmlFor="format">Format</Label>
                   <Input
                     id="format"
                     name="format"
                     placeholder="ex: {year}-{prefix}-{number:00000}"
                     value={formData.format}
                     onChange={handleInputChange}
-                    disabled={isLoading}
                   />
                   <p className="text-xs text-muted-foreground mt-1">
-                    {t('numbering.formatHelp')}
+                    Variables: {"{year}"}, {"{prefix}"}, {"{number:00000}"}
                   </p>
                 </div>
                 
                 <div className="flex pt-4 space-x-2">
                   {isEditing ? (
                     <>
-                      <Button variant="outline" onClick={handleCancelEdit} disabled={isLoading}>
+                      <Button variant="outline" onClick={handleCancelEdit}>
                         <X className="mr-2 h-4 w-4" />
-                        {t('common.cancel')}
+                        Annuler
                       </Button>
-                      <Button onClick={handleUpdate} disabled={isLoading}>
-                        {isLoading ? (
-                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        ) : (
-                          <Save className="mr-2 h-4 w-4" />
-                        )}
-                        {t('common.save')}
+                      <Button onClick={handleUpdate}>
+                        <Save className="mr-2 h-4 w-4" />
+                        Mettre à jour
                       </Button>
                     </>
                   ) : (
-                    <Button onClick={handleAddFormat} disabled={isLoading}>
-                      {isLoading ? (
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      ) : (
-                        <PlusCircle className="mr-2 h-4 w-4" />
-                      )}
-                      {t('numbering.addFormat')}
+                    <Button onClick={handleAddFormat}>
+                      <PlusCircle className="mr-2 h-4 w-4" />
+                      Ajouter
                     </Button>
                   )}
                 </div>
@@ -336,89 +287,70 @@ const SequentialNumbering = () => {
           <div className="lg:col-span-8">
             <Card>
               <CardHeader>
-                <CardTitle>{t('numbering.formats')}</CardTitle>
+                <CardTitle>Formats de Numérotation</CardTitle>
                 <CardDescription>
-                  {t('numbering.formatsDescription')}
+                  Tous vos formats de numérotation configurés
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                {isLoading && (
-                  <div className="flex justify-center py-6">
-                    <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                  </div>
-                )}
-                
-                {!isLoading && (
-                  <div className="overflow-x-auto">
-                    <Table>
-                      <TableHeader>
+                <div className="overflow-x-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Type de Document</TableHead>
+                        <TableHead>Format</TableHead>
+                        <TableHead>Dernier Numéro</TableHead>
+                        <TableHead className="text-right">Actions</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {formats.length === 0 ? (
                         <TableRow>
-                          <TableHead>{t('numbering.documentType')}</TableHead>
-                          <TableHead>{t('numbering.format')}</TableHead>
-                          <TableHead>{t('numbering.currentNumber')}</TableHead>
-                          <TableHead className="text-right">{t('common.actions')}</TableHead>
+                          <TableCell colSpan={4} className="text-center py-6">
+                            Aucun format de numérotation configuré
+                          </TableCell>
                         </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {formats.length === 0 ? (
-                          <TableRow>
-                            <TableCell colSpan={4} className="text-center py-6">
-                              {t('numbering.noFormats')}
+                      ) : (
+                        formats.map((format) => (
+                          <TableRow key={format.id}>
+                            <TableCell className="font-medium">
+                              {format.docType}
+                            </TableCell>
+                            <TableCell>
+                              {format.format}
+                            </TableCell>
+                            <TableCell>
+                              {format.currentNumber - 1 > 0 
+                                ? previewFormattedNumber(format)
+                                : '-'
+                              }
+                            </TableCell>
+                            <TableCell className="text-right">
+                              <div className="flex justify-end space-x-1">
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  onClick={() => handleGenerateExample(format)}
+                                >
+                                  <span className="sr-only">Exemple</span>
+                                  #
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  onClick={() => handleEditClick(format.id)}
+                                >
+                                  <Edit className="h-4 w-4" />
+                                  <span className="sr-only">Modifier</span>
+                                </Button>
+                              </div>
                             </TableCell>
                           </TableRow>
-                        ) : (
-                          formats.map((format) => (
-                            <TableRow key={format.id}>
-                              <TableCell className="font-medium">
-                                {getDocTypeLabel(format.docType)}
-                              </TableCell>
-                              <TableCell>
-                                {format.format}
-                              </TableCell>
-                              <TableCell>
-                                {format.currentNumber - 1 > 0 
-                                  ? previewFormattedNumber(format)
-                                  : '-'
-                                }
-                              </TableCell>
-                              <TableCell className="text-right">
-                                <div className="flex justify-end space-x-1">
-                                  <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    onClick={() => handleGenerateExample(format)}
-                                    disabled={isLoading}
-                                  >
-                                    <span className="sr-only">{t('numbering.preview')}</span>
-                                    #
-                                  </Button>
-                                  <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    onClick={() => handleEditClick(format.id)}
-                                    disabled={isLoading}
-                                  >
-                                    <Edit className="h-4 w-4" />
-                                    <span className="sr-only">{t('common.edit')}</span>
-                                  </Button>
-                                  <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    onClick={() => handleDelete(format.id)}
-                                    disabled={isLoading}
-                                  >
-                                    <Trash className="h-4 w-4" />
-                                    <span className="sr-only">{t('common.delete')}</span>
-                                  </Button>
-                                </div>
-                              </TableCell>
-                            </TableRow>
-                          ))
-                        )}
-                      </TableBody>
-                    </Table>
-                  </div>
-                )}
+                        ))
+                      )}
+                    </TableBody>
+                  </Table>
+                </div>
               </CardContent>
             </Card>
           </div>

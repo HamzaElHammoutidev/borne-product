@@ -1,3 +1,4 @@
+
 import React from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -5,32 +6,31 @@ import DashboardLayout from '@/components/DashboardLayout';
 import UserProfileSettings from '@/components/settings/UserProfileSettings';
 import BusinessSettings from '@/components/settings/BusinessSettings';
 import AppearanceSettings from '@/components/settings/AppearanceSettings';
-import { useTranslation } from '@/context/TranslationContext';
+import DocumentSettings from '@/components/settings/DocumentSettings';
 
 const Settings = () => {
-  const { t } = useTranslation();
-  
   return (
     <DashboardLayout>
       <div className="container mx-auto py-6">
         <div className="mb-6">
-          <h1 className="text-3xl font-bold">{t('common.settings')}</h1>
-          <p className="text-muted-foreground">{t('settings.manageSettings')}</p>
+          <h1 className="text-3xl font-bold">Paramètres</h1>
+          <p className="text-muted-foreground">Gérez vos paramètres et préférences</p>
         </div>
         
         <Tabs defaultValue="profile" className="space-y-4">
-          <TabsList className="grid w-full md:w-auto grid-cols-3 h-auto">
-            <TabsTrigger value="profile">{t('settings.profile')}</TabsTrigger>
-            <TabsTrigger value="business">{t('settings.businessSettings')}</TabsTrigger>
-            <TabsTrigger value="appearance">{t('settings.appearance')}</TabsTrigger>
+          <TabsList className="grid w-full md:w-auto grid-cols-4 h-auto">
+            <TabsTrigger value="profile">Profil</TabsTrigger>
+            <TabsTrigger value="business">Entreprise</TabsTrigger>
+            <TabsTrigger value="documents">Documents</TabsTrigger>
+            <TabsTrigger value="appearance">Apparence</TabsTrigger>
           </TabsList>
           
           <TabsContent value="profile">
             <Card>
               <CardHeader>
-                <CardTitle>{t('settings.profile')}</CardTitle>
+                <CardTitle>Profil Utilisateur</CardTitle>
                 <CardDescription>
-                  {t('settings.profileDescription')}
+                  Gérez votre profil et informations personnelles
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -42,9 +42,9 @@ const Settings = () => {
           <TabsContent value="business">
             <Card>
               <CardHeader>
-                <CardTitle>{t('settings.businessSettings')}</CardTitle>
+                <CardTitle>Informations d'Entreprise</CardTitle>
                 <CardDescription>
-                  {t('settings.businessDescription')}
+                  Gérez les détails de votre entreprise qui apparaîtront sur vos devis et factures
                 </CardDescription>
               </CardHeader>
               <CardContent>
@@ -53,12 +53,26 @@ const Settings = () => {
             </Card>
           </TabsContent>
           
+          <TabsContent value="documents">
+            <Card>
+              <CardHeader>
+                <CardTitle>Paramètres des Documents</CardTitle>
+                <CardDescription>
+                  Configurez les paramètres par défaut pour les devis et factures
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <DocumentSettings />
+              </CardContent>
+            </Card>
+          </TabsContent>
+          
           <TabsContent value="appearance">
             <Card>
               <CardHeader>
-                <CardTitle>{t('settings.appearance')}</CardTitle>
+                <CardTitle>Apparence</CardTitle>
                 <CardDescription>
-                  {t('settings.appearanceDescription')}
+                  Personnalisez l'apparence de votre interface
                 </CardDescription>
               </CardHeader>
               <CardContent>

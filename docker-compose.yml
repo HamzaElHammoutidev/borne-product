@@ -1,58 +1,11 @@
-version: '3'
+version: '3.8'
 
 services:
-  # Frontend service
-  invoice-app:
+  bizsecure-portal:
     build:
       context: .
       dockerfile: Dockerfile
     ports:
-      - "127.0.0.1:8082:8082"  # Only expose to localhost for security
+      - "8083:8083"
     restart: unless-stopped
-    volumes:
-      - ./src:/app/src:ro
-      - ./public:/app/public:ro
-    environment:
-      - NODE_ENV=production
-      # Use internal Docker network path or relative path for API
-      - VITE_API_URL=https://ubermensch-staging.com/api
-    depends_on:
-      - invoice-api
-    healthcheck:
-      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8082"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 15s
-
-  # Backend service
-  invoice-api:
-    build:
-      context: ./server
-      dockerfile: Dockerfile
-    ports:
-      - "127.0.0.1:5000:5000"  # Only expose to localhost for security
-    restart: unless-stopped
-    volumes:
-      - ./server/src:/app/src
-      - ./server/database:/app/database
-      - ./server/scripts:/app/scripts
-      - server_data:/app/data
-      - /app/node_modules
-    environment:
-      - NODE_ENV=production
-      - PORT=5000
-    healthcheck:
-      test: ["CMD", "wget", "-q", "--spider", "http://localhost:5000/api/health"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 15s
-
-volumes:
-  server_data:
-    driver: local
-
-networks:
-  default:
-    name: invoice-network
+    container_name: bizsecure-portal 

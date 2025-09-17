@@ -1,9 +1,9 @@
+
 import React, { useState } from 'react';
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
-import { Loader2 } from "lucide-react";
 import {
   Form,
   FormControl,
@@ -16,11 +16,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useToast } from "@/hooks/use-toast";
-import { toast } from "sonner";
-import { useAuth } from '@/context/AuthProvider';
-import userService from '@/services/userService';
-import { useTranslation } from '@/context/TranslationContext';
-import { User } from '@/types/shared';
+import { useAuth } from '@/context/AuthContext';
 
 const profileFormSchema = z.object({
   name: z.string().min(2, {
@@ -46,7 +42,6 @@ type ProfileFormValues = z.infer<typeof profileFormSchema>;
 const UserProfileSettings = () => {
   const { user } = useAuth();
   const { toast } = useToast();
-  const { t } = useTranslation();
   const [isLoading, setIsLoading] = useState(false);
 
   const form = useForm<ProfileFormValues>({
@@ -60,47 +55,22 @@ const UserProfileSettings = () => {
   });
 
   const onSubmit = async (data: ProfileFormValues) => {
-    if (!user?.id) {
-      toast({
-        variant: "destructive",
-        title: t('common.error'),
-        description: t('settings.appearanceUpdateError'),
-      });
-      return;
-    }
-
     setIsLoading(true);
     
     try {
-      const updateData: {
-        name?: string;
-        email?: string;
-        password?: string;
-      } = {
-        name: data.name,
-        email: data.email,
-      };
+      // Mock API call
+      await new Promise(resolve => setTimeout(resolve, 1000));
       
-      // Only include password if it was provided
-      if (data.password) {
-        updateData.password = data.password;
-      }
-      
-      await userService.updateUserProfile(user.id, updateData);
-      
-      toast(t('settings.success'), {
-        description: t('settings.profileDescription'),
+      toast({
+        title: "Profil mis à jour",
+        description: "Vos informations personnelles ont été mises à jour.",
       });
-      
-      // Reset password fields
-      form.setValue('password', '');
-      form.setValue('confirmPassword', '');
     } catch (error) {
       console.error(error);
       toast({
         variant: "destructive",
-        title: t('common.error'),
-        description: error instanceof Error ? error.message : t('settings.appearanceUpdateError'),
+        title: "Erreur",
+        description: "Impossible de mettre à jour votre profil.",
       });
     } finally {
       setIsLoading(false);
@@ -135,9 +105,9 @@ const UserProfileSettings = () => {
             name="name"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>{t('clients.name')}</FormLabel>
+                <FormLabel>Nom</FormLabel>
                 <FormControl>
-                  <Input {...field} disabled={isLoading} />
+                  <Input {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -149,9 +119,9 @@ const UserProfileSettings = () => {
             name="email"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>{t('auth.email')}</FormLabel>
+                <FormLabel>Email</FormLabel>
                 <FormControl>
-                  <Input type="email" {...field} disabled={isLoading} />
+                  <Input type="email" {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -164,12 +134,12 @@ const UserProfileSettings = () => {
               name="password"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>{t('settings.newPassword')}</FormLabel>
+                  <FormLabel>Nouveau mot de passe</FormLabel>
                   <FormControl>
-                    <Input type="password" {...field} disabled={isLoading} />
+                    <Input type="password" {...field} />
                   </FormControl>
                   <FormDescription>
-                    {t('settings.changePassword')}
+                    Laissez vide pour ne pas changer
                   </FormDescription>
                   <FormMessage />
                 </FormItem>
@@ -181,9 +151,9 @@ const UserProfileSettings = () => {
               name="confirmPassword"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>{t('settings.confirmNewPassword')}</FormLabel>
+                  <FormLabel>Confirmer le mot de passe</FormLabel>
                   <FormControl>
-                    <Input type="password" {...field} disabled={isLoading} />
+                    <Input type="password" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -192,14 +162,7 @@ const UserProfileSettings = () => {
           </div>
           
           <Button type="submit" disabled={isLoading}>
-            {isLoading ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                {t('common.saving')}
-              </>
-            ) : (
-              t('common.save')
-            )}
+            {isLoading ? "Enregistrement..." : "Enregistrer les modifications"}
           </Button>
         </form>
       </Form>

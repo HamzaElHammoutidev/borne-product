@@ -1,306 +1,271 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { toast } from "sonner";
-import { useNavigate } from 'react-router-dom';
-import invoiceService from '@/services/invoiceService';
-import { useNumbering } from '@/context/NumberingContext';
-import { useQuote } from './QuoteContext';
-import clientService from '@/services/clientService';
-import userDataService from '@/services/userDataService';
-import { Invoice, InvoiceItem, CreateInvoiceInput, UpdateInvoiceInput } from '@bizsecure/shared';
+import { useToast } from '@/hooks/use-toast';
+import { useNumbering } from './NumberingContext';
+import { Quote, useQuote } from './QuoteContext';
 
-// Re-export useInvoice from InvoiceProvider to ensure compatibility
-export { useInvoice } from './InvoiceProvider';
+export interface InvoiceItem {
+  id: string;
+  description: string;
+  quantity: number;
+  unitPrice: number;
+}
 
-// Export these types so they can be used elsewhere
-export type { Invoice, InvoiceItem, CreateInvoiceInput, UpdateInvoiceInput };
-
-// The rest of this file is kept for backward compatibility
-// but the useInvoice implementation is now delegated to InvoiceProvider
+export interface Invoice {
+  id: string;
+  number: string;
+  date: string;
+  dueDate: string;
+  clientId: string;
+  items: InvoiceItem[];
+  notes: string;
+  description: string;
+  status: 'draft' | 'paid' | 'overdue' | 'cancelled';
+  totalHT: number;
+  totalTTC: number;
+  createdAt: Date;
+  quoteId?: string;
+  paymentMethod?: string;
+  paymentDate?: string;
+  advanceAmount?: number;
+  advancePercent?: number;
+  advanceDate?: string;
+  vatRate: number;
+}
 
 interface InvoiceContextType {
   invoices: Invoice[];
-  isLoading: boolean;
-  createInvoice: (invoice: CreateInvoiceInput) => Promise<string>;
-  updateInvoice: (id: string, invoice: UpdateInvoiceInput) => Promise<void>;
+  addInvoice: (invoice: Omit<Invoice, 'id' | 'number' | 'createdAt'>) => Promise<Invoice>;
+  updateInvoice: (id: string, invoice: Partial<Omit<Invoice, 'id' | 'number' | 'createdAt'>>) => Promise<Invoice>;
   deleteInvoice: (id: string) => Promise<void>;
-  archiveInvoice: (id: string) => Promise<void>;
-  getInvoice: (id: string) => Promise<Invoice | undefined>;
   getInvoiceById: (id: string) => Invoice | undefined;
-  fetchInvoices: () => Promise<void>;
-  createInvoiceFromQuote: (quoteId: string, dueDate: string) => Promise<CreateInvoiceInput>;
-  addInvoice: (invoice: CreateInvoiceInput) => Promise<string>;
+  createInvoiceFromQuote: (quoteId: string, dueDate: string) => Promise<Invoice>;
+  addAdvancePayment: (id: string, data: {amount?: number, percent?: number}) => Promise<Invoice>;
 }
 
-// Note: This context is no longer directly used by components
-// It's kept for backward compatibility only
 const InvoiceContext = createContext<InvoiceContextType | undefined>(undefined);
 
-// This provider is now replaced by InvoiceProvider from InvoiceProvider.tsx
-export const InvoiceProvider = ({ children }: { children: React.ReactNode }) => {
-  const [invoices, setInvoices] = useState<Invoice[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const navigate = useNavigate();
-  const { getQuoteById } = useQuote();
+export const InvoiceProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { toast } = useToast();
   const { generateNumber } = useNumbering();
-
+  const { getQuoteById, updateQuote } = useQuote();
+  const [invoices, setInvoices] = useState<Invoice[]>([]);
+  
+  // Load invoices from localStorage on initial render
   useEffect(() => {
-    fetchInvoices();
+    const storedInvoices = localStorage.getItem('invoices');
+    if (storedInvoices) {
+      try {
+        // Parse dates properly
+        const parsedInvoices = JSON.parse(storedInvoices, (key, value) => {
+          if (key === 'createdAt') return new Date(value);
+          return value;
+        });
+        setInvoices(parsedInvoices);
+      } catch (error) {
+        console.error('Error parsing invoices from localStorage:', error);
+        setInvoices([]);
+      }
+    }
   }, []);
+  
+  // Save invoices to localStorage whenever they change
+  useEffect(() => {
+    localStorage.setItem('invoices', JSON.stringify(invoices));
+  }, [invoices]);
 
-  const fetchInvoices = async () => {
-    setIsLoading(true);
+  const addInvoice = async (invoiceData: Omit<Invoice, 'id' | 'number' | 'createdAt'>): Promise<Invoice> => {
     try {
-      console.log("InvoiceContext: Fetching invoices...");
-      // The service will automatically filter by the user's enterpriseId
-      // using the userDataService instead of localStorage
-      const fetchedInvoices = await invoiceService.getAllInvoices();
-      console.log(`InvoiceContext: Fetched ${fetchedInvoices.length} invoices for enterprise`);
-      setInvoices(fetchedInvoices);
-    } catch (error) {
-      console.error("Error fetching invoices:", error);
-      toast("Erreur", {
-        description: error instanceof Error ? error.message : "Impossible de charger les factures."
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const createInvoiceFromQuote = async (quoteId: string, dueDate: string): Promise<CreateInvoiceInput> => {
-    const quote = getQuoteById(quoteId);
-    
-    if (!quote) {
-      toast.error("Quote not found");
-      throw new Error("Quote not found");
-    }
-    
-    // Generate a temporary invoice number, this will be replaced with a real one on save
-    const tempNumber = `TEMP-${new Date().getTime()}`;
-    
-    const invoiceData: CreateInvoiceInput = {
-      clientId: quote.clientId,
-      date: new Date().toISOString().slice(0, 10),
-      dueDate, // use the provided due date
-      number: tempNumber,
-      status: 'draft',
-      items: quote.items,
-      totalHT: quote.totalHT || 0,
-      totalTTC: quote.totalTTC || 0,
-      notes: quote.notes,
-      quoteId: quote.id,
-      quoteRef: quote.number,
-    };
-    
-    return invoiceData;
-  };
-
-  const createInvoice = async (invoice: CreateInvoiceInput): Promise<string> => {
-    setIsLoading(true);
-    
-    try {
-      // Validate that the client exists
-      try {
-        await clientService.getClient(invoice.clientId);
-      } catch (error) {
-        console.error("Error verifying client:", error);
-        throw new Error("Client not found");
-      }
-
-      let documentNumber = '';
-      try {
-        console.log("Generating invoice number using numbering service");
-        documentNumber = await generateNumber('Invoice');
-        console.log("Generated invoice number:", documentNumber);
-      } catch (error) {
-        console.error("Error generating invoice number:", error);
-        documentNumber = `FACT-${new Date().getFullYear()}-${Math.floor(Math.random() * 10000)}`;
-        console.log("Using fallback invoice number:", documentNumber);
-      }
+      // Generate a unique invoice number using the numbering system
+      const invoiceNumber = generateNumber('Invoice');
       
-      const invoiceWithNumber = {
-        ...invoice,
-        number: documentNumber, // Ensure number is set
-        createdAt: new Date().toISOString()
+      const newInvoice: Invoice = {
+        id: Date.now().toString(),
+        number: invoiceNumber,
+        createdAt: new Date(),
+        ...invoiceData,
+        description: invoiceData.description || "",
       };
-      
-      console.log("Creating invoice with data:", invoiceWithNumber);
-      const newInvoice = await invoiceService.createInvoice(invoiceWithNumber);
-      console.log("Received new invoice from server:", newInvoice);
       
       setInvoices(prev => [...prev, newInvoice]);
       
-      toast("Facture créée", {
-        description: `La facture ${newInvoice.number} a été créée avec succès.`,
+      toast({
+        title: "Facture créée",
+        description: `La facture ${invoiceNumber} a été créée avec succès.`,
       });
       
-      return newInvoice.id;
+      return newInvoice;
     } catch (error) {
-      console.error("Error creating invoice:", error);
-      toast("Erreur", {
-        description: error instanceof Error ? error.message : "Impossible de créer la facture.",
+      console.error('Error adding invoice:', error);
+      toast({
+        variant: "destructive",
+        title: "Erreur",
+        description: "Impossible de créer la facture.",
       });
-      return '';
-    } finally {
-      setIsLoading(false);
+      throw error;
     }
   };
 
-  const addInvoice = async (invoice: CreateInvoiceInput): Promise<string> => {
-    return createInvoice(invoice);
-  };
-
-  const updateInvoice = async (id: string, invoice: UpdateInvoiceInput) => {
-    setIsLoading(true);
-    
+  const updateInvoice = async (
+    id: string, 
+    invoiceData: Partial<Omit<Invoice, 'id' | 'number' | 'createdAt'>>
+  ): Promise<Invoice> => {
     try {
-      await invoiceService.updateInvoice(id, invoice);
+      let updatedInvoice: Invoice | undefined;
       
-      setInvoices(prev => {
-        const updatedInvoices = prev.map(i => {
-          if (i.id === id) {
-            return { ...i, ...invoice } as Invoice;
-          }
-          return i;
-        });
-        return updatedInvoices;
-      });
-      
-      toast("Facture mise à jour", {
-        description: "La facture a été mise à jour avec succès."
-      });
-      
-      navigate('/invoices');
-    } catch (error) {
-      console.error("Error updating invoice:", error);
-      toast("Erreur", {
-        description: error instanceof Error ? error.message : "Impossible de mettre à jour la facture."
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const archiveInvoice = async (id: string) => {
-    setIsLoading(true);
-    
-    try {
-      await invoiceService.archiveInvoice(id);
-      
-      setInvoices(prev => {
-        const updatedInvoices = prev.map(invoice => {
+      setInvoices(prev => 
+        prev.map(invoice => {
           if (invoice.id === id) {
-            return { ...invoice, archived: true, status: 'archived' as const };
+            updatedInvoice = { ...invoice, ...invoiceData };
+            return updatedInvoice;
           }
           return invoice;
-        });
-        return updatedInvoices;
+        })
+      );
+      
+      if (!updatedInvoice) {
+        throw new Error('Invoice not found');
+      }
+      
+      toast({
+        title: "Facture mise à jour",
+        description: `La facture ${updatedInvoice.number} a été mise à jour avec succès.`,
       });
       
-      toast("Facture archivée", {
-        description: "La facture a été archivée avec succès."
-      });
+      return updatedInvoice;
     } catch (error) {
-      console.error("Error archiving invoice:", error);
-      toast("Erreur", {
-        description: error instanceof Error ? error.message : "Impossible d'archiver la facture."
+      console.error('Error updating invoice:', error);
+      toast({
+        variant: "destructive",
+        title: "Erreur",
+        description: "Impossible de mettre à jour la facture.",
       });
-    } finally {
-      setIsLoading(false);
+      throw error;
     }
   };
 
-  const deleteInvoice = async (id: string) => {
-    setIsLoading(true);
-    
+  const addAdvancePayment = async (
+    id: string,
+    data: {amount?: number, percent?: number}
+  ): Promise<Invoice> => {
     try {
-      await invoiceService.deleteInvoice(id);
+      const invoice = invoices.find(invoice => invoice.id === id);
+      
+      if (!invoice) {
+        throw new Error('Invoice not found');
+      }
+      
+      // Can't add advance to paid invoices
+      if (invoice.status === 'paid') {
+        throw new Error('Cannot add advance to paid invoice');
+      }
+      
+      const updatedInvoice = await updateInvoice(id, {
+        advanceAmount: data.amount,
+        advancePercent: data.percent,
+        advanceDate: new Date().toISOString().split('T')[0],
+        // If advance is 100% of the invoice, mark as paid
+        status: data.percent === 100 || data.amount === invoice.totalTTC ? 'paid' : invoice.status,
+      });
+      
+      toast({
+        title: "Avance enregistrée",
+        description: `L'avance a été enregistrée avec succès sur la facture ${invoice.number}.`,
+      });
+      
+      return updatedInvoice;
+    } catch (error) {
+      console.error('Error adding advance payment:', error);
+      toast({
+        variant: "destructive",
+        title: "Erreur",
+        description: "Impossible d'enregistrer l'avance sur la facture.",
+      });
+      throw error;
+    }
+  };
+
+  const deleteInvoice = async (id: string): Promise<void> => {
+    try {
+      const invoiceToDelete = invoices.find(invoice => invoice.id === id);
+      
+      if (!invoiceToDelete) {
+        throw new Error('Invoice not found');
+      }
       
       setInvoices(prev => prev.filter(invoice => invoice.id !== id));
       
-      toast("Facture supprimée", {
-        description: "La facture a été supprimée avec succès."
+      toast({
+        title: "Facture supprimée",
+        description: `La facture ${invoiceToDelete.number} a été supprimée avec succès.`,
       });
     } catch (error) {
-      console.error("Error deleting invoice:", error);
-      toast("Erreur", {
-        description: error instanceof Error ? error.message : "Impossible de supprimer la facture."
+      console.error('Error deleting invoice:', error);
+      toast({
+        variant: "destructive",
+        title: "Erreur",
+        description: "Impossible de supprimer la facture.",
       });
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const getInvoice = async (id: string): Promise<Invoice | undefined> => {
-    setIsLoading(true);
-    
-    try {
-      const invoice = await invoiceService.getInvoice(id);
-      return invoice;
-    } catch (error) {
-      console.error("Error getting invoice:", error);
-      toast("Erreur", {
-        description: error instanceof Error ? error.message : "Impossible de charger la facture."
-      });
-      return undefined;
-    } finally {
-      setIsLoading(false);
+      throw error;
     }
   };
 
   const getInvoiceById = (id: string): Invoice | undefined => {
-    // First try to find it in already loaded invoices
-    const invoice = invoices.find(invoice => invoice.id === id);
-    
-    if (invoice) {
-      return invoice;
-    }
-    
-    // If not found and we're not already loading, trigger a fetch
-    if (!isLoading) {
-      // Set loading to true to prevent multiple simultaneous fetches
-      setIsLoading(true);
+    return invoices.find(invoice => invoice.id === id);
+  };
+
+  const createInvoiceFromQuote = async (quoteId: string, dueDate: string): Promise<Invoice> => {
+    try {
+      const quote = getQuoteById(quoteId);
       
-      // Try to fetch it from the server
-      invoiceService.getInvoice(id)
-        .then(fetchedInvoice => {
-          // Add the fetched invoice to our state
-          setInvoices(prev => {
-            // Check if it's already in the array (might have been added while we were fetching)
-            const alreadyExists = prev.some(i => i.id === fetchedInvoice.id);
-            if (alreadyExists) {
-              return prev.map(i => i.id === fetchedInvoice.id ? fetchedInvoice : i);
-            } else {
-              return [...prev, fetchedInvoice];
-            }
-          });
-        })
-        .catch(error => {
-          console.error("Error fetching invoice by ID:", error);
-        })
-        .finally(() => {
-          setIsLoading(false);
-        });
+      if (!quote) {
+        throw new Error('Quote not found');
+      }
+      
+      // Create new invoice from quote data with proper date formatting
+      const newInvoice = await addInvoice({
+        clientId: quote.clientId,
+        date: new Date().toISOString().split('T')[0], // Ensures YYYY-MM-DD format
+        dueDate,
+        items: quote.items,
+        notes: quote.notes,
+        description: quote.description || "",
+        status: 'draft',
+        totalHT: quote.totalHT,
+        totalTTC: quote.totalTTC,
+        quoteId: quote.id,
+        vatRate: quote.vatRate
+      });
+      
+      // Update quote status to accepted
+      await updateQuote(quoteId, { status: 'accepted' });
+      
+      toast({
+        title: "Facture créée depuis devis",
+        description: `La facture ${newInvoice.number} a été créée avec succès à partir du devis ${quote.number}.`,
+      });
+      
+      return newInvoice;
+    } catch (error) {
+      console.error('Error creating invoice from quote:', error);
+      toast({
+        variant: "destructive",
+        title: "Erreur",
+        description: "Impossible de créer la facture à partir du devis.",
+      });
+      throw error;
     }
-    
-    // We return undefined here, but the UI should handle showing a loading state
-    // until the data is fetched and the component re-renders
-    return undefined;
   };
 
   return (
-    <InvoiceContext.Provider
-      value={{
-        invoices,
-        isLoading,
-        createInvoice,
-        updateInvoice,
+    <InvoiceContext.Provider 
+      value={{ 
+        invoices, 
+        addInvoice, 
+        updateInvoice, 
         deleteInvoice,
-        archiveInvoice,
-        getInvoice,
         getInvoiceById,
-        fetchInvoices,
         createInvoiceFromQuote,
-        addInvoice
+        addAdvancePayment
       }}
     >
       {children}
@@ -308,13 +273,12 @@ export const InvoiceProvider = ({ children }: { children: React.ReactNode }) => 
   );
 };
 
-// This hook is no longer directly used
-// It's replaced by useInvoice from InvoiceProvider.tsx
-// But we keep it for backward compatibility
-const _useInvoiceLegacy = () => {
+export const useInvoice = () => {
   const context = useContext(InvoiceContext);
+  
   if (context === undefined) {
-    throw new Error('useInvoice must be used within a InvoiceProvider');
+    throw new Error('useInvoice must be used within an InvoiceProvider');
   }
+  
   return context;
 };

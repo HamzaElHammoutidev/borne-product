@@ -1,10 +1,21 @@
+
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
-import { PlusCircle, Edit, Trash2 } from 'lucide-react';
+import { PlusCircle, Search, Edit, User } from 'lucide-react';
 
 import DashboardLayout from '@/components/DashboardLayout';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import {
   Dialog,
   DialogContent,
@@ -12,33 +23,26 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
-import { Client, useClients } from '@/context/ClientProvider';
+import { Client, useClient } from '@/context/ClientContext';
 import ClientForm from '@/components/ClientForm';
-import { DataTable, Column, Action } from '@/components/ui/data-table';
-import { toast } from 'sonner';
-import { useTranslation } from '@/context/TranslationContext';
 
 const ClientManagement = () => {
-  const { clients, isLoading, deleteClient } = useClients();
-  const { t, language } = useTranslation();
+  const { clients, isLoading } = useClient();
+  const [searchTerm, setSearchTerm] = useState('');
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [selectedClient, setSelectedClient] = useState<Client | null>(null);
+  const navigate = useNavigate();
+
+  // Filter clients based on search term
+  const filteredClients = clients.filter(client => 
+    client.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
+    client.ice?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    client.email?.toLowerCase().includes(searchTerm.toLowerCase())
+  );
 
   const handleEditClient = (client: Client) => {
     setSelectedClient(client);
     setIsFormOpen(true);
-  };
-
-  const handleDeleteClient = async (client: Client) => {
-    if (window.confirm(t('clients.confirmDelete', { name: client.name }))) {
-      try {
-        await deleteClient(client.id);
-        toast.success(t('clients.deleteSuccess'));
-      } catch (error) {
-        console.error('Error deleting client:', error);
-        toast.error(t('clients.deleteError'));
-      }
-    }
   };
 
   const handleCloseForm = () => {
@@ -46,87 +50,22 @@ const ClientManagement = () => {
     setIsFormOpen(false);
   };
 
-  // Get the appropriate date-fns locale based on the current language
-  const getLocale = () => {
-    switch (language) {
-      case 'fr':
-        return fr;
-      // Add other locales as needed
-      default:
-        return undefined;
-    }
-  };
-
-  // Define columns for the DataTable
-  const columns: Column<Client>[] = [
-    {
-      header: t('clients.name'),
-      accessorKey: 'name',
-      sortable: true,
-    },
-    {
-      header: t('clients.createdAt'),
-      accessorKey: 'createdAt',
-      cell: (row) => format(new Date(row.createdAt), 'dd MMMM yyyy', { locale: getLocale() }),
-      sortable: true,
-    },
-    {
-      header: t('clients.ice'),
-      accessorKey: 'ice',
-      cell: (row) => row.ice || '-',
-      sortable: true,
-    },
-    {
-      header: t('clients.rc'),
-      accessorKey: 'rc',
-      cell: (row) => row.rc || '-',
-    },
-    {
-      header: t('clients.address'),
-      accessorKey: 'address',
-      cell: (row) => (
-        <div className="max-w-[200px] truncate">
-          {row.address || '-'}
-        </div>
-      ),
-    },
-    {
-      header: t('clients.email'),
-      accessorKey: 'email',
-      cell: (row) => row.email || '-',
-    },
-  ];
-
-  // Define actions for the DataTable
-  const actions: Action<Client>[] = [
-    {
-      label: t('common.edit'),
-      onClick: handleEditClient,
-      icon: <Edit className="h-4 w-4" />,
-    },
-    {
-      label: t('common.delete'),
-      onClick: handleDeleteClient,
-      icon: <Trash2 className="h-4 w-4" />,
-    },
-  ];
-
   return (
     <DashboardLayout>
       <div className="container mx-auto py-6">
         <div className="flex justify-between items-center mb-6">
-          <h1 className="text-3xl font-bold">{t('common.clients')}</h1>
+          <h1 className="text-3xl font-bold">Gestion des Clients</h1>
           <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
             <DialogTrigger asChild>
               <Button onClick={() => setSelectedClient(null)}>
                 <PlusCircle className="mr-2 h-4 w-4" />
-                {t('clients.newClient')}
+                Nouveau Client
               </Button>
             </DialogTrigger>
             <DialogContent className="sm:max-w-[600px]">
               <DialogHeader>
                 <DialogTitle>
-                  {selectedClient ? t('clients.editClient') : t('clients.newClient')}
+                  {selectedClient ? 'Modifier le Client' : 'Ajouter un Client'}
                 </DialogTitle>
               </DialogHeader>
               <ClientForm client={selectedClient} onClose={handleCloseForm} />
@@ -134,18 +73,74 @@ const ClientManagement = () => {
           </Dialog>
         </div>
 
-        <div className="bg-card rounded-lg shadow-sm p-4">
-          <DataTable
-            data={clients}
-            columns={columns}
-            actions={actions}
-            isLoading={isLoading}
-            searchable={true}
-            searchPlaceholder={t('clients.searchPlaceholder')}
-            pagination={true}
-            pageSize={10}
-            keyExtractor={(row) => row.id}
-          />
+        <div className="bg-card rounded-lg shadow-sm">
+          <div className="p-4 border-b">
+            <div className="relative">
+              <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Rechercher par nom, ICE, ou email..."
+                className="pl-10"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
+            </div>
+          </div>
+
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Nom</TableHead>
+                  <TableHead>Date de création</TableHead>
+                  <TableHead>ICE</TableHead>
+                  <TableHead>RC</TableHead>
+                  <TableHead>Adresse</TableHead>
+                  <TableHead>Email</TableHead>
+                  <TableHead>Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {isLoading ? (
+                  <TableRow>
+                    <TableCell colSpan={7} className="text-center py-8">
+                      Chargement des clients...
+                    </TableCell>
+                  </TableRow>
+                ) : filteredClients.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={7} className="text-center py-8">
+                      Aucun client trouvé
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  filteredClients.map((client) => (
+                    <TableRow key={client.id}>
+                      <TableCell className="font-medium">{client.name}</TableCell>
+                      <TableCell>
+                        {format(client.createdAt, 'dd MMMM yyyy', { locale: fr })}
+                      </TableCell>
+                      <TableCell>{client.ice || '-'}</TableCell>
+                      <TableCell>{client.rc || '-'}</TableCell>
+                      <TableCell className="max-w-[200px] truncate">
+                        {client.address || '-'}
+                      </TableCell>
+                      <TableCell>{client.email || '-'}</TableCell>
+                      <TableCell>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => handleEditClient(client)}
+                        >
+                          <Edit className="h-4 w-4" />
+                          <span className="sr-only">Modifier</span>
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </div>
         </div>
       </div>
     </DashboardLayout>

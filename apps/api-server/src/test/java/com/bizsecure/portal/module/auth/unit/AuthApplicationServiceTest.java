@@ -20,11 +20,13 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.core.userdetails.UserDetails;
 
 import java.time.LocalDateTime;
+import java.util.Collections;
 import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
@@ -45,6 +47,11 @@ public class AuthApplicationServiceTest {
     @BeforeEach
     void setUp() {
         authService = new AuthApplicationService(userRepository, jwtService, validationService);
+        ValidationService.ValidationResult validResult =
+                new ValidationService.ValidationResult(true, Collections.emptyList());
+        when(validationService.validateEmail(anyString(), anyString())).thenReturn(validResult);
+        when(validationService.validatePassword(anyString(), anyString())).thenReturn(validResult);
+        when(validationService.validateName(anyString(), anyString())).thenReturn(validResult);
     }
 
     @Test
@@ -125,7 +132,8 @@ public class AuthApplicationServiceTest {
 
         RegisterRequest request = new RegisterRequest(email, password, name, businessName);
         
-        when(userRepository.findByEmail(any(Email.class))).thenReturn(Optional.empty());
+        when(userRepository.existsByEmail(any(Email.class))).thenReturn(false);
+        when(userRepository.hasAnyUsers()).thenReturn(false);
         when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(jwtService.generateToken(any(UserDetails.class), any())).thenReturn(token);
 
@@ -138,7 +146,9 @@ public class AuthApplicationServiceTest {
         assertNotNull(response.getUser());
         assertEquals(email, response.getUser().getEmail());
         assertEquals(name, response.getUser().getName());
-        verify(userRepository).findByEmail(any(Email.class));
+        assertEquals(UserRole.ADMIN.getValue(), response.getUser().getRole());
+        verify(userRepository).existsByEmail(any(Email.class));
+        verify(userRepository).hasAnyUsers();
         verify(userRepository).save(any(User.class));
     }
 
@@ -149,17 +159,17 @@ public class AuthApplicationServiceTest {
         String password = "Password123";
         String name = "Test User";
         
-        User existingUser = createTestUser(email, "hashed_password");
         RegisterRequest request = new RegisterRequest(email, password, name, null);
 
-        when(userRepository.findByEmail(any(Email.class))).thenReturn(Optional.of(existingUser));
+        when(userRepository.existsByEmail(any(Email.class))).thenReturn(true);
 
         // When & Then
         assertThrows(IllegalArgumentException.class, () -> {
             authService.register(request);
         });
-        
-        verify(userRepository).findByEmail(any(Email.class));
+
+        verify(userRepository).existsByEmail(any(Email.class));
+        verify(userRepository, never()).hasAnyUsers();
         verify(userRepository, never()).save(any(User.class));
     }
 
@@ -169,16 +179,47 @@ public class AuthApplicationServiceTest {
         String invalidEmail = "invalid-email";
         String password = "Password123";
         String name = "Test User";
-        
+
         RegisterRequest request = new RegisterRequest(invalidEmail, password, name, null);
+
+        ValidationService.ValidationResult invalidResult =
+                new ValidationService.ValidationResult(false, Collections.emptyList());
+        when(validationService.validateEmail(eq(invalidEmail), anyString())).thenReturn(invalidResult);
 
         // When & Then
         assertThrows(IllegalArgumentException.class, () -> {
             authService.register(request);
         });
-        
-        verify(userRepository, never()).findByEmail(any(Email.class));
+
+        verify(userRepository, never()).existsByEmail(any(Email.class));
+        verify(userRepository, never()).hasAnyUsers();
         verify(userRepository, never()).save(any(User.class));
+    }
+
+    @Test
+    void testRegistrationAssignsUserRoleWhenUsersExist() {
+        // Given
+        String email = "anotheruser@example.com";
+        String password = "AnotherPassword123";
+        String name = "Another User";
+        String token = "jwt-token";
+
+        RegisterRequest request = new RegisterRequest(email, password, name, null);
+
+        when(userRepository.existsByEmail(any(Email.class))).thenReturn(false);
+        when(userRepository.hasAnyUsers()).thenReturn(true);
+        when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(jwtService.generateToken(any(UserDetails.class), any())).thenReturn(token);
+
+        // When
+        AuthResponse response = authService.register(request);
+
+        // Then
+        assertNotNull(response);
+        assertEquals(UserRole.USER.getValue(), response.getUser().getRole());
+        verify(userRepository).existsByEmail(any(Email.class));
+        verify(userRepository).hasAnyUsers();
+        verify(userRepository).save(any(User.class));
     }
 
     private User createTestUser(String email, String hashedPassword) {

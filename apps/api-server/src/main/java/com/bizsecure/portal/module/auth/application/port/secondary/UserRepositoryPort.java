@@ -17,6 +17,7 @@ public interface UserRepositoryPort {
     List<User> findByRole(String role);
     void deleteById(UUID id);
     long countByBusinessId(UUID businessId);
+    boolean hasAnyUsers();
     void deleteAll();
 }
 

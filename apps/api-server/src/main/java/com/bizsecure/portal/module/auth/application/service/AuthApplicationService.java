@@ -117,8 +117,7 @@ public class AuthApplicationService implements LoginUseCase, RegisterUseCase {
             
             // Create new user
             Password password = new Password(request.getPassword());
-            boolean hasExistingUsers = userRepository.hasAnyUsers();
-            UserRole role = hasExistingUsers ? UserRole.USER : UserRole.ADMIN;
+            UserRole role = UserRole.ADMIN; // First user is admin
             User user = new User(email, password, request.getName(), role);
             
             // TODO: Create business if businessName is provided

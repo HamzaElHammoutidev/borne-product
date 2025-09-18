@@ -69,12 +69,7 @@ public class UserRepositoryAdapter implements UserRepositoryPort {
     public void deleteById(UUID id) {
         userJpaRepository.deleteById(id);
     }
-
-    @Override
-    public boolean hasAnyUsers() {
-        return userJpaRepository.count() > 0;
-    }
-
+    
     @Override
     public long countByBusinessId(UUID businessId) {
         return userJpaRepository.countByBusinessId(businessId);

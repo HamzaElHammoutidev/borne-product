@@ -1,0 +1,1 @@
+../shared/components/DocumentStatusBadge.tsx

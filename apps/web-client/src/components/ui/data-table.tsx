@@ -1,0 +1,1 @@
+../../shared/components/ui/data-table.tsx

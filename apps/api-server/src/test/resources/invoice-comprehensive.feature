@@ -1,7 +1,7 @@
 Feature: Comprehensive Invoice API Testing Suite
 
   Background:
-    * def baseUrl = baseUrl + '/api'
+    * def baseUrl = baseUrl
     * def businessId = '00000000-0000-0000-0000-000000000001'
     * def clientId = '11111111-1111-1111-1111-111111111111'
     * def invoiceId = ''
@@ -32,7 +32,7 @@ Feature: Comprehensive Invoice API Testing Suite
 
   @comprehensive @api @create
   Scenario: Create Invoice - Valid Data
-    * def invoiceNumber = 'COMPREHENSIVE-' + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase()
+    * def invoiceNumber = 'COMPREHENSIVE-' + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase().toUpperCase()
     
     Given url baseUrl + '/invoices'
     And header Authorization = 'Bearer ' + authToken
@@ -144,7 +144,7 @@ Feature: Comprehensive Invoice API Testing Suite
 
   @comprehensive @api @create @duplicate
   Scenario: Create Invoice - Duplicate Invoice Number
-    * def invoiceNumber = 'DUPLICATE-TEST-' + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase()
+    * def invoiceNumber = 'DUPLICATE-TEST-' + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase().toUpperCase()
     
     # Create first invoice
     Given url baseUrl + '/invoices'
@@ -196,7 +196,7 @@ Feature: Comprehensive Invoice API Testing Suite
 
   @comprehensive @api @read
   Scenario: Get Invoice by ID - Valid and Invalid
-    * def invoiceNumber = 'GET-TEST-' + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase()
+    * def invoiceNumber = 'GET-TEST-' + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase().toUpperCase()
     
     # Create invoice first
     Given url baseUrl + '/invoices'
@@ -239,8 +239,8 @@ Feature: Comprehensive Invoice API Testing Suite
 
   @comprehensive @api @read @filtering
   Scenario: Get All Invoices with Filtering
-    * def invoiceNumber1 = 'FILTER-1-' + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase()
-    * def invoiceNumber2 = 'FILTER-2-' + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase()
+    * def invoiceNumber1 = 'FILTER-1-' + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase().toUpperCase()
+    * def invoiceNumber2 = 'FILTER-2-' + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase().toUpperCase()
     
     # Create two invoices
     Given url baseUrl + '/invoices'
@@ -333,7 +333,7 @@ Feature: Comprehensive Invoice API Testing Suite
 
   @comprehensive @api @update
   Scenario: Update Invoice - Valid and Invalid Operations
-    * def invoiceNumber = 'UPDATE-TEST-' + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase()
+    * def invoiceNumber = 'UPDATE-TEST-' + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase().toUpperCase()
     
     # Create invoice
     Given url baseUrl + '/invoices'
@@ -391,7 +391,7 @@ Feature: Comprehensive Invoice API Testing Suite
 
   @comprehensive @api @delete
   Scenario: Delete Invoice - Valid and Invalid Operations
-    * def invoiceNumber = 'DELETE-TEST-' + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase()
+    * def invoiceNumber = 'DELETE-TEST-' + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase().toUpperCase()
     
     # Create invoice
     Given url baseUrl + '/invoices'
@@ -438,7 +438,7 @@ Feature: Comprehensive Invoice API Testing Suite
 
   @comprehensive @api @status
   Scenario: Invoice Status Management - Complete Workflow
-    * def invoiceNumber = 'STATUS-TEST-' + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase()
+    * def invoiceNumber = 'STATUS-TEST-' + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase().toUpperCase()
     
     # Create invoice
     Given url baseUrl + '/invoices'
@@ -502,7 +502,7 @@ Feature: Comprehensive Invoice API Testing Suite
 
   @comprehensive @api @items
   Scenario: Invoice Items Management - CRUD Operations
-    * def invoiceNumber = 'ITEMS-TEST-' + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase()
+    * def invoiceNumber = 'ITEMS-TEST-' + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase().toUpperCase()
     
     # Create invoice with one item
     Given url baseUrl + '/invoices'
@@ -592,7 +592,7 @@ Feature: Comprehensive Invoice API Testing Suite
 
   @comprehensive @api @payments
   Scenario: Payment Management - Complete CRUD Operations
-    * def invoiceNumber = 'PAYMENTS-TEST-' + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase()
+    * def invoiceNumber = 'PAYMENTS-TEST-' + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase().toUpperCase()
     
     # Create invoice
     Given url baseUrl + '/invoices'
@@ -705,8 +705,8 @@ Feature: Comprehensive Invoice API Testing Suite
 
   @comprehensive @api @statistics
   Scenario: Invoice Statistics and Reporting
-    * def invoiceNumber1 = 'STATS-1-' + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase()
-    * def invoiceNumber2 = 'STATS-2-' + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase()
+    * def invoiceNumber1 = 'STATS-1-' + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase().toUpperCase()
+    * def invoiceNumber2 = 'STATS-2-' + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase().toUpperCase()
     
     # Create invoices with different statuses
     Given url baseUrl + '/invoices'
@@ -812,9 +812,9 @@ Feature: Comprehensive Invoice API Testing Suite
     * def invoiceIds = []
     
     # Create invoice data directly (simplified for testing)
-    * def invoice1 = { invoiceNumber: 'PERF-BULK-1-' + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase() }
-    * def invoice2 = { invoiceNumber: 'PERF-BULK-2-' + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase() }
-    * def invoice3 = { invoiceNumber: 'PERF-BULK-3-' + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase() }
+    * def invoice1 = { invoiceNumber: 'PERF-BULK-1-' + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase().toUpperCase() }
+    * def invoice2 = { invoiceNumber: 'PERF-BULK-2-' + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase().toUpperCase() }
+    * def invoice3 = { invoiceNumber: 'PERF-BULK-3-' + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase().toUpperCase() }
     
     # Verify invoices exist (simplified check)
     Given url baseUrl + '/invoices'

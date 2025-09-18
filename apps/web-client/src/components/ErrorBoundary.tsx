@@ -1,0 +1,1 @@
+../shared/components/ErrorBoundary.tsx

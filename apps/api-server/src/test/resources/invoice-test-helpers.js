@@ -2,7 +2,7 @@
 // This file contains JavaScript functions used in Karate tests
 
 function createInvoice(invoiceNum) {
-  var invoiceNumber = 'PERF-BULK-' + invoiceNum + '-' + java.util.UUID.randomUUID().toString().substring(0, 8);
+  var invoiceNumber = 'PERF-BULK-' + invoiceNum + '-' + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase();
   return {
     invoiceNumber: invoiceNumber,
     clientId: '11111111-1111-1111-1111-111111111111'
@@ -10,7 +10,7 @@ function createInvoice(invoiceNum) {
 }
 
 function createInvoiceWithStatus(invoiceNum, status) {
-  var invoiceNumber = 'STATS-' + invoiceNum + '-' + java.util.UUID.randomUUID().toString().substring(0, 8);
+  var invoiceNumber = 'STATS-' + invoiceNum + '-' + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase();
   return {
     invoiceNumber: invoiceNumber,
     clientId: '11111111-1111-1111-1111-111111111111',
@@ -70,7 +70,7 @@ function generateTestPaymentData(amount) {
     amount: amount,
     paymentDate: "2024-01-20",
     paymentMethod: "BANK_TRANSFER",
-    reference: "PAY-" + java.util.UUID.randomUUID().toString().substring(0, 8)
+    reference: "PAY-" + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase()
   };
 }
 

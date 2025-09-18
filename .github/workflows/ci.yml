@@ -1,0 +1,428 @@
+name: Continuous Integration
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main, develop ]
+
+env:
+  NODE_VERSION: '18'
+  JAVA_VERSION: '17'
+
+jobs:
+  code-quality:
+    name: Code Quality Checks
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+    
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ env.NODE_VERSION }}
+        cache: 'npm'
+    
+    - name: Install dependencies
+      run: npm ci
+    
+    - name: Lint frontend code
+      run: npm run lint --workspace=@bizsecure/web-client
+    
+    - name: TypeScript type check
+      run: npm run typecheck --workspace=@bizsecure/web-client
+    
+    - name: Setup Java
+      uses: actions/setup-java@v4
+      with:
+        java-version: ${{ env.JAVA_VERSION }}
+        distribution: 'temurin'
+        cache: 'maven'
+    
+    - name: Lint backend code (Checkstyle)
+      run: |
+        cd apps/api-server
+        ./mvnw checkstyle:check
+    
+    - name: Security scan (frontend)
+      run: npm audit --audit-level=high --workspace=@bizsecure/web-client
+    
+    - name: Security scan (backend)
+      run: |
+        cd apps/api-server
+        ./mvnw org.owasp:dependency-check-maven:check
+
+  frontend-tests:
+    name: Frontend Tests
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+    
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ env.NODE_VERSION }}
+        cache: 'npm'
+    
+    - name: Install dependencies
+      run: npm ci
+    
+    - name: Run unit tests
+      run: npm run test --workspace=@bizsecure/web-client
+    
+    - name: Run tests with coverage
+      run: npm run test:coverage --workspace=@bizsecure/web-client
+    
+    - name: Upload coverage to Codecov
+      uses: codecov/codecov-action@v3
+      with:
+        file: apps/web-client/coverage/lcov.info
+        flags: frontend
+        name: frontend-coverage
+    
+    - name: Build frontend
+      run: npm run build --workspace=@bizsecure/web-client
+    
+    - name: Upload build artifacts
+      uses: actions/upload-artifact@v3
+      with:
+        name: frontend-build
+        path: apps/web-client/dist/
+        retention-days: 7
+
+  backend-tests:
+    name: Backend Tests
+    runs-on: ubuntu-latest
+    
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_DB: bizsecure_portal_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: admin
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+    
+    - name: Setup Java
+      uses: actions/setup-java@v4
+      with:
+        java-version: ${{ env.JAVA_VERSION }}
+        distribution: 'temurin'
+        cache: 'maven'
+    
+    - name: Run unit tests
+      run: |
+        cd apps/api-server
+        ./mvnw clean test -Dspring.profiles.active=test
+      env:
+        DB_URL: jdbc:postgresql://localhost:5432/bizsecure_portal_test
+        DB_USERNAME: postgres
+        DB_PASSWORD: admin
+    
+    - name: Run integration tests
+      run: |
+        cd apps/api-server
+        ./mvnw test -Dtest="**/*IntegrationTest" -Dspring.profiles.active=test
+      env:
+        DB_URL: jdbc:postgresql://localhost:5432/bizsecure_portal_test
+        DB_USERNAME: postgres
+        DB_PASSWORD: admin
+    
+    - name: Generate test coverage report
+      run: |
+        cd apps/api-server
+        ./mvnw jacoco:report
+    
+    - name: Upload coverage to Codecov
+      uses: codecov/codecov-action@v3
+      with:
+        file: apps/api-server/target/site/jacoco/jacoco.xml
+        flags: backend
+        name: backend-coverage
+    
+    - name: Build backend
+      run: |
+        cd apps/api-server
+        ./mvnw clean package -DskipTests
+    
+    - name: Upload build artifacts
+      uses: actions/upload-artifact@v3
+      with:
+        name: backend-build
+        path: apps/api-server/target/*.jar
+        retention-days: 7
+
+  e2e-tests:
+    name: End-to-End Tests
+    runs-on: ubuntu-latest
+    needs: [frontend-tests, backend-tests]
+    
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_DB: bizsecure_portal_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: admin
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+    
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ env.NODE_VERSION }}
+        cache: 'npm'
+    
+    - name: Setup Java
+      uses: actions/setup-java@v4
+      with:
+        java-version: ${{ env.JAVA_VERSION }}
+        distribution: 'temurin'
+        cache: 'maven'
+    
+    - name: Install dependencies
+      run: npm ci
+    
+    - name: Download frontend build
+      uses: actions/download-artifact@v3
+      with:
+        name: frontend-build
+        path: apps/web-client/dist/
+    
+    - name: Download backend build
+      uses: actions/download-artifact@v3
+      with:
+        name: backend-build
+        path: apps/api-server/target/
+    
+    - name: Start backend server
+      run: |
+        cd apps/api-server
+        java -jar target/*.jar &
+        echo $! > backend.pid
+      env:
+        DB_URL: jdbc:postgresql://localhost:5432/bizsecure_portal_test
+        DB_USERNAME: postgres
+        DB_PASSWORD: admin
+        SPRING_PROFILES_ACTIVE: test
+        SERVER_PORT: 3001
+    
+    - name: Start frontend server
+      run: |
+        cd apps/web-client
+        npm run preview &
+        echo $! > frontend.pid
+      env:
+        VITE_API_URL: http://localhost:3001/api
+    
+    - name: Wait for services
+      run: |
+        npx wait-on http://localhost:3001/api/health
+        npx wait-on http://localhost:4173
+    
+    - name: Install Playwright
+      run: |
+        cd apps/web-client
+        npx playwright install --with-deps
+    
+    - name: Run E2E tests
+      run: |
+        cd apps/web-client
+        npm run test:e2e
+    
+    - name: Upload test results
+      uses: actions/upload-artifact@v3
+      if: failure()
+      with:
+        name: playwright-report
+        path: apps/web-client/playwright-report/
+        retention-days: 7
+    
+    - name: Stop services
+      if: always()
+      run: |
+        if [ -f apps/api-server/backend.pid ]; then
+          kill $(cat apps/api-server/backend.pid) || true
+        fi
+        if [ -f apps/web-client/frontend.pid ]; then
+          kill $(cat apps/web-client/frontend.pid) || true
+        fi
+
+  security-scan:
+    name: Security Scanning
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+    
+    - name: Run Trivy vulnerability scanner
+      uses: aquasecurity/trivy-action@master
+      with:
+        scan-type: 'fs'
+        scan-ref: '.'
+        format: 'sarif'
+        output: 'trivy-results.sarif'
+    
+    - name: Upload Trivy scan results to GitHub Security tab
+      uses: github/codeql-action/upload-sarif@v2
+      if: always()
+      with:
+        sarif_file: 'trivy-results.sarif'
+    
+    - name: SonarCloud Scan
+      uses: SonarSource/sonarcloud-github-action@master
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+
+  docker-build:
+    name: Docker Build and Push
+    runs-on: ubuntu-latest
+    needs: [code-quality, frontend-tests, backend-tests]
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop'
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+    
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@v3
+    
+    - name: Login to Docker Registry
+      uses: docker/login-action@v3
+      with:
+        registry: ${{ vars.DOCKER_REGISTRY }}
+        username: ${{ secrets.DOCKER_USERNAME }}
+        password: ${{ secrets.DOCKER_PASSWORD }}
+    
+    - name: Extract metadata
+      id: meta
+      uses: docker/metadata-action@v5
+      with:
+        images: ${{ vars.DOCKER_REGISTRY }}/bizsecure/portal
+        tags: |
+          type=ref,event=branch
+          type=ref,event=pr
+          type=sha,prefix={{branch}}-
+          type=raw,value=latest,enable={{is_default_branch}}
+    
+    - name: Build and push Docker images
+      uses: docker/build-push-action@v5
+      with:
+        context: .
+        platforms: linux/amd64,linux/arm64
+        push: true
+        tags: ${{ steps.meta.outputs.tags }}
+        labels: ${{ steps.meta.outputs.labels }}
+        cache-from: type=gha
+        cache-to: type=gha,mode=max
+        build-args: |
+          BUILD_DATE=${{ fromJSON(steps.meta.outputs.json).labels['org.opencontainers.image.created'] }}
+          VCS_REF=${{ fromJSON(steps.meta.outputs.json).labels['org.opencontainers.image.revision'] }}
+          VERSION=${{ fromJSON(steps.meta.outputs.json).labels['org.opencontainers.image.version'] }}
+
+  deploy-staging:
+    name: Deploy to Staging
+    runs-on: ubuntu-latest
+    needs: [e2e-tests, docker-build]
+    if: github.ref == 'refs/heads/develop'
+    environment: staging
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+    
+    - name: Setup kubectl
+      uses: azure/setup-kubectl@v3
+      with:
+        version: 'latest'
+    
+    - name: Configure kubectl
+      run: |
+        echo "${{ secrets.KUBE_CONFIG_STAGING }}" | base64 -d > kubeconfig
+        echo "KUBECONFIG=kubeconfig" >> $GITHUB_ENV
+    
+    - name: Deploy to staging
+      run: |
+        kubectl set image deployment/bizsecure-portal-api api=${{ vars.DOCKER_REGISTRY }}/bizsecure/portal:develop-${{ github.sha }}
+        kubectl set image deployment/bizsecure-portal-web web=${{ vars.DOCKER_REGISTRY }}/bizsecure/portal:develop-${{ github.sha }}
+        kubectl rollout status deployment/bizsecure-portal-api
+        kubectl rollout status deployment/bizsecure-portal-web
+    
+    - name: Run smoke tests
+      run: |
+        sleep 30
+        curl -f ${{ vars.STAGING_URL }}/api/health || exit 1
+        curl -f ${{ vars.STAGING_URL }} || exit 1
+
+  deploy-production:
+    name: Deploy to Production
+    runs-on: ubuntu-latest
+    needs: [e2e-tests, docker-build]
+    if: github.ref == 'refs/heads/main'
+    environment: production
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+    
+    - name: Setup kubectl
+      uses: azure/setup-kubectl@v3
+      with:
+        version: 'latest'
+    
+    - name: Configure kubectl
+      run: |
+        echo "${{ secrets.KUBE_CONFIG_PRODUCTION }}" | base64 -d > kubeconfig
+        echo "KUBECONFIG=kubeconfig" >> $GITHUB_ENV
+    
+    - name: Deploy to production
+      run: |
+        kubectl set image deployment/bizsecure-portal-api api=${{ vars.DOCKER_REGISTRY }}/bizsecure/portal:main-${{ github.sha }}
+        kubectl set image deployment/bizsecure-portal-web web=${{ vars.DOCKER_REGISTRY }}/bizsecure/portal:main-${{ github.sha }}
+        kubectl rollout status deployment/bizsecure-portal-api --timeout=600s
+        kubectl rollout status deployment/bizsecure-portal-web --timeout=600s
+    
+    - name: Run smoke tests
+      run: |
+        sleep 60
+        curl -f ${{ vars.PRODUCTION_URL }}/api/health || exit 1
+        curl -f ${{ vars.PRODUCTION_URL }} || exit 1
+    
+    - name: Notify deployment success
+      if: success()
+      run: |
+        echo "Production deployment successful for commit ${{ github.sha }}"
+    
+    - name: Rollback on failure
+      if: failure()
+      run: |
+        kubectl rollout undo deployment/bizsecure-portal-api
+        kubectl rollout undo deployment/bizsecure-portal-web
+        exit 1

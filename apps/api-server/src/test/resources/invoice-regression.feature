@@ -1,7 +1,7 @@
 Feature: Invoice Module Regression Tests
 
   Background:
-    * def baseUrl = baseUrl + '/api'
+    * def baseUrl = baseUrl
     * def businessId = '00000000-0000-0000-0000-000000000001'
     * def clientId = '11111111-1111-1111-1111-111111111111'
     
@@ -20,7 +20,7 @@ Feature: Invoice Module Regression Tests
     And def authToken = response.data.token
 
   Scenario: Complex invoice with multiple items and payments
-    * def invoiceNumber = 'REGRESSION-' + java.util.UUID.randomUUID().toString().substring(0, 8)
+    * def invoiceNumber = 'REGRESSION-' + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase().toUpperCase()
     
     # Create complex invoice
     Given url baseUrl + '/invoices'
@@ -76,7 +76,7 @@ Feature: Invoice Module Regression Tests
     And match response.data.totalAmount == expectedTotal
 
   Scenario: Invoice item management operations
-    * def invoiceNumber = 'ITEMS-TEST-' + java.util.UUID.randomUUID().toString().substring(0, 8)
+    * def invoiceNumber = 'ITEMS-TEST-' + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase().toUpperCase()
     
     # Create invoice with one item
     Given url baseUrl + '/invoices'
@@ -149,7 +149,7 @@ Feature: Invoice Module Regression Tests
     And match response.data.items.length == 1
 
   Scenario: Payment management operations
-    * def invoiceNumber = 'PAYMENTS-TEST-' + java.util.UUID.randomUUID().toString().substring(0, 8)
+    * def invoiceNumber = 'PAYMENTS-TEST-' + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase().toUpperCase()
     
     # Create invoice
     Given url baseUrl + '/invoices'
@@ -239,7 +239,7 @@ Feature: Invoice Module Regression Tests
     And match response.data.length == 2
 
   Scenario: Invoice status workflow
-    * def invoiceNumber = 'WORKFLOW-TEST-' + java.util.UUID.randomUUID().toString().substring(0, 8)
+    * def invoiceNumber = 'WORKFLOW-TEST-' + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase().toUpperCase()
     
     # Create invoice
     Given url baseUrl + '/invoices'
@@ -305,8 +305,8 @@ Feature: Invoice Module Regression Tests
     And match response.data.status == 'ARCHIVED'
 
   Scenario: Invoice filtering and search
-    * def invoiceNumber1 = 'FILTER-1-' + java.util.UUID.randomUUID().toString().substring(0, 8)
-    * def invoiceNumber2 = 'FILTER-2-' + java.util.UUID.randomUUID().toString().substring(0, 8)
+    * def invoiceNumber1 = 'FILTER-1-' + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase().toUpperCase()
+    * def invoiceNumber2 = 'FILTER-2-' + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase().toUpperCase()
     
     # Create two invoices with different statuses
     Given url baseUrl + '/invoices'
@@ -402,7 +402,7 @@ Feature: Invoice Module Regression Tests
     Then status 400
 
     # Test invalid payment amount
-    * def invoiceNumber = 'VALIDATION-TEST-' + java.util.UUID.randomUUID().toString().substring(0, 8)
+    * def invoiceNumber = 'VALIDATION-TEST-' + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase().toUpperCase()
     
     Given url baseUrl + '/invoices'
     And header Authorization = 'Bearer ' + authToken

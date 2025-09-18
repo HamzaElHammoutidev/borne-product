@@ -1,7 +1,7 @@
 Feature: Invoice Performance and Load Testing Suite
 
   Background:
-    * def baseUrl = baseUrl + '/api'
+    * def baseUrl = baseUrl
     * def businessId = '00000000-0000-0000-0000-000000000001'
     * def clientId = '11111111-1111-1111-1111-111111111111'
     
@@ -182,7 +182,7 @@ Feature: Invoice Performance and Load Testing Suite
 
   @performance @bulk-operations @items
   Scenario: Bulk Item Operations Performance Test
-    * def invoiceNumber = 'PERF-ITEMS-' + java.util.UUID.randomUUID().toString().substring(0, 8)
+    * def invoiceNumber = 'PERF-ITEMS-' + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase().toUpperCase()
     
     # Create invoice
     Given url baseUrl + '/invoices'
@@ -271,7 +271,7 @@ Feature: Invoice Performance and Load Testing Suite
 
   @performance @bulk-operations @payments
   Scenario: Bulk Payment Operations Performance Test
-    * def invoiceNumber = 'PERF-PAYMENTS-' + java.util.UUID.randomUUID().toString().substring(0, 8)
+    * def invoiceNumber = 'PERF-PAYMENTS-' + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase().toUpperCase()
     
     # Create invoice with high amount
     Given url baseUrl + '/invoices'
@@ -350,7 +350,7 @@ Feature: Invoice Performance and Load Testing Suite
 
   @performance @concurrent @read-operations
   Scenario: Concurrent Read Operations Performance Test
-    * def invoiceNumber = 'PERF-CONCURRENT-' + java.util.UUID.randomUUID().toString().substring(0, 8)
+    * def invoiceNumber = 'PERF-CONCURRENT-' + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase().toUpperCase()
     
     # Create invoice
     Given url baseUrl + '/invoices'
@@ -456,7 +456,7 @@ Feature: Invoice Performance and Load Testing Suite
 
   @performance @concurrent @mixed-operations
   Scenario: Concurrent Mixed Operations Performance Test
-    * def invoiceNumber = 'PERF-MIXED-' + java.util.UUID.randomUUID().toString().substring(0, 8)
+    * def invoiceNumber = 'PERF-MIXED-' + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase().toUpperCase()
     
     # Create invoice
     Given url baseUrl + '/invoices'
@@ -545,7 +545,7 @@ Feature: Invoice Performance and Load Testing Suite
     * def startTime = java.lang.System.currentTimeMillis()
     
     # Create invoice with many items
-    * def invoiceNumber = 'PERF-LARGE-' + java.util.UUID.randomUUID().toString().substring(0, 8)
+    * def invoiceNumber = 'PERF-LARGE-' + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase().toUpperCase()
     * def items = []
     * def createItem = karate.read('classpath:invoice-test-helpers.js').createItem
     
@@ -649,7 +649,7 @@ Feature: Invoice Performance and Load Testing Suite
     
     # Create operation
     * def createStart = java.lang.System.currentTimeMillis()
-    * def invoiceNumber = 'METRICS-TEST-' + java.util.UUID.randomUUID().toString().substring(0, 8)
+    * def invoiceNumber = 'METRICS-TEST-' + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase().toUpperCase()
     Given url baseUrl + '/invoices'
     And header Authorization = 'Bearer ' + authToken
     And header Content-Type = 'application/json'

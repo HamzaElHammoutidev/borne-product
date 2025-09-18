@@ -1,7 +1,7 @@
 Feature: Invoice Security and Authorization Testing Suite
 
   Background:
-    * def baseUrl = baseUrl + '/api'
+    * def baseUrl = baseUrl
     * def businessId1 = '00000000-0000-0000-0000-000000000001'
     * def businessId2 = '00000000-0000-0000-0000-000000000002'
     * def clientId1 = '11111111-1111-1111-1111-111111111111'
@@ -84,7 +84,7 @@ Feature: Invoice Security and Authorization Testing Suite
     Then status 200
 
     # Test creating invoice with admin token
-    * def invoiceNumber = 'ADMIN-CREATE-' + java.util.UUID.randomUUID().toString().substring(0, 8)
+    * def invoiceNumber = 'ADMIN-CREATE-' + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase().toUpperCase()
     Given url baseUrl + '/invoices'
     And header Authorization = 'Bearer ' + adminToken
     And header Content-Type = 'application/json'
@@ -110,7 +110,7 @@ Feature: Invoice Security and Authorization Testing Suite
     And def adminInvoiceId = response.data.id
 
     # Test creating invoice with user token
-    * def userInvoiceNumber = 'USER-CREATE-' + java.util.UUID.randomUUID().toString().substring(0, 8)
+    * def userInvoiceNumber = 'USER-CREATE-' + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase().toUpperCase()
     Given url baseUrl + '/invoices'
     And header Authorization = 'Bearer ' + userToken
     And header Content-Type = 'application/json'
@@ -149,7 +149,7 @@ Feature: Invoice Security and Authorization Testing Suite
 
   @security @authorization @data-isolation
   Scenario: Data Isolation - Cross-Business Access Prevention
-    * def invoiceNumber = 'ISOLATION-TEST-' + java.util.UUID.randomUUID().toString().substring(0, 8)
+    * def invoiceNumber = 'ISOLATION-TEST-' + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase().toUpperCase()
     
     # Create invoice with business 1 token
     Given url baseUrl + '/invoices'
@@ -234,8 +234,8 @@ Feature: Invoice Security and Authorization Testing Suite
 
   @security @authorization @client-isolation
   Scenario: Client Data Isolation - Cross-Client Access Prevention
-    * def invoiceNumber1 = 'CLIENT-1-TEST-' + java.util.UUID.randomUUID().toString().substring(0, 8)
-    * def invoiceNumber2 = 'CLIENT-2-TEST-' + java.util.UUID.randomUUID().toString().substring(0, 8)
+    * def invoiceNumber1 = 'CLIENT-1-TEST-' + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase().toUpperCase()
+    * def invoiceNumber2 = 'CLIENT-2-TEST-' + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase().toUpperCase()
     
     # Create invoice for client 1
     Given url baseUrl + '/invoices'
@@ -345,7 +345,7 @@ Feature: Invoice Security and Authorization Testing Suite
 
   @security @authorization @status-permissions
   Scenario: Status Change Permission Tests
-    * def invoiceNumber = 'STATUS-PERM-TEST-' + java.util.UUID.randomUUID().toString().substring(0, 8)
+    * def invoiceNumber = 'STATUS-PERM-TEST-' + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase().toUpperCase()
     
     # Create invoice with admin token
     Given url baseUrl + '/invoices'
@@ -398,7 +398,7 @@ Feature: Invoice Security and Authorization Testing Suite
 
   @security @authorization @item-permissions
   Scenario: Invoice Item Permission Tests
-    * def invoiceNumber = 'ITEM-PERM-TEST-' + java.util.UUID.randomUUID().toString().substring(0, 8)
+    * def invoiceNumber = 'ITEM-PERM-TEST-' + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase().toUpperCase()
     
     # Create invoice with admin token
     Given url baseUrl + '/invoices'
@@ -482,7 +482,7 @@ Feature: Invoice Security and Authorization Testing Suite
 
   @security @authorization @payment-permissions
   Scenario: Payment Permission Tests
-    * def invoiceNumber = 'PAYMENT-PERM-TEST-' + java.util.UUID.randomUUID().toString().substring(0, 8)
+    * def invoiceNumber = 'PAYMENT-PERM-TEST-' + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase().toUpperCase()
     
     # Create invoice with admin token
     Given url baseUrl + '/invoices'
@@ -564,7 +564,7 @@ Feature: Invoice Security and Authorization Testing Suite
 
   @security @authorization @read-only-permissions
   Scenario: Read-Only Permission Tests
-    * def invoiceNumber = 'READONLY-TEST-' + java.util.UUID.randomUUID().toString().substring(0, 8)
+    * def invoiceNumber = 'READONLY-TEST-' + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase().toUpperCase()
     
     # Create invoice with admin token
     Given url baseUrl + '/invoices'
@@ -610,7 +610,7 @@ Feature: Invoice Security and Authorization Testing Suite
     Then status 200
 
     # Test read-only user cannot create invoice (if restricted)
-    * def readonlyInvoiceNumber = 'READONLY-CREATE-' + java.util.UUID.randomUUID().toString().substring(0, 8)
+    * def readonlyInvoiceNumber = 'READONLY-CREATE-' + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase().toUpperCase()
     Given url baseUrl + '/invoices'
     And header Authorization = 'Bearer ' + userToken
     And header Content-Type = 'application/json'
@@ -638,7 +638,7 @@ Feature: Invoice Security and Authorization Testing Suite
 
   @security @authorization @admin-permissions
   Scenario: Admin Permission Tests
-    * def invoiceNumber = 'ADMIN-PERM-TEST-' + java.util.UUID.randomUUID().toString().substring(0, 8)
+    * def invoiceNumber = 'ADMIN-PERM-TEST-' + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase().toUpperCase()
     
     # Test admin can create invoice
     Given url baseUrl + '/invoices'
@@ -692,7 +692,7 @@ Feature: Invoice Security and Authorization Testing Suite
 
   @security @authorization @superadmin-permissions
   Scenario: Super Admin Permission Tests
-    * def invoiceNumber = 'SUPERADMIN-TEST-' + java.util.UUID.randomUUID().toString().substring(0, 8)
+    * def invoiceNumber = 'SUPERADMIN-TEST-' + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase().toUpperCase()
     
     # Test super admin can access all business data
     Given url baseUrl + '/invoices'
@@ -809,7 +809,7 @@ Feature: Invoice Security and Authorization Testing Suite
 
   @security @authorization @audit-logging
   Scenario: Audit Logging and Security Monitoring Tests
-    * def invoiceNumber = 'AUDIT-TEST-' + java.util.UUID.randomUUID().toString().substring(0, 8)
+    * def invoiceNumber = 'AUDIT-TEST-' + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase().toUpperCase()
     
     # Create invoice (should be logged)
     Given url baseUrl + '/invoices'

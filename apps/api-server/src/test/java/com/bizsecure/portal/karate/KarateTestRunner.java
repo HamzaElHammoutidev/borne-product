@@ -82,4 +82,36 @@ public class KarateTestRunner {
                 .tags("@smoke")
                 .systemProperty("local.server.port", String.valueOf(serverPort));
     }
+    
+        @Karate.Test
+        Karate testWebSocketFeatures() {
+            // Test WebSocket functionality via HTTP API verification
+            return Karate.run("classpath:invoice-websocket-http-verification.feature")
+                    .tags("@websocket")
+                    .systemProperty("local.server.port", String.valueOf(serverPort));
+        }
+    
+    @Karate.Test
+    Karate testWebSocketConfiguration() {
+        // Test WebSocket configuration and security
+        return Karate.run("classpath:websocket-config-test.feature")
+                .tags("@websocket and @config")
+                .systemProperty("local.server.port", String.valueOf(serverPort));
+    }
+    
+    @Karate.Test
+    Karate testWebSocketIntegration() {
+        // Test WebSocket integration through HTTP API calls
+        return Karate.run("classpath:websocket-integration-test.feature")
+                .tags("@websocket and @integration")
+                .systemProperty("local.server.port", String.valueOf(serverPort));
+    }
+    
+    @Karate.Test
+    Karate testWebSocketInfrastructure() {
+        // Test WebSocket infrastructure and configuration
+        return Karate.run("classpath:websocket-infrastructure-test.feature")
+                .tags("@websocket and @infrastructure")
+                .systemProperty("local.server.port", String.valueOf(serverPort));
+    }
 }

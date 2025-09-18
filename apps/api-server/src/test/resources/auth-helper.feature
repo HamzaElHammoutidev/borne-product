@@ -1,7 +1,7 @@
 Feature: Authentication Helper for Test Suite
 
   Background:
-    * def baseUrl = baseUrl + '/api'
+    * def baseUrl = baseUrl
     * def authToken = ''
 
   Scenario: Authenticate with admin user

@@ -1,7 +1,7 @@
 Feature: Comprehensive Invoice Integration Testing Suite
 
   Background:
-    * def baseUrl = baseUrl + '/api'
+    * def baseUrl = baseUrl
     * def businessId = '00000000-0000-0000-0000-000000000001'
     * def clientId = '11111111-1111-1111-1111-111111111111'
     
@@ -21,7 +21,7 @@ Feature: Comprehensive Invoice Integration Testing Suite
 
   @integration @complete-workflow @draft-to-paid
   Scenario: Complete Invoice Workflow - Draft to Paid
-    * def invoiceNumber = 'WORKFLOW-001-' + java.util.UUID.randomUUID().toString().substring(0, 8)
+    * def invoiceNumber = 'WORKFLOW-001-' + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase().toUpperCase()
     
     # Step 1: Create draft invoice
     Given url baseUrl + '/invoices'
@@ -165,7 +165,7 @@ Feature: Comprehensive Invoice Integration Testing Suite
 
   @integration @complete-workflow @cancellation
   Scenario: Complete Invoice Workflow - Draft to Cancelled
-    * def invoiceNumber = 'WORKFLOW-002-' + java.util.UUID.randomUUID().toString().substring(0, 8)
+    * def invoiceNumber = 'WORKFLOW-002-' + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase().toUpperCase()
     
     # Step 1: Create draft invoice
     Given url baseUrl + '/invoices'
@@ -234,7 +234,7 @@ Feature: Comprehensive Invoice Integration Testing Suite
 
   @integration @complete-workflow @overdue
   Scenario: Complete Invoice Workflow - Overdue Invoice Management
-    * def invoiceNumber = 'WORKFLOW-003-' + java.util.UUID.randomUUID().toString().substring(0, 8)
+    * def invoiceNumber = 'WORKFLOW-003-' + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase().toUpperCase()
     * def pastDueDate = java.time.LocalDate.now().minusDays(10).toString()
     
     # Step 1: Create invoice with past due date
@@ -309,7 +309,7 @@ Feature: Comprehensive Invoice Integration Testing Suite
 
   @integration @complete-workflow @due-soon
   Scenario: Complete Invoice Workflow - Due Soon Invoice Management
-    * def invoiceNumber = 'WORKFLOW-004-' + java.util.UUID.randomUUID().toString().substring(0, 8)
+    * def invoiceNumber = 'WORKFLOW-004-' + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase().toUpperCase()
     * def soonDueDate = java.time.LocalDate.now().plusDays(5).toString()
     
     # Step 1: Create invoice due soon
@@ -383,7 +383,7 @@ Feature: Comprehensive Invoice Integration Testing Suite
 
   @integration @complete-workflow @complex-items
   Scenario: Complete Invoice Workflow - Complex Item Management
-    * def invoiceNumber = 'WORKFLOW-005-' + java.util.UUID.randomUUID().toString().substring(0, 8)
+    * def invoiceNumber = 'WORKFLOW-005-' + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase().toUpperCase()
     
     # Step 1: Create invoice with initial items
     Given url baseUrl + '/invoices'
@@ -500,7 +500,7 @@ Feature: Comprehensive Invoice Integration Testing Suite
 
   @integration @complete-workflow @complex-payments
   Scenario: Complete Invoice Workflow - Complex Payment Management
-    * def invoiceNumber = 'WORKFLOW-006-' + java.util.UUID.randomUUID().toString().substring(0, 8)
+    * def invoiceNumber = 'WORKFLOW-006-' + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase().toUpperCase()
     
     # Step 1: Create high-value invoice
     Given url baseUrl + '/invoices'
@@ -699,7 +699,7 @@ Feature: Comprehensive Invoice Integration Testing Suite
 
   @integration @complete-workflow @error-recovery
   Scenario: Complete Invoice Workflow - Error Recovery and Rollback
-    * def invoiceNumber = 'WORKFLOW-007-' + java.util.UUID.randomUUID().toString().substring(0, 8)
+    * def invoiceNumber = 'WORKFLOW-007-' + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase().toUpperCase()
     
     # Step 1: Create invoice
     Given url baseUrl + '/invoices'
@@ -786,7 +786,7 @@ Feature: Comprehensive Invoice Integration Testing Suite
 
   @integration @complete-workflow @data-consistency
   Scenario: Complete Invoice Workflow - Data Consistency Validation
-    * def invoiceNumber = 'WORKFLOW-008-' + java.util.UUID.randomUUID().toString().substring(0, 8)
+    * def invoiceNumber = 'WORKFLOW-008-' + java.util.UUID.randomUUID().toString().substring(0, 8).toUpperCase().toUpperCase()
     
     # Step 1: Create invoice with complex structure
     Given url baseUrl + '/invoices'

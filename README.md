@@ -1,75 +1,172 @@
-# Welcome to your Lovable project
+# BizSecure Portal - Enterprise Invoice Management System
 
-## Project info
+A comprehensive business management platform featuring a React frontend and Spring Boot API backend, designed for enterprise-level invoice and client management.
 
-**URL**: https://lovable.dev/projects/8fc22b25-c65f-439b-b450-5568aa6e6bea
+## 🏗️ Architecture
 
-## How can I edit this code?
+This project follows a modern full-stack architecture:
 
-There are several ways of editing your application.
+- **Frontend**: React + TypeScript + Vite + shadcn/ui + Tailwind CSS
+- **Backend**: Spring Boot 3.x + Java 17 + Spring Security + JWT
+- **Database**: H2 (development) / PostgreSQL (production)
+- **Testing**: Karate API testing framework
+- **Documentation**: Swagger/OpenAPI
 
-**Use Lovable**
+## 🚀 Quick Start
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/8fc22b25-c65f-439b-b450-5568aa6e6bea) and start prompting.
+### Prerequisites
 
-Changes made via Lovable will be committed automatically to this repo.
+- **Node.js 18+** and npm
+- **Java 17+** 
+- **Maven 3.6+**
+- **Git**
 
-**Use your preferred IDE**
+### 1. Clone and Setup
 
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
-
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
-
-Follow these steps:
-
-```sh
-# Step 1: Clone the repository using the project's Git URL.
+```bash
+# Clone the repository
 git clone <YOUR_GIT_URL>
+cd bizsecure-portal
 
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
+# Install frontend dependencies
+npm install
+```
 
-# Step 3: Install the necessary dependencies.
-npm i
+### 2. Environment Configuration
 
-# Step 4: Start the development server with auto-reloading and an instant preview.
+```bash
+# Copy the environment template
+cp env.template .env
+
+# Edit .env with your configuration (optional for development)
+# The API server will use default H2 database settings
+```
+
+### 3. Development Workflow
+
+#### Option A: Run Everything Together (Recommended)
+```bash
+# Start both frontend and API server simultaneously
+npm run dev:full
+```
+
+#### Option B: Run Services Separately
+```bash
+# Terminal 1: Start the API server
+npm run dev:api
+
+# Terminal 2: Start the frontend
+npm run dev:frontend
+```
+
+#### Option C: Run Only Frontend (if API is already running)
+```bash
 npm run dev
 ```
 
-**Edit a file directly in GitHub**
+### 4. Access the Application
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+- **Frontend**: http://localhost:5173
+- **API Server**: http://localhost:3001/api
+- **API Documentation**: http://localhost:3001/api/swagger-ui.html
+- **Health Check**: http://localhost:3001/api/health
 
-**Use GitHub Codespaces**
+## 🛠️ Available Scripts
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+### Frontend Scripts
+```bash
+npm run dev              # Start frontend development server
+npm run dev:frontend     # Same as above (explicit)
+npm run build            # Build frontend for production
+npm run build:dev        # Build frontend in development mode
+npm run preview          # Preview production build locally
+npm run lint             # Run ESLint on frontend code
+```
 
-## Docker Deployment
+### Backend Scripts
+```bash
+npm run dev:api          # Start Spring Boot API server
+npm run build:api        # Build API server JAR file
+npm run test:api         # Run all API tests
+npm run test:api:karate  # Run Karate API tests specifically
+npm run lint:api         # Run Maven checkstyle on API code
+npm run clean:api        # Clean API build artifacts
+```
 
-You can easily deploy this application using Docker. The provided Docker configuration will build and serve the application on port 8083.
+### Full Stack Scripts
+```bash
+npm run dev:full         # Start both frontend and API server
+npm run build:all        # Build both frontend and API
+npm run clean            # Clean all build artifacts
+```
+
+### Docker Scripts
+```bash
+npm run docker:build     # Build Docker images
+npm run docker:up        # Start services with Docker Compose
+npm run docker:down      # Stop Docker services
+npm run docker:logs      # View Docker service logs
+```
+
+## 🧪 Testing
+
+### API Testing with Karate
+```bash
+# Run all API tests
+npm run test:api
+
+# Run specific Karate test suite
+npm run test:api:karate
+
+# Run tests with coverage
+cd apps/api-server && mvn test jacoco:report
+```
+
+### Frontend Testing
+```bash
+# Run frontend tests (if configured)
+npm test
+
+# Run E2E tests with Playwright
+npx playwright test
+```
+
+## 🔧 Development Tips
+
+### API Development
+- The API server runs on port 3001 by default
+- H2 in-memory database is used for development (data resets on restart)
+- Swagger UI is available at `/api/swagger-ui.html`
+- All API endpoints are prefixed with `/api`
+
+### Frontend Development
+- Frontend runs on port 5173 (Vite default)
+- Hot reload is enabled for both frontend and backend
+- Environment variables are prefixed with `VITE_`
+
+### Database
+- Development uses H2 in-memory database
+- Production uses PostgreSQL
+- Database migrations are handled by Flyway (disabled in dev)
+
+## 🐳 Docker Deployment
 
 ### Using Docker Compose (Recommended)
 
-```sh
-# Build and start the container
-docker-compose up -d
+```bash
+# Build and start all services
+npm run docker:up
 
 # View logs
-docker-compose logs -f
+npm run docker:logs
 
-# Stop the container
-docker-compose down
+# Stop services
+npm run docker:down
 ```
 
-### Using Docker Directly
+### Manual Docker Commands
 
-```sh
+```bash
 # Build the Docker image
 docker build -t bizsecure-portal .
 
@@ -80,24 +177,111 @@ docker run -d -p 8083:8083 --name bizsecure-portal bizsecure-portal
 docker stop bizsecure-portal
 ```
 
-Once deployed, the application will be available at http://localhost:8083
+## 🔐 Authentication & Security
 
-**Note**: When deploying to a production environment, make sure to update the `server_name` in `nginx.conf` to match your domain.
+### Getting Started with Authentication
 
-## What technologies are used for this project?
+1. **Register a new user**:
+   ```bash
+   curl -X POST http://localhost:3001/api/auth/register \
+     -H "Content-Type: application/json" \
+     -d '{
+       "email": "admin@bizsecure.com",
+       "password": "Admin123!",
+       "name": "Admin User",
+       "businessName": "My Business",
+       "address": "123 Business Street",
+       "taxId": "TAX123456"
+     }'
+   ```
 
-This project is built with .
+2. **Login to get JWT token**:
+   ```bash
+   curl -X POST http://localhost:3001/api/auth/login \
+     -H "Content-Type: application/json" \
+     -d '{
+       "email": "admin@bizsecure.com",
+       "password": "Admin123!"
+     }'
+   ```
 
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
+3. **Use the token in subsequent requests**:
+   ```bash
+   curl -X GET http://localhost:3001/api/users/profile \
+     -H "Authorization: Bearer YOUR_JWT_TOKEN"
+   ```
 
-## How can I deploy this project?
+## 📚 API Documentation
 
-Simply open [Lovable](https://lovable.dev/projects/8fc22b25-c65f-439b-b450-5568aa6e6bea) and click on Share -> Publish.
+- **Swagger UI**: http://localhost:3001/api/swagger-ui.html
+- **OpenAPI JSON**: http://localhost:3001/api/v3/api-docs
+- **Health Check**: http://localhost:3001/api/health
 
-## I want to use a custom domain - is that possible?
+## 🚨 Troubleshooting
 
-We don't support custom domains (yet). If you want to deploy your project under your own domain then we recommend using Netlify. Visit our docs for more details: [Custom domains](https://docs.lovable.dev/tips-tricks/custom-domain/)
+### Common Issues
+
+1. **Port Already in Use**:
+   ```bash
+   # Change API port
+   cd apps/api-server && mvn spring-boot:run -Dspring-boot.run.arguments=--server.port=3002
+   ```
+
+2. **Maven Build Issues**:
+   ```bash
+   # Clean and rebuild
+   cd apps/api-server && mvn clean compile
+   ```
+
+3. **Frontend Build Issues**:
+   ```bash
+   # Clear cache and reinstall
+   rm -rf node_modules package-lock.json
+   npm install
+   ```
+
+4. **Database Connection Issues**:
+   - Check if H2 database is properly configured
+   - Verify application.yml settings
+   - Check logs for connection errors
+
+### Getting Help
+
+- Check the [API Documentation](http://localhost:3001/api/swagger-ui.html)
+- Review the [API Server README](apps/api-server/README.md)
+- Check application logs for detailed error messages
+- Use the Postman collection for API testing
+
+## 🏗️ Project Structure
+
+```
+bizsecure-portal/
+├── apps/
+│   ├── api-server/          # Spring Boot API backend
+│   │   ├── src/main/java/   # Java source code
+│   │   ├── src/test/        # Test files (including Karate)
+│   │   └── pom.xml          # Maven configuration
+│   └── web-client/          # React frontend (if separate)
+├── src/                     # Main frontend source
+├── docs/                    # Documentation
+├── infrastructure/          # Docker, K8s, Terraform configs
+├── tools/                   # Development tools and scripts
+├── package.json             # Frontend dependencies and scripts
+└── docker-compose.yml       # Docker services configuration
+```
+
+## 🤝 Contributing
+
+1. Fork the repository
+2. Create a feature branch (`git checkout -b feature/amazing-feature`)
+3. Commit your changes (`git commit -m 'Add amazing feature'`)
+4. Push to the branch (`git push origin feature/amazing-feature`)
+5. Open a Pull Request
+
+### Development Guidelines
+
+- Follow existing code style and patterns
+- Write comprehensive tests for new features
+- Update documentation for API changes
+- Ensure security best practices
+- Use meaningful commit messages

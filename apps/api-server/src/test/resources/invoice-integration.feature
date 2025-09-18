@@ -1,7 +1,7 @@
 Feature: Invoice Management API Integration Tests
 
   Background:
-    * def baseUrl = baseUrl + '/api'
+    * def baseUrl = baseUrl
     * def businessId = '00000000-0000-0000-0000-000000000001'
     * def clientId = '11111111-1111-1111-1111-111111111111'
     * def invoiceNumber = 'INV-TEST-' + java.util.UUID.randomUUID().toString().replace('-', '').substring(0, 8).toUpperCase()

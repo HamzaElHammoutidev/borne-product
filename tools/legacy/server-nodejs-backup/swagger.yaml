@@ -1,0 +1,524 @@
+
+openapi: 3.0.0
+info:
+  title: Facturation API
+  description: API pour la gestion de devis, factures et clients
+  version: 1.0.0
+servers:
+  - url: http://localhost:5000
+    description: Development server
+paths:
+  /api/clients:
+    get:
+      summary: Liste des clients
+      operationId: getClients
+      responses:
+        '200':
+          description: Liste des clients récupérée avec succès
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Client'
+    post:
+      summary: Ajouter un client
+      operationId: addClient
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClientInput'
+      responses:
+        '201':
+          description: Client créé avec succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Client'
+  /api/clients/{id}:
+    get:
+      summary: Détails d'un client
+      operationId: getClientById
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Détails du client récupérés avec succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Client'
+        '404':
+          description: Client non trouvé
+    put:
+      summary: Mettre à jour un client
+      operationId: updateClient
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClientInput'
+      responses:
+        '200':
+          description: Client mis à jour avec succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Client'
+        '404':
+          description: Client non trouvé
+  /api/quotes:
+    get:
+      summary: Liste des devis
+      operationId: getQuotes
+      responses:
+        '200':
+          description: Liste des devis récupérée avec succès
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Quote'
+    post:
+      summary: Créer un devis
+      operationId: addQuote
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuoteInput'
+      responses:
+        '201':
+          description: Devis créé avec succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Quote'
+  /api/quotes/{id}:
+    get:
+      summary: Détails d'un devis
+      operationId: getQuoteById
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Détails du devis récupérés avec succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Quote'
+        '404':
+          description: Devis non trouvé
+    put:
+      summary: Mettre à jour un devis
+      operationId: updateQuote
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuoteInput'
+      responses:
+        '200':
+          description: Devis mis à jour avec succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Quote'
+        '404':
+          description: Devis non trouvé
+    delete:
+      summary: Supprimer un devis
+      operationId: deleteQuote
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Devis supprimé avec succès
+        '404':
+          description: Devis non trouvé
+  /api/invoices:
+    get:
+      summary: Liste des factures
+      operationId: getInvoices
+      responses:
+        '200':
+          description: Liste des factures récupérée avec succès
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Invoice'
+    post:
+      summary: Créer une facture
+      operationId: addInvoice
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InvoiceInput'
+      responses:
+        '201':
+          description: Facture créée avec succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invoice'
+  /api/invoices/{id}:
+    get:
+      summary: Détails d'une facture
+      operationId: getInvoiceById
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Détails de la facture récupérés avec succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invoice'
+        '404':
+          description: Facture non trouvée
+    put:
+      summary: Mettre à jour une facture
+      operationId: updateInvoice
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InvoiceInput'
+      responses:
+        '200':
+          description: Facture mise à jour avec succès
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invoice'
+        '404':
+          description: Facture non trouvée
+    delete:
+      summary: Supprimer une facture
+      operationId: deleteInvoice
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Facture supprimée avec succès
+        '404':
+          description: Facture non trouvée
+  /api/invoices/from-quote/{quoteId}:
+    post:
+      summary: Créer une facture à partir d'un devis
+      operationId: createInvoiceFromQuote
+      parameters:
+        - name: quoteId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - dueDate
+              properties:
+                dueDate:
+                  type: string
+                  format: date
+      responses:
+        '201':
+          description: Facture créée avec succès à partir du devis
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invoice'
+        '404':
+          description: Devis non trouvé
+components:
+  schemas:
+    ClientInput:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+        ice:
+          type: string
+        rc:
+          type: string
+        address:
+          type: string
+        email:
+          type: string
+          format: email
+        phone:
+          type: string
+    Client:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        ice:
+          type: string
+        rc:
+          type: string
+        address:
+          type: string
+        email:
+          type: string
+          format: email
+        phone:
+          type: string
+    QuoteItemInput:
+      type: object
+      required:
+        - description
+        - quantity
+        - unitPrice
+        - taxRate
+      properties:
+        description:
+          type: string
+        quantity:
+          type: number
+        unitPrice:
+          type: number
+        taxRate:
+          type: number
+    QuoteItem:
+      type: object
+      properties:
+        id:
+          type: string
+        description:
+          type: string
+        quantity:
+          type: number
+        unitPrice:
+          type: number
+        taxRate:
+          type: number
+    QuoteInput:
+      type: object
+      required:
+        - date
+        - clientId
+        - items
+        - status
+        - totalHT
+        - totalTTC
+        - validUntil
+      properties:
+        date:
+          type: string
+          format: date
+        clientId:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuoteItemInput'
+        notes:
+          type: string
+        status:
+          type: string
+          enum: [draft, sent, accepted, rejected, expired]
+        totalHT:
+          type: number
+        totalTTC:
+          type: number
+        validUntil:
+          type: string
+          format: date
+    Quote:
+      type: object
+      properties:
+        id:
+          type: string
+        number:
+          type: string
+        date:
+          type: string
+          format: date
+        clientId:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuoteItem'
+        notes:
+          type: string
+        status:
+          type: string
+          enum: [draft, sent, accepted, rejected, expired]
+        totalHT:
+          type: number
+        totalTTC:
+          type: number
+        createdAt:
+          type: string
+          format: date-time
+        validUntil:
+          type: string
+          format: date
+    InvoiceItemInput:
+      type: object
+      required:
+        - description
+        - quantity
+        - unitPrice
+        - taxRate
+      properties:
+        description:
+          type: string
+        quantity:
+          type: number
+        unitPrice:
+          type: number
+        taxRate:
+          type: number
+    InvoiceItem:
+      type: object
+      properties:
+        id:
+          type: string
+        description:
+          type: string
+        quantity:
+          type: number
+        unitPrice:
+          type: number
+        taxRate:
+          type: number
+    InvoiceInput:
+      type: object
+      required:
+        - date
+        - dueDate
+        - clientId
+        - items
+        - status
+        - totalHT
+        - totalTTC
+      properties:
+        date:
+          type: string
+          format: date
+        dueDate:
+          type: string
+          format: date
+        clientId:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/InvoiceItemInput'
+        notes:
+          type: string
+        status:
+          type: string
+          enum: [draft, sent, paid, overdue, cancelled]
+        totalHT:
+          type: number
+        totalTTC:
+          type: number
+        quoteId:
+          type: string
+        paymentMethod:
+          type: string
+        paymentDate:
+          type: string
+          format: date
+    Invoice:
+      type: object
+      properties:
+        id:
+          type: string
+        number:
+          type: string
+        date:
+          type: string
+          format: date
+        dueDate:
+          type: string
+          format: date
+        clientId:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/InvoiceItem'
+        notes:
+          type: string
+        status:
+          type: string
+          enum: [draft, sent, paid, overdue, cancelled]
+        totalHT:
+          type: number
+        totalTTC:
+          type: number
+        createdAt:
+          type: string
+          format: date-time
+        quoteId:
+          type: string
+        paymentMethod:
+          type: string
+        paymentDate:
+          type: string
+          format: date

@@ -34,6 +34,25 @@ public class NumberingSequence {
     @Column(name = "format_pattern", length = 50)
     private String formatPattern = "{prefix}{number:05d}{suffix}";
     
+    @Column(name = "year", nullable = false)
+    private Integer year = LocalDateTime.now().getYear();
+    
+    @Column(name = "seq_length", nullable = false)
+    private Integer seqLength = 5;
+    
+    @Enumerated(EnumType.STRING)
+    @Column(name = "assignment_mode", nullable = false)
+    private AssignmentMode assignmentMode = AssignmentMode.ON_ISSUE;
+    
+    @Column(name = "annual_reset", nullable = false)
+    private Boolean annualReset = true;
+    
+    @Column(name = "updated_by")
+    private UUID updatedBy;
+    
+    @Column(name = "is_active", nullable = false)
+    private Boolean isActive = true;
+    
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -44,7 +63,8 @@ public class NumberingSequence {
     
     public enum SequenceType {
         QUOTE("quote"),
-        INVOICE("invoice");
+        INVOICE("invoice"),
+        CREDIT_NOTE("credit_note");
         
         private final String value;
         
@@ -63,6 +83,30 @@ public class NumberingSequence {
                 }
             }
             throw new IllegalArgumentException("Invalid sequence type: " + value);
+        }
+    }
+    
+    public enum AssignmentMode {
+        ON_ISSUE("ON_ISSUE"),
+        ON_RESERVE("ON_RESERVE");
+        
+        private final String value;
+        
+        AssignmentMode(String value) {
+            this.value = value;
+        }
+        
+        public String getValue() {
+            return value;
+        }
+        
+        public static AssignmentMode fromValue(String value) {
+            for (AssignmentMode mode : AssignmentMode.values()) {
+                if (mode.value.equals(value)) {
+                    return mode;
+                }
+            }
+            throw new IllegalArgumentException("Invalid assignment mode: " + value);
         }
     }
     
@@ -147,11 +191,60 @@ public class NumberingSequence {
         this.updatedAt = updatedAt;
     }
     
+    public Integer getYear() {
+        return year;
+    }
+    
+    public void setYear(Integer year) {
+        this.year = year;
+    }
+    
+    public Integer getSeqLength() {
+        return seqLength;
+    }
+    
+    public void setSeqLength(Integer seqLength) {
+        this.seqLength = seqLength;
+    }
+    
+    public AssignmentMode getAssignmentMode() {
+        return assignmentMode;
+    }
+    
+    public void setAssignmentMode(AssignmentMode assignmentMode) {
+        this.assignmentMode = assignmentMode;
+    }
+    
+    public Boolean getAnnualReset() {
+        return annualReset;
+    }
+    
+    public void setAnnualReset(Boolean annualReset) {
+        this.annualReset = annualReset;
+    }
+    
+    public UUID getUpdatedBy() {
+        return updatedBy;
+    }
+    
+    public void setUpdatedBy(UUID updatedBy) {
+        this.updatedBy = updatedBy;
+    }
+    
+    public Boolean getIsActive() {
+        return isActive;
+    }
+    
+    public void setIsActive(Boolean isActive) {
+        this.isActive = isActive;
+    }
+    
     // Business methods
     public String generateNextNumber() {
         String number = formatPattern
+            .replace("{year}", year != null ? year.toString() : "")
             .replace("{prefix}", prefix != null ? prefix : "")
-            .replace("{number:05d}", String.format("%05d", currentNumber))
+            .replace("{number:" + String.format("%02d", seqLength) + "d}", String.format("%0" + seqLength + "d", currentNumber))
             .replace("{suffix}", suffix != null ? suffix : "");
         
         currentNumber++;
@@ -160,8 +253,36 @@ public class NumberingSequence {
     
     public String getCurrentFormattedNumber() {
         return formatPattern
+            .replace("{year}", year != null ? year.toString() : "")
             .replace("{prefix}", prefix != null ? prefix : "")
-            .replace("{number:05d}", String.format("%05d", currentNumber))
+            .replace("{number:" + String.format("%02d", seqLength) + "d}", String.format("%0" + seqLength + "d", currentNumber))
             .replace("{suffix}", suffix != null ? suffix : "");
+    }
+    
+    public String getNextFormattedNumber() {
+        return formatPattern
+            .replace("{year}", year != null ? year.toString() : "")
+            .replace("{prefix}", prefix != null ? prefix : "")
+            .replace("{number:" + String.format("%02d", seqLength) + "d}", String.format("%0" + seqLength + "d", currentNumber))
+            .replace("{suffix}", suffix != null ? suffix : "");
+    }
+    
+    public String getStandardFormat() {
+        // Standard enterprise format: YYYY-PREFIX-SEQ
+        return String.format("%d-%s-%s", 
+            year != null ? year : LocalDateTime.now().getYear(),
+            prefix != null ? prefix : "",
+            String.format("%0" + seqLength + "d", currentNumber));
+    }
+    
+    public boolean shouldResetForNewYear() {
+        return annualReset && year != null && year < LocalDateTime.now().getYear();
+    }
+    
+    public void resetForNewYear() {
+        if (shouldResetForNewYear()) {
+            this.year = LocalDateTime.now().getYear();
+            this.currentNumber = 1;
+        }
     }
 }

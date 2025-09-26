@@ -116,4 +116,36 @@ public interface NumberingAuditRepository extends JpaRepository<NumberingAudit, 
         @Param("actorId") UUID actorId,
         Pageable pageable
     );
+
+    /**
+     * Find audit records by sequence ID with pagination
+     */
+    Page<NumberingAudit> findBySequenceIdOrderByCreatedAtDesc(UUID sequenceId, Pageable pageable);
+
+    /**
+     * Find audit records by actor ID with pagination
+     */
+    Page<NumberingAudit> findByActorIdOrderByCreatedAtDesc(UUID actorId, Pageable pageable);
+
+    /**
+     * Find audit records within date range with pagination
+     */
+    Page<NumberingAudit> findByBusinessIdAndCreatedAtBetweenOrderByCreatedAtDesc(
+        UUID businessId, LocalDateTime startDate, LocalDateTime endDate, Pageable pageable);
+
+    /**
+     * Find audit records by action with pagination
+     */
+    Page<NumberingAudit> findByBusinessIdAndActionOrderByCreatedAtDesc(
+        UUID businessId, NumberingAudit.AuditAction action, Pageable pageable);
+
+    /**
+     * Count audit records by business ID
+     */
+    long countByBusinessId(UUID businessId);
+
+    /**
+     * Count audit records by business ID and date after
+     */
+    long countByBusinessIdAndCreatedAtAfter(UUID businessId, LocalDateTime date);
 }

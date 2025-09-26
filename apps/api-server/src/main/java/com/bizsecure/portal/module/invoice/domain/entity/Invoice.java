@@ -27,6 +27,9 @@ public class Invoice {
     private String notes;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
+    private LocalDateTime statusChangedAt;
+    private UUID statusChangedBy;
+    private LocalDate lastPaymentDate;
     
     private List<InvoiceItem> items;
     private List<Payment> payments;
@@ -438,5 +441,29 @@ public class Invoice {
     public void setPayments(List<Payment> payments) {
         this.payments = payments != null ? new ArrayList<>(payments) : new ArrayList<>();
         recalculatePaidAmount();
+    }
+
+    public LocalDateTime getStatusChangedAt() {
+        return statusChangedAt;
+    }
+
+    public void setStatusChangedAt(LocalDateTime statusChangedAt) {
+        this.statusChangedAt = statusChangedAt;
+    }
+
+    public UUID getStatusChangedBy() {
+        return statusChangedBy;
+    }
+
+    public void setStatusChangedBy(UUID statusChangedBy) {
+        this.statusChangedBy = statusChangedBy;
+    }
+
+    public LocalDate getLastPaymentDate() {
+        return lastPaymentDate;
+    }
+
+    public void setLastPaymentDate(LocalDate lastPaymentDate) {
+        this.lastPaymentDate = lastPaymentDate;
     }
 }

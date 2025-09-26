@@ -11,6 +11,8 @@ public class Payment {
     private PaymentMethod paymentMethod;
     private String reference;
     private String notes;
+    private UUID createdBy;
+    private boolean advancePayment;
 
     public Payment() {}
 
@@ -39,6 +41,17 @@ public class Payment {
         this.paymentMethod = validatePaymentMethod(paymentMethod);
         this.reference = reference != null ? reference.trim() : "";
         this.notes = notes != null ? notes.trim() : "";
+    }
+
+    public Payment(Money amount, LocalDate paymentDate, PaymentMethod paymentMethod,
+                   String reference, String notes, boolean advancePayment, UUID createdBy) {
+        this.amount = validateAmount(amount);
+        this.paymentDate = validatePaymentDate(paymentDate);
+        this.paymentMethod = validatePaymentMethod(paymentMethod);
+        this.reference = reference != null ? reference.trim() : "";
+        this.notes = notes != null ? notes.trim() : "";
+        this.advancePayment = advancePayment;
+        this.createdBy = createdBy;
     }
 
     public void updateAmount(Money newAmount) {
@@ -143,6 +156,22 @@ public class Payment {
 
     public void setNotes(String notes) {
         this.notes = notes != null ? notes.trim() : "";
+    }
+
+    public UUID getCreatedBy() {
+        return createdBy;
+    }
+
+    public void setCreatedBy(UUID createdBy) {
+        this.createdBy = createdBy;
+    }
+
+    public boolean isAdvancePayment() {
+        return advancePayment;
+    }
+
+    public void setAdvancePayment(boolean advancePayment) {
+        this.advancePayment = advancePayment;
     }
 
     public enum PaymentMethod {

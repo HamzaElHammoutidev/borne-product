@@ -47,6 +47,19 @@ public class Product extends BaseEntity {
     @Column(name = "is_active")
     private Boolean isActive = true;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "type")
+    private ProductType type;
+
+    @Column(name = "vat_rate")
+    private Integer vatRate;
+
+    @Column(name = "cost_price", precision = 10, scale = 2)
+    private BigDecimal costPrice;
+
+    @Column(name = "stock_alert_threshold")
+    private Integer stockAlertThreshold;
+
     // Relationships
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "business_id", insertable = false, updatable = false)
@@ -215,5 +228,52 @@ public class Product extends BaseEntity {
         } else {
             this.description += "\nCategory: " + categoryName;
         }
+    }
+
+    public ProductType getType() {
+        return type;
+    }
+
+    public void setType(ProductType type) {
+        this.type = type;
+    }
+
+    public Integer getVatRate() {
+        return vatRate;
+    }
+
+    public void setVatRate(Integer vatRate) {
+        this.vatRate = vatRate;
+    }
+
+    public BigDecimal getCostPrice() {
+        return costPrice;
+    }
+
+    public void setCostPrice(BigDecimal costPrice) {
+        this.costPrice = costPrice;
+    }
+
+    public Integer getStockAlertThreshold() {
+        return stockAlertThreshold;
+    }
+
+    public void setStockAlertThreshold(Integer stockAlertThreshold) {
+        this.stockAlertThreshold = stockAlertThreshold;
+    }
+
+    public BigDecimal calculateProfitMargin() {
+        if (costPrice == null || unitPrice == null) {
+            return BigDecimal.ZERO;
+        }
+        return unitPrice.subtract(costPrice);
+    }
+
+    public BigDecimal calculateProfitMarginPercentage() {
+        if (costPrice == null || unitPrice == null || costPrice.compareTo(BigDecimal.ZERO) == 0) {
+            return BigDecimal.ZERO;
+        }
+        BigDecimal profit = unitPrice.subtract(costPrice);
+        return profit.divide(costPrice, 4, BigDecimal.ROUND_HALF_UP).multiply(BigDecimal.valueOf(100));
     }
 }

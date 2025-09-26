@@ -7,8 +7,10 @@ public enum InvoiceStatus {
     DRAFT("draft", "Brouillon"),
     SENT("sent", "Envoyée"),
     PAID("paid", "Payée"),
+    PARTIALLY_PAID("partially_paid", "Partiellement payée"),
     OVERDUE("overdue", "En retard"),
     CANCELLED("cancelled", "Annulée"),
+    CREDIT_NOTE("credit_note", "Avoir"),
     ARCHIVED("archived", "Archivée");
 
     private final String code;
@@ -35,11 +37,11 @@ public enum InvoiceStatus {
     }
 
     public static List<InvoiceStatus> getActiveStatuses() {
-        return Arrays.asList(DRAFT, SENT, PAID, OVERDUE);
+        return Arrays.asList(DRAFT, SENT, PAID, PARTIALLY_PAID, OVERDUE);
     }
 
     public static List<InvoiceStatus> getFinalStatuses() {
-        return Arrays.asList(PAID, CANCELLED, ARCHIVED);
+        return Arrays.asList(PAID, CANCELLED, CREDIT_NOTE, ARCHIVED);
     }
 
     public boolean isActive() {
@@ -55,12 +57,15 @@ public enum InvoiceStatus {
             case DRAFT:
                 return newStatus == SENT || newStatus == CANCELLED;
             case SENT:
-                return newStatus == PAID || newStatus == OVERDUE || newStatus == CANCELLED;
+                return newStatus == PAID || newStatus == PARTIALLY_PAID || newStatus == OVERDUE || newStatus == CANCELLED;
             case PAID:
-                return newStatus == ARCHIVED;
+                return newStatus == CREDIT_NOTE || newStatus == ARCHIVED;
+            case PARTIALLY_PAID:
+                return newStatus == PAID || newStatus == OVERDUE || newStatus == CANCELLED;
             case OVERDUE:
-                return newStatus == PAID || newStatus == CANCELLED;
+                return newStatus == PAID || newStatus == PARTIALLY_PAID || newStatus == CANCELLED;
             case CANCELLED:
+            case CREDIT_NOTE:
             case ARCHIVED:
                 return false;
             default:

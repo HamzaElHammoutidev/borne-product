@@ -94,4 +94,31 @@ public interface DocumentNumberRepository extends JpaRepository<DocumentNumber, 
      * Find document numbers by issued by user
      */
     List<DocumentNumber> findByBusinessIdAndIssuedBy(UUID businessId, UUID issuedBy);
+
+    /**
+     * Find document number by business ID, document number, and status
+     */
+    @Query("SELECT dn FROM DocumentNumber dn WHERE dn.businessId = :businessId AND dn.number = :documentNumber AND dn.status = :status")
+    Optional<DocumentNumber> findByBusinessIdAndDocumentNumberAndStatus(@Param("businessId") UUID businessId, 
+                                                                       @Param("documentNumber") String documentNumber, 
+                                                                       @Param("status") DocumentNumber.DocumentNumberStatus status);
+
+    /**
+     * Count document numbers by business ID, document type, year, and prefix
+     */
+    @Query("SELECT COUNT(dn) FROM DocumentNumber dn WHERE dn.businessId = :businessId AND dn.docType = :docType AND dn.year = :year AND dn.prefix = :prefix")
+    long countByBusinessIdAndDocTypeAndYearAndPrefixCount(@Param("businessId") UUID businessId, 
+                                                         @Param("docType") DocumentNumber.DocumentType docType, 
+                                                         @Param("year") Integer year, 
+                                                         @Param("prefix") String prefix);
+
+    /**
+     * Count document numbers by business ID, document type, year, prefix, and status
+     */
+    @Query("SELECT COUNT(dn) FROM DocumentNumber dn WHERE dn.businessId = :businessId AND dn.docType = :docType AND dn.year = :year AND dn.prefix = :prefix AND dn.status = :status")
+    long countByBusinessIdAndDocTypeAndYearAndPrefixAndStatus(@Param("businessId") UUID businessId, 
+                                                             @Param("docType") DocumentNumber.DocumentType docType, 
+                                                             @Param("year") Integer year, 
+                                                             @Param("prefix") String prefix, 
+                                                             @Param("status") DocumentNumber.DocumentNumberStatus status);
 }

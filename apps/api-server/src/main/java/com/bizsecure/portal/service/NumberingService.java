@@ -1,130 +1,602 @@
 package com.bizsecure.portal.service;
 
-import com.bizsecure.portal.dto.GenerateNumberRequest;
-import com.bizsecure.portal.dto.GenerateNumberResponse;
-import com.bizsecure.portal.dto.NumberingSequenceDto;
+import com.bizsecure.portal.entity.DocumentNumber;
+import com.bizsecure.portal.entity.NumberingAudit;
 import com.bizsecure.portal.entity.NumberingSequence;
+import com.bizsecure.portal.repository.DocumentNumberRepository;
+import com.bizsecure.portal.repository.NumberingAuditRepository;
 import com.bizsecure.portal.repository.NumberingSequenceRepository;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.stream.Collectors;
+import java.util.concurrent.locks.ReentrantLock;
 
+/**
+ * Enterprise-grade atomic number generation service with proper locking and concurrency control.
+ * 
+ * This service ensures thread-safe number generation in multi-user environments by:
+ * - Using pessimistic locking at the database level
+ * - Implementing application-level locks for additional safety
+ * - Providing comprehensive audit trails
+ * - Supporting different assignment modes (ON_ISSUE vs ON_RESERVE)
+ * - Handling year-based numbering with automatic resets
+ * 
+ * @author BizSecure Portal Team
+ * @version 1.0
+ */
+@Slf4j
 @Service
-@Transactional
+@RequiredArgsConstructor
 public class NumberingService {
+
+    private final NumberingSequenceRepository numberingSequenceRepository;
+    private final DocumentNumberRepository documentNumberRepository;
+    private final NumberingAuditRepository numberingAuditRepository;
     
-    private static final Logger logger = LoggerFactory.getLogger(NumberingService.class);
-    
-    @Autowired
-    private NumberingSequenceRepository numberingSequenceRepository;
+    // Application-level locks for additional concurrency control
+    private final ReentrantLock sequenceLock = new ReentrantLock();
     
     /**
-     * Get all numbering sequences for a business
+     * Generates the next number for a given sequence type with atomic operation.
+     * This method ensures thread-safe number generation using pessimistic locking.
+     * 
+     * @param businessId The business ID
+     * @param sequenceType The type of sequence (INVOICE, QUOTE, CREDIT_NOTE)
+     * @param prefix Optional prefix for the number
+     * @param userId The user ID for audit purposes
+     * @return The generated number
+     * @throws IllegalStateException if sequence is not found or inactive
+     * @throws RuntimeException if number generation fails
      */
-    public List<NumberingSequenceDto> getNumberingSequences(UUID businessId) {
-        logger.info("Getting numbering sequences for business: {}", businessId);
+    @Transactional(
+        isolation = Isolation.READ_COMMITTED,
+        propagation = Propagation.REQUIRES_NEW,
+        rollbackFor = Exception.class
+    )
+    public String generateNextNumber(UUID businessId, NumberingSequence.SequenceType sequenceType, 
+                                   String prefix, UUID userId) {
+        log.debug("Generating next number for businessId: {}, sequenceType: {}, prefix: {}", 
+                 businessId, sequenceType, prefix);
         
-        List<NumberingSequence> sequences = numberingSequenceRepository.findByBusinessId(businessId);
-        return sequences.stream()
-                .map(NumberingSequenceDto::fromEntity)
-                .collect(Collectors.toList());
+        // Acquire application-level lock for additional safety
+        sequenceLock.lock();
+        try {
+            return generateNextNumberInternal(businessId, sequenceType, prefix, userId);
+        } finally {
+            sequenceLock.unlock();
+        }
     }
     
     /**
-     * Get a specific numbering sequence
+     * Internal method that performs the actual number generation with database-level locking.
      */
-    public Optional<NumberingSequenceDto> getNumberingSequence(UUID businessId, NumberingSequence.SequenceType sequenceType) {
-        logger.info("Getting numbering sequence for business: {} and type: {}", businessId, sequenceType);
+    private String generateNextNumberInternal(UUID businessId, NumberingSequence.SequenceType sequenceType, 
+                                            String prefix, UUID userId) {
+        Integer currentYear = LocalDateTime.now().getYear();
         
-        return numberingSequenceRepository.findByBusinessIdAndSequenceType(businessId, sequenceType)
-                .map(NumberingSequenceDto::fromEntity);
-    }
-    
-    /**
-     * Create or update a numbering sequence
-     */
-    public NumberingSequenceDto saveNumberingSequence(NumberingSequenceDto dto) {
-        logger.info("Saving numbering sequence for business: {} and type: {}", dto.getBusinessId(), dto.getSequenceType());
+        // Find the sequence with pessimistic locking
+        Optional<NumberingSequence> sequenceOpt = numberingSequenceRepository
+            .findForUpdate(businessId, sequenceType, currentYear, prefix);
         
-        NumberingSequence entity = dto.toEntity();
-        NumberingSequence saved = numberingSequenceRepository.save(entity);
+        if (sequenceOpt.isEmpty()) {
+            throw new IllegalStateException(
+                String.format("No active numbering sequence found for businessId: %s, type: %s, year: %d, prefix: %s",
+                            businessId, sequenceType, currentYear, prefix));
+        }
         
-        logger.info("Saved numbering sequence with ID: {}", saved.getId());
-        return NumberingSequenceDto.fromEntity(saved);
-    }
-    
-    /**
-     * Generate the next number for a sequence
-     */
-    public GenerateNumberResponse generateNextNumber(GenerateNumberRequest request) {
-        logger.info("Generating next number for business: {} and type: {}", request.getBusinessId(), request.getSequenceType());
+        NumberingSequence sequence = sequenceOpt.get();
         
-        // Find or create the sequence
-        NumberingSequence sequence = numberingSequenceRepository
-                .findByBusinessIdAndSequenceType(request.getBusinessId(), request.getSequenceType())
-                .orElseGet(() -> {
-                    logger.info("Creating new numbering sequence for business: {} and type: {}", 
-                               request.getBusinessId(), request.getSequenceType());
-                    NumberingSequence newSequence = new NumberingSequence(request.getBusinessId(), request.getSequenceType());
-                    return numberingSequenceRepository.save(newSequence);
-                });
+        // Validate sequence is active
+        if (!sequence.getIsActive()) {
+            throw new IllegalStateException(
+                String.format("Numbering sequence is inactive for businessId: %s, type: %s", 
+                            businessId, sequenceType));
+        }
         
-        // Generate the number and increment
+        // Check if sequence needs annual reset
+        if (sequence.shouldResetForNewYear()) {
+            sequence.resetForNewYear();
+            log.info("Reset numbering sequence for new year: businessId={}, type={}, year={}", 
+                    businessId, sequenceType, currentYear);
+        }
+        
+        // Generate the next number
         String generatedNumber = sequence.generateNextNumber();
-        Integer nextNumber = sequence.getCurrentNumber();
         
         // Save the updated sequence
+        sequence.setUpdatedBy(userId);
+        sequence.setUpdatedAt(LocalDateTime.now());
         numberingSequenceRepository.save(sequence);
         
-        logger.info("Generated number: {} for business: {} and type: {}", 
-                   generatedNumber, request.getBusinessId(), request.getSequenceType());
+        // Create document number record for tracking
+        DocumentNumber documentNumber = new DocumentNumber();
+        documentNumber.setId(UUID.randomUUID());
+        documentNumber.setBusinessId(businessId);
+        documentNumber.setSequenceId(sequence.getId());
+        documentNumber.setNumber(generatedNumber);
+        documentNumber.setDocType(mapSequenceTypeToDocumentType(sequenceType));
+        documentNumber.setYear(currentYear);
+        documentNumber.setPrefix(prefix);
+        documentNumber.setSeq(sequence.getCurrentNumber());
+        documentNumber.setIssuedAt(LocalDateTime.now());
+        documentNumber.setIssuedBy(userId);
+        documentNumber.setAssignmentMode(sequence.getAssignmentMode().getValue());
+        documentNumber.setStatus(DocumentNumber.DocumentNumberStatus.ISSUED);
+        documentNumberRepository.save(documentNumber);
         
-        return new GenerateNumberResponse(generatedNumber, request.getSequenceType(), nextNumber);
+        // Create audit record
+        createAuditRecord(sequence, generatedNumber, "NUMBER_GENERATED", userId, null);
+        
+        log.info("Successfully generated number: {} for businessId: {}, type: {}", 
+                generatedNumber, businessId, sequenceType);
+        
+        return generatedNumber;
     }
     
     /**
-     * Delete a numbering sequence
+     * Reserves a number without incrementing the sequence (for ON_RESERVE mode).
+     * This is useful for draft documents that might be cancelled.
+     * 
+     * @param businessId The business ID
+     * @param sequenceType The type of sequence
+     * @param prefix Optional prefix
+     * @param userId The user ID
+     * @return The reserved number
      */
-    public void deleteNumberingSequence(UUID businessId, NumberingSequence.SequenceType sequenceType) {
-        logger.info("Deleting numbering sequence for business: {} and type: {}", businessId, sequenceType);
+    @Transactional(
+        isolation = Isolation.READ_COMMITTED,
+        propagation = Propagation.REQUIRES_NEW,
+        rollbackFor = Exception.class
+    )
+    public String reserveNumber(UUID businessId, NumberingSequence.SequenceType sequenceType, 
+                              String prefix, UUID userId) {
+        log.debug("Reserving number for businessId: {}, sequenceType: {}, prefix: {}", 
+                 businessId, sequenceType, prefix);
         
-        Optional<NumberingSequence> sequence = numberingSequenceRepository
-                .findByBusinessIdAndSequenceType(businessId, sequenceType);
-        
-        if (sequence.isPresent()) {
-            numberingSequenceRepository.delete(sequence.get());
-            logger.info("Deleted numbering sequence for business: {} and type: {}", businessId, sequenceType);
-        } else {
-            logger.warn("Numbering sequence not found for business: {} and type: {}", businessId, sequenceType);
+        sequenceLock.lock();
+        try {
+            return reserveNumberInternal(businessId, sequenceType, prefix, userId);
+        } finally {
+            sequenceLock.unlock();
         }
     }
     
     /**
-     * Reset a numbering sequence to start from 1
+     * Internal method for number reservation.
      */
-    public NumberingSequenceDto resetNumberingSequence(UUID businessId, NumberingSequence.SequenceType sequenceType) {
-        logger.info("Resetting numbering sequence for business: {} and type: {}", businessId, sequenceType);
+    private String reserveNumberInternal(UUID businessId, NumberingSequence.SequenceType sequenceType, 
+                                       String prefix, UUID userId) {
+        Integer currentYear = LocalDateTime.now().getYear();
         
         Optional<NumberingSequence> sequenceOpt = numberingSequenceRepository
-                .findByBusinessIdAndSequenceType(businessId, sequenceType);
+            .findForUpdate(businessId, sequenceType, currentYear, prefix);
+        
+        if (sequenceOpt.isEmpty()) {
+            throw new IllegalStateException(
+                String.format("No active numbering sequence found for businessId: %s, type: %s, year: %d, prefix: %s",
+                            businessId, sequenceType, currentYear, prefix));
+        }
+        
+        NumberingSequence sequence = sequenceOpt.get();
+        
+        if (!sequence.getIsActive()) {
+            throw new IllegalStateException(
+                String.format("Numbering sequence is inactive for businessId: %s, type: %s", 
+                            businessId, sequenceType));
+        }
+        
+        // Check if sequence needs annual reset
+        if (sequence.shouldResetForNewYear()) {
+            sequence.resetForNewYear();
+        }
+        
+        // Get the next number without incrementing
+        String reservedNumber = sequence.getNextFormattedNumber();
+        
+        // Create document number record for reservation
+        DocumentNumber documentNumber = new DocumentNumber();
+        documentNumber.setId(UUID.randomUUID());
+        documentNumber.setBusinessId(businessId);
+        documentNumber.setSequenceId(sequence.getId());
+        documentNumber.setNumber(reservedNumber);
+        documentNumber.setDocType(mapSequenceTypeToDocumentType(sequenceType));
+        documentNumber.setYear(currentYear);
+        documentNumber.setPrefix(prefix);
+        documentNumber.setSeq(sequence.getCurrentNumber());
+        documentNumber.setIssuedAt(LocalDateTime.now());
+        documentNumber.setIssuedBy(userId);
+        documentNumber.setAssignmentMode(NumberingSequence.AssignmentMode.ON_RESERVE.getValue());
+        documentNumber.setStatus(DocumentNumber.DocumentNumberStatus.RESERVED);
+        documentNumberRepository.save(documentNumber);
+        
+        // Create audit record
+        createAuditRecord(sequence, reservedNumber, "NUMBER_RESERVED", userId, null);
+        
+        log.info("Successfully reserved number: {} for businessId: {}, type: {}", 
+                reservedNumber, businessId, sequenceType);
+        
+        return reservedNumber;
+    }
+    
+    /**
+     * Confirms a reserved number and increments the sequence.
+     * 
+     * @param businessId The business ID
+     * @param reservedNumber The reserved number to confirm
+     * @param userId The user ID
+     */
+    @Transactional(
+        isolation = Isolation.READ_COMMITTED,
+        propagation = Propagation.REQUIRES_NEW,
+        rollbackFor = Exception.class
+    )
+    public void confirmReservedNumber(UUID businessId, String reservedNumber, UUID userId) {
+        log.debug("Confirming reserved number: {} for businessId: {}", reservedNumber, businessId);
+        
+        sequenceLock.lock();
+        try {
+            confirmReservedNumberInternal(businessId, reservedNumber, userId);
+        } finally {
+            sequenceLock.unlock();
+        }
+    }
+    
+    /**
+     * Internal method for confirming reserved numbers.
+     */
+    private void confirmReservedNumberInternal(UUID businessId, String reservedNumber, UUID userId) {
+        // Find the reserved document number
+        Optional<DocumentNumber> documentOpt = documentNumberRepository
+            .findByBusinessIdAndDocumentNumberAndStatus(businessId, reservedNumber, DocumentNumber.DocumentNumberStatus.RESERVED);
+        
+        if (documentOpt.isEmpty()) {
+            throw new IllegalStateException(
+                String.format("No reserved number found: %s for businessId: %s", reservedNumber, businessId));
+        }
+        
+        DocumentNumber document = documentOpt.get();
+        
+        // Find and update the sequence
+        Optional<NumberingSequence> sequenceOpt = numberingSequenceRepository
+            .findForUpdate(businessId, mapDocumentTypeToSequenceType(document.getDocType()), document.getYear(), document.getPrefix());
+        
+        if (sequenceOpt.isEmpty()) {
+            throw new IllegalStateException("Numbering sequence not found for reserved number: " + reservedNumber);
+        }
+        
+        NumberingSequence sequence = sequenceOpt.get();
+        
+        // Increment the sequence to match the reserved number
+        sequence.setCurrentNumber(sequence.getCurrentNumber() + 1);
+        sequence.setUpdatedBy(userId);
+        sequence.setUpdatedAt(LocalDateTime.now());
+        numberingSequenceRepository.save(sequence);
+        
+        // Update document status
+        document.setStatus(DocumentNumber.DocumentNumberStatus.CONFIRMED);
+        document.setConfirmedAt(LocalDateTime.now());
+        document.setConfirmedBy(userId);
+        documentNumberRepository.save(document);
+        
+        // Create audit record
+        createAuditRecord(sequence, reservedNumber, "NUMBER_CONFIRMED", userId, null);
+        
+        log.info("Successfully confirmed reserved number: {} for businessId: {}", reservedNumber, businessId);
+    }
+    
+    /**
+     * Cancels a reserved number without incrementing the sequence.
+     * 
+     * @param businessId The business ID
+     * @param reservedNumber The reserved number to cancel
+     * @param userId The user ID
+     * @param reason The reason for cancellation
+     */
+    @Transactional(
+        isolation = Isolation.READ_COMMITTED,
+        propagation = Propagation.REQUIRES_NEW,
+        rollbackFor = Exception.class
+    )
+    public void cancelReservedNumber(UUID businessId, String reservedNumber, UUID userId, String reason) {
+        log.debug("Cancelling reserved number: {} for businessId: {}, reason: {}", 
+                 reservedNumber, businessId, reason);
+        
+        sequenceLock.lock();
+        try {
+            cancelReservedNumberInternal(businessId, reservedNumber, userId, reason);
+        } finally {
+            sequenceLock.unlock();
+        }
+    }
+    
+    /**
+     * Internal method for cancelling reserved numbers.
+     */
+    private void cancelReservedNumberInternal(UUID businessId, String reservedNumber, UUID userId, String reason) {
+        // Find the reserved document number
+        Optional<DocumentNumber> documentOpt = documentNumberRepository
+            .findByBusinessIdAndDocumentNumberAndStatus(businessId, reservedNumber, DocumentNumber.DocumentNumberStatus.RESERVED);
+        
+        if (documentOpt.isEmpty()) {
+            throw new IllegalStateException(
+                String.format("No reserved number found: %s for businessId: %s", reservedNumber, businessId));
+        }
+        
+        DocumentNumber document = documentOpt.get();
+        
+        // Update document status
+        document.setStatus(DocumentNumber.DocumentNumberStatus.CANCELLED);
+        document.setCancelledAt(LocalDateTime.now());
+        document.setCancelledBy(userId);
+        document.setCancellationReason(reason);
+        documentNumberRepository.save(document);
+        
+        // Find the sequence for audit
+        Optional<NumberingSequence> sequenceOpt = numberingSequenceRepository
+            .findById(document.getSequenceId());
         
         if (sequenceOpt.isPresent()) {
-            NumberingSequence sequence = sequenceOpt.get();
-            sequence.setCurrentNumber(1);
-            NumberingSequence saved = numberingSequenceRepository.save(sequence);
-            
-            logger.info("Reset numbering sequence for business: {} and type: {}", businessId, sequenceType);
-            return NumberingSequenceDto.fromEntity(saved);
-        } else {
-            logger.warn("Numbering sequence not found for business: {} and type: {}", businessId, sequenceType);
-            throw new IllegalArgumentException("Numbering sequence not found");
+            // Create audit record
+            createAuditRecord(sequenceOpt.get(), reservedNumber, "NUMBER_CANCELLED", userId, reason);
         }
+        
+        log.info("Successfully cancelled reserved number: {} for businessId: {}, reason: {}", 
+                reservedNumber, businessId, reason);
+    }
+    
+    /**
+     * Gets the next number without generating it (preview mode).
+     * 
+     * @param businessId The business ID
+     * @param sequenceType The type of sequence
+     * @param prefix Optional prefix
+     * @return The next number that would be generated
+     */
+    @Transactional(readOnly = true)
+    public String previewNextNumber(UUID businessId, NumberingSequence.SequenceType sequenceType, String prefix) {
+        Integer currentYear = LocalDateTime.now().getYear();
+        
+        Optional<NumberingSequence> sequenceOpt = numberingSequenceRepository
+            .findByBusinessIdAndSequenceTypeAndYearAndPrefix(businessId, sequenceType, currentYear, prefix);
+        
+        if (sequenceOpt.isEmpty()) {
+            throw new IllegalStateException(
+                String.format("No active numbering sequence found for businessId: %s, type: %s, year: %d, prefix: %s",
+                            businessId, sequenceType, currentYear, prefix));
+        }
+        
+        NumberingSequence sequence = sequenceOpt.get();
+        
+        if (!sequence.getIsActive()) {
+            throw new IllegalStateException(
+                String.format("Numbering sequence is inactive for businessId: %s, type: %s", 
+                            businessId, sequenceType));
+        }
+        
+        // Check if sequence needs annual reset
+        if (sequence.shouldResetForNewYear()) {
+            sequence.resetForNewYear();
+        }
+        
+        return sequence.getNextFormattedNumber();
+    }
+    
+    /**
+     * Gets statistics for a numbering sequence.
+     * 
+     * @param businessId The business ID
+     * @param sequenceType The type of sequence
+     * @param prefix Optional prefix
+     * @return Statistics about the sequence
+     */
+    @Transactional(readOnly = true)
+    public NumberingStats getSequenceStats(UUID businessId, NumberingSequence.SequenceType sequenceType, String prefix) {
+        Integer currentYear = LocalDateTime.now().getYear();
+        
+        Optional<NumberingSequence> sequenceOpt = numberingSequenceRepository
+            .findByBusinessIdAndSequenceTypeAndYearAndPrefix(businessId, sequenceType, currentYear, prefix);
+        
+        if (sequenceOpt.isEmpty()) {
+            throw new IllegalStateException(
+                String.format("No active numbering sequence found for businessId: %s, type: %s, year: %d, prefix: %s",
+                            businessId, sequenceType, currentYear, prefix));
+        }
+        
+            NumberingSequence sequence = sequenceOpt.get();
+        
+        // Get document number statistics
+        DocumentNumber.DocumentType docType = mapSequenceTypeToDocumentType(sequenceType);
+        long totalIssued = documentNumberRepository.countByBusinessIdAndDocTypeAndYearAndPrefixCount(
+            businessId, docType, currentYear, prefix);
+        
+        long reservedCount = documentNumberRepository.countByBusinessIdAndDocTypeAndYearAndPrefixAndStatus(
+            businessId, docType, currentYear, prefix, DocumentNumber.DocumentNumberStatus.RESERVED);
+        
+        long confirmedCount = documentNumberRepository.countByBusinessIdAndDocTypeAndYearAndPrefixAndStatus(
+            businessId, docType, currentYear, prefix, DocumentNumber.DocumentNumberStatus.CONFIRMED);
+        
+        long cancelledCount = documentNumberRepository.countByBusinessIdAndDocTypeAndYearAndPrefixAndStatus(
+            businessId, docType, currentYear, prefix, DocumentNumber.DocumentNumberStatus.CANCELLED);
+        
+        return NumberingStats.builder()
+            .businessId(businessId)
+            .sequenceType(sequenceType)
+            .year(currentYear)
+            .prefix(prefix)
+            .currentNumber(sequence.getCurrentNumber())
+            .nextNumber(sequence.getNextFormattedNumber())
+            .totalIssued(totalIssued)
+            .reservedCount(reservedCount)
+            .confirmedCount(confirmedCount)
+            .cancelledCount(cancelledCount)
+            .isActive(sequence.getIsActive())
+            .assignmentMode(sequence.getAssignmentMode())
+            .annualReset(sequence.getAnnualReset())
+            .build();
+    }
+    
+    /**
+     * Creates an audit record for numbering operations.
+     */
+    private void createAuditRecord(NumberingSequence sequence, String documentNumber, String action, 
+                                 UUID userId, String details) {
+        NumberingAudit audit = new NumberingAudit();
+        audit.setId(UUID.randomUUID());
+        audit.setBusinessId(sequence.getBusinessId());
+        audit.setSequenceId(sequence.getId());
+        audit.setDocumentNumber(documentNumber);
+        audit.setAction(action);
+        audit.setPerformedBy(userId);
+        audit.setPerformedAt(LocalDateTime.now());
+        audit.setDetails(details);
+        audit.setSequenceType(sequence.getSequenceType());
+        audit.setYear(sequence.getYear());
+        audit.setPrefix(sequence.getPrefix());
+        audit.setCurrentNumber(sequence.getCurrentNumber());
+        audit.setAssignmentMode(sequence.getAssignmentMode());
+        
+        numberingAuditRepository.save(audit);
+    }
+    
+    /**
+     * Maps NumberingSequence.SequenceType to DocumentNumber.DocumentType
+     */
+    private DocumentNumber.DocumentType mapSequenceTypeToDocumentType(NumberingSequence.SequenceType sequenceType) {
+        return switch (sequenceType) {
+            case QUOTE -> DocumentNumber.DocumentType.QUOTE;
+            case INVOICE -> DocumentNumber.DocumentType.INVOICE;
+            case CREDIT_NOTE -> DocumentNumber.DocumentType.CREDIT_NOTE;
+        };
+    }
+    
+    /**
+     * Maps DocumentNumber.DocumentType to NumberingSequence.SequenceType
+     */
+    private NumberingSequence.SequenceType mapDocumentTypeToSequenceType(DocumentNumber.DocumentType documentType) {
+        return switch (documentType) {
+            case QUOTE -> NumberingSequence.SequenceType.QUOTE;
+            case INVOICE -> NumberingSequence.SequenceType.INVOICE;
+            case CREDIT_NOTE -> NumberingSequence.SequenceType.CREDIT_NOTE;
+        };
+    }
+    
+    /**
+     * Data class for numbering statistics.
+     */
+    public static class NumberingStats {
+        private UUID businessId;
+        private NumberingSequence.SequenceType sequenceType;
+        private Integer year;
+        private String prefix;
+        private Integer currentNumber;
+        private String nextNumber;
+        private long totalIssued;
+        private long reservedCount;
+        private long confirmedCount;
+        private long cancelledCount;
+        private Boolean isActive;
+        private NumberingSequence.AssignmentMode assignmentMode;
+        private Boolean annualReset;
+        
+        // Builder pattern
+        public static NumberingStatsBuilder builder() {
+            return new NumberingStatsBuilder();
+        }
+        
+        public static class NumberingStatsBuilder {
+            private NumberingStats stats = new NumberingStats();
+            
+            public NumberingStatsBuilder businessId(UUID businessId) {
+                stats.businessId = businessId;
+                return this;
+            }
+            
+            public NumberingStatsBuilder sequenceType(NumberingSequence.SequenceType sequenceType) {
+                stats.sequenceType = sequenceType;
+                return this;
+            }
+            
+            public NumberingStatsBuilder year(Integer year) {
+                stats.year = year;
+                return this;
+            }
+            
+            public NumberingStatsBuilder prefix(String prefix) {
+                stats.prefix = prefix;
+                return this;
+            }
+            
+            public NumberingStatsBuilder currentNumber(Integer currentNumber) {
+                stats.currentNumber = currentNumber;
+                return this;
+            }
+            
+            public NumberingStatsBuilder nextNumber(String nextNumber) {
+                stats.nextNumber = nextNumber;
+                return this;
+            }
+            
+            public NumberingStatsBuilder totalIssued(long totalIssued) {
+                stats.totalIssued = totalIssued;
+                return this;
+            }
+            
+            public NumberingStatsBuilder reservedCount(long reservedCount) {
+                stats.reservedCount = reservedCount;
+                return this;
+            }
+            
+            public NumberingStatsBuilder confirmedCount(long confirmedCount) {
+                stats.confirmedCount = confirmedCount;
+                return this;
+            }
+            
+            public NumberingStatsBuilder cancelledCount(long cancelledCount) {
+                stats.cancelledCount = cancelledCount;
+                return this;
+            }
+            
+            public NumberingStatsBuilder isActive(Boolean isActive) {
+                stats.isActive = isActive;
+                return this;
+            }
+            
+            public NumberingStatsBuilder assignmentMode(NumberingSequence.AssignmentMode assignmentMode) {
+                stats.assignmentMode = assignmentMode;
+                return this;
+            }
+            
+            public NumberingStatsBuilder annualReset(Boolean annualReset) {
+                stats.annualReset = annualReset;
+                return this;
+            }
+            
+            public NumberingStats build() {
+                return stats;
+            }
+        }
+        
+        // Getters
+        public UUID getBusinessId() { return businessId; }
+        public NumberingSequence.SequenceType getSequenceType() { return sequenceType; }
+        public Integer getYear() { return year; }
+        public String getPrefix() { return prefix; }
+        public Integer getCurrentNumber() { return currentNumber; }
+        public String getNextNumber() { return nextNumber; }
+        public long getTotalIssued() { return totalIssued; }
+        public long getReservedCount() { return reservedCount; }
+        public long getConfirmedCount() { return confirmedCount; }
+        public long getCancelledCount() { return cancelledCount; }
+        public Boolean getIsActive() { return isActive; }
+        public NumberingSequence.AssignmentMode getAssignmentMode() { return assignmentMode; }
+        public Boolean getAnnualReset() { return annualReset; }
     }
 }

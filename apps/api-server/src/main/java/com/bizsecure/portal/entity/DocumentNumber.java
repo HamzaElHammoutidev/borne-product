@@ -59,6 +59,19 @@ public class DocumentNumber {
     @Column(name = "cancellation_reason", columnDefinition = "TEXT")
     private String cancellationReason;
     
+    @Column(name = "sequence_id")
+    private UUID sequenceId;
+    
+    @Enumerated(EnumType.STRING)
+    @Column(name = "assignment_mode")
+    private String assignmentMode;
+    
+    @Column(name = "confirmed_at")
+    private LocalDateTime confirmedAt;
+    
+    @Column(name = "confirmed_by")
+    private UUID confirmedBy;
+    
     @Column(name = "meta", columnDefinition = "JSONB")
     private String meta; // JSON string for additional metadata
     
@@ -98,6 +111,7 @@ public class DocumentNumber {
     public enum DocumentNumberStatus {
         ISSUED("ISSUED"),
         RESERVED("RESERVED"),
+        CONFIRMED("CONFIRMED"),
         CANCELLED("CANCELLED");
         
         private final String value;
@@ -257,6 +271,38 @@ public class DocumentNumber {
     
     public void setCancellationReason(String cancellationReason) {
         this.cancellationReason = cancellationReason;
+    }
+    
+    public UUID getSequenceId() {
+        return sequenceId;
+    }
+    
+    public void setSequenceId(UUID sequenceId) {
+        this.sequenceId = sequenceId;
+    }
+    
+    public String getAssignmentMode() {
+        return assignmentMode;
+    }
+    
+    public void setAssignmentMode(String assignmentMode) {
+        this.assignmentMode = assignmentMode;
+    }
+    
+    public LocalDateTime getConfirmedAt() {
+        return confirmedAt;
+    }
+    
+    public void setConfirmedAt(LocalDateTime confirmedAt) {
+        this.confirmedAt = confirmedAt;
+    }
+    
+    public UUID getConfirmedBy() {
+        return confirmedBy;
+    }
+    
+    public void setConfirmedBy(UUID confirmedBy) {
+        this.confirmedBy = confirmedBy;
     }
     
     public String getMeta() {

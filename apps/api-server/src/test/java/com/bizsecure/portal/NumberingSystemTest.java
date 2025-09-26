@@ -107,16 +107,18 @@ public class NumberingSystemTest {
         docNumber.setId(UUID.randomUUID());
         docNumber.setBusinessId(testBusinessId);
         docNumber.setSequenceId(testSequence.getId());
-        docNumber.setDocumentNumber("2025-FAC-00001");
-        docNumber.setDocumentType("INVOICE");
-        docNumber.setDocumentId(UUID.randomUUID());
+        docNumber.setNumber("2025-FAC-00001");
+        docNumber.setDocType(DocumentNumber.DocumentType.INVOICE);
+        docNumber.setYear(2025);
+        docNumber.setPrefix("FAC");
+        docNumber.setSeq(1);
         docNumber.setIssuedAt(LocalDateTime.now());
         docNumber.setIssuedBy(UUID.randomUUID());
         
         assertNotNull(docNumber);
         assertEquals(testBusinessId, docNumber.getBusinessId());
-        assertEquals("2025-FAC-00001", docNumber.getDocumentNumber());
-        assertEquals("INVOICE", docNumber.getDocumentType());
+        assertEquals("2025-FAC-00001", docNumber.getNumber());
+        assertEquals(DocumentNumber.DocumentType.INVOICE, docNumber.getDocType());
     }
 
     @Test
@@ -125,17 +127,16 @@ public class NumberingSystemTest {
         audit.setId(UUID.randomUUID());
         audit.setBusinessId(testBusinessId);
         audit.setSequenceId(testSequence.getId());
-        audit.setAction("NUMBER_GENERATED");
-        audit.setDocumentNumber("2025-FAC-00001");
-        audit.setPreviousValue("0");
-        audit.setNewValue("1");
-        audit.setPerformedBy(UUID.randomUUID());
-        audit.setPerformedAt(LocalDateTime.now());
+        audit.setDocType(NumberingAudit.DocumentType.INVOICE);
+        audit.setAction(NumberingAudit.AuditAction.ISSUE);
+        audit.setActorId(UUID.randomUUID());
+        audit.setActorRole(NumberingAudit.ActorRole.USER);
+        audit.setPayloadAfter("{\"documentNumber\":\"2025-FAC-00001\",\"action\":\"NUMBER_GENERATED\"}");
         
         assertNotNull(audit);
         assertEquals(testBusinessId, audit.getBusinessId());
-        assertEquals("NUMBER_GENERATED", audit.getAction());
-        assertEquals("2025-FAC-00001", audit.getDocumentNumber());
+        assertEquals(NumberingAudit.AuditAction.ISSUE, audit.getAction());
+        assertEquals(NumberingAudit.DocumentType.INVOICE, audit.getDocType());
     }
 
     @Test

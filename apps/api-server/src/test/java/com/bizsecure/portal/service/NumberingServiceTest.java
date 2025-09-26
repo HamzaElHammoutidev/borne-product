@@ -255,7 +255,7 @@ class NumberingServiceTest {
     }
     
     @Test
-    void testConcurrentNumberGeneration() throws InterruptedException {
+    void testConcurrentNumberGeneration() throws InterruptedException, java.util.concurrent.ExecutionException, java.util.concurrent.TimeoutException {
         // Arrange
         when(numberingSequenceRepository.findForUpdate(any(), any(), any(), any()))
             .thenReturn(Optional.of(testSequence));

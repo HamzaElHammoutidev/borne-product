@@ -54,6 +54,7 @@ import InvoiceDetailsPopup from '@/components/invoice/InvoiceDetailsPopup';
 import { DataTable, Column, Action } from '@/components/ui/data-table';
 import { toast } from 'sonner';
 import { useTranslation } from '@/context/TranslationContext';
+import InvoiceDeleteModal from './components/InvoiceDeleteModal';
 import { InvoiceSearchFilters } from '@/shared/types/invoice';
 
 // SearchableDropdown Component for Invoice Management
@@ -154,6 +155,9 @@ const InvoiceManagement = () => {
   
   // State management
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [invoiceToDelete, setInvoiceToDelete] = useState<Invoice | null>(null);
+  const [isBulkDelete, setIsBulkDelete] = useState(false);
   const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null);
   const [isDetailsPopupOpen, setIsDetailsPopupOpen] = useState(false);
   const [selectedInvoices, setSelectedInvoices] = useState<string[]>([]);
@@ -345,21 +349,41 @@ const InvoiceManagement = () => {
   };
 
   const handleDeleteInvoice = async (invoice: Invoice) => {
-    if (window.confirm(`Are you sure you want to delete invoice "${invoice.invoiceNumber}"?`)) {
+    setInvoiceToDelete(invoice);
+    setIsBulkDelete(false);
+    setDeleteModalOpen(true);
+  };
+
+  const handleConfirmDelete = async (invoice: Invoice) => {
+    if (!invoice) return;
+    
+    try {
       // Static delete - just show success message
       console.log('Delete invoice:', invoice.id);
-      toast.success('Invoice deleted successfully');
+      toast.success(`Facture ${invoice.invoiceNumber} supprimée avec succès`);
+    } catch (error) {
+      console.error('Error deleting invoice:', error);
+      toast.error('Erreur lors de la suppression de la facture');
     }
   };
 
   const handleBulkDelete = async () => {
     if (selectedInvoices.length === 0) return;
     
-    if (window.confirm(`Are you sure you want to delete ${selectedInvoices.length} invoices?`)) {
+    setInvoiceToDelete(null);
+    setIsBulkDelete(true);
+    setDeleteModalOpen(true);
+  };
+
+  const handleConfirmBulkDelete = async () => {
+    try {
       // Static bulk delete - just show success message
       console.log('Bulk delete invoices:', selectedInvoices);
       setSelectedInvoices([]);
-      toast.success(`${selectedInvoices.length} invoices deleted successfully`);
+      toast.success(`${selectedInvoices.length} facture${selectedInvoices.length > 1 ? 's' : ''} supprimée${selectedInvoices.length > 1 ? 's' : ''} avec succès`);
+    } catch (error) {
+      console.error('Error bulk deleting invoices:', error);
+      toast.error('Erreur lors de la suppression des factures');
     }
   };
 
@@ -700,12 +724,26 @@ const InvoiceManagement = () => {
               Refresh
             </Button>
             
-            <Link to="/invoices/new">
-              <Button>
-                <PlusCircle className="mr-2 h-4 w-4" />
-                {t('invoices.newInvoice') || 'New Invoice'}
-              </Button>
-            </Link>
+            <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
+              <DialogTrigger asChild>
+                <Button onClick={() => setSelectedInvoice(null)}>
+                  <PlusCircle className="mr-2 h-4 w-4" />
+                  {t('invoices.newInvoice') || 'New Invoice'}
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="sm:max-w-[800px] max-h-[90vh] overflow-y-auto">
+                <DialogHeader>
+                  <DialogTitle>
+                    {selectedInvoice ? t('invoices.editInvoice') || 'Edit Invoice' : t('invoices.newInvoice') || 'New Invoice'}
+                  </DialogTitle>
+                </DialogHeader>
+                <InvoiceForm 
+                  isEditing={!!selectedInvoice}
+                  isDialogMode={true}
+                  onComplete={handleCloseForm}
+                />
+              </DialogContent>
+            </Dialog>
           </div>
         </div>
 
@@ -932,6 +970,15 @@ const InvoiceManagement = () => {
           isOpen={isDetailsPopupOpen}
           onClose={handleCloseDetailsPopup}
           onEdit={handleEditInvoice}
+        />
+        {/* Delete Confirmation Modal */}
+        <InvoiceDeleteModal
+          open={deleteModalOpen}
+          onOpenChange={setDeleteModalOpen}
+          onConfirm={isBulkDelete ? handleConfirmBulkDelete : handleConfirmDelete}
+          invoice={invoiceToDelete}
+          isBulk={isBulkDelete}
+          selectedCount={selectedInvoices.length}
         />
       </div>
   );

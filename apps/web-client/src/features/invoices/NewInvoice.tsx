@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import InvoiceFormWizard from './InvoiceFormWizard';
+import InvoiceFormEnhanced from './InvoiceFormEnhanced';
 import { useNumbering } from '@/context/NumberingContext';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
@@ -12,7 +12,7 @@ import { useTranslation } from '@/context/TranslationContext';
  * Features:
  * - Checks for invoice numbering format configuration
  * - Shows error state if numbering not configured
- * - Uses InvoiceFormWizard for step-by-step creation
+ * - Uses InvoiceFormEnhanced for step-by-step creation
  * 
  * UX: Matches quote creation flow exactly
  */
@@ -58,7 +58,7 @@ const NewInvoice = () => {
           </Button>
         </div>
       ) : (
-        <InvoiceFormWizard />
+        <InvoiceFormEnhanced />
       )}
     </div>
   );

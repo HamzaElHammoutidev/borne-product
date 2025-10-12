@@ -74,6 +74,85 @@ const EditInvoiceDialog: React.FC<EditInvoiceDialogProps> = ({
   const { clients } = useClients();
   const { quotes } = useQuotes();
   
+  // Static client data for dropdown
+  const staticClients = [
+    {
+      id: '1',
+      name: 'ABC Corporation',
+      email: 'contact@abc-corp.com',
+      phone: '+212 522 123 456',
+      address: '123 Business Ave, Casablanca',
+      enterpriseId: 'enterprise1',
+      ice: '001122334455',
+      rc: '12345',
+      createdAt: '2024-01-15T10:00:00Z',
+      updatedAt: '2024-01-15T10:00:00Z'
+    },
+    {
+      id: '2',
+      name: 'Maroc Digital',
+      email: 'info@marocdigital.ma',
+      phone: '+212 537 987 654',
+      address: '456 Tech Street, Rabat',
+      enterpriseId: 'enterprise1',
+      ice: '998877665544',
+      rc: '54321',
+      createdAt: '2024-02-10T14:30:00Z',
+      updatedAt: '2024-02-10T14:30:00Z'
+    },
+    {
+      id: '3',
+      name: 'Atlas Services',
+      email: 'service@atlas-services.ma',
+      phone: '+212 524 567 890',
+      address: '789 Mountain Road, Marrakech',
+      enterpriseId: 'enterprise1',
+      ice: '123456789012',
+      rc: '67890',
+      createdAt: '2024-03-05T09:15:00Z',
+      updatedAt: '2024-03-05T09:15:00Z'
+    },
+    {
+      id: '4',
+      name: 'Tech Solutions SARL',
+      email: 'contact@techsolutions.ma',
+      phone: '+212 525 111 222',
+      address: '321 Innovation Blvd, Casablanca',
+      enterpriseId: 'enterprise1',
+      ice: '112233445566',
+      rc: '11111',
+      createdAt: '2024-04-20T16:45:00Z',
+      updatedAt: '2024-04-20T16:45:00Z'
+    },
+    {
+      id: '5',
+      name: 'Digital Agency Pro',
+      email: 'hello@digitalagency.ma',
+      phone: '+212 526 333 444',
+      address: '654 Digital Plaza, Rabat',
+      enterpriseId: 'enterprise1',
+      ice: '223344556677',
+      rc: '22222',
+      createdAt: '2024-05-12T11:20:00Z',
+      updatedAt: '2024-05-12T11:20:00Z'
+    },
+    {
+      id: '6',
+      name: 'Morocco Consulting',
+      email: 'info@morocco-consulting.ma',
+      phone: '+212 527 555 666',
+      address: '987 Consulting Center, Fes',
+      enterpriseId: 'enterprise1',
+      ice: '334455667788',
+      rc: '33333',
+      createdAt: '2024-06-08T13:10:00Z',
+      updatedAt: '2024-06-08T13:10:00Z'
+    }
+  ];
+  
+  // Combine static clients with API clients, prioritizing static clients
+  const allClients = [...staticClients, ...(Array.isArray(clients) ? clients : [])];
+  
   const [items, setItems] = useState<InvoiceItem[]>([]);
   const [totalHT, setTotalHT] = useState(0);
   const [totalTTC, setTotalTTC] = useState(0);
@@ -207,7 +286,7 @@ const EditInvoiceDialog: React.FC<EditInvoiceDialogProps> = ({
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        {clients.map((client) => (
+                        {allClients.map((client) => (
                           <SelectItem key={client.id} value={client.id}>
                             {client.name}
                           </SelectItem>

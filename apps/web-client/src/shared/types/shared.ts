@@ -142,16 +142,23 @@ export interface UpdateInvoiceItemInput {
 // Quote related types
 export interface Quote {
   id: string;
-  number: string;
-  date: string;
+  number?: string; // Legacy field, kept for backward compatibility
+  quoteNumber?: string; // Preferred field from backend
+  date?: string; // Legacy field, kept for backward compatibility
+  issueDate?: string; // Preferred field from backend
   validUntil?: string;
   clientId: string;
-  client?: Client;
+  client?: Client; // Legacy nested object
+  clientName?: string; // Flat field from backend
+  clientEmail?: string; // Flat field from backend
   items: InvoiceItem[];
   status: 'draft' | 'sent' | 'accepted' | 'rejected' | 'expired' | 'archived' | string;
   notes?: string;
-  totalHT?: number;
-  totalTTC?: number;
+  totalHT?: number; // Legacy field
+  totalTTC?: number; // Legacy field
+  subtotal?: number; // Preferred field from backend
+  totalAmount?: number; // Preferred field from backend
+  totalVat?: number; // From backend
   tax?: number;
   enterpriseId: string;
   archived?: boolean;

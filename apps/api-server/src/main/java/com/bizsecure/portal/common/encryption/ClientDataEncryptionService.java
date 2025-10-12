@@ -13,6 +13,8 @@ import java.util.stream.Collectors;
 public class ClientDataEncryptionService {
     
     private final EncryptionService encryptionService;
+    // ENCRYPTION DISABLED - All methods will return data as-is without encryption/decryption
+    private static final boolean ENCRYPTION_ENABLED = false;
     
     @Autowired
     public ClientDataEncryptionService(EncryptionService encryptionService) {
@@ -21,10 +23,15 @@ public class ClientDataEncryptionService {
     
     /**
      * Encrypts sensitive fields in a ClientResponse for API transmission
+     * ENCRYPTION DISABLED - Returns data as-is
      */
     public ClientResponse encryptClientResponse(ClientResponse client) {
         if (client == null) {
             return null;
+        }
+        
+        if (!ENCRYPTION_ENABLED) {
+            return client; // Return as-is without encryption
         }
         
         ClientResponse encryptedClient = new ClientResponse();
@@ -46,10 +53,15 @@ public class ClientDataEncryptionService {
     
     /**
      * Encrypts a list of ClientResponse objects
+     * ENCRYPTION DISABLED - Returns data as-is
      */
     public List<ClientResponse> encryptClientResponseList(List<ClientResponse> clients) {
         if (clients == null) {
             return null;
+        }
+        
+        if (!ENCRYPTION_ENABLED) {
+            return clients; // Return as-is without encryption
         }
         
         return clients.stream()
@@ -59,10 +71,15 @@ public class ClientDataEncryptionService {
     
     /**
      * Decrypts sensitive fields in a CreateClientRequest from client
+     * ENCRYPTION DISABLED - Returns data as-is
      */
     public CreateClientRequest decryptCreateClientRequest(CreateClientRequest request) {
         if (request == null) {
             return null;
+        }
+        
+        if (!ENCRYPTION_ENABLED) {
+            return request; // Return as-is without decryption
         }
         
         CreateClientRequest decryptedRequest = new CreateClientRequest();
@@ -78,10 +95,15 @@ public class ClientDataEncryptionService {
     
     /**
      * Decrypts sensitive fields in an UpdateClientRequest from client
+     * ENCRYPTION DISABLED - Returns data as-is
      */
     public UpdateClientRequest decryptUpdateClientRequest(UpdateClientRequest request) {
         if (request == null) {
             return null;
+        }
+        
+        if (!ENCRYPTION_ENABLED) {
+            return request; // Return as-is without decryption
         }
         
         UpdateClientRequest decryptedRequest = new UpdateClientRequest();
@@ -97,15 +119,23 @@ public class ClientDataEncryptionService {
     
     /**
      * Encrypts individual sensitive field
+     * ENCRYPTION DISABLED - Returns data as-is
      */
     public String encryptField(String field) {
+        if (!ENCRYPTION_ENABLED) {
+            return field; // Return as-is without encryption
+        }
         return encryptionService.encryptClientData(field);
     }
     
     /**
      * Decrypts individual sensitive field
+     * ENCRYPTION DISABLED - Returns data as-is
      */
     public String decryptField(String encryptedField) {
+        if (!ENCRYPTION_ENABLED) {
+            return encryptedField; // Return as-is without decryption
+        }
         return encryptionService.decryptClientData(encryptedField);
     }
 }

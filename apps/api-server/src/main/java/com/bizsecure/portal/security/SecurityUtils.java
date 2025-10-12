@@ -58,6 +58,13 @@ public class SecurityUtils {
         }
         throw new RuntimeException("Unable to extract business ID from authentication context");
     }
+    
+    /**
+     * Alias for getCurrentUserBusinessId() for consistency with IdempotencyInterceptor
+     */
+    public UUID getCurrentBusinessId() {
+        return getCurrentUserBusinessId();
+    }
 
     private String extractTokenFromRequest() {
         ServletRequestAttributes requestAttributes = (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();

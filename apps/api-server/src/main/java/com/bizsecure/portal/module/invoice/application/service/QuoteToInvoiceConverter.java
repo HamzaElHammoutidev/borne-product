@@ -11,6 +11,7 @@ import com.bizsecure.portal.module.quote.infrastructure.persistence.repository.Q
 import com.bizsecure.portal.module.product.application.service.ProductService;
 import com.bizsecure.portal.module.product.application.dto.ProductResponse;
 import com.bizsecure.portal.entity.ProductType;
+import com.bizsecure.portal.websocket.service.WebSocketService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -43,6 +44,9 @@ public class QuoteToInvoiceConverter {
     @Autowired
     private InvoiceStatusService invoiceStatusService;
     
+    @Autowired
+    private WebSocketService webSocketService;
+    
     /**
      * Convert a quote to an invoice
      */
@@ -69,6 +73,17 @@ public class QuoteToInvoiceConverter {
         
         // 6. Update quote status to CONVERTED
         updateQuoteStatus(quote, userId);
+        
+        // 7. Send WebSocket notifications
+        try {
+            // Send quote conversion notification
+            webSocketService.notifyQuoteConvertedToInvoice(quote.getBusinessId().toString(), quote, invoice);
+            
+            // Send invoice created notification
+            webSocketService.notifyInvoiceCreated(quote.getBusinessId().toString(), invoice);
+        } catch (Exception e) {
+            logger.warn("Failed to send WebSocket notifications for quote conversion: {}", e.getMessage());
+        }
         
         logger.info("Successfully converted quote {} to invoice {}", quoteId, invoice.getId());
         

@@ -145,4 +145,17 @@ public interface QuoteRepository extends JpaRepository<Quote, UUID> {
            "COUNT(CASE WHEN q.status IN ('ACCEPTED', 'REJECTED') THEN 1 END) as total " +
            "FROM Quote q WHERE q.businessId = :businessId")
     Object[] calculateAcceptanceRate(@Param("businessId") UUID businessId);
+
+    // Expiration scheduler queries
+    /**
+     * Find quotes by status and valid until date (for expiration scheduler)
+     * Used to find SENT quotes that have passed their validity date
+     */
+    List<Quote> findByStatusAndValidUntilBefore(Quote.QuoteStatus status, LocalDate date);
+    
+    /**
+     * Count quotes by status and valid until date
+     * Used for monitoring expirable quotes
+     */
+    long countByStatusAndValidUntilBefore(Quote.QuoteStatus status, LocalDate date);
 }

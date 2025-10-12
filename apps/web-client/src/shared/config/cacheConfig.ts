@@ -16,6 +16,9 @@ export const CACHE_TIMES = {
     CLIENT_STATS: 1000 * 60 * 5, // 5 minutes
     SEARCH_RESULTS: 1000 * 60 * 2, // 2 minutes
     EXPORT_METADATA: 1000 * 60 * 30, // 30 minutes
+    INVOICE_LIST: 1000 * 60 * 5, // 5 minutes
+    INVOICE_DETAIL: 1000 * 60 * 10, // 10 minutes
+    INVOICE_STATS: 1000 * 60 * 5, // 5 minutes
   },
   
   // Garbage collection times - how long to keep data in memory
@@ -25,6 +28,9 @@ export const CACHE_TIMES = {
     CLIENT_STATS: 1000 * 60 * 15, // 15 minutes
     SEARCH_RESULTS: 1000 * 60 * 5, // 5 minutes
     EXPORT_METADATA: 1000 * 60 * 60, // 1 hour
+    INVOICE_LIST: 1000 * 60 * 30, // 30 minutes
+    INVOICE_DETAIL: 1000 * 60 * 60, // 1 hour
+    INVOICE_STATS: 1000 * 60 * 15, // 15 minutes
   },
   
   // Local storage expiry times
@@ -53,8 +59,13 @@ export const RETRY_CONFIG = {
 
 // Cache key patterns for consistent naming
 export const CACHE_KEYS = {
+  // Cache times for easy access
+  STALE_TIMES: CACHE_TIMES.STALE_TIMES,
+  GC_TIMES: CACHE_TIMES.GC_TIMES,
+  
   // React Query keys
   QUERY_KEYS: {
+    // Client keys
     all: ['clients'] as const,
     lists: () => [...CACHE_KEYS.QUERY_KEYS.all, 'list'] as const,
     list: (filters: any) => [...CACHE_KEYS.QUERY_KEYS.lists(), { filters }] as const,
@@ -62,12 +73,28 @@ export const CACHE_KEYS = {
     detail: (id: string) => [...CACHE_KEYS.QUERY_KEYS.details(), id] as const,
     stats: (enterpriseId?: string) => [...CACHE_KEYS.QUERY_KEYS.all, 'stats', enterpriseId] as const,
     search: (query: string, params: any) => [...CACHE_KEYS.QUERY_KEYS.all, 'search', query, params] as const,
+    enterprise: (enterpriseId: string, params: any) => [...CACHE_KEYS.QUERY_KEYS.all, 'enterprise', enterpriseId, params] as const,
+    
+    // Invoice keys
+    invoices: {
+      all: ['invoices'] as const,
+      lists: () => [...CACHE_KEYS.QUERY_KEYS.invoices.all, 'list'] as const,
+      list: (params: any) => [...CACHE_KEYS.QUERY_KEYS.invoices.lists(), params] as const,
+      details: () => [...CACHE_KEYS.QUERY_KEYS.invoices.all, 'detail'] as const,
+      detail: (id: string) => [...CACHE_KEYS.QUERY_KEYS.invoices.details(), id] as const,
+      stats: (enterpriseId?: string) => [...CACHE_KEYS.QUERY_KEYS.invoices.all, 'stats', enterpriseId] as const,
+      search: (query: string, params: any) => [...CACHE_KEYS.QUERY_KEYS.invoices.all, 'search', query, params] as const,
+      enterprise: (enterpriseId: string, params: any) => [...CACHE_KEYS.QUERY_KEYS.invoices.all, 'enterprise', enterpriseId, params] as const,
+      payments: (invoiceId: string) => [...CACHE_KEYS.QUERY_KEYS.invoices.all, 'payments', invoiceId] as const,
+    },
   },
   
   // Local storage keys
   STORAGE_KEYS: {
     // Client data
     clientList: (enterpriseId?: string) => enterpriseId ? `cached_clients_${enterpriseId}` : 'cached_clients',
+    enterpriseClientList: (enterpriseId: string, params?: any) => 
+      `enterprise_clients_${enterpriseId}_${params ? JSON.stringify(params) : 'default'}`,
     clientDetail: (id: string) => `client_${id}`,
     clientStats: (enterpriseId?: string) => enterpriseId ? `client_stats_${enterpriseId}` : 'client_stats',
     

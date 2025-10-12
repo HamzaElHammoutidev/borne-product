@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import { PDFDownloadLink } from '@react-pdf/renderer';
-import { ArrowLeft, FileDown, Edit, Pencil, Trash, CheckCircle, Printer } from 'lucide-react';
+import { ArrowLeft, FileDown, Edit, Pencil, Trash, CheckCircle, Printer, Shield, FileCheck, ExternalLink } from 'lucide-react';
 import { pdf } from '@react-pdf/renderer';
 import { saveAs } from 'file-saver';
 import { Invoice, Client, Enterprise, InvoiceStatus } from '@/shared/types/shared';
@@ -426,6 +426,153 @@ const InvoiceDetails = () => {
             </Table>
           </CardContent>
         </Card>
+
+        {/* Morocco Compliance Section */}
+        {(invoice.ice || invoice.ifNumber || invoice.rc || invoice.vatBreakdown) && (
+          <Card className="border-blue-200 bg-blue-50/50">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Shield className="h-5 w-5 text-blue-600" />
+                Conformité Morocco / Morocco Compliance
+              </CardTitle>
+              <CardDescription>
+                Informations réglementaires pour la conformité fiscale marocaine
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {/* Business Identifiers */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {invoice.ice && (
+                  <div className="bg-white p-3 rounded-lg border">
+                    <span className="text-xs text-muted-foreground block mb-1">
+                      ICE (Identifiant Commun de l'Entreprise)
+                    </span>
+                    <span className="font-mono font-semibold text-sm">{invoice.ice}</span>
+                  </div>
+                )}
+                {invoice.ifNumber && (
+                  <div className="bg-white p-3 rounded-lg border">
+                    <span className="text-xs text-muted-foreground block mb-1">
+                      IF (Identifiant Fiscal)
+                    </span>
+                    <span className="font-mono font-semibold text-sm">{invoice.ifNumber}</span>
+                  </div>
+                )}
+                {invoice.rc && (
+                  <div className="bg-white p-3 rounded-lg border">
+                    <span className="text-xs text-muted-foreground block mb-1">
+                      RC (Registre de Commerce)
+                    </span>
+                    <span className="font-mono font-semibold text-sm">{invoice.rc}</span>
+                  </div>
+                )}
+              </div>
+
+              {/* VAT Breakdown */}
+              {invoice.vatBreakdown && Object.keys(invoice.vatBreakdown).length > 0 && (
+                <div className="bg-white p-4 rounded-lg border">
+                  <h4 className="text-sm font-semibold mb-3 flex items-center gap-2">
+                    <FileCheck className="h-4 w-4" />
+                    Détail TVA par taux / VAT Breakdown by Rate
+                  </h4>
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Taux / Rate</TableHead>
+                        <TableHead className="text-right">Base HT / Base Amount</TableHead>
+                        <TableHead className="text-right">Montant TVA / VAT Amount</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {Object.entries(invoice.vatBreakdown).map(([rate, data]: [string, any]) => {
+                        const ratePercent = rate.replace('rate_', '');
+                        const vatAmount = typeof data === 'number' ? data : data?.amount || 0;
+                        const baseAmount = typeof data === 'number' 
+                          ? vatAmount / (parseFloat(ratePercent) / 100)
+                          : data?.base || 0;
+                        
+                        return (
+                          <TableRow key={rate}>
+                            <TableCell className="font-medium">{ratePercent}%</TableCell>
+                            <TableCell className="text-right">{formatCurrency(baseAmount)}</TableCell>
+                            <TableCell className="text-right font-medium">{formatCurrency(vatAmount)}</TableCell>
+                          </TableRow>
+                        );
+                      })}
+                      <TableRow className="font-bold border-t-2">
+                        <TableCell>Total TVA</TableCell>
+                        <TableCell className="text-right">{formatCurrency(invoice.subtotal || 0)}</TableCell>
+                        <TableCell className="text-right">{formatCurrency(invoice.totalVat || 0)}</TableCell>
+                      </TableRow>
+                    </TableBody>
+                  </Table>
+                  <p className="text-xs text-muted-foreground mt-2">
+                    Taux TVA applicables au Maroc: 20% (standard), 14%, 10%, 7% (réduits), 0% (exonéré)
+                  </p>
+                </div>
+              )}
+
+              {/* E-Invoice Status */}
+              {invoice.einvoiceStatus && (
+                <div className="bg-white p-3 rounded-lg border">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <span className="text-xs text-muted-foreground block mb-1">
+                        Statut E-Facturation / E-Invoice Status
+                      </span>
+                      <div className="flex items-center gap-2">
+                        {invoice.einvoiceStatus === 'VALIDATED' && (
+                          <CheckCircle className="h-4 w-4 text-green-600" />
+                        )}
+                        <span className="font-semibold text-sm">
+                          {invoice.einvoiceStatus === 'PENDING' && 'En attente'}
+                          {invoice.einvoiceStatus === 'SUBMITTED' && 'Soumis à la DGI'}
+                          {invoice.einvoiceStatus === 'VALIDATED' && 'Validé par la DGI'}
+                          {invoice.einvoiceStatus === 'REJECTED' && 'Rejeté par la DGI'}
+                        </span>
+                      </div>
+                    </div>
+                    {invoice.einvoiceSubmittedAt && (
+                      <span className="text-xs text-muted-foreground">
+                        {formatDate(invoice.einvoiceSubmittedAt)}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Quote Reference Card */}
+        {invoice.quoteId && (
+          <Card className="border-green-200 bg-green-50/50">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-green-800">
+                <ExternalLink className="h-5 w-5" />
+                Convertie depuis un devis
+              </CardTitle>
+              <CardDescription>
+                Cette facture a été générée automatiquement à partir d'un devis accepté
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-sm text-muted-foreground mb-1">Devis d'origine</p>
+                  <p className="font-medium">{invoice.quoteRef || 'Devis accepté'}</p>
+                </div>
+                <Button 
+                  variant="outline"
+                  onClick={() => navigate(`/quotes/${invoice.quoteId}`)}
+                >
+                  Voir le devis
+                  <ExternalLink className="ml-2 h-4 w-4" />
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
         {invoice.notes && (
           <Card>

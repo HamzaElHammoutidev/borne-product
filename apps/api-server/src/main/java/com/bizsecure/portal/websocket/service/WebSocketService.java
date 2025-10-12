@@ -226,6 +226,104 @@ public class WebSocketService {
         sendToInvoiceEnterprise(enterpriseId, message);
     }
     
+    // ========== QUOTE NOTIFICATIONS ==========
+    
+    /**
+     * Send quote created notification
+     */
+    public void notifyQuoteCreated(String enterpriseId, Object quote) {
+        WebSocketMessage message = new WebSocketMessage(
+            "QUOTE_CREATED", 
+            quote, 
+            "New quote has been created"
+        );
+        sendToInvoiceEnterprise(enterpriseId, message);
+    }
+    
+    /**
+     * Send quote updated notification
+     */
+    public void notifyQuoteUpdated(String enterpriseId, Object quote) {
+        WebSocketMessage message = new WebSocketMessage(
+            "QUOTE_UPDATED", 
+            quote, 
+            "Quote has been updated"
+        );
+        sendToInvoiceEnterprise(enterpriseId, message);
+    }
+    
+    /**
+     * Send quote deleted notification
+     */
+    public void notifyQuoteDeleted(String enterpriseId, String quoteId) {
+        WebSocketMessage message = new WebSocketMessage(
+            "QUOTE_DELETED", 
+            quoteId, 
+            "Quote has been deleted"
+        );
+        sendToInvoiceEnterprise(enterpriseId, message);
+    }
+    
+    /**
+     * Send quote status changed notification
+     */
+    public void notifyQuoteStatusChanged(String enterpriseId, Object quote, String oldStatus, String newStatus) {
+        WebSocketMessage message = new WebSocketMessage(
+            "QUOTE_STATUS_CHANGED", 
+            new QuoteStatusChangeData(quote, oldStatus, newStatus), 
+            String.format("Quote status changed from %s to %s", oldStatus, newStatus)
+        );
+        sendToInvoiceEnterprise(enterpriseId, message);
+    }
+    
+    /**
+     * Send quote item added notification
+     */
+    public void notifyQuoteItemAdded(String enterpriseId, Object quote, Object item) {
+        WebSocketMessage message = new WebSocketMessage(
+            "QUOTE_ITEM_ADDED", 
+            new QuoteItemData(quote, item), 
+            "Item has been added to quote"
+        );
+        sendToInvoiceEnterprise(enterpriseId, message);
+    }
+    
+    /**
+     * Send quote item updated notification
+     */
+    public void notifyQuoteItemUpdated(String enterpriseId, Object quote, Object item) {
+        WebSocketMessage message = new WebSocketMessage(
+            "QUOTE_ITEM_UPDATED", 
+            new QuoteItemData(quote, item), 
+            "Quote item has been updated"
+        );
+        sendToInvoiceEnterprise(enterpriseId, message);
+    }
+    
+    /**
+     * Send quote item removed notification
+     */
+    public void notifyQuoteItemRemoved(String enterpriseId, Object quote, String itemId) {
+        WebSocketMessage message = new WebSocketMessage(
+            "QUOTE_ITEM_REMOVED", 
+            new QuoteItemRemovalData(quote, itemId), 
+            "Item has been removed from quote"
+        );
+        sendToInvoiceEnterprise(enterpriseId, message);
+    }
+    
+    /**
+     * Send quote to invoice conversion notification
+     */
+    public void notifyQuoteConvertedToInvoice(String enterpriseId, Object quote, Object invoice) {
+        WebSocketMessage message = new WebSocketMessage(
+            "QUOTE_CONVERTED_TO_INVOICE", 
+            new QuoteConversionData(quote, invoice), 
+            "Quote has been converted to invoice"
+        );
+        sendToInvoiceEnterprise(enterpriseId, message);
+    }
+    
     /**
      * Data class for bulk operations
      */
@@ -407,6 +505,132 @@ public class WebSocketService {
         
         public void setItemId(String itemId) {
             this.itemId = itemId;
+        }
+    }
+    
+    /**
+     * Data class for quote status changes
+     */
+    public static class QuoteStatusChangeData {
+        private Object quote;
+        private String oldStatus;
+        private String newStatus;
+        
+        public QuoteStatusChangeData(Object quote, String oldStatus, String newStatus) {
+            this.quote = quote;
+            this.oldStatus = oldStatus;
+            this.newStatus = newStatus;
+        }
+        
+        public Object getQuote() {
+            return quote;
+        }
+        
+        public void setQuote(Object quote) {
+            this.quote = quote;
+        }
+        
+        public String getOldStatus() {
+            return oldStatus;
+        }
+        
+        public void setOldStatus(String oldStatus) {
+            this.oldStatus = oldStatus;
+        }
+        
+        public String getNewStatus() {
+            return newStatus;
+        }
+        
+        public void setNewStatus(String newStatus) {
+            this.newStatus = newStatus;
+        }
+    }
+    
+    /**
+     * Data class for quote item operations
+     */
+    public static class QuoteItemData {
+        private Object quote;
+        private Object item;
+        
+        public QuoteItemData(Object quote, Object item) {
+            this.quote = quote;
+            this.item = item;
+        }
+        
+        public Object getQuote() {
+            return quote;
+        }
+        
+        public void setQuote(Object quote) {
+            this.quote = quote;
+        }
+        
+        public Object getItem() {
+            return item;
+        }
+        
+        public void setItem(Object item) {
+            this.item = item;
+        }
+    }
+    
+    /**
+     * Data class for quote item removal
+     */
+    public static class QuoteItemRemovalData {
+        private Object quote;
+        private String itemId;
+        
+        public QuoteItemRemovalData(Object quote, String itemId) {
+            this.quote = quote;
+            this.itemId = itemId;
+        }
+        
+        public Object getQuote() {
+            return quote;
+        }
+        
+        public void setQuote(Object quote) {
+            this.quote = quote;
+        }
+        
+        public String getItemId() {
+            return itemId;
+        }
+        
+        public void setItemId(String itemId) {
+            this.itemId = itemId;
+        }
+    }
+    
+    /**
+     * Data class for quote to invoice conversion
+     */
+    public static class QuoteConversionData {
+        private Object quote;
+        private Object invoice;
+        
+        public QuoteConversionData(Object quote, Object invoice) {
+            this.quote = quote;
+            this.invoice = invoice;
+        }
+        
+        public Object getQuote() {
+            return quote;
+        }
+        
+        public void setQuote(Object quote) {
+            this.quote = quote;
+        }
+        
+        public Object getInvoice() {
+            return invoice;
+        }
+        
+        public void setInvoice(Object invoice) {
+            this.invoice = invoice;
         }
     }
 }

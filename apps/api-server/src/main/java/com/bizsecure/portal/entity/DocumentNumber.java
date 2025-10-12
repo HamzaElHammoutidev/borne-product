@@ -22,7 +22,7 @@ public class DocumentNumber {
     @Column(name = "doc_type", nullable = false)
     private DocumentType docType;
     
-    @Column(name = "year", nullable = false)
+    @Column(name = "doc_year", nullable = false)
     private Integer year;
     
     @Column(name = "prefix", length = 10, nullable = false)
@@ -62,7 +62,6 @@ public class DocumentNumber {
     @Column(name = "sequence_id")
     private UUID sequenceId;
     
-    @Enumerated(EnumType.STRING)
     @Column(name = "assignment_mode")
     private String assignmentMode;
     
@@ -72,7 +71,7 @@ public class DocumentNumber {
     @Column(name = "confirmed_by")
     private UUID confirmedBy;
     
-    @Column(name = "meta", columnDefinition = "JSONB")
+    @Column(name = "meta", columnDefinition = "TEXT")
     private String meta; // JSON string for additional metadata
     
     @CreationTimestamp

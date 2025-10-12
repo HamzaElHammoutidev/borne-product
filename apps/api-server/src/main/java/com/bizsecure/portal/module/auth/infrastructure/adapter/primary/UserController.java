@@ -5,6 +5,7 @@ import com.bizsecure.portal.common.BaseController;
 import com.bizsecure.portal.module.auth.application.dto.ChangePasswordRequest;
 import com.bizsecure.portal.module.auth.application.dto.UpdateProfileRequest;
 import com.bizsecure.portal.module.auth.application.dto.UserResponseDto;
+import com.bizsecure.portal.module.auth.application.dto.AdminPasswordResetRequest;
 import com.bizsecure.portal.module.auth.application.port.primary.ProfileUseCase;
 import com.bizsecure.portal.module.auth.domain.entity.User;
 import com.bizsecure.portal.security.SecurityUtils;
@@ -375,6 +376,203 @@ public class UserController extends BaseController {
         }
     }
     
+    @PatchMapping("/{userId}/activate")
+    @Operation(
+        summary = "Activate User",
+        description = "Activate a user account (Admin/SuperAdmin only)"
+    )
+    @PreAuthorize("hasRole('SUPERADMIN') or hasRole('ADMIN')")
+    @ApiResponses(value = {
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "200", 
+            description = "User activated successfully",
+            content = @Content(
+                mediaType = "application/json",
+                schema = @Schema(implementation = com.bizsecure.portal.common.ApiResponse.class)
+            )
+        ),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "403", 
+            description = "Forbidden - Insufficient permissions",
+            content = @Content(
+                mediaType = "application/json",
+                schema = @Schema(implementation = com.bizsecure.portal.common.ApiResponse.class)
+            )
+        )
+    })
+    public ResponseEntity<ApiResponse<String>> activateUser(@PathVariable UUID userId) {
+        try {
+            logger.info("Activating user: {} (admin request)", userId);
+            
+            profileUseCase.activateUser(userId);
+            return successResponse("User activated successfully");
+        } catch (IllegalArgumentException e) {
+            logger.warn("User activation validation failed", e);
+            return errorResponse(e.getMessage());
+        } catch (Exception e) {
+            logger.error("Failed to activate user", e);
+            return errorResponse("Failed to activate user: " + e.getMessage());
+        }
+    }
+    
+    @PatchMapping("/{userId}/deactivate")
+    @Operation(
+        summary = "Deactivate User",
+        description = "Deactivate a user account (Admin/SuperAdmin only)"
+    )
+    @PreAuthorize("hasRole('SUPERADMIN') or hasRole('ADMIN')")
+    @ApiResponses(value = {
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "200", 
+            description = "User deactivated successfully",
+            content = @Content(
+                mediaType = "application/json",
+                schema = @Schema(implementation = com.bizsecure.portal.common.ApiResponse.class)
+            )
+        ),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "403", 
+            description = "Forbidden - Insufficient permissions",
+            content = @Content(
+                mediaType = "application/json",
+                schema = @Schema(implementation = com.bizsecure.portal.common.ApiResponse.class)
+            )
+        )
+    })
+    public ResponseEntity<ApiResponse<String>> deactivateUser(@PathVariable UUID userId) {
+        try {
+            logger.info("Deactivating user: {} (admin request)", userId);
+            
+            profileUseCase.deactivateUser(userId);
+            return successResponse("User deactivated successfully");
+        } catch (IllegalArgumentException e) {
+            logger.warn("User deactivation validation failed", e);
+            return errorResponse(e.getMessage());
+        } catch (Exception e) {
+            logger.error("Failed to deactivate user", e);
+            return errorResponse("Failed to deactivate user: " + e.getMessage());
+        }
+    }
+    
+    @PatchMapping("/{userId}/lock")
+    @Operation(
+        summary = "Lock User",
+        description = "Lock a user account (Admin/SuperAdmin only)"
+    )
+    @PreAuthorize("hasRole('SUPERADMIN') or hasRole('ADMIN')")
+    @ApiResponses(value = {
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "200", 
+            description = "User locked successfully",
+            content = @Content(
+                mediaType = "application/json",
+                schema = @Schema(implementation = com.bizsecure.portal.common.ApiResponse.class)
+            )
+        ),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "403", 
+            description = "Forbidden - Insufficient permissions",
+            content = @Content(
+                mediaType = "application/json",
+                schema = @Schema(implementation = com.bizsecure.portal.common.ApiResponse.class)
+            )
+        )
+    })
+    public ResponseEntity<ApiResponse<String>> lockUser(@PathVariable UUID userId) {
+        try {
+            logger.info("Locking user: {} (admin request)", userId);
+            
+            profileUseCase.lockUser(userId);
+            return successResponse("User locked successfully");
+        } catch (IllegalArgumentException e) {
+            logger.warn("User lock validation failed", e);
+            return errorResponse(e.getMessage());
+        } catch (Exception e) {
+            logger.error("Failed to lock user", e);
+            return errorResponse("Failed to lock user: " + e.getMessage());
+        }
+    }
+    
+    @PatchMapping("/{userId}/unlock")
+    @Operation(
+        summary = "Unlock User",
+        description = "Unlock a user account (Admin/SuperAdmin only)"
+    )
+    @PreAuthorize("hasRole('SUPERADMIN') or hasRole('ADMIN')")
+    @ApiResponses(value = {
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "200", 
+            description = "User unlocked successfully",
+            content = @Content(
+                mediaType = "application/json",
+                schema = @Schema(implementation = com.bizsecure.portal.common.ApiResponse.class)
+            )
+        ),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "403", 
+            description = "Forbidden - Insufficient permissions",
+            content = @Content(
+                mediaType = "application/json",
+                schema = @Schema(implementation = com.bizsecure.portal.common.ApiResponse.class)
+            )
+        )
+    })
+    public ResponseEntity<ApiResponse<String>> unlockUser(@PathVariable UUID userId) {
+        try {
+            logger.info("Unlocking user: {} (admin request)", userId);
+            
+            profileUseCase.unlockUser(userId);
+            return successResponse("User unlocked successfully");
+        } catch (IllegalArgumentException e) {
+            logger.warn("User unlock validation failed", e);
+            return errorResponse(e.getMessage());
+        } catch (Exception e) {
+            logger.error("Failed to unlock user", e);
+            return errorResponse("Failed to unlock user: " + e.getMessage());
+        }
+    }
+
+    @PatchMapping("/{userId}/reset-password")
+    @Operation(
+        summary = "Admin Password Reset",
+        description = "Reset a user's password (Admin/SuperAdmin only) - V1 implementation without email"
+    )
+    @PreAuthorize("hasRole('SUPERADMIN') or hasRole('ADMIN')")
+    @ApiResponses(value = {
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "200", 
+            description = "Password reset successfully",
+            content = @Content(
+                mediaType = "application/json",
+                schema = @Schema(implementation = com.bizsecure.portal.common.ApiResponse.class)
+            )
+        ),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(
+            responseCode = "403", 
+            description = "Forbidden - Insufficient permissions",
+            content = @Content(
+                mediaType = "application/json",
+                schema = @Schema(implementation = com.bizsecure.portal.common.ApiResponse.class)
+            )
+        )
+    })
+    public ResponseEntity<ApiResponse<String>> adminResetPassword(
+            @PathVariable UUID userId,
+            @Valid @RequestBody AdminPasswordResetRequest request) {
+        try {
+            logger.info("Admin password reset for user: {} (admin request)", userId);
+            
+            profileUseCase.adminResetPassword(userId, request);
+            return successResponse("Password reset successfully");
+        } catch (IllegalArgumentException e) {
+            logger.warn("Admin password reset validation failed", e);
+            return errorResponse(e.getMessage());
+        } catch (Exception e) {
+            logger.error("Failed to reset password", e);
+            return errorResponse("Failed to reset password: " + e.getMessage());
+        }
+    }
+
     @GetMapping("/health")
     @Operation(
         summary = "User Service Health Check",

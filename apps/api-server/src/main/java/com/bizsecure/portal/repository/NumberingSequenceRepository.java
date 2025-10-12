@@ -61,9 +61,23 @@ public interface NumberingSequenceRepository extends JpaRepository<NumberingSequ
     List<NumberingSequence> findByBusinessIdAndYear(UUID businessId, Integer year);
     
     /**
+     * Find active numbering sequences by business ID and year
+     */
+    List<NumberingSequence> findByBusinessIdAndYearAndIsActiveTrue(UUID businessId, Integer year);
+    
+    /**
      * Find numbering sequences by business ID, sequence type, and year
      */
     List<NumberingSequence> findByBusinessIdAndSequenceTypeAndYear(
+        UUID businessId, 
+        NumberingSequence.SequenceType sequenceType, 
+        Integer year
+    );
+    
+    /**
+     * Find active numbering sequences by business ID, sequence type, and year
+     */
+    List<NumberingSequence> findByBusinessIdAndSequenceTypeAndYearAndIsActiveTrue(
         UUID businessId, 
         NumberingSequence.SequenceType sequenceType, 
         Integer year

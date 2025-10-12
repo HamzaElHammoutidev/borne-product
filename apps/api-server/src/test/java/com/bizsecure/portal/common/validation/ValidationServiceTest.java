@@ -77,8 +77,10 @@ class ValidationServiceTest {
         
         assertFalse(result.isValid());
         assertTrue(result.hasErrors());
-        assertEquals(1, result.getErrors().size());
-        assertEquals("TOO_SHORT", result.getErrors().get(0).getCode());
+        assertEquals(2, result.getErrors().size());
+        // Should have both TOO_SHORT and WEAK_PASSWORD errors
+        assertTrue(result.getErrors().stream().anyMatch(e -> "TOO_SHORT".equals(e.getCode())));
+        assertTrue(result.getErrors().stream().anyMatch(e -> "WEAK_PASSWORD".equals(e.getCode())));
     }
 
     @Test

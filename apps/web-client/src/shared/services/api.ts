@@ -15,11 +15,29 @@ async function handleResponse(response: Response) {
       
       if (contentType.includes('application/json')) {
         const errorData = await response.json();
+        // Log the full error for debugging
+        console.error('API Error Response:', {
+          status: response.status,
+          url: response.url,
+          errorData
+        });
+        
         // Handle Java backend error format
         if (errorData.success === false) {
-          throw new Error(errorData.message || errorData.error || 'Request failed');
+          // Use the more detailed 'error' field if available, otherwise fall back to 'message'
+          const errorMsg = errorData.error || errorData.message || 'Request failed';
+          throw new Error(errorMsg);
         }
-        throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
+        
+        // Handle validation errors (field-specific errors)
+        if (errorData.errors && Array.isArray(errorData.errors)) {
+          const fieldErrors = errorData.errors.map((err: any) => `${err.field}: ${err.message}`).join(', ');
+          throw new Error(fieldErrors || `Validation error: ${errorData.message || 'Invalid request'}`);
+        }
+        
+        // Show the actual error message from the server
+        const errorMsg = errorData.error || errorData.message || errorData.detail || `HTTP error! status: ${response.status}`;
+        throw new Error(errorMsg);
       } else {
         // If not JSON, might be HTML (like a 404 page)
         const text = await response.text();

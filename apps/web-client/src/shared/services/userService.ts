@@ -180,10 +180,11 @@ class UserProfileService {
    */
   async getUsersByBusinessId(businessId: string): Promise<UserProfile[]> {
     try {
-      const response = await httpClient.get<UserProfileResponse[]>(
+      const response = await httpClient.get<any>(
         `${this.baseEndpoint}/business/${businessId}`
       );
-      return response.map(r => r.user);
+      // Handle the API response format: {success: true, data: [...]}
+      return response.data || response || [];
     } catch (error) {
       const context = errorService.createErrorContext(
         `${this.baseEndpoint}/business/${businessId}`,
@@ -195,9 +196,51 @@ class UserProfileService {
   }
 
   /**
+   * Create a new user (admin only)
+   */
+  async createUser(userData: any): Promise<UserProfile> {
+    try {
+      const response = await httpClient.post<UserProfileResponse>(
+        `${this.baseEndpoint}`,
+        userData
+      );
+      return response.user || response as any;
+    } catch (error) {
+      const context = errorService.createErrorContext(
+        `${this.baseEndpoint}`,
+        'POST',
+        userData
+      );
+      await errorService.handleError(error, context);
+      throw error;
+    }
+  }
+
+  /**
+   * Update user by ID (admin only)
+   */
+  async updateUser(userId: string, userData: any): Promise<UserProfile> {
+    try {
+      const response = await httpClient.put<UserProfileResponse>(
+        `${this.baseEndpoint}/${userId}`,
+        userData
+      );
+      return response.user || response as any;
+    } catch (error) {
+      const context = errorService.createErrorContext(
+        `${this.baseEndpoint}/${userId}`,
+        'PUT',
+        userData
+      );
+      await errorService.handleError(error, context);
+      throw error;
+    }
+  }
+
+  /**
    * Delete user by ID (admin only)
    */
-  async deleteUserById(userId: string): Promise<void> {
+  async deleteUser(userId: string): Promise<void> {
     try {
       await httpClient.delete(`${this.baseEndpoint}/${userId}`);
     } catch (error) {
@@ -208,6 +251,13 @@ class UserProfileService {
       await errorService.handleError(error, context);
       throw error;
     }
+  }
+
+  /**
+   * Delete user by ID (admin only) - Alias for backward compatibility
+   */
+  async deleteUserById(userId: string): Promise<void> {
+    return this.deleteUser(userId);
   }
 
   /**

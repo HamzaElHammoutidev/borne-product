@@ -1,7 +1,10 @@
 package com.bizsecure.portal.module.client.application.port.secondary;
 
 import com.bizsecure.portal.module.client.domain.entity.Client;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -42,5 +45,12 @@ public interface ClientRepositoryPort {
      * Count clients by business ID
      */
     long countByBusinessId(UUID businessId);
+    
+    /**
+     * Find clients with advanced filters and pagination
+     */
+    Page<Client> findWithFilters(UUID businessId, String clientType, String industry, 
+                                  List<String> tags, BigDecimal minBalance, BigDecimal maxBalance, 
+                                  String searchQuery, Boolean isActive, Pageable pageable);
 }
 

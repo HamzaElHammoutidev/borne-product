@@ -1,0 +1,1075 @@
+openapi: 3.0.3
+info:
+  title: BizSecure Catalog & Products Module API
+  description: |
+    Enterprise-level Catalog Module API following RFC standards and best practices.
+    
+    **Features:**
+    - RFC-7807 Problem+JSON error responses
+    - Idempotency-Key support for write operations
+    - W3C trace context propagation
+    - Multi-tenant isolation via X-Business-Id header
+    - Versioned API (/api/v1/catalog)
+    - Advanced search with full-text search and filtering
+    - Dynamic pricing with promotions and rules
+    - Hierarchical category support
+    
+    **Security:**
+    - JWT Bearer authentication (RS256)
+    - Role-based access control (ADMIN, SUPERADMIN, USER)
+    - Tenant isolation enforced at all layers
+    
+    **Observability:**
+    - Correlation IDs in headers (traceparent, X-Trace-Id)
+    - Structured logging with business context
+    - Micrometer metrics for all operations
+    
+    **Performance:**
+    - P95 latency < 200ms for product operations
+    - P95 latency < 300ms for search operations
+    - P95 latency < 250ms for price resolution
+    - Full-text search with PostgreSQL GIN indices
+    - Specification-based dynamic queries
+    
+  version: 1.0.0
+  contact:
+    name: BizSecure Engineering Team
+    email: engineering@bizsecure.ma
+    url: https://bizsecure.ma/support
+  license:
+    name: Proprietary
+    url: https://bizsecure.ma/license
+
+servers:
+  - url: https://api.bizsecure.ma/api/v1/catalog
+    description: Production
+  - url: https://staging-api.bizsecure.ma/api/v1/catalog
+    description: Staging
+  - url: http://localhost:8080/api/v1/catalog
+    description: Local Development
+
+tags:
+  - name: Products
+    description: Product entity management with stock tracking
+  - name: Categories
+    description: Product category management with hierarchical support
+  - name: Search
+    description: Advanced search and filtering capabilities
+  - name: Pricing
+    description: Dynamic price resolution with promotions and rules
+  - name: Promotions
+    description: Promotional campaign management
+
+security:
+  - BearerAuth: []
+
+paths:
+  # ============================================================================
+  # PRODUCT ENDPOINTS
+  # ============================================================================
+  
+  /products:
+    post:
+      tags:
+        - Products
+      summary: Create a new product
+      description: |
+        Creates a new product or service.
+        
+        **Idempotency:** Required. Supports Idempotency-Key header for safe retries.
+        **Authorization:** ADMIN or SUPERADMIN
+      operationId: createProduct
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/XBusinessId'
+        - $ref: '#/components/parameters/TraceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateProductRequest'
+      responses:
+        '201':
+          description: Product created successfully
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/X-Trace-Id'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+    
+    get:
+      tags:
+        - Products
+      summary: List products
+      description: Retrieves paginated list of products
+      operationId: listProducts
+      parameters:
+        - $ref: '#/components/parameters/XBusinessId'
+        - $ref: '#/components/parameters/TraceId'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - name: sortBy
+          in: query
+          schema:
+            type: string
+            default: name
+            enum: [name, code, unitPrice, stockQuantity, updatedAt]
+        - name: sortDirection
+          in: query
+          schema:
+            type: string
+            default: asc
+            enum: [asc, desc]
+      responses:
+        '200':
+          description: Products retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductListResponse'
+  
+  /products/{id}:
+    get:
+      tags:
+        - Products
+      summary: Get product by ID
+      description: Retrieves product details. Tenant isolation enforced.
+      operationId: getProductById
+      parameters:
+        - $ref: '#/components/parameters/ProductId'
+        - $ref: '#/components/parameters/XBusinessId'
+        - $ref: '#/components/parameters/TraceId'
+      responses:
+        '200':
+          description: Product retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    
+    put:
+      tags:
+        - Products
+      summary: Update product
+      description: |
+        Updates product information. Partial update supported.
+        
+        **Idempotency:** Required.
+      operationId: updateProduct
+      parameters:
+        - $ref: '#/components/parameters/ProductId'
+        - $ref: '#/components/parameters/XBusinessId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/TraceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProductRequest'
+      responses:
+        '200':
+          description: Product updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductResponse'
+    
+    delete:
+      tags:
+        - Products
+      summary: Delete product
+      description: Soft deletes a product (deactivation)
+      operationId: deleteProduct
+      parameters:
+        - $ref: '#/components/parameters/ProductId'
+        - $ref: '#/components/parameters/XBusinessId'
+      responses:
+        '200':
+          description: Product deleted successfully
+  
+  /products/search:
+    post:
+      tags:
+        - Products
+      summary: Search products
+      description: Search products with multiple filters
+      operationId: searchProducts
+      parameters:
+        - $ref: '#/components/parameters/XBusinessId'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductSearchRequest'
+      responses:
+        '200':
+          description: Search completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductListResponse'
+  
+  /products/stats:
+    get:
+      tags:
+        - Products
+      summary: Product statistics
+      description: Get product statistics for a business
+      operationId: getProductStats
+      parameters:
+        - $ref: '#/components/parameters/XBusinessId'
+      responses:
+        '200':
+          description: Statistics retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductStatsResponse'
+  
+  # ============================================================================
+  # CATEGORY ENDPOINTS
+  # ============================================================================
+  
+  /categories:
+    post:
+      tags:
+        - Categories
+      summary: Create category
+      description: Creates a new product category
+      operationId: createCategory
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/XBusinessId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCategoryRequest'
+      responses:
+        '201':
+          description: Category created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoryResponse'
+    
+    get:
+      tags:
+        - Categories
+      summary: List categories
+      description: Retrieves all categories (flat list)
+      operationId: listCategories
+      parameters:
+        - $ref: '#/components/parameters/XBusinessId'
+      responses:
+        '200':
+          description: Categories retrieved
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CategoryResponse'
+  
+  /categories/tree:
+    get:
+      tags:
+        - Categories
+      summary: Get category tree
+      description: Retrieves categories as hierarchical tree structure
+      operationId: getCategoryTree
+      parameters:
+        - $ref: '#/components/parameters/XBusinessId'
+      responses:
+        '200':
+          description: Category tree retrieved
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CategoryTreeResponse'
+  
+  # ============================================================================
+  # SEARCH ENDPOINTS
+  # ============================================================================
+  
+  /search/products:
+    get:
+      tags:
+        - Search
+      summary: Full-text search
+      description: Search products using full-text search with fuzzy matching
+      operationId: fullTextSearch
+      parameters:
+        - $ref: '#/components/parameters/XBusinessId'
+        - name: q
+          in: query
+          required: true
+          description: Search query
+          schema:
+            type: string
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: Search results
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductListResponse'
+  
+  /search/products/advanced:
+    post:
+      tags:
+        - Search
+      summary: Advanced search
+      description: Search with multiple filters (price, category, stock, etc.)
+      operationId: advancedSearch
+      parameters:
+        - $ref: '#/components/parameters/XBusinessId'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdvancedSearchRequest'
+      responses:
+        '200':
+          description: Search completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductListResponse'
+  
+  /search/products/sku/{sku}:
+    get:
+      tags:
+        - Search
+      summary: Search by SKU
+      description: Find products by SKU (exact or partial match)
+      operationId: searchBySku
+      parameters:
+        - name: sku
+          in: path
+          required: true
+          schema:
+            type: string
+        - $ref: '#/components/parameters/XBusinessId'
+      responses:
+        '200':
+          description: SKU search results
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductListResponse'
+  
+  # ============================================================================
+  # PRICING ENDPOINTS
+  # ============================================================================
+  
+  /pricing/products/{productId}/price:
+    get:
+      tags:
+        - Pricing
+      summary: Resolve product price
+      description: |
+        Calculate final price with promotions, pricing rules, and tax.
+        
+        **Calculation Order:**
+        1. Base price
+        2. Volume discounts
+        3. Customer segment pricing
+        4. Promotions (by priority)
+        5. Tax (VAT)
+        
+        Use `explain=true` for detailed breakdown.
+      operationId: resolvePrice
+      parameters:
+        - $ref: '#/components/parameters/ProductId'
+        - $ref: '#/components/parameters/XBusinessId'
+        - name: quantity
+          in: query
+          schema:
+            type: number
+            default: 1
+        - name: customerSegment
+          in: query
+          schema:
+            type: string
+            enum: [VIP, REGULAR, WHOLESALE]
+        - name: promoCode
+          in: query
+          schema:
+            type: string
+        - name: includeTax
+          in: query
+          schema:
+            type: boolean
+            default: true
+        - name: explain
+          in: query
+          description: Return detailed calculation breakdown
+          schema:
+            type: boolean
+            default: false
+      responses:
+        '200':
+          description: Price calculated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PriceBreakdownResponse'
+  
+  # ============================================================================
+  # PROMOTION ENDPOINTS
+  # ============================================================================
+  
+  /promotions:
+    post:
+      tags:
+        - Promotions
+      summary: Create promotion
+      description: Creates a new promotional campaign
+      operationId: createPromotion
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/XBusinessId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePromotionRequest'
+      responses:
+        '201':
+          description: Promotion created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PromotionResponse'
+    
+    get:
+      tags:
+        - Promotions
+      summary: List promotions
+      description: Retrieves all promotions for a business
+      operationId: listPromotions
+      parameters:
+        - $ref: '#/components/parameters/XBusinessId'
+      responses:
+        '200':
+          description: Promotions retrieved
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PromotionResponse'
+  
+  /promotions/active:
+    get:
+      tags:
+        - Promotions
+      summary: List active promotions
+      description: Retrieves currently active promotions (within date range)
+      operationId: listActivePromotions
+      parameters:
+        - $ref: '#/components/parameters/XBusinessId'
+      responses:
+        '200':
+          description: Active promotions retrieved
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PromotionResponse'
+  
+  /promotions/code/{code}:
+    get:
+      tags:
+        - Promotions
+      summary: Get promotion by code
+      description: Retrieves a promotion by promo code
+      operationId: getPromotionByCode
+      parameters:
+        - name: code
+          in: path
+          required: true
+          description: Promo code (e.g., SUMMER2025)
+          schema:
+            type: string
+        - $ref: '#/components/parameters/XBusinessId'
+      responses:
+        '200':
+          description: Promotion retrieved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PromotionResponse'
+
+# ============================================================================
+# COMPONENTS
+# ============================================================================
+
+components:
+  
+  # Security Schemes
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        JWT token with RS256 signature.
+        Token must include: user_id, business_id, role claims.
+  
+  # Reusable Parameters
+  parameters:
+    ProductId:
+      name: productId
+      in: path
+      required: true
+      description: Product UUID
+      schema:
+        type: string
+        format: uuid
+    
+    XBusinessId:
+      name: X-Business-Id
+      in: header
+      required: true
+      description: Tenant context (must match JWT business_id claim)
+      schema:
+        type: string
+        format: uuid
+    
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: |
+        UUID for request deduplication. Required for write operations.
+        Enables safe retries. Responses cached for 24 hours.
+      schema:
+        type: string
+        format: uuid
+    
+    TraceId:
+      name: traceparent
+      in: header
+      required: false
+      description: W3C Trace Context header for distributed tracing
+      schema:
+        type: string
+    
+    Page:
+      name: page
+      in: query
+      description: Page number (0-based)
+      schema:
+        type: integer
+        minimum: 0
+        default: 0
+    
+    PageSize:
+      name: size
+      in: query
+      description: Page size
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+  
+  # Reusable Headers
+  headers:
+    X-Trace-Id:
+      description: Correlation ID for distributed tracing
+      schema:
+        type: string
+        format: uuid
+  
+  # Schemas
+  schemas:
+    CreateProductRequest:
+      type: object
+      required:
+        - businessId
+        - name
+        - type
+        - unitPrice
+      properties:
+        businessId:
+          type: string
+          format: uuid
+        categoryId:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+        code:
+          type: string
+          maxLength: 100
+        sku:
+          type: string
+          maxLength: 50
+          pattern: '^[A-Z0-9-]{3,50}$'
+        description:
+          type: string
+          maxLength: 5000
+        type:
+          type: string
+          enum: [PRODUCT, SERVICE, BUNDLE, DIGITAL]
+        unitPrice:
+          type: number
+          format: decimal
+          minimum: 0.01
+          maximum: 999999.99
+        costPrice:
+          type: number
+          format: decimal
+          minimum: 0
+        unit:
+          type: string
+          maxLength: 50
+          default: piece
+        vatRate:
+          type: integer
+          minimum: 0
+          maximum: 100
+          default: 20
+        stockQuantity:
+          type: integer
+          minimum: 0
+          default: 0
+        stockAlertThreshold:
+          type: integer
+          minimum: 0
+        trackInventory:
+          type: boolean
+        barcode:
+          type: string
+          maxLength: 100
+        brand:
+          type: string
+          maxLength: 100
+    
+    UpdateProductRequest:
+      type: object
+      description: All fields optional - partial update supported
+      properties:
+        categoryId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        unitPrice:
+          type: number
+          format: decimal
+        stockQuantity:
+          type: integer
+        isActive:
+          type: boolean
+    
+    ProductResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        businessId:
+          type: string
+          format: uuid
+        categoryId:
+          type: string
+          format: uuid
+        categoryName:
+          type: string
+        name:
+          type: string
+        code:
+          type: string
+        sku:
+          type: string
+        type:
+          type: string
+          enum: [PRODUCT, SERVICE, BUNDLE, DIGITAL]
+        unitPrice:
+          type: number
+          format: decimal
+        costPrice:
+          type: number
+          format: decimal
+        vatRate:
+          type: integer
+        stockQuantity:
+          type: integer
+        isActive:
+          type: boolean
+        profitMargin:
+          type: number
+          format: decimal
+        isStockLow:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    
+    ProductListResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductResponse'
+        totalElements:
+          type: integer
+        totalPages:
+          type: integer
+        size:
+          type: integer
+        number:
+          type: integer
+    
+    ProductSearchRequest:
+      type: object
+      properties:
+        query:
+          type: string
+        type:
+          type: string
+        categoryId:
+          type: string
+          format: uuid
+        isActive:
+          type: boolean
+    
+    AdvancedSearchRequest:
+      type: object
+      properties:
+        query:
+          type: string
+          description: Full-text search across name, description, code, SKU
+        type:
+          type: string
+          enum: [PRODUCT, SERVICE, BUNDLE, DIGITAL]
+        categoryId:
+          type: string
+          format: uuid
+        minPrice:
+          type: number
+          format: decimal
+        maxPrice:
+          type: number
+          format: decimal
+        lowStockOnly:
+          type: boolean
+        brand:
+          type: string
+        isActive:
+          type: boolean
+    
+    ProductStatsResponse:
+      type: object
+      properties:
+        totalProducts:
+          type: integer
+        totalServices:
+          type: integer
+        activeProducts:
+          type: integer
+        lowStockProducts:
+          type: integer
+    
+    CreateCategoryRequest:
+      type: object
+      required:
+        - businessId
+        - name
+      properties:
+        businessId:
+          type: string
+          format: uuid
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        description:
+          type: string
+        code:
+          type: string
+          maxLength: 20
+        parentId:
+          type: string
+          format: uuid
+        sortOrder:
+          type: integer
+          minimum: 0
+        icon:
+          type: string
+        color:
+          type: string
+    
+    CategoryResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        businessId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        parentId:
+          type: string
+          format: uuid
+        sortOrder:
+          type: integer
+        productCount:
+          type: integer
+        serviceCount:
+          type: integer
+        isActive:
+          type: boolean
+    
+    CategoryTreeResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        children:
+          type: array
+          items:
+            $ref: '#/components/schemas/CategoryTreeResponse'
+        depth:
+          type: integer
+    
+    PriceBreakdownResponse:
+      type: object
+      properties:
+        productId:
+          type: string
+          format: uuid
+        productName:
+          type: string
+        basePrice:
+          type: number
+          format: decimal
+        quantity:
+          type: number
+          format: decimal
+        discounts:
+          type: array
+          items:
+            type: object
+            properties:
+              source:
+                type: string
+              type:
+                type: string
+                enum: [PERCENTAGE, FIXED_AMOUNT]
+              value:
+                type: number
+              discountAmount:
+                type: number
+        subtotal:
+          type: number
+        vatRate:
+          type: integer
+        taxAmount:
+          type: number
+        finalPrice:
+          type: number
+        appliedPromotions:
+          type: array
+          items:
+            type: string
+        explanation:
+          type: string
+          description: Human-readable calculation steps (when explain=true)
+    
+    CreatePromotionRequest:
+      type: object
+      required:
+        - businessId
+        - name
+        - promotionType
+        - applicableTo
+        - startDate
+        - endDate
+      properties:
+        businessId:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 255
+        description:
+          type: string
+        code:
+          type: string
+          maxLength: 50
+          description: Promo code (e.g., SUMMER2025)
+        promotionType:
+          type: string
+          enum: [PERCENTAGE, FIXED_AMOUNT, BUY_X_GET_Y, FREE_SHIPPING, BUNDLE_DISCOUNT]
+        discountValue:
+          type: number
+          format: decimal
+          minimum: 0
+        discountPercentage:
+          type: number
+          format: decimal
+          minimum: 0
+          maximum: 100
+        applicableTo:
+          type: string
+          enum: [ALL_PRODUCTS, SPECIFIC_PRODUCTS, CATEGORY, PRODUCT_TYPE]
+        applicableIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        startDate:
+          type: string
+          format: date-time
+        endDate:
+          type: string
+          format: date-time
+        isStackable:
+          type: boolean
+          default: false
+        priority:
+          type: integer
+          minimum: 0
+          default: 0
+        usageLimit:
+          type: integer
+          minimum: 1
+    
+    PromotionResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        businessId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        code:
+          type: string
+        promotionType:
+          type: string
+        discountPercentage:
+          type: number
+        startDate:
+          type: string
+          format: date-time
+        endDate:
+          type: string
+          format: date-time
+        isActive:
+          type: boolean
+        isValid:
+          type: boolean
+          description: Currently within date range
+        isExpired:
+          type: boolean
+        isUsable:
+          type: boolean
+          description: Active, valid, and under usage limit
+    
+    # RFC-7807 Problem Details
+    ProblemDetail:
+      type: object
+      required:
+        - type
+        - title
+        - status
+        - trace_id
+      properties:
+        type:
+          type: string
+          format: uri
+          example: "https://bizsecure.ma/problems/validation-error"
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        trace_id:
+          type: string
+          format: uuid
+        validation_errors:
+          type: object
+          additionalProperties:
+            type: string
+  
+  # Reusable Responses
+  responses:
+    BadRequest:
+      description: Bad Request - Validation failed
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/X-Trace-Id'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+    
+    Unauthorized:
+      description: Unauthorized - Authentication required
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+    
+    Forbidden:
+      description: Forbidden - Insufficient permissions or tenant isolation violation
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+    
+    NotFound:
+      description: Not Found - Resource does not exist
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+    
+    Conflict:
+      description: Conflict - Resource already exists or state conflict
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+

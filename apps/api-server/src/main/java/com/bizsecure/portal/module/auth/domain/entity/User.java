@@ -3,6 +3,7 @@ package com.bizsecure.portal.module.auth.domain.entity;
 import com.bizsecure.portal.module.auth.domain.valueobject.Email;
 import com.bizsecure.portal.module.auth.domain.valueobject.Password;
 import com.bizsecure.portal.module.auth.domain.valueobject.UserRole;
+import com.bizsecure.portal.module.auth.domain.valueobject.UserStatus;
 
 import java.time.LocalDateTime;
 import java.util.Objects;
@@ -14,6 +15,7 @@ public class User {
     private Password password;
     private String name;
     private UserRole role;
+    private UserStatus status;
     private UUID businessId;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
@@ -28,6 +30,7 @@ public class User {
         this.password = password;
         this.name = name;
         this.role = role;
+        this.status = UserStatus.ACTIVE;
         this.createdAt = LocalDateTime.now();
         this.updatedAt = LocalDateTime.now();
     }
@@ -81,6 +84,30 @@ public class User {
         return isSuperAdmin() || isAdmin() || Objects.equals(this.businessId, businessId);
     }
     
+    public void activate() {
+        this.status = UserStatus.ACTIVE;
+        this.updatedAt = LocalDateTime.now();
+    }
+    
+    public void deactivate() {
+        this.status = UserStatus.INACTIVE;
+        this.updatedAt = LocalDateTime.now();
+    }
+    
+    public void lock() {
+        this.status = UserStatus.LOCKED;
+        this.updatedAt = LocalDateTime.now();
+    }
+    
+    public void unlock() {
+        this.status = UserStatus.ACTIVE;
+        this.updatedAt = LocalDateTime.now();
+    }
+    
+    public boolean canLogin() {
+        return status != null && status.canLogin();
+    }
+    
     // Getters
     public UUID getId() {
         return id;
@@ -100,6 +127,10 @@ public class User {
     
     public UserRole getRole() {
         return role;
+    }
+    
+    public UserStatus getStatus() {
+        return status;
     }
     
     public UUID getBusinessId() {
@@ -137,6 +168,10 @@ public class User {
     
     public void setRole(UserRole role) {
         this.role = role;
+    }
+    
+    public void setStatus(UserStatus status) {
+        this.status = status;
     }
     
     public void setBusinessId(UUID businessId) {

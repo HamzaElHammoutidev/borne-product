@@ -1,20 +1,8 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { toast } from "sonner";
 import numberingService, { formatNumberWithPattern } from '@/services/numberingService';
-// Define types locally for now to avoid import issues
-type DocumentType = 'Quote' | 'Invoice';
-
-interface NumberingSequence {
-  id: string;
-  businessId: string;
-  sequenceType: 'QUOTE' | 'INVOICE';
-  prefix: string;
-  currentNumber: number;
-  suffix: string;
-  formatPattern: string;
-  createdAt: string | Date;
-  updatedAt: string | Date;
-}
+import type { NumberingSequence, DocumentType } from '../../../../packages/shared-types/shared/types/numbering';
+import userDataService from '@/services/userDataService';
 
 type CreateNumberingSequenceInput = Omit<NumberingSequence, 'id' | 'createdAt' | 'updatedAt'>;
 type UpdateNumberingSequenceInput = Partial<Omit<NumberingSequence, 'id' | 'createdAt' | 'updatedAt'>>;
@@ -24,7 +12,7 @@ interface NumberingContextType {
   addFormat: (format: CreateNumberingSequenceInput) => Promise<void>;
   updateFormat: (id: string, format: UpdateNumberingSequenceInput) => Promise<void>;
   deleteFormat: (id: string) => Promise<void>;
-  generateNumber: (docType: DocumentType) => Promise<string>;
+  generateNumber: (docType: DocumentType, prefix?: string) => Promise<string>;
   createDefaultFormats: (prefix: string) => Promise<void>;
   isLoading: boolean;
   error: string | null;
@@ -34,69 +22,90 @@ interface NumberingContextType {
 
 const NumberingContext = createContext<NumberingContextType | undefined>(undefined);
 
-const initialFormats: NumberingSequence[] = [
-  {
-    id: "1",
-    businessId: "",
-    sequenceType: "QUOTE",
-    prefix: "DEVIS",
-    currentNumber: 1,
-    suffix: "",
-    formatPattern: "{prefix}{number:05d}{suffix}",
-    createdAt: new Date(),
-    updatedAt: new Date(),
-  },
-  {
-    id: "2",
-    businessId: "",
-    sequenceType: "INVOICE",
-    prefix: "FACT",
-    currentNumber: 1,
-    suffix: "",
-    formatPattern: "{prefix}{number:05d}{suffix}",
-    createdAt: new Date(),
-    updatedAt: new Date(),
-  }
-];
-
 export const NumberingProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [formats, setFormats] = useState<NumberingSequence[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [currentBusinessId, setCurrentBusinessId] = useState<string | null>(null);
   
-  useEffect(() => {
-    const fetchFormats = async () => {
-      console.log("NumberingContext: Fetching formats");
-      setIsLoading(true);
-      setError(null);
+  const fetchFormats = React.useCallback(async () => {
+    console.log("NumberingContext: Fetching sequences from API");
+    setIsLoading(true);
+    setError(null);
+    
+    // Check if user has a valid business ID
+    const businessId = userDataService.getEnterpriseId();
+    const userRole = userDataService.getUserRole();
+    
+    // Update current business ID
+    setCurrentBusinessId(businessId || null);
+    
+    // Skip for invalid or default business IDs
+    if (!businessId || businessId === 'default-enterprise') {
+      console.warn("NumberingContext: Invalid or missing business ID, skipping sequence fetch");
       
-      try {
-        const sequences = await numberingService.getAllSequences();
-        console.log("NumberingContext: Fetched sequences:", sequences);
-        
-        if (sequences && Array.isArray(sequences) && sequences.length > 0) {
-          setFormats(sequences);
-        } else {
-          console.log("NumberingContext: No sequences found, creating default sequences");
-          await createDefaultFormats("DEFAULT");
-        }
-      } catch (error) {
-        console.error("NumberingContext: Error fetching sequences:", error);
-        console.log("NumberingContext: Setting default formats due to error");
-        setFormats(initialFormats);
-        
-        try {
-          await createDefaultFormats("DEFAULT");
-        } catch (createError) {
-          console.error("NumberingContext: Error creating default sequences:", createError);
-        }
-      } finally {
-        setIsLoading(false);
+      if (userRole === 'superadmin') {
+        setError('Please select a specific business to manage numbering sequences.');
+      } else {
+        setError('No valid business context found. Please contact support.');
+      }
+      
+      setFormats([]); // Clear formats when no valid business
+      setIsLoading(false);
+      return;
+    }
+    
+    try {
+      const sequences = await numberingService.getAllSequences(businessId);
+      console.log("NumberingContext: Fetched sequences from backend:", sequences);
+      
+      if (sequences && Array.isArray(sequences) && sequences.length > 0) {
+        setFormats(sequences);
+        setError(null); // Clear any previous errors
+      } else {
+        console.log("NumberingContext: No sequences found in backend");
+        setFormats([]); // Clear formats if no sequences
+      }
+    } catch (error) {
+      console.error("NumberingContext: Error fetching sequences from backend:", error);
+      const errorMessage = error instanceof Error ? error.message : 'Failed to fetch numbering sequences';
+      setError(errorMessage);
+      
+      // Only show toast for unexpected errors, not for missing business context
+      if (!errorMessage.includes('select a specific business')) {
+        toast.error("Unable to load numbering sequences", {
+          description: "Sequences will be created automatically when needed."
+        });
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+  
+  // Initial fetch on mount
+  useEffect(() => {
+    fetchFormats();
+  }, [fetchFormats]);
+  
+  // Listen for enterprise changes (from SuperAdminContext)
+  useEffect(() => {
+    const handleEnterpriseChange = (event: CustomEvent) => {
+      const newEnterpriseId = event.detail?.enterpriseId;
+      console.log('NumberingContext: Enterprise changed event received:', newEnterpriseId);
+      
+      // Only refetch if the business ID actually changed
+      if (newEnterpriseId && newEnterpriseId !== currentBusinessId) {
+        console.log('NumberingContext: Business ID changed, refetching sequences...');
+        fetchFormats();
       }
     };
-
-    fetchFormats();
-  }, []);
+    
+    window.addEventListener('enterpriseChanged', handleEnterpriseChange as EventListener);
+    
+    return () => {
+      window.removeEventListener('enterpriseChanged', handleEnterpriseChange as EventListener);
+    };
+  }, [currentBusinessId, fetchFormats]);
   
   useEffect(() => {
     localStorage.setItem('numberingFormats', JSON.stringify(formats));
@@ -151,10 +160,9 @@ export const NumberingProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       setError("Impossible de créer les formats de numérotation par défaut");
       
       toast("Erreur", {
-        description: "Impossible de créer les formats de numérotation. Utilisation des formats par défaut."
+        description: "Impossible de créer les formats de numérotation."
       });
       
-      setFormats(initialFormats);
       throw err;
     } finally {
       setIsLoading(false);
@@ -245,74 +253,45 @@ export const NumberingProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     }
   };
 
-  const generateNumber = async (docType: DocumentType): Promise<string> => {
-    console.log(`NumberingContext: Generating number for document type: ${docType}`);
+  const generateNumber = async (docType: DocumentType, prefix?: string): Promise<string> => {
+    console.log(`NumberingContext: Generating number for document type: ${docType}, prefix: ${prefix || 'default'}`);
     setIsLoading(true);
     setError(null);
     
     try {
-      if (formats.length === 0) {
-        console.log("NumberingContext: No formats found, creating default formats before generating number");
-        await createDefaultFormats("DEFAULT");
-      }
+      // Get the business ID for the API call
+      const businessId = userDataService.getEnterpriseId();
       
-      const sequenceExists = formats.find(f => f.sequenceType === docType.toUpperCase());
-      if (!sequenceExists) {
-        console.error(`NumberingContext: No sequence found for document type: ${docType} after attempting to create defaults`);
-        
-        const newSequence = {
-          sequenceType: docType.toUpperCase(),
-          prefix: docType === "Invoice" ? "FACT" : "DEVIS",
-          currentNumber: 1,
-          suffix: "",
-          formatPattern: "{prefix}{number:05d}{suffix}"
-        };
-        
-        try {
-          const createdSequence = await numberingService.createSequence(newSequence);
-          setFormats(prev => [...prev, createdSequence]);
-          console.log(`NumberingContext: Created new sequence for ${docType}:`, createdSequence);
-        } catch (error) {
-          console.error(`NumberingContext: Failed to create sequence for ${docType}:`, error);
-        }
-      }
+      // Call the API to generate the number
+      // The service will automatically handle sequence initialization if needed
+      console.log(`NumberingContext: Calling backend API to generate number for ${docType} with prefix: ${prefix || 'default'}`);
+      const generatedNumber = await numberingService.generateNumber(docType, prefix);
+      console.log(`NumberingContext: Generated number from backend:`, generatedNumber);
       
+      // Refresh sequences to get updated current number
       try {
-        console.log(`NumberingContext: Calling generateNumber API for docType: ${docType}`);
-        const response = await numberingService.generateNumber(docType);
-        console.log(`NumberingContext: Got response:`, response);
-        
-        if (response && typeof response === 'object' && 'nextNumber' in (response as any)) {
-          const responseObj = response as any;
-          setFormats(prev => 
-            prev.map(item => 
-              item.sequenceType === responseObj.sequenceType 
-                ? { ...item, currentNumber: responseObj.nextNumber } 
-                : item
-            )
-          );
-        }
-        
-        return typeof response === 'string' ? response : (response && typeof response === 'object' && response !== null ? (response as any).generatedNumber : response) || response;
-      } catch (error) {
-        console.error(`NumberingContext: API call failed for generateNumber(${docType}):`, error);
-        
-        const timestamp = new Date().getTime().toString().slice(-5);
-        const sequence = formats.find(f => f.sequenceType === docType.toUpperCase());
-        const prefix = sequence?.prefix || (docType === "Invoice" ? "FACT" : "DEVIS");
-        const year = new Date().getFullYear();
-        
-        const fallbackNumber = `${prefix}-${year}-${timestamp}`;
-        console.log(`NumberingContext: Using fallback number: ${fallbackNumber}`);
-        
-        return fallbackNumber;
+        const updatedSequences = await numberingService.getAllSequences(businessId || undefined);
+        setFormats(updatedSequences);
+      } catch (refreshError) {
+        console.warn('Failed to refresh sequences after generation:', refreshError);
+        // Non-fatal, continue with the generated number
       }
-    } catch (error) {
-      console.error(`NumberingContext: Error in generateNumber for ${docType}:`, error);
       
-      const timestamp = new Date().getTime();
-      const fallbackNumber = `${docType}-${timestamp}`;
-      return fallbackNumber;
+      toast.success("Number generated", {
+        description: `Document number: ${generatedNumber}`
+      });
+      
+      return generatedNumber;
+    } catch (error) {
+      console.error(`NumberingContext: Error generating number for ${docType}:`, error);
+      setError(error instanceof Error ? error.message : 'Failed to generate number');
+      
+      toast.error("Failed to generate number", {
+        description: error instanceof Error ? error.message : 'Please try again or contact support.'
+      });
+      
+      // Re-throw the error so the caller can handle it
+      throw error;
     } finally {
       setIsLoading(false);
     }

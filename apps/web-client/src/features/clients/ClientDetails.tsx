@@ -12,7 +12,10 @@ import {
   RefreshCw,
   FileText,
   DollarSign,
-  User
+  User,
+  ChevronLeft,
+  ChevronRight,
+  Building2
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
@@ -35,15 +38,18 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { ConfirmationDialog } from '@/shared/components/ui/confirmation-dialog';
 import ClientForm from '@/components/ClientForm';
 import { useClient } from '@/shared/hooks/useClients';
 import clientService from '@/shared/services/clientService';
+import ContactsList from './ContactsList';
 
 const ClientDetails = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { t, language } = useTranslation();
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
   // Use the new hook for real-time client data
@@ -63,21 +69,24 @@ const ClientDetails = () => {
     setIsFormOpen(true);
   };
 
-  const handleDeleteClient = async () => {
+  const handleDeleteClick = () => {
+    setIsDeleteDialogOpen(true);
+  };
+
+  const handleDeleteConfirm = async () => {
     if (!client) return;
 
-    if (window.confirm(t('clients.confirmDelete', { name: client.name }))) {
-      setIsDeleting(true);
-      try {
-        await clientService.deleteClient(client.id);
-        toast.success(t('clients.deleteSuccess'));
-        navigate('/clients');
-      } catch (error) {
-        console.error('Error deleting client:', error);
-        toast.error(t('clients.deleteError'));
-      } finally {
-        setIsDeleting(false);
-      }
+    setIsDeleting(true);
+    try {
+      await clientService.deleteClient(client.id);
+      toast.success(t('clients.deleteSuccess'));
+      setIsDeleteDialogOpen(false);
+      navigate('/clients');
+    } catch (error) {
+      console.error('Error deleting client:', error);
+      toast.error(t('clients.deleteError'));
+      setIsDeleting(false);
+      setIsDeleteDialogOpen(false);
     }
   };
 
@@ -86,88 +95,105 @@ const ClientDetails = () => {
     refetch(); // Refresh client data after form operations
   };
 
-  const handleFormSuccess = (updatedClient: Client) => {
-    // The form will handle the success state and close automatically
-    // We can add additional logic here if needed
-    console.log('Client updated successfully:', updatedClient);
-  };
-
   // Loading state
   if (isLoading) {
     return (
-      <DashboardLayout>
-        <div className="container mx-auto py-6">
-          <div className="flex items-center mb-6">
-            <Button
-              variant="outline"
-              className="mr-2"
-              onClick={() => navigate('/clients')}
-            >
-              <ArrowLeft className="mr-2 h-4 w-4" />
-              {t('common.back')}
-            </Button>
-            <h1 className="text-3xl font-bold">{t('common.loading')}...</h1>
-          </div>
-          <div className="flex items-center justify-center p-8">
-            <RefreshCw className="h-8 w-8 animate-spin" />
-            <span className="ml-2">{t('common.loadingClient')}</span>
-          </div>
+      <div className="container mx-auto py-6">
+        <div className="flex items-center mb-6">
+          <Button
+            variant="outline"
+            className="mr-2"
+            onClick={() => navigate('/clients')}
+          >
+            <ArrowLeft className="mr-2 h-4 w-4" />
+            {t('common.back')}
+          </Button>
+          <h1 className="text-3xl font-bold">{t('common.loading')}...</h1>
         </div>
-      </DashboardLayout>
+        <div className="flex items-center justify-center p-8">
+          <RefreshCw className="h-8 w-8 animate-spin" />
+          <span className="ml-2">{t('common.loadingClient')}</span>
+        </div>
+      </div>
     );
   }
 
   // Error state
   if (error || !client) {
     return (
-      <DashboardLayout>
-        <div className="container mx-auto py-6">
-          <div className="flex items-center mb-6">
-            <Button
-              variant="outline"
-              className="mr-2"
-              onClick={() => navigate('/clients')}
-            >
-              <ArrowLeft className="mr-2 h-4 w-4" />
-              {t('common.back')}
-            </Button>
-            <h1 className="text-3xl font-bold">{t('common.error')}</h1>
-          </div>
-          <Alert variant="destructive">
-            <AlertDescription>
-              {error?.message || t('clients.notFound')}
-            </AlertDescription>
-          </Alert>
-          <div className="mt-4">
-            <Button onClick={refetch} variant="outline">
-              <RefreshCw className="mr-2 h-4 w-4" />
-              {t('common.tryAgain')}
-            </Button>
-          </div>
+      <div className="container mx-auto py-6">
+        <div className="flex items-center mb-6">
+          <Button
+            variant="outline"
+            className="mr-2"
+            onClick={() => navigate('/clients')}
+          >
+            <ArrowLeft className="mr-2 h-4 w-4" />
+            {t('common.back')}
+          </Button>
+          <h1 className="text-3xl font-bold">{t('common.error')}</h1>
         </div>
-      </DashboardLayout>
+        <Alert variant="destructive">
+          <AlertDescription>
+            {error?.message || t('clients.notFound')}
+          </AlertDescription>
+        </Alert>
+        <div className="mt-4">
+          <Button onClick={() => refetch()} variant="outline">
+            <RefreshCw className="mr-2 h-4 w-4" />
+            {t('common.tryAgain')}
+          </Button>
+        </div>
+      </div>
     );
   }
 
   return (
-    <DashboardLayout>
-      <div className="container mx-auto py-6 space-y-6">
-        {/* Header Section */}
+    <div className="container mx-auto py-6 space-y-6">
+      {/* Enhanced Header Section */}
+      <div className="flex flex-col gap-4">
+        {/* Breadcrumb */}
+        <nav className="flex items-center gap-2 text-sm text-muted-foreground" aria-label="Breadcrumb">
+          <button
+            onClick={() => navigate('/clients')}
+            className="hover:text-primary transition-colors"
+            aria-label="Go back to clients list"
+          >
+            {t('common.clients') || 'Clients'}
+          </button>
+          <ChevronRight className="h-4 w-4" />
+          <span className="text-foreground font-medium">{client.name}</span>
+        </nav>
+
+        {/* Main Header */}
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-          <div className="flex items-center gap-3">
-            <Button variant="outline" size="icon" onClick={() => navigate('/clients')}>
-              <ArrowLeft className="h-4 w-4" />
-            </Button>
-            <div>
-              <h1 className="text-3xl font-bold">{client.name}</h1>
-              <div className="flex items-center gap-2 mt-1">
-                <Badge variant="secondary">
-                  <User className="mr-1 h-3 w-3" />
+          <div className="flex items-start gap-4">
+            {/* Avatar Placeholder */}
+            <div className="w-16 h-16 rounded-full bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center text-white text-2xl font-bold shadow-lg flex-shrink-0">
+              {client.name.charAt(0).toUpperCase()}
+            </div>
+            
+            <div className="flex-1">
+              <div className="flex items-center gap-3 flex-wrap">
+                <h1 className="text-3xl font-bold">{client.name}</h1>
+                <Badge variant="default" className="bg-green-100 text-green-800 border-green-200 hover:bg-green-100">
+                  <span className="inline-block w-2 h-2 bg-green-500 rounded-full mr-1.5 animate-pulse" />
+                  Active
+                </Badge>
+              </div>
+              <div className="flex items-center gap-2 mt-2 flex-wrap">
+                <Badge variant="secondary" className="text-xs">
+                  <Building2 className="mr-1 h-3 w-3" />
                   {t('clients.client')}
                 </Badge>
                 {client.ice && (
-                  <Badge variant="outline">
+                  <Badge variant="outline" className="text-xs font-mono">
                     ICE: {client.ice}
+                  </Badge>
+                )}
+                {client.rc && (
+                  <Badge variant="outline" className="text-xs font-mono">
+                    RC: {client.rc}
                   </Badge>
                 )}
               </div>
@@ -175,7 +201,7 @@ const ClientDetails = () => {
           </div>
           
           <div className="flex gap-2">
-            <Button variant="outline" onClick={refetch} disabled={isLoading}>
+            <Button variant="outline" onClick={() => refetch()} disabled={isLoading}>
               <RefreshCw className={`mr-2 h-4 w-4 ${isLoading ? 'animate-spin' : ''}`} />
               {t('common.refresh')}
             </Button>
@@ -185,7 +211,7 @@ const ClientDetails = () => {
             </Button>
             <Button 
               variant="destructive" 
-              onClick={handleDeleteClient}
+              onClick={handleDeleteClick}
               disabled={isDeleting}
             >
               <Trash2 className={`mr-2 h-4 w-4 ${isDeleting ? 'animate-spin' : ''}`} />
@@ -193,9 +219,10 @@ const ClientDetails = () => {
             </Button>
           </div>
         </div>
+      </div>
 
-        {/* Client Information Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      {/* Client Information Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Basic Information */}
           <Card>
             <CardHeader>
@@ -312,10 +339,13 @@ const ClientDetails = () => {
               </div>
             </CardContent>
           </Card>
-        </div>
+      </div>
 
-        {/* Related Information (Placeholder for future features) */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      {/* Contacts Section (NEW - Phase 2) */}
+      <ContactsList clientId={client.id} clientName={client.name} />
+
+      {/* Related Information */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -347,10 +377,10 @@ const ClientDetails = () => {
               </div>
             </CardContent>
           </Card>
-        </div>
+      </div>
 
-        {/* Edit Dialog */}
-        <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
+      {/* Edit Dialog */}
+      <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
           <DialogContent className="sm:max-w-[600px]">
             <DialogHeader>
               <DialogTitle>{t('clients.editClient')}</DialogTitle>
@@ -358,12 +388,23 @@ const ClientDetails = () => {
             <ClientForm 
               client={client} 
               onClose={handleCloseForm}
-              onSuccess={handleFormSuccess}
             />
           </DialogContent>
-        </Dialog>
-      </div>
-    </DashboardLayout>
+      </Dialog>
+
+      {/* Delete Confirmation Dialog */}
+      <ConfirmationDialog
+          open={isDeleteDialogOpen}
+          onOpenChange={setIsDeleteDialogOpen}
+          onConfirm={handleDeleteConfirm}
+          title={t('clients.confirmDelete')}
+          description={`${t('clients.confirmDeleteMessage')} "${client.name}"? ${t('clients.confirmDeleteWarning')}`}
+          confirmText={t('common.delete')}
+          cancelText={t('common.cancel')}
+          variant="destructive"
+          isLoading={isDeleting}
+        />
+    </div>
   );
 };
 

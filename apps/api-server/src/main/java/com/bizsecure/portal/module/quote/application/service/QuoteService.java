@@ -1,5 +1,8 @@
 package com.bizsecure.portal.module.quote.application.service;
 
+import com.bizsecure.portal.entity.NumberingSequence;
+import com.bizsecure.portal.module.business.application.service.AtomicNumberingService;
+import com.bizsecure.portal.module.business.application.service.BusinessSettingsLookupService;
 import com.bizsecure.portal.module.client.application.port.secondary.ClientRepositoryPort;
 import com.bizsecure.portal.module.quote.application.dto.*;
 import com.bizsecure.portal.module.quote.domain.entity.Quote;
@@ -7,6 +10,7 @@ import com.bizsecure.portal.module.quote.domain.entity.QuoteItem;
 import com.bizsecure.portal.module.quote.infrastructure.persistence.repository.QuoteItemRepository;
 import com.bizsecure.portal.module.quote.infrastructure.persistence.repository.QuoteRepository;
 import com.bizsecure.portal.security.SecurityUtils;
+import com.bizsecure.portal.websocket.service.WebSocketService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -32,6 +36,11 @@ public class QuoteService {
     private final QuoteItemRepository quoteItemRepository;
     private final ClientRepositoryPort clientRepository;
     private final SecurityUtils securityUtils;
+    private final WebSocketService webSocketService;
+    private final AtomicNumberingService numberingService;
+    private final QuotePricingService pricingService;
+    private final QuoteStatusService statusService;
+    private final BusinessSettingsLookupService businessSettingsLookup;
 
     @Transactional
     public QuoteResponse createQuote(CreateQuoteRequest request) {
@@ -43,39 +52,85 @@ public class QuoteService {
         clientRepository.findByIdAndBusinessId(request.getClientId(), businessId)
                 .orElseThrow(() -> new IllegalArgumentException("Client not found with ID: " + request.getClientId()));
 
-        // Validate quote number uniqueness
-        if (quoteRepository.existsByQuoteNumberAndBusinessId(request.getQuoteNumber(), businessId)) {
-            throw new IllegalArgumentException("Quote with number " + request.getQuoteNumber() + " already exists for this business.");
+        // Generate quote number atomically using numbering service
+        String quoteNumber;
+        if (request.getQuoteNumber() == null || request.getQuoteNumber().trim().isEmpty()) {
+            try {
+                quoteNumber = numberingService.getNextNumber(
+                    businessId, 
+                    NumberingSequence.SequenceType.QUOTE, 
+                    null  // Use default prefix from numbering sequence
+                );
+                log.info("Generated quote number: {}", quoteNumber);
+            } catch (Exception e) {
+                log.error("Failed to generate quote number: {}", e.getMessage(), e);
+                throw new IllegalStateException("Failed to generate quote number: " + e.getMessage(), e);
+            }
+        } else {
+            quoteNumber = request.getQuoteNumber();
+            // Validate quote number uniqueness if manually provided
+            if (quoteRepository.existsByQuoteNumberAndBusinessId(quoteNumber, businessId)) {
+                throw new IllegalArgumentException("Quote with number " + quoteNumber + " already exists for this business.");
+            }
+        }
+
+        // Determine issueDate
+        LocalDate issueDate = request.getIssueDate() != null ? request.getIssueDate() : LocalDate.now();
+        
+        // Set default validUntil if not provided (from business settings)
+        LocalDate validUntil = request.getValidUntil();
+        if (validUntil == null) {
+            int validityDays = businessSettingsLookup.getQuoteValidityDays(businessId, 30);
+            validUntil = issueDate.plusDays(validityDays);
+            log.info("Set validUntil to {} days from issue date: {}", validityDays, validUntil);
         }
 
         // Create quote
         Quote quote = new Quote();
         quote.setBusinessId(businessId);
         quote.setClientId(request.getClientId());
-        quote.setQuoteNumber(request.getQuoteNumber());
-        quote.setIssueDate(request.getIssueDate());
-        quote.setValidUntil(request.getValidUntil());
-        quote.setStatus(request.getStatus());
+        quote.setQuoteNumber(quoteNumber);
+        quote.setIssueDate(issueDate);
+        quote.setValidUntil(validUntil);
+        quote.setStatus(request.getStatus() != null ? request.getStatus() : Quote.QuoteStatus.DRAFT);
         quote.setNotes(request.getNotes());
         quote.setTermsConditions(request.getTermsConditions());
         quote.setDeliveryAddress(request.getDeliveryAddress());
-        quote.setIsFeatured(request.getIsFeatured());
+        quote.setIsFeatured(request.getIsFeatured() != null ? request.getIsFeatured() : false);
         quote.setWeight(request.getWeight());
         quote.setDimensions(request.getDimensions());
+        quote.setCurrency(request.getCurrency() != null ? request.getCurrency() : "MAD");
 
         // Save quote first to get an ID
         Quote savedQuote = quoteRepository.save(quote);
-        log.info("Quote created with ID: {}", savedQuote.getId());
+        log.info("Quote created with ID: {} and number: {}", savedQuote.getId(), quoteNumber);
 
         // Create and add items with the proper quoteId
-        for (CreateQuoteItemRequest itemRequest : request.getItems()) {
-            QuoteItem item = createQuoteItem(savedQuote, itemRequest);
-            savedQuote.addItem(item);
+        if (request.getItems() != null && !request.getItems().isEmpty()) {
+            for (CreateQuoteItemRequest itemRequest : request.getItems()) {
+                QuoteItem item = createQuoteItem(savedQuote, itemRequest);
+                // Calculate pricing with product lookup
+                pricingService.calculateItemPricing(item, businessId);
+                savedQuote.addItem(item);
+            }
         }
 
-        // Save quote again to persist the items
+        // Calculate quote pricing
+        pricingService.calculateQuotePricing(savedQuote);
+
+        // Save quote again to persist the items and calculated totals
         Quote finalQuote = quoteRepository.save(savedQuote);
-        log.info("Quote created successfully with ID: {}", finalQuote.getId());
+        log.info("Quote created successfully with ID: {} - Total: {} {}", 
+            finalQuote.getId(), finalQuote.getTotalAmount(), finalQuote.getCurrency());
+        
+        // Send WebSocket notification
+        try {
+            QuoteResponse response = mapToQuoteResponse(finalQuote);
+            webSocketService.notifyQuoteCreated(businessId.toString(), response);
+        } catch (Exception e) {
+            log.warn("Failed to send WebSocket notification for quote creation: {}", e.getMessage());
+        }
+        
         return mapToQuoteResponse(finalQuote);
     }
 
@@ -129,6 +184,15 @@ public class QuoteService {
 
         Quote savedQuote = quoteRepository.save(quote);
         log.info("Quote updated successfully");
+        
+        // Send WebSocket notification
+        try {
+            QuoteResponse response = mapToQuoteResponse(savedQuote);
+            webSocketService.notifyQuoteUpdated(businessId.toString(), response);
+        } catch (Exception e) {
+            log.warn("Failed to send WebSocket notification for quote update: {}", e.getMessage());
+        }
+        
         return mapToQuoteResponse(savedQuote);
     }
 
@@ -142,6 +206,58 @@ public class QuoteService {
 
         quoteRepository.delete(quote);
         log.info("Quote deleted successfully");
+        
+        // Send WebSocket notification
+        try {
+            webSocketService.notifyQuoteDeleted(businessId.toString(), id.toString());
+        } catch (Exception e) {
+            log.warn("Failed to send WebSocket notification for quote deletion: {}", e.getMessage());
+        }
+    }
+
+    @Transactional
+    public QuoteResponse archiveQuote(UUID id) {
+        log.info("Archiving quote with ID: {}", id);
+        UUID businessId = securityUtils.getCurrentUserBusinessId();
+        UUID userId = securityUtils.getCurrentUserId();
+        
+        Quote quote = quoteRepository.findByIdAndBusinessId(id, businessId)
+                .orElseThrow(() -> new IllegalArgumentException("Quote not found with ID: " + id));
+
+        quote.archive(userId);
+        Quote savedQuote = quoteRepository.save(quote);
+        log.info("Quote archived successfully");
+        
+        // Send WebSocket notification
+        try {
+            webSocketService.notifyQuoteUpdated(businessId.toString(), mapToQuoteResponse(savedQuote));
+        } catch (Exception e) {
+            log.warn("Failed to send WebSocket notification for quote archive: {}", e.getMessage());
+        }
+        
+        return mapToQuoteResponse(savedQuote);
+    }
+
+    @Transactional
+    public QuoteResponse unarchiveQuote(UUID id) {
+        log.info("Unarchiving quote with ID: {}", id);
+        UUID businessId = securityUtils.getCurrentUserBusinessId();
+        
+        Quote quote = quoteRepository.findByIdAndBusinessId(id, businessId)
+                .orElseThrow(() -> new IllegalArgumentException("Quote not found with ID: " + id));
+
+        quote.unarchive();
+        Quote savedQuote = quoteRepository.save(quote);
+        log.info("Quote unarchived successfully");
+        
+        // Send WebSocket notification
+        try {
+            webSocketService.notifyQuoteUpdated(businessId.toString(), mapToQuoteResponse(savedQuote));
+        } catch (Exception e) {
+            log.warn("Failed to send WebSocket notification for quote unarchive: {}", e.getMessage());
+        }
+        
+        return mapToQuoteResponse(savedQuote);
     }
 
     @Transactional(readOnly = true)
@@ -251,14 +367,108 @@ public class QuoteService {
     public QuoteResponse updateQuoteStatus(UUID id, Quote.QuoteStatus status) {
         log.info("Updating quote status to: {}", status);
         UUID businessId = securityUtils.getCurrentUserBusinessId();
+        UUID userId = securityUtils.getCurrentUserId();
         
         Quote quote = quoteRepository.findByIdAndBusinessId(id, businessId)
                 .orElseThrow(() -> new IllegalArgumentException("Quote not found with ID: " + id));
 
-        quote.setStatus(status);
+        Quote.QuoteStatus oldStatus = quote.getStatus();
+        
+        // Use status service for validated transition
+        statusService.updateQuoteStatus(quote, status, userId);
         Quote savedQuote = quoteRepository.save(quote);
         
-        log.info("Quote status updated successfully");
+        log.info("Quote status updated successfully from {} to {}", oldStatus, status);
+        
+        // Send WebSocket notification for status change
+        try {
+            QuoteResponse response = mapToQuoteResponse(savedQuote);
+            webSocketService.notifyQuoteStatusChanged(businessId.toString(), response, oldStatus.toString(), status.toString());
+        } catch (Exception e) {
+            log.warn("Failed to send WebSocket notification for quote status change: {}", e.getMessage());
+        }
+        
+        return mapToQuoteResponse(savedQuote);
+    }
+
+    /**
+     * Send quote to client
+     * Enterprise status transition with validation
+     */
+    @Transactional
+    public QuoteResponse sendQuote(UUID id) {
+        log.info("Sending quote: {}", id);
+        UUID businessId = securityUtils.getCurrentUserBusinessId();
+        UUID userId = securityUtils.getCurrentUserId();
+        
+        Quote quote = quoteRepository.findByIdAndBusinessId(id, businessId)
+                .orElseThrow(() -> new IllegalArgumentException("Quote not found with ID: " + id));
+
+        statusService.markAsSent(quote, userId);
+        Quote savedQuote = quoteRepository.save(quote);
+        
+        log.info("Quote {} sent successfully", id);
+        
+        return mapToQuoteResponse(savedQuote);
+    }
+
+    /**
+     * Accept quote (client action or admin on behalf)
+     */
+    @Transactional
+    public QuoteResponse acceptQuote(UUID id) {
+        log.info("Accepting quote: {}", id);
+        UUID businessId = securityUtils.getCurrentUserBusinessId();
+        UUID userId = securityUtils.getCurrentUserId();
+        
+        Quote quote = quoteRepository.findByIdAndBusinessId(id, businessId)
+                .orElseThrow(() -> new IllegalArgumentException("Quote not found with ID: " + id));
+
+        statusService.markAsAccepted(quote, userId);
+        Quote savedQuote = quoteRepository.save(quote);
+        
+        log.info("Quote {} accepted successfully", id);
+        
+        return mapToQuoteResponse(savedQuote);
+    }
+
+    /**
+     * Reject quote (client action or admin on behalf)
+     */
+    @Transactional
+    public QuoteResponse rejectQuote(UUID id) {
+        log.info("Rejecting quote: {}", id);
+        UUID businessId = securityUtils.getCurrentUserBusinessId();
+        UUID userId = securityUtils.getCurrentUserId();
+        
+        Quote quote = quoteRepository.findByIdAndBusinessId(id, businessId)
+                .orElseThrow(() -> new IllegalArgumentException("Quote not found with ID: " + id));
+
+        statusService.markAsRejected(quote, userId);
+        Quote savedQuote = quoteRepository.save(quote);
+        
+        log.info("Quote {} rejected successfully", id);
+        
+        return mapToQuoteResponse(savedQuote);
+    }
+
+    /**
+     * Cancel quote
+     */
+    @Transactional
+    public QuoteResponse cancelQuote(UUID id) {
+        log.info("Cancelling quote: {}", id);
+        UUID businessId = securityUtils.getCurrentUserBusinessId();
+        UUID userId = securityUtils.getCurrentUserId();
+        
+        Quote quote = quoteRepository.findByIdAndBusinessId(id, businessId)
+                .orElseThrow(() -> new IllegalArgumentException("Quote not found with ID: " + id));
+
+        statusService.markAsCancelled(quote, userId);
+        Quote savedQuote = quoteRepository.save(quote);
+        
+        log.info("Quote {} cancelled successfully", id);
+        
         return mapToQuoteResponse(savedQuote);
     }
 
@@ -308,6 +518,19 @@ public class QuoteService {
         response.setId(quote.getId());
         response.setBusinessId(quote.getBusinessId());
         response.setClientId(quote.getClientId());
+        
+        // Fetch and set client details
+        try {
+            clientRepository.findByIdAndBusinessId(quote.getClientId(), quote.getBusinessId())
+                .ifPresent(client -> {
+                    response.setClientName(client.getName());
+                    response.setClientEmail(client.getEmail());
+                });
+        } catch (Exception e) {
+            log.warn("Failed to fetch client details for quote {}: {}", quote.getId(), e.getMessage());
+            // Continue without client details rather than failing
+        }
+        
         response.setQuoteNumber(quote.getQuoteNumber());
         response.setIssueDate(quote.getIssueDate());
         response.setValidUntil(quote.getValidUntil());
@@ -320,6 +543,9 @@ public class QuoteService {
         response.setTermsConditions(quote.getTermsConditions());
         response.setDeliveryAddress(quote.getDeliveryAddress());
         response.setIsFeatured(quote.getIsFeatured());
+        response.setArchived(quote.getArchived());
+        response.setArchivedAt(quote.getArchivedAt());
+        response.setArchivedBy(quote.getArchivedBy());
         response.setWeight(quote.getWeight());
         response.setDimensions(quote.getDimensions());
         response.setCreatedAt(quote.getCreatedAt());

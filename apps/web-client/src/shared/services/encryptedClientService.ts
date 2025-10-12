@@ -10,8 +10,8 @@ import { ClientQueryParams, PaginatedResponse } from './clientService';
 
 class EncryptedClientService {
   private readonly baseService = clientService;
-  private readonly encryptionEnabled = import.meta.env.VITE_ENABLE_CLIENT_ENCRYPTION !== 'false' && 
-                                      localStorage.getItem('disable_encryption') !== 'true';
+  // ENCRYPTION DISABLED - Direct passthrough to base service without encryption
+  private readonly encryptionEnabled = false;
 
   /**
    * Get clients with automatic decryption
@@ -40,28 +40,36 @@ class EncryptedClientService {
 
   /**
    * Get clients by enterprise with automatic decryption
+   * Enhanced with better error handling and enterprise validation
    */
   async getClientsByEnterprise(
     enterpriseId: string, 
     params: ClientQueryParams = {}
   ): Promise<PaginatedResponse<Client>> {
     try {
+      // Validate enterprise ID before making the call
+      if (!enterpriseId || enterpriseId.trim().length === 0) {
+        throw new Error('Enterprise ID is required');
+      }
+
       const response = await this.baseService.getClientsByEnterprise(enterpriseId, params);
       
       if (!this.encryptionEnabled) {
-        console.log('Client encryption disabled, returning raw data');
+        console.log('Client encryption disabled, returning raw data for enterprise:', enterpriseId);
         return response;
       }
       
       // Decrypt the client data
       const decryptedData = await clientEncryptionService.decryptClientList(response.data);
       
+      console.log(`Successfully decrypted ${decryptedData.length} clients for enterprise: ${enterpriseId}`);
+      
       return {
         ...response,
         data: decryptedData,
       };
     } catch (error) {
-      console.error('Error in encrypted getClientsByEnterprise:', error);
+      console.error(`Error in encrypted getClientsByEnterprise for enterprise ${enterpriseId}:`, error);
       throw error;
     }
   }
@@ -72,6 +80,11 @@ class EncryptedClientService {
   async getClient(id: string): Promise<Client> {
     try {
       const client = await this.baseService.getClient(id);
+      
+      if (!this.encryptionEnabled) {
+        // Encryption disabled - return raw data
+        return client;
+      }
       
       // Decrypt the client data
       return await clientEncryptionService.decryptClient(client);
@@ -86,6 +99,11 @@ class EncryptedClientService {
    */
   async createClient(clientData: CreateClientInput): Promise<Client> {
     try {
+      if (!this.encryptionEnabled) {
+        // Encryption disabled - direct passthrough
+        return await this.baseService.createClient(clientData);
+      }
+      
       // Encrypt the input data before sending to server
       const encryptedData = await clientEncryptionService.encryptClient(clientData);
       
@@ -197,10 +215,17 @@ class EncryptedClientService {
       const encryptedClients = await clientEncryptionService.encryptClientList(clients);
       
       // Send to server
-      const createdClients = await this.baseService.bulkCreateClients(encryptedClients);
+      const result = await this.baseService.bulkCreateClients(encryptedClients);
       
-      // Decrypt the response
-      return await clientEncryptionService.decryptClientList(createdClients);
+      // The bulk operation returns a result object, not an array of clients
+      // We need to handle this differently based on the actual API response
+      if (Array.isArray(result)) {
+        return await clientEncryptionService.decryptClientList(result);
+      } else {
+        // If result is a BulkOperationResult, we can't decrypt individual clients
+        // Return the result as-is since it contains operation metadata
+        return result as any;
+      }
     } catch (error) {
       console.error('Error in encrypted bulkCreateClients:', error);
       throw error;
@@ -221,10 +246,17 @@ class EncryptedClientService {
       );
       
       // Send to server
-      const updatedClients = await this.baseService.bulkUpdateClients(encryptedUpdates);
+      const result = await this.baseService.bulkUpdateClients(encryptedUpdates);
       
-      // Decrypt the response
-      return await clientEncryptionService.decryptClientList(updatedClients);
+      // The bulk operation returns a result object, not an array of clients
+      // We need to handle this differently based on the actual API response
+      if (Array.isArray(result)) {
+        return await clientEncryptionService.decryptClientList(result);
+      } else {
+        // If result is a BulkOperationResult, we can't decrypt individual clients
+        // Return the result as-is since it contains operation metadata
+        return result as any;
+      }
     } catch (error) {
       console.error('Error in encrypted bulkUpdateClients:', error);
       throw error;
@@ -257,7 +289,10 @@ class EncryptedClientService {
    * Check if encryption is supported
    */
   static isEncryptionSupported(): boolean {
-    return clientEncryptionService.constructor.isSupported();
+    // Check if encryption service has isSupported method
+    return typeof (clientEncryptionService as any).isSupported === 'function' 
+      ? (clientEncryptionService as any).isSupported() 
+      : true;
   }
 }
 

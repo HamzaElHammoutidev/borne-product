@@ -2,6 +2,7 @@ package com.bizsecure.portal.module.auth.application.port.primary;
 
 import com.bizsecure.portal.module.auth.application.dto.ChangePasswordRequest;
 import com.bizsecure.portal.module.auth.application.dto.UpdateProfileRequest;
+import com.bizsecure.portal.module.auth.application.dto.AdminPasswordResetRequest;
 import com.bizsecure.portal.module.auth.domain.entity.User;
 
 import java.util.List;
@@ -62,4 +63,35 @@ public interface ProfileUseCase {
      * @param userId the user ID
      */
     void deleteUserById(UUID userId);
+    
+    /**
+     * Activate user account (admin only)
+     * @param userId the user ID
+     */
+    void activateUser(UUID userId);
+    
+    /**
+     * Deactivate user account (admin only)
+     * @param userId the user ID
+     */
+    void deactivateUser(UUID userId);
+    
+    /**
+     * Lock user account (admin only)
+     * @param userId the user ID
+     */
+    void lockUser(UUID userId);
+    
+    /**
+     * Unlock user account (admin only)
+     * @param userId the user ID
+     */
+    void unlockUser(UUID userId);
+    
+    /**
+     * Admin password reset (admin only)
+     * @param userId the user ID
+     * @param request the password reset request
+     */
+    void adminResetPassword(UUID userId, AdminPasswordResetRequest request);
 }

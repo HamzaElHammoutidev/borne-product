@@ -60,6 +60,10 @@ public class CreateQuoteRequest {
     @Schema(description = "Dimensions of the items (if applicable)", example = "100x50x30 cm")
     private String dimensions;
 
+    @Size(max = 3, message = "Currency code must be 3 characters")
+    @Schema(description = "Currency code (ISO 4217)", example = "MAD")
+    private String currency = "MAD";
+
     @Valid
     @NotNull(message = "Quote items are required")
     @Size(min = 1, message = "At least one quote item is required")

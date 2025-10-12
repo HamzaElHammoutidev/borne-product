@@ -1,5 +1,5 @@
 import fetchApi from './api';
-import { Client, CreateClientInput, UpdateClientInput } from '../../../../packages/shared-types/shared/types/client';
+import { Client, CreateClientInput, UpdateClientInput } from '../types/client.d';
 import { toast } from 'sonner';
 
 /**
@@ -95,7 +95,7 @@ export class ClientServiceError extends Error {
  * pagination, search, filtering, error handling, and multi-tenancy support
  */
 class ClientService {
-  private readonly baseUrl = '/clients';
+  private readonly baseUrl = '/v1/clients';
   private readonly defaultPageSize = 20;
   private readonly maxPageSize = 100;
 
@@ -131,21 +131,34 @@ class ClientService {
 
   /**
    * Get clients by enterprise (superadmin only)
+   * Enhanced with better error handling and enterprise validation
    */
   async getClientsByEnterprise(
     enterpriseId: string, 
     params: ClientQueryParams = {}
   ): Promise<PaginatedResponse<Client>> {
     try {
-      const queryParams = this.buildQueryParams({ ...params, enterpriseId });
-      const response = await fetchApi(`${this.baseUrl}/enterprise/${enterpriseId}?${queryParams}`);
+      // Validate enterprise ID format
+      if (!enterpriseId || enterpriseId.trim().length === 0) {
+        throw new ClientServiceError('Enterprise ID is required', 'MISSING_ENTERPRISE_ID', 400);
+      }
+
+      // Handle special enterprise IDs
+      const normalizedEnterpriseId = this.normalizeEnterpriseId(enterpriseId);
       
+      // Build query parameters without enterpriseId to avoid duplication in URL
+      const queryParams = this.buildQueryParams(params);
+      
+      // Make the API call to enterprise-specific endpoint
+      const response = await fetchApi(`${this.baseUrl}/enterprise/${normalizedEnterpriseId}?${queryParams}`);
+      
+      // Handle both paginated and non-paginated responses
       if (Array.isArray(response)) {
         return {
           data: response,
           pagination: {
-            page: 1,
-            limit: response.length,
+            page: params.page || 1,
+            limit: params.limit || this.defaultPageSize,
             total: response.length,
             totalPages: 1,
             hasNext: false,
@@ -159,6 +172,28 @@ class ClientService {
       this.handleError(error, `Failed to fetch clients for enterprise ${enterpriseId}`);
       throw error;
     }
+  }
+
+  /**
+   * Normalize enterprise ID for API calls
+   */
+  private normalizeEnterpriseId(enterpriseId: string): string {
+    // Handle special case for default-enterprise
+    if (enterpriseId === 'default-enterprise') {
+      return 'default-enterprise';
+    }
+    
+    // Handle UUID format validation
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+    if (!uuidRegex.test(enterpriseId)) {
+      throw new ClientServiceError(
+        'Invalid enterprise ID format. Expected UUID or "default-enterprise"', 
+        'INVALID_ENTERPRISE_ID', 
+        400
+      );
+    }
+    
+    return enterpriseId;
   }
 
   /**
@@ -186,7 +221,7 @@ class ClientService {
       this.validateClientData(clientData);
       
       const client = await fetchApi(this.baseUrl, {
-    method: 'POST',
+        method: 'POST',
         body: JSON.stringify(clientData),
         headers: {
           'Content-Type': 'application/json',
@@ -293,6 +328,61 @@ class ClientService {
       return stats;
     } catch (error) {
       this.handleError(error, 'Failed to fetch client statistics');
+      throw error;
+    }
+  }
+
+  /**
+   * Get clients with advanced filtering and pagination (NEW - Phase 6)
+   * Uses the POST /filter endpoint for complex queries
+   */
+  async filterClients(filterRequest: {
+    page?: number;
+    size?: number;
+    sortBy?: string;
+    sortDirection?: 'asc' | 'desc';
+    clientType?: string;
+    industry?: string;
+    tags?: string[];
+    minBalance?: number;
+    maxBalance?: number;
+    searchQuery?: string;
+    includeInactive?: boolean;
+  } = {}): Promise<{
+    content: Client[];
+    pageNumber: number;
+    pageSize: number;
+    totalElements: number;
+    totalPages: number;
+    first: boolean;
+    last: boolean;
+    hasNext: boolean;
+    hasPrevious: boolean;
+  }> {
+    try {
+      const response = await fetchApi(`${this.baseUrl}/filter`, {
+        method: 'POST',
+        body: JSON.stringify({
+          page: filterRequest.page || 0,
+          size: filterRequest.size || this.defaultPageSize,
+          sortBy: filterRequest.sortBy || 'createdAt',
+          sortDirection: filterRequest.sortDirection || 'desc',
+          clientType: filterRequest.clientType,
+          industry: filterRequest.industry,
+          tags: filterRequest.tags,
+          minBalance: filterRequest.minBalance,
+          maxBalance: filterRequest.maxBalance,
+          searchQuery: filterRequest.searchQuery,
+          includeInactive: filterRequest.includeInactive || false
+        }),
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      });
+      
+      return response;
+    } catch (error) {
+      this.handleError(error, 'Failed to filter clients');
       throw error;
     }
   }

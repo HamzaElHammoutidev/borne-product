@@ -176,8 +176,14 @@ const formatCurrency = (amount: number) => {
   }).format(amount);
 };
 
-const formatDate = (dateString: string) => {
-  return format(new Date(dateString), 'dd MMMM yyyy', { locale: fr });
+const formatDate = (dateString: string | undefined) => {
+  if (!dateString) return '-';
+  try {
+    return format(new Date(dateString), 'dd MMMM yyyy', { locale: fr });
+  } catch (error) {
+    console.error('Error formatting date in PDF:', dateString, error);
+    return String(dateString);
+  }
 };
 
 const QuotePDF: React.FC<QuotePDFProps> = ({ quote, client, enterprise }) => {
@@ -192,6 +198,13 @@ const QuotePDF: React.FC<QuotePDFProps> = ({ quote, client, enterprise }) => {
     rc: enterprise?.rc || '',
   };
 
+  // Handle both old and new field names
+  const quoteNumber = (quote as any).quoteNumber || quote.number;
+  const quoteDate = (quote as any).issueDate || quote.date;
+  const subtotalAmount = (quote as any).subtotal || quote.totalHT || 0;
+  const totalVatAmount = (quote as any).totalVat || (quote.totalTTC - quote.totalHT) || 0;
+  const totalAmount = (quote as any).totalAmount || quote.totalTTC || 0;
+
   return (
     <Document>
       <Page size="A4" style={styles.page}>
@@ -203,8 +216,8 @@ const QuotePDF: React.FC<QuotePDFProps> = ({ quote, client, enterprise }) => {
           </View>
           <View style={styles.quoteInfo}>
             <Text style={styles.quoteTitle}>DEVIS</Text>
-            <Text style={styles.quoteNumber}>N° {quote.number}</Text>
-            <Text>Date: {formatDate(quote.date)}</Text>
+            <Text style={styles.quoteNumber}>N° {quoteNumber}</Text>
+            <Text>Date: {formatDate(quoteDate)}</Text>
             <Text>Valide jusqu'au: {formatDate(quote.validUntil)}</Text>
           </View>
         </View>
@@ -276,15 +289,15 @@ const QuotePDF: React.FC<QuotePDFProps> = ({ quote, client, enterprise }) => {
         <View style={styles.totals}>
           <View style={styles.totalRow}>
             <Text style={styles.totalLabel}>Total HT:</Text>
-            <Text style={styles.totalValue}>{formatCurrency(quote.totalHT)}</Text>
+            <Text style={styles.totalValue}>{formatCurrency(subtotalAmount)}</Text>
           </View>
           <View style={styles.totalRow}>
             <Text style={styles.totalLabel}>TVA (20%):</Text>
-            <Text style={styles.totalValue}>{formatCurrency(quote.totalTTC - quote.totalHT)}</Text>
+            <Text style={styles.totalValue}>{formatCurrency(totalVatAmount)}</Text>
           </View>
           <View style={styles.totalRow}>
             <Text style={[styles.totalLabel, styles.totalTTC]}>Total TTC:</Text>
-            <Text style={[styles.totalValue, styles.totalTTC]}>{formatCurrency(quote.totalTTC)}</Text>
+            <Text style={[styles.totalValue, styles.totalTTC]}>{formatCurrency(totalAmount)}</Text>
           </View>
         </View>
 

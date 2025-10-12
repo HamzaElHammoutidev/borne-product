@@ -9,7 +9,6 @@ import {
   BarChart4
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
-import { useClient } from '@/context/ClientContext';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import DashboardLayout from '@/components/DashboardLayout';
@@ -52,19 +51,17 @@ const DashboardCard = ({
 
 const Dashboard = () => {
   const { user } = useAuth();
-  const { clients } = useClient();
   const navigate = useNavigate();
 
   if (!user) {
     return null; // DashboardLayout will handle redirect
   }
 
-  // Dashboard data including clients count
-  const dashboardData = {
-    quotes: 12,
-    invoices: 8,
-    clients: clients.length,
-    numbering: 2,
+  // Static stats - no API calls
+  const staticStats = {
+    quotes: { total: 0 },
+    invoices: { total: 0 },
+    clients: { total: 0 }
   };
 
   return (
@@ -80,7 +77,7 @@ const Dashboard = () => {
             title="Devis"
             icon={<FileText className="h-5 w-5 text-primary" />}
             description="Devis en cours"
-            count={dashboardData.quotes}
+            count={staticStats.quotes.total}
             onClick={() => navigate('/quotes')}
           />
           
@@ -88,7 +85,7 @@ const Dashboard = () => {
             title="Factures"
             icon={<Receipt className="h-5 w-5 text-primary" />}
             description="Factures émises"
-            count={dashboardData.invoices}
+            count={staticStats.invoices.total}
             onClick={() => navigate('/invoices')}
           />
           
@@ -96,7 +93,7 @@ const Dashboard = () => {
             title="Clients"
             icon={<Users className="h-5 w-5 text-primary" />}
             description="Clients actifs"
-            count={dashboardData.clients}
+            count={staticStats.clients.total}
             onClick={() => navigate('/clients')}
           />
           
@@ -104,7 +101,7 @@ const Dashboard = () => {
             title="Numérotation"
             icon={<Hash className="h-5 w-5 text-primary" />}
             description="Formats configurés"
-            count={dashboardData.numbering}
+            count={2}
             onClick={() => navigate('/sequential-numbering')}
           />
         </div>

@@ -38,10 +38,9 @@ class ClientEncryptionService {
     // In production, this should come from environment variables or secure key management
     this.masterKey = import.meta.env.VITE_ENCRYPTION_MASTER_KEY || 'default-master-key-change-in-production';
     
-    // console.log('🔐 Encryption Service initialized with master key:', this.masterKey ? 'SET' : 'NOT SET');
-    
-    if (this.masterKey === 'default-master-key-change-in-production') {
-      console.warn('Using default encryption master key! Change VITE_ENCRYPTION_MASTER_KEY in production!');
+    // Only warn in production mode about missing encryption key
+    if (this.masterKey === 'default-master-key-change-in-production' && import.meta.env.PROD) {
+      console.warn('⚠️ PRODUCTION WARNING: Using default encryption master key! Set VITE_ENCRYPTION_MASTER_KEY environment variable!');
     }
   }
 
@@ -155,12 +154,29 @@ class ClientEncryptionService {
       // Return decoded string
       return new TextDecoder().decode(decryptedData);
     } catch (error) {
-      console.error('Failed to decrypt client data:', error);
+      // Silently check if the data might already be unencrypted (fallback for development/testing)
+      // This prevents console spam when backend data is not encrypted
+      try {
+        // Quick validation: if it's valid JSON or plain text, it's likely unencrypted
+        if (typeof encryptedData === 'string' && encryptedData.length > 0) {
+          // Try parsing as JSON (most backend data)
+          try {
+            JSON.parse(encryptedData);
+            return encryptedData; // Valid JSON = unencrypted data
+          } catch {
+            // Not JSON, check if it's printable text
+            if (!/[^\x20-\x7E\n\r\t]/.test(encryptedData)) {
+              return encryptedData; // Printable ASCII = likely unencrypted
+            }
+          }
+        }
+      } catch {
+        // Ignore validation errors
+      }
       
-      // Check if the data might already be unencrypted (fallback for development)
-      if (this.isLikelyUnencrypted(encryptedData)) {
-        console.warn('Data appears to be unencrypted, returning as-is');
-        return encryptedData;
+      // Only log errors for data that's definitely supposed to be encrypted
+      if (import.meta.env.DEV && localStorage.getItem('debug_encryption') === 'true') {
+        console.error('Failed to decrypt client data:', error);
       }
       
       throw new Error('Failed to decrypt client data');

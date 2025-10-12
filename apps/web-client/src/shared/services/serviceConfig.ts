@@ -6,6 +6,7 @@ import quoteService from './quoteService';
 import numberingService from './numberingService';
 import enterpriseService from './enterpriseService';
 import userService from './userService';
+import productService from './productService';
 
 // Import mock services
 import mockAuthService from './mockServices/mockAuthService';

@@ -3,11 +3,9 @@ package com.bizsecure.portal.module.invoice.application.service;
 import com.bizsecure.portal.module.invoice.domain.entity.Invoice;
 import com.bizsecure.portal.module.invoice.domain.entity.InvoiceItem;
 import com.bizsecure.portal.entity.ProductType;
-import com.bizsecure.portal.entity.StockMovement;
 import com.bizsecure.portal.module.product.application.service.ProductService;
 import com.bizsecure.portal.module.product.application.dto.ProductResponse;
 import com.bizsecure.portal.module.product.application.dto.UpdateProductRequest;
-import com.bizsecure.portal.repository.StockMovementRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,6 +21,10 @@ import java.util.UUID;
 /**
  * Service for managing stock integration with invoices
  * Handles stock validation, decrement, and restoration
+ * 
+ * Note: This service only updates product stock quantities.
+ * For proper inventory management with audit trails and warehouse tracking,
+ * integrate with the inventory module's StockMovementApplicationService.
  */
 @Service
 @Transactional
@@ -32,9 +34,6 @@ public class InvoiceStockService {
     
     @Autowired
     private ProductService productService;
-    
-    @Autowired
-    private StockMovementRepository stockMovementRepository;
     
     /**
      * Validate stock availability for invoice items
@@ -97,24 +96,15 @@ public class InvoiceStockService {
                         int newStock = currentStock - quantityToDecrement;
                         
                         // Update product stock
+                        // Note: This only updates the product quantity field
+                        // For proper inventory tracking, integrate with inventory module
                         UpdateProductRequest updateRequest = new UpdateProductRequest();
                         updateRequest.setStockQuantity(newStock);
                         productService.updateProduct(product.getId(), updateRequest);
                         
-                        // Record stock movement
-                        recordStockMovement(
-                            product, 
-                            StockMovement.MovementType.SALE, 
-                            quantityToDecrement, 
-                            currentStock, 
-                            newStock, 
-                            invoice.getInvoiceNumber().toString(), 
-                            "Invoice sale", 
-                            userId
-                        );
-                        
                         logger.info("Decremented stock for product {}: {} -> {} (decremented {})", 
                                    product.getName(), currentStock, newStock, quantityToDecrement);
+                        logger.debug("Stock movement not recorded - integrate with inventory module for audit trail");
                     }
                 } catch (Exception e) {
                     logger.error("Error decrementing stock for product {}: {}", item.getProductId(), e.getMessage());
@@ -144,28 +134,15 @@ public class InvoiceStockService {
                         int newStock = currentStock + quantityToRestore;
                         
                         // Update product stock
+                        // Note: This only updates the product quantity field
+                        // For proper inventory tracking, integrate with inventory module
                         UpdateProductRequest updateRequest = new UpdateProductRequest();
                         updateRequest.setStockQuantity(newStock);
                         productService.updateProduct(product.getId(), updateRequest);
                         
-                        // Record stock movement
-                        StockMovement.MovementType movementType = 
-                            "credit_note".equals(reason) ? StockMovement.MovementType.RETURN_CUSTOMER : 
-                            StockMovement.MovementType.ADJUSTMENT_IN;
-                        
-                        recordStockMovement(
-                            product, 
-                            movementType, 
-                            quantityToRestore, 
-                            currentStock, 
-                            newStock, 
-                            invoice.getInvoiceNumber().toString(), 
-                            reason, 
-                            userId
-                        );
-                        
                         logger.info("Restored stock for product {}: {} -> {} (restored {})", 
                                    product.getName(), currentStock, newStock, quantityToRestore);
+                        logger.debug("Stock movement not recorded - integrate with inventory module for audit trail");
                     }
                 } catch (Exception e) {
                     logger.error("Error restoring stock for product {}: {}", item.getProductId(), e.getMessage());
@@ -236,35 +213,6 @@ public class InvoiceStockService {
             canValidate,
             impactItems
         );
-    }
-    
-    /**
-     * Record stock movement
-     */
-    private void recordStockMovement(ProductResponse product, StockMovement.MovementType movementType, 
-                                   int quantity, int previousQuantity, int newQuantity, 
-                                   String reference, String notes, UUID userId) {
-        try {
-            StockMovement stockMovement = new StockMovement();
-            stockMovement.setBusinessId(product.getBusinessId());
-            stockMovement.setProductId(product.getId());
-            stockMovement.setMovementType(movementType);
-            stockMovement.setQuantity(BigDecimal.valueOf(quantity));
-            stockMovement.setPreviousQuantity(BigDecimal.valueOf(previousQuantity));
-            stockMovement.setNewQuantity(BigDecimal.valueOf(newQuantity));
-            stockMovement.setReference(reference);
-            stockMovement.setNotes(notes);
-            stockMovement.setMovementDate(LocalDateTime.now());
-            stockMovement.setUserId(userId);
-            
-            stockMovementRepository.save(stockMovement);
-            
-            logger.debug("Recorded stock movement for product {}: {} {} ({} -> {})", 
-                        product.getName(), movementType.getDisplayName(), quantity, previousQuantity, newQuantity);
-        } catch (Exception e) {
-            logger.error("Error recording stock movement for product {}: {}", product.getId(), e.getMessage());
-            // Don't throw exception here as stock has already been updated
-        }
     }
     
     /**

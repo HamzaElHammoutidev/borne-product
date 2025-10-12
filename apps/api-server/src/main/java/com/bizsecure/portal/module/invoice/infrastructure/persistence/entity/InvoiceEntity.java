@@ -5,9 +5,11 @@ import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.Pattern;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -57,12 +59,78 @@ public class InvoiceEntity extends BaseEntity {
     @Column(name = "paid_amount", nullable = false, precision = 15, scale = 2)
     private BigDecimal paidAmount = BigDecimal.ZERO;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "priority", nullable = false, length = 10)
+    private InvoicePriority priority = InvoicePriority.MEDIUM;
+
+    @Pattern(regexp = "^[A-Z]{3}$", message = "Currency must be a valid 3-letter ISO code")
+    @Column(name = "currency", nullable = false, length = 3)
+    private String currency = "MAD"; // Changed from EUR to MAD for Morocco
+
+    @Column(name = "last_payment_date")
+    private LocalDate lastPaymentDate;
+
+    @Column(name = "status_changed_at")
+    private LocalDateTime statusChangedAt;
+
+    @Column(name = "status_changed_by")
+    private UUID statusChangedBy;
+
+    @Column(name = "last_modified_by")
+    private UUID lastModifiedBy;
+
+    @Column(name = "version", nullable = false)
+    private Integer version = 1;
+
     @Size(max = 500, message = "Payment terms cannot exceed 500 characters")
     @Column(name = "payment_terms", length = 500)
     private String paymentTerms;
 
     @Column(name = "notes", columnDefinition = "TEXT")
     private String notes;
+
+    @Column(name = "terms", columnDefinition = "TEXT")
+    private String terms;
+
+    @ElementCollection
+    @CollectionTable(name = "invoice_tags", joinColumns = @JoinColumn(name = "invoice_id"))
+    @Column(name = "tag", length = 50)
+    @Size(max = 10, message = "Maximum 10 tags allowed")
+    private List<String> tags = new ArrayList<>();
+
+    // Morocco Compliance Fields
+    @Pattern(regexp = "^[0-9]{15}$", message = "ICE must be exactly 15 digits")
+    @Column(name = "ice", length = 15)
+    private String ice; // Identifiant Commun de l'Entreprise
+
+    @Pattern(regexp = "^[0-9]{8}$", message = "IF must be exactly 8 digits")
+    @Column(name = "if_number", length = 8)
+    private String ifNumber; // Identifiant Fiscal
+
+    @Size(max = 50, message = "RC cannot exceed 50 characters")
+    @Column(name = "rc", length = 50)
+    private String rc; // Registre de Commerce
+
+    @Column(name = "vat_breakdown", columnDefinition = "JSONB")
+    private String vatBreakdownJson; // JSON representation of VAT breakdown by rate
+
+    // E-Invoicing Readiness Fields (Morocco DGI compliance)
+    @Column(name = "digital_signature", columnDefinition = "TEXT")
+    private String digitalSignature;
+
+    @Size(max = 256, message = "Hash chain cannot exceed 256 characters")
+    @Column(name = "hash_chain", length = 256)
+    private String hashChain;
+
+    @Column(name = "ubl_xml", columnDefinition = "TEXT")
+    private String ublXml; // UBL 2.1 XML format for e-invoicing
+
+    @Column(name = "einvoice_submitted_at")
+    private LocalDateTime einvoiceSubmittedAt;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "einvoice_status", length = 20)
+    private EInvoiceStatus einvoiceStatus;
 
     // Relationships
     @OneToMany(mappedBy = "invoice", cascade = CascadeType.ALL, fetch = FetchType.LAZY, orphanRemoval = true)
@@ -124,10 +192,17 @@ public class InvoiceEntity extends BaseEntity {
 
     private void recalculatePaidAmount() {
         BigDecimal newPaidAmount = BigDecimal.ZERO;
+        LocalDate latestPaymentDate = null;
+        
         for (PaymentEntity payment : payments) {
             newPaidAmount = newPaidAmount.add(payment.getAmount());
+            if (latestPaymentDate == null || payment.getPaymentDate().isAfter(latestPaymentDate)) {
+                latestPaymentDate = payment.getPaymentDate();
+            }
         }
+        
         this.paidAmount = newPaidAmount;
+        this.lastPaymentDate = latestPaymentDate;
     }
 
     public BigDecimal getRemainingAmount() {
@@ -266,6 +341,78 @@ public class InvoiceEntity extends BaseEntity {
         this.payments = payments;
     }
 
+    public InvoicePriority getPriority() {
+        return priority;
+    }
+
+    public void setPriority(InvoicePriority priority) {
+        this.priority = priority;
+    }
+
+    public String getCurrency() {
+        return currency;
+    }
+
+    public void setCurrency(String currency) {
+        this.currency = currency;
+    }
+
+    public LocalDate getLastPaymentDate() {
+        return lastPaymentDate;
+    }
+
+    public void setLastPaymentDate(LocalDate lastPaymentDate) {
+        this.lastPaymentDate = lastPaymentDate;
+    }
+
+    public LocalDateTime getStatusChangedAt() {
+        return statusChangedAt;
+    }
+
+    public void setStatusChangedAt(LocalDateTime statusChangedAt) {
+        this.statusChangedAt = statusChangedAt;
+    }
+
+    public UUID getStatusChangedBy() {
+        return statusChangedBy;
+    }
+
+    public void setStatusChangedBy(UUID statusChangedBy) {
+        this.statusChangedBy = statusChangedBy;
+    }
+
+    public UUID getLastModifiedBy() {
+        return lastModifiedBy;
+    }
+
+    public void setLastModifiedBy(UUID lastModifiedBy) {
+        this.lastModifiedBy = lastModifiedBy;
+    }
+
+    public Integer getVersion() {
+        return version;
+    }
+
+    public void setVersion(Integer version) {
+        this.version = version;
+    }
+
+    public String getTerms() {
+        return terms;
+    }
+
+    public void setTerms(String terms) {
+        this.terms = terms;
+    }
+
+    public List<String> getTags() {
+        return tags;
+    }
+
+    public void setTags(List<String> tags) {
+        this.tags = tags;
+    }
+
     // Enum for invoice status
     public enum InvoiceStatus {
         DRAFT("draft"),
@@ -284,5 +431,114 @@ public class InvoiceEntity extends BaseEntity {
         public String getCode() {
             return code;
         }
+    }
+
+    // Enum for invoice priority
+    public enum InvoicePriority {
+        LOW("low"),
+        MEDIUM("medium"),
+        HIGH("high");
+
+        private final String code;
+
+        InvoicePriority(String code) {
+            this.code = code;
+        }
+
+        public String getCode() {
+            return code;
+        }
+    }
+
+    // Enum for e-invoice status
+    public enum EInvoiceStatus {
+        PENDING("pending"),
+        SUBMITTED("submitted"),
+        VALIDATED("validated"),
+        REJECTED("rejected");
+
+        private final String code;
+
+        EInvoiceStatus(String code) {
+            this.code = code;
+        }
+
+        public String getCode() {
+            return code;
+        }
+    }
+
+    // Getters and Setters for Morocco Compliance Fields
+    
+    public String getIce() {
+        return ice;
+    }
+
+    public void setIce(String ice) {
+        this.ice = ice;
+    }
+
+    public String getIfNumber() {
+        return ifNumber;
+    }
+
+    public void setIfNumber(String ifNumber) {
+        this.ifNumber = ifNumber;
+    }
+
+    public String getRc() {
+        return rc;
+    }
+
+    public void setRc(String rc) {
+        this.rc = rc;
+    }
+
+    public String getVatBreakdownJson() {
+        return vatBreakdownJson;
+    }
+
+    public void setVatBreakdownJson(String vatBreakdownJson) {
+        this.vatBreakdownJson = vatBreakdownJson;
+    }
+
+    public String getDigitalSignature() {
+        return digitalSignature;
+    }
+
+    public void setDigitalSignature(String digitalSignature) {
+        this.digitalSignature = digitalSignature;
+    }
+
+    public String getHashChain() {
+        return hashChain;
+    }
+
+    public void setHashChain(String hashChain) {
+        this.hashChain = hashChain;
+    }
+
+    public String getUblXml() {
+        return ublXml;
+    }
+
+    public void setUblXml(String ublXml) {
+        this.ublXml = ublXml;
+    }
+
+    public LocalDateTime getEinvoiceSubmittedAt() {
+        return einvoiceSubmittedAt;
+    }
+
+    public void setEinvoiceSubmittedAt(LocalDateTime einvoiceSubmittedAt) {
+        this.einvoiceSubmittedAt = einvoiceSubmittedAt;
+    }
+
+    public EInvoiceStatus getEinvoiceStatus() {
+        return einvoiceStatus;
+    }
+
+    public void setEinvoiceStatus(EInvoiceStatus einvoiceStatus) {
+        this.einvoiceStatus = einvoiceStatus;
     }
 }

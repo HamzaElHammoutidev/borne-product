@@ -232,7 +232,7 @@ export const useQuotes = (options: UseQuotesOptions = { staleTime: 1000 * 60 * 5
       storage.removeItem(STORAGE_KEYS.editQuote(id));
       
       toast.success('Devis mis à jour', {
-        description: `Le devis ${updatedQuote.number} a été mis à jour avec succès.`
+        description: `Le devis ${updatedQuote.number || updatedQuote.quoteNumber || id} a été mis à jour avec succès.`
       });
       
       // Invalidate related queries to refetch in the background

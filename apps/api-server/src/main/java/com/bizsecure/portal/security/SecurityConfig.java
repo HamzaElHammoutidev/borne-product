@@ -41,6 +41,7 @@ public class SecurityConfig {
             .csrf(AbstractHttpConfigurer::disable)
             .cors(cors -> cors.configurationSource(corsConfigurationSource()))
             .authorizeHttpRequests(authz -> authz
+                // Public authentication endpoints (no context path since it's already /api)
                 .requestMatchers("/auth/**").permitAll()
                 .requestMatchers("/health").permitAll()
                 .requestMatchers("/actuator/health").permitAll()
@@ -48,6 +49,7 @@ public class SecurityConfig {
                 .requestMatchers("/v3/api-docs/**").permitAll()
                 .requestMatchers("/swagger-ui.html").permitAll()
                 .requestMatchers("/ws/**").permitAll() // Allow WebSocket connections
+                // Protected endpoints
                 .requestMatchers("/users/**").authenticated()
                 .requestMatchers("/clients/**").authenticated()
                 .requestMatchers("/business/**").authenticated()
@@ -113,7 +115,13 @@ public class SecurityConfig {
             "Accept",
             "Origin",
             "Access-Control-Request-Method",
-            "Access-Control-Request-Headers"
+            "Access-Control-Request-Headers",
+            "X-Request-ID",
+            "X-Correlation-ID",
+            "X-Enterprise-ID",
+            "X-Enterprise-Context",  // Context-based API filtering header
+            "X-Business-Id",  // Tenant isolation header
+            "Idempotency-Key"  // Idempotency header for safe retries
         ));
         configuration.setExposedHeaders(Arrays.asList(
             "Access-Control-Allow-Origin",

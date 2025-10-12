@@ -3,13 +3,13 @@ package com.bizsecure.portal.module.auth.application.dto;
 import com.bizsecure.portal.module.auth.domain.entity.User;
 
 import java.time.LocalDateTime;
-import java.util.UUID;
 
 public class UserResponseDto {
     private String id;
     private String email;
     private String name;
     private String role;
+    private String status;
     private String businessId;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
@@ -17,12 +17,13 @@ public class UserResponseDto {
     
     public UserResponseDto() {}
     
-    public UserResponseDto(String id, String email, String name, String role, String businessId, 
+    public UserResponseDto(String id, String email, String name, String role, String status, String businessId, 
                           LocalDateTime createdAt, LocalDateTime updatedAt, LocalDateTime lastLogin) {
         this.id = id;
         this.email = email;
         this.name = name;
         this.role = role;
+        this.status = status;
         this.businessId = businessId;
         this.createdAt = createdAt;
         this.updatedAt = updatedAt;
@@ -35,6 +36,7 @@ public class UserResponseDto {
             user.getEmail().getValue(),
             user.getName(),
             user.getRole().getValue(),
+            user.getStatus() != null ? user.getStatus().getValue() : "active",
             user.getBusinessId() != null ? user.getBusinessId().toString() : null,
             user.getCreatedAt(),
             user.getUpdatedAt(),
@@ -73,6 +75,14 @@ public class UserResponseDto {
     
     public void setRole(String role) {
         this.role = role;
+    }
+    
+    public String getStatus() {
+        return status;
+    }
+    
+    public void setStatus(String status) {
+        this.status = status;
     }
     
     public String getBusinessId() {
@@ -114,6 +124,7 @@ public class UserResponseDto {
                 ", email='" + email + '\'' +
                 ", name='" + name + '\'' +
                 ", role='" + role + '\'' +
+                ", status='" + status + '\'' +
                 ", businessId='" + businessId + '\'' +
                 ", createdAt=" + createdAt +
                 ", updatedAt=" + updatedAt +

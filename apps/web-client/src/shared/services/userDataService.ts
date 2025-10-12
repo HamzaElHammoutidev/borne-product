@@ -190,6 +190,31 @@ const userDataService = {
   },
 
   /**
+   * Set the enterprise ID for the current user (for superadmin context switching)
+   * 
+   * This method is critical for superadmin users who need to work in the context
+   * of a specific business/enterprise. When the superadmin selects a business from
+   * the dropdown, this method updates both in-memory and persisted enterprise context.
+   * 
+   * @param enterpriseId - The enterprise/business ID to set
+   */
+  setEnterpriseId: (enterpriseId: string) => {
+    console.log(`userDataService: Setting enterpriseId to ${enterpriseId}`);
+    
+    // Update in-memory user
+    if (currentUser) {
+      currentUser.enterpriseId = enterpriseId;
+      
+      // Persist to localStorage for page refreshes
+      localStorage.setItem('userData', JSON.stringify(currentUser));
+      
+      console.log(`userDataService: EnterpriseId updated successfully for user ${currentUser.email}`);
+    } else {
+      console.warn('userDataService: Cannot set enterpriseId - no current user');
+    }
+  },
+
+  /**
    * Get the current user's role
    */
   getUserRole: (): string | undefined => {

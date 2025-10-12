@@ -1,3 +1,13 @@
+/**
+ * @deprecated This file contains the React Query-based implementation of numbering hooks.
+ * It has been superseded by the Context-based approach in @/context/NumberingContext.
+ * 
+ * Please use: import { useNumbering } from '@/context/NumberingContext';
+ * 
+ * This file is kept for reference only and should not be used in new code.
+ * Type errors exist but are not critical since this is not actively used.
+ */
+
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import numberingService from '@/services/numberingService';
@@ -100,8 +110,9 @@ interface UseNumberingOptions {
 
 /**
  * Custom hook for retrieving and managing numbering sequences and formats using React Query
+ * NOTE: This is the React Query implementation. Use `useNumbering` from @/context/NumberingContext for the Context-based approach.
  */
-export const useNumbering = (options: UseNumberingOptions = { staleTime: 1000 * 60 * 5 }) => {
+export const useNumberingQuery = (options: UseNumberingOptions = { staleTime: 1000 * 60 * 5 }) => {
   const queryClient = useQueryClient();
   
   // Get all numbering sequences - only loads when component using this query mounts

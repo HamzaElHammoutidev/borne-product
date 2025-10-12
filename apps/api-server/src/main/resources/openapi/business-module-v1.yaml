@@ -1,0 +1,662 @@
+openapi: 3.0.3
+info:
+  title: BizSecure Business Module API
+  description: |
+    Enterprise-level Business Module API following RFC standards and best practices.
+    
+    **Features:**
+    - RFC-7807 Problem+JSON error responses
+    - Idempotency-Key support for write operations
+    - W3C trace context propagation
+    - Multi-tenant isolation via X-Business-Id header
+    - Versioned API (/api/v1)
+    
+    **Security:**
+    - JWT Bearer authentication (RS256)
+    - Role-based access control (OWNER, ADMIN, STAFF, READONLY)
+    - Tenant isolation enforced
+    
+    **Observability:**
+    - Correlation IDs in headers (traceparent, X-Trace-Id)
+    - Structured logging
+    - Micrometer metrics
+  version: 1.0.0
+  contact:
+    name: BizSecure Engineering Team
+    email: engineering@bizsecure.ma
+    url: https://bizsecure.ma/support
+  license:
+    name: Proprietary
+    url: https://bizsecure.ma/license
+
+servers:
+  - url: https://api.bizsecure.ma/api/v1
+    description: Production
+  - url: https://staging-api.bizsecure.ma/api/v1
+    description: Staging
+  - url: http://localhost:8080/api/v1
+    description: Local Development
+
+tags:
+  - name: Business
+    description: Business entity management
+  - name: Business Settings
+    description: Business configuration and preferences
+  - name: Numbering
+    description: Atomic document number generation
+
+security:
+  - BearerAuth: []
+
+paths:
+  # ============================================================================
+  # BUSINESS ENDPOINTS
+  # ============================================================================
+  
+  /businesses:
+    post:
+      tags:
+        - Business
+      summary: Create a new business
+      description: |
+        Creates a new business with Moroccan compliance fields.
+        
+        **Idempotency:** Supports Idempotency-Key header for safe retries.
+        **Authorization:** SUPERADMIN only
+      operationId: createBusiness
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/TraceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateBusinessRequest'
+      responses:
+        '201':
+          description: Business created successfully
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/X-Trace-Id'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BusinessResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  
+  /businesses/{id}:
+    get:
+      tags:
+        - Business
+      summary: Get business by ID
+      description: Retrieves business details by ID. Tenant isolation enforced.
+      operationId: getBusinessById
+      parameters:
+        - $ref: '#/components/parameters/BusinessId'
+        - $ref: '#/components/parameters/XBusinessId'
+        - $ref: '#/components/parameters/TraceId'
+      responses:
+        '200':
+          description: Business retrieved successfully
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/X-Trace-Id'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BusinessResponse'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    
+    put:
+      tags:
+        - Business
+      summary: Update business
+      description: |
+        Updates business information. Partial update supported.
+        
+        **Idempotency:** Supports Idempotency-Key header.
+        **Authorization:** Business owner, admin, or superadmin
+      operationId: updateBusiness
+      parameters:
+        - $ref: '#/components/parameters/BusinessId'
+        - $ref: '#/components/parameters/XBusinessId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/TraceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateBusinessRequest'
+      responses:
+        '200':
+          description: Business updated successfully
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/X-Trace-Id'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BusinessResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  
+  # ============================================================================
+  # BUSINESS SETTINGS ENDPOINTS
+  # ============================================================================
+  
+  /businesses/{id}/settings:
+    get:
+      tags:
+        - Business Settings
+      summary: Get business settings
+      description: |
+        Retrieves all configurable settings for a business.
+        Includes tax, currency, document, notification, and feature flag settings.
+      operationId: getBusinessSettings
+      parameters:
+        - $ref: '#/components/parameters/BusinessId'
+        - $ref: '#/components/parameters/XBusinessId'
+        - $ref: '#/components/parameters/TraceId'
+      responses:
+        '200':
+          description: Settings retrieved successfully
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/X-Trace-Id'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BusinessSettingsResponse'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    
+    put:
+      tags:
+        - Business Settings
+      summary: Update business settings
+      description: |
+        Updates business settings. Supports partial updates (PATCH semantics).
+        Only non-null fields in request will be updated.
+        
+        **Idempotency:** Optional Idempotency-Key header supported.
+        **Authorization:** Business owner or admin
+      operationId: updateBusinessSettings
+      parameters:
+        - $ref: '#/components/parameters/BusinessId'
+        - $ref: '#/components/parameters/XBusinessId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/TraceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateBusinessSettingsRequest'
+      responses:
+        '200':
+          description: Settings updated successfully
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/X-Trace-Id'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BusinessSettingsResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  
+  # ============================================================================
+  # NUMBERING ENDPOINTS
+  # ============================================================================
+  
+  /businesses/{id}/numbering/next:
+    post:
+      tags:
+        - Numbering
+      summary: Get next document number (atomic)
+      description: |
+        Generates the next sequential document number atomically.
+        
+        **Concurrency:** Uses optimistic locking with automatic retry.
+        **NOT Idempotent:** Each call generates a new number.
+        **Performance:** P99 < 300ms (including retries)
+      operationId: getNextNumber
+      parameters:
+        - $ref: '#/components/parameters/BusinessId'
+        - $ref: '#/components/parameters/XBusinessId'
+        - $ref: '#/components/parameters/TraceId'
+        - name: type
+          in: query
+          required: true
+          description: Document type
+          schema:
+            type: string
+            enum: [invoice, quote, credit_note]
+        - name: prefix
+          in: query
+          required: false
+          description: Optional prefix (defaults to sequence default)
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Document number generated
+          headers:
+            X-Trace-Id:
+              $ref: '#/components/headers/X-Trace-Id'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    type: string
+                    example: "2025-INV-00042"
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: Max retries exceeded due to concurrent conflicts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+  
+  /businesses/{id}/numbering/preview:
+    get:
+      tags:
+        - Numbering
+      summary: Preview next document number
+      description: |
+        Shows what the next number would be WITHOUT consuming it.
+        Read-only operation. Useful for UI preview.
+      operationId: previewNextNumber
+      parameters:
+        - $ref: '#/components/parameters/BusinessId'
+        - $ref: '#/components/parameters/XBusinessId'
+        - $ref: '#/components/parameters/TraceId'
+        - name: type
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [invoice, quote, credit_note]
+      responses:
+        '200':
+          description: Next number preview
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: string
+                    example: "2025-INV-00042"
+  
+  /businesses/{id}/numbering/sequences:ensure:
+    post:
+      tags:
+        - Numbering
+      summary: Ensure numbering sequence exists
+      description: |
+        Initializes a numbering sequence for the current year if it doesn't exist.
+        
+        **Idempotency:** Fully idempotent - safe to call multiple times.
+        Returns existing sequence if already initialized.
+      operationId: ensureNumberingSequence
+      parameters:
+        - $ref: '#/components/parameters/BusinessId'
+        - $ref: '#/components/parameters/XBusinessId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/TraceId'
+        - name: type
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [invoice, quote, credit_note]
+      responses:
+        '200':
+          description: Sequence ready (created or existing)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NumberingSequenceResponse'
+
+# ============================================================================
+# COMPONENTS
+# ============================================================================
+
+components:
+  
+  # Security Schemes
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        JWT token with RS256 signature.
+        Token must include: user_id, business_id, role claims.
+  
+  # Reusable Parameters
+  parameters:
+    BusinessId:
+      name: id
+      in: path
+      required: true
+      description: Business UUID
+      schema:
+        type: string
+        format: uuid
+    
+    XBusinessId:
+      name: X-Business-Id
+      in: header
+      required: true
+      description: Tenant context (must match JWT business_id claim)
+      schema:
+        type: string
+        format: uuid
+    
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      description: |
+        UUID for request deduplication. Recommended for all write operations.
+        Enables safe retries. Responses cached for 24 hours.
+      schema:
+        type: string
+        format: uuid
+    
+    TraceId:
+      name: traceparent
+      in: header
+      required: false
+      description: |
+        W3C Trace Context header for distributed tracing.
+        Format: version-trace_id-parent_id-flags
+        Example: 00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01
+      schema:
+        type: string
+        pattern: '^[0-9a-f]{2}-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$'
+  
+  # Reusable Headers
+  headers:
+    X-Trace-Id:
+      description: Correlation ID for distributed tracing
+      schema:
+        type: string
+        format: uuid
+  
+  # Schemas
+  schemas:
+    CreateBusinessRequest:
+      type: object
+      required:
+        - businessName
+        - ownerId
+      properties:
+        businessName:
+          type: string
+          minLength: 2
+          maxLength: 255
+        ownerId:
+          type: string
+          format: uuid
+        address:
+          type: string
+        city:
+          type: string
+        country:
+          type: string
+          default: Morocco
+        ice:
+          type: string
+          pattern: '^\d{15}$'
+          description: Moroccan ICE (15 digits)
+        industry:
+          type: string
+        locale:
+          type: string
+          default: fr-MA
+    
+    UpdateBusinessRequest:
+      type: object
+      properties:
+        businessName:
+          type: string
+        address:
+          type: string
+        city:
+          type: string
+        ice:
+          type: string
+    
+    BusinessResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        businessName:
+          type: string
+        ice:
+          type: string
+        city:
+          type: string
+        isActive:
+          type: boolean
+        subscriptionStatus:
+          type: string
+          enum: [ACTIVE, TRIAL, SUSPENDED, CANCELLED, EXPIRED]
+        createdAt:
+          type: string
+          format: date-time
+    
+    BusinessSettingsResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        business_id:
+          type: string
+          format: uuid
+        default_vat_rate:
+          type: integer
+          minimum: 0
+          maximum: 100
+          description: VAT rate as percentage (0-100)
+        default_currency:
+          type: string
+          minLength: 3
+          maxLength: 3
+          example: MAD
+        quote_validity_days:
+          type: integer
+        invoice_payment_terms:
+          type: integer
+    
+    UpdateBusinessSettingsRequest:
+      type: object
+      description: All fields optional - partial update supported
+      properties:
+        default_vat_rate:
+          type: integer
+          minimum: 0
+          maximum: 100
+        default_currency:
+          type: string
+        enable_multi_currency:
+          type: boolean
+    
+    NumberingSequenceResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        businessId:
+          type: string
+          format: uuid
+        sequenceType:
+          type: string
+          enum: [INVOICE, QUOTE, CREDIT_NOTE]
+        currentNumber:
+          type: integer
+        formatPattern:
+          type: string
+          example: "{year}-INV-{number:05d}"
+    
+    # RFC-7807 Problem Details
+    ProblemDetail:
+      type: object
+      required:
+        - type
+        - title
+        - status
+        - trace_id
+      properties:
+        type:
+          type: string
+          format: uri
+          example: "https://bizsecure.ma/problems/validation-error"
+        title:
+          type: string
+          example: "Validation Failed"
+        status:
+          type: integer
+          example: 400
+        detail:
+          type: string
+          example: "Business name must be at least 2 characters"
+        trace_id:
+          type: string
+          format: uuid
+        timestamp:
+          type: string
+          format: date-time
+        path:
+          type: string
+          example: "/api/v1/businesses"
+        method:
+          type: string
+          example: "POST"
+        validation_errors:
+          type: object
+          additionalProperties:
+            type: string
+  
+  # Reusable Responses
+  responses:
+    BadRequest:
+      description: Bad Request - Validation failed
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/X-Trace-Id'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+          example:
+            type: "https://bizsecure.ma/problems/validation-error"
+            title: "Validation Failed"
+            status: 400
+            detail: "Business name must be at least 2 characters"
+            trace_id: "0af7651916cd43dd8448eb211c80319c"
+            validation_errors:
+              businessName: "must be at least 2 characters"
+    
+    Unauthorized:
+      description: Unauthorized - Authentication required
+      headers:
+        WWW-Authenticate:
+          schema:
+            type: string
+            example: 'Bearer realm="BizSecure Portal"'
+        X-Trace-Id:
+          $ref: '#/components/headers/X-Trace-Id'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+    
+    Forbidden:
+      description: Forbidden - Insufficient permissions or tenant isolation violation
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/X-Trace-Id'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+          example:
+            type: "https://bizsecure.ma/problems/forbidden"
+            title: "Access Forbidden"
+            status: 403
+            detail: "You do not have permission to access this business"
+            trace_id: "1bf8651916cd43dd8448eb211c80319d"
+    
+    NotFound:
+      description: Not Found - Resource does not exist
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/X-Trace-Id'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+    
+    Conflict:
+      description: Conflict - Resource already exists or state conflict
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/X-Trace-Id'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+    
+    InternalServerError:
+      description: Internal Server Error
+      headers:
+        X-Trace-Id:
+          $ref: '#/components/headers/X-Trace-Id'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+          example:
+            type: "https://bizsecure.ma/problems/server-error"
+            title: "Internal Server Error"
+            status: 500
+            detail: "An unexpected error occurred. Please contact support."
+            trace_id: "2cf8651916cd43dd8448eb211c80319e"
+

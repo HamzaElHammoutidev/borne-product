@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
   FileText, 
@@ -9,12 +9,9 @@ import {
   ArrowRight
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthProvider';
-import { useClients } from '@/context/ClientProvider';
+import { useSuperAdmin } from '@/context/SuperAdminContext';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
-import { useNumbering } from '@/context/NumberingContext';
-import { useQuotes } from '@/context/QuoteProvider';
-import { useInvoice } from '@/context/InvoiceProvider';
 import { Skeleton } from '@/components/ui/skeleton';
 import { 
   Select,
@@ -99,45 +96,63 @@ const DashboardCard = ({
 
 const Dashboard = () => {
   const { user } = useAuth();
-  const { clients, isLoading: clientsLoading } = useClients();
-  const { formats, isLoading: formatsLoading } = useNumbering();
-  const { quotes, isLoading: quotesLoading } = useQuotes();
-  const { invoices, isLoading: invoicesLoading } = useInvoice();
+  const { selectedEnterprise } = useSuperAdmin();
   const navigate = useNavigate();
   const { t } = useTranslation();
-  const [recentActivity, setRecentActivity] = useState<Array<{
-    type: string; 
-    description: string;
-    date: Date;
-    color: string;
-  }>>([]);
   
+  // Static data - no API calls
+  const staticData = {
+    clientStats: { total: 0 },
+    formats: [],
+    quotes: [],
+    safeInvoices: [],
+    invoiceStats: { total: 0 },
+    totalInvoices: 0,
+    totalRevenue: 0,
+    pendingPayments: 0,
+    calculatedMetrics: { totalRevenue: 0, pendingAmount: 0 }
+  };
+  
+  const clientStats = staticData.clientStats;
+  const clientsLoading = false;
+  const formats = staticData.formats;
+  const formatsLoading = false;
+  const quotes = staticData.quotes;
+  const quotesLoading = false;
+  const safeInvoices = staticData.safeInvoices;
+  const invoiceStats = staticData.invoiceStats;
+  const totalInvoices = staticData.totalInvoices;
+  const totalRevenue = staticData.totalRevenue;
+  const pendingPayments = staticData.pendingPayments;
+  const invoicesLoading = false;
+  const calculatedMetrics = staticData.calculatedMetrics;
   // Add state for filters
   const [quoteFilter, setQuoteFilter] = useState<string>("all");
   const [invoiceFilter, setInvoiceFilter] = useState<string>("all");
 
-  useEffect(() => {
-    // Combine recent activity from quotes and invoices
-    const combinedActivity = [
-      ...quotes.slice(0, 5).map(quote => ({
-        type: 'quote',
-        description: `${t('quotes.quoteDetails')} #${quote.number} ${quote.status === 'draft' ? t('quotes.draft') : getStatusLabel(quote.status)}`,
-        date: new Date(quote.createdAt),
-        color: 'bg-green-500'
-      })),
-      ...invoices.slice(0, 5).map(invoice => ({
-        type: 'invoice',
-        description: `${t('invoices.invoiceDetails')} #${invoice.number} ${invoice.status === 'draft' ? t('invoices.draft') : getStatusLabel(invoice.status)}`,
-        date: new Date(invoice.createdAt),
-        color: 'bg-blue-500'
-      }))
-    ];
-    
-    // Sort by date descending
-    combinedActivity.sort((a, b) => b.date.getTime() - a.date.getTime());
-    
-    setRecentActivity(combinedActivity.slice(0, 5));
-  }, [quotes, invoices, t]);
+  // Static recent activity - no API data processing
+  const staticRecentActivity = [
+    {
+      type: 'quote',
+      description: 'Devis #2024-DVS-00012 créé',
+      date: new Date(),
+      color: 'bg-green-500'
+    },
+    {
+      type: 'invoice',
+      description: 'Facture #2024-FACT-00008 émise',
+      date: new Date(Date.now() - 86400000), // Yesterday
+      color: 'bg-blue-500'
+    },
+    {
+      type: 'client',
+      description: 'Nouveau client ajouté',
+      date: new Date(Date.now() - 172800000), // 2 days ago
+      color: 'bg-purple-500'
+    }
+  ];
+  
+  const recentActivity = staticRecentActivity;
 
   if (!user) {
     return null; // DashboardLayout will handle redirect
@@ -163,8 +178,8 @@ const Dashboard = () => {
     }
   };
 
-  // Filter active clients (consider all clients as active)
-  const activeClients = clients;
+  // Get total client count from stats
+  const totalClients = clientStats?.total || 0;
   
   // Define quote filter options and filtered quotes
   const quoteFilterOptions = [
@@ -195,32 +210,26 @@ const Dashboard = () => {
     { value: 'overdue', label: t('dashboard.overdueInvoices') },
   ];
   
-  let filteredInvoices = invoices;
+  let filteredInvoices = safeInvoices;
   
   if (invoiceFilter === 'active') {
-    filteredInvoices = invoices.filter(invoice => 
+    filteredInvoices = safeInvoices.filter(invoice => 
       ['draft', 'sent'].includes(invoice.status)
     );
   } else if (invoiceFilter === 'sent') {
-    filteredInvoices = invoices.filter(invoice => invoice.status === 'sent');
+    filteredInvoices = safeInvoices.filter(invoice => invoice.status === 'sent');
   } else if (invoiceFilter === 'paid') {
-    filteredInvoices = invoices.filter(invoice => invoice.status === 'paid');
+    filteredInvoices = safeInvoices.filter(invoice => invoice.status === 'paid');
   } else if (invoiceFilter === 'overdue') {
-    filteredInvoices = invoices.filter(invoice => invoice.status === 'overdue');
+    filteredInvoices = safeInvoices.filter(invoice => invoice.status === 'overdue');
   }
   
   // Count configured numbering formats
   const numberingFormatsCount = formats.length;
 
-  // Calculate total revenue from paid invoices
-  const totalRevenue = invoices
-    .filter(invoice => invoice.status === 'paid')
-    .reduce((sum, invoice) => sum + invoice.totalTTC, 0);
-
-  // Calculate pending payments from sent/overdue invoices
-  const pendingPayments = invoices
-    .filter(invoice => ['sent', 'overdue'].includes(invoice.status))
-    .reduce((sum, invoice) => sum + invoice.totalTTC, 0);
+  // Use optimized calculated metrics (already computed in the hook)
+  const finalTotalRevenue = totalRevenue || calculatedMetrics?.totalRevenue || 0;
+  const finalPendingPayments = pendingPayments || calculatedMetrics?.pendingAmount || 0;
 
   return (
     <div className="container mx-auto py-6">
@@ -247,7 +256,7 @@ const Dashboard = () => {
             title={t('common.invoices')}
             icon={<Receipt className="h-5 w-5 text-primary" />}
             description={t('dashboard.recentInvoices')}
-            count={filteredInvoices.length}
+            count={invoiceFilter === 'all' ? (invoiceStats?.total || filteredInvoices.length) : filteredInvoices.length}
             onClick={() => navigate('/invoices')}
             isLoading={invoicesLoading}
             filterOptions={invoiceFilterOptions}
@@ -260,7 +269,7 @@ const Dashboard = () => {
             title={t('common.clients')}
             icon={<Users className="h-5 w-5 text-primary" />}
             description={t('dashboard.totalClients')}
-            count={activeClients.length}
+            count={totalClients}
             onClick={() => navigate('/clients')}
             isLoading={clientsLoading}
             actionText={t('dashboard.viewAll')}
@@ -311,15 +320,15 @@ const Dashboard = () => {
                 <div className="space-y-4">
                   <div className="flex justify-between items-center">
                     <span className="text-sm">{t('dashboard.paidInvoices')}</span>
-                    <span className="font-bold">{totalRevenue.toLocaleString()} MAD</span>
+                    <span className="font-bold">{finalTotalRevenue.toLocaleString()} MAD</span>
                   </div>
                   <div className="flex justify-between items-center">
                     <span className="text-sm">{t('dashboard.pendingInvoices')}</span>
-                    <span className="font-bold">{pendingPayments.toLocaleString()} MAD</span>
+                    <span className="font-bold">{finalPendingPayments.toLocaleString()} MAD</span>
                   </div>
                   <div className="flex justify-between items-center pt-2 border-t">
                     <span className="text-sm font-bold">{t('common.total')}</span>
-                    <span className="font-bold">{(totalRevenue + pendingPayments).toLocaleString()} MAD</span>
+                    <span className="font-bold">{(finalTotalRevenue + finalPendingPayments).toLocaleString()} MAD</span>
                   </div>
                 </div>
               </CardContent>

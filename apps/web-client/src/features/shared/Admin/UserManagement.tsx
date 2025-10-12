@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
-import { User, Enterprise } from '@/types/shared';
-import authService from '@/services/authService';
+import { User, Enterprise } from '@/shared/types/shared';
+import userService from '@/shared/services/userService';
+import enterpriseService from '@/shared/services/enterpriseService';
 import { useAuth } from '@/context/AuthProvider';
 import RoleBasedAccess from '@/components/RoleBasedAccess';
 import { Button } from '@/components/ui/button';
@@ -92,13 +93,11 @@ const UserManagement = () => {
   useEffect(() => {
     const fetchUsers = async () => {
       try {
-        const data = await authService.getAllUsers();
-        setUsers(data);
+        const response = await userService.getAllUsers();
+        setUsers(response.data || []);
       } catch (error) {
         console.error('Error fetching users:', error);
-        toast('Error', {
-          description: 'Failed to load users. Please try again.',
-        });
+        toast.error('Failed to load users. Please try again.');
       } finally {
         setIsLoading(false);
       }
@@ -111,13 +110,11 @@ const UserManagement = () => {
   useEffect(() => {
     const fetchEnterprises = async () => {
       try {
-        const data = await authService.getAllEnterprises();
+        const data = await enterpriseService.getAllEnterprises();
         setEnterprises(data);
       } catch (error) {
         console.error('Error fetching enterprises:', error);
-        toast('Error', {
-          description: 'Failed to load enterprises. Please try again.',
-        });
+        toast.error('Failed to load enterprises. Please try again.');
       }
     };
     
@@ -158,29 +155,25 @@ const UserManagement = () => {
       const enterpriseId = data.role === 'superadmin' ? null : 
                           (data.enterpriseId === '_none' ? null : data.enterpriseId);
       
-      await authService.createAdmin({
+      await userService.createUser({
         name: data.name,
         email: data.email,
         password: data.password,
         role: data.role,
-        enterpriseId: enterpriseId
+        businessId: enterpriseId
       });
-      toast('Success', {
-        description: `User ${data.name} created successfully with role ${data.role}.`,
-      });
+      toast.success(`User ${data.name} created successfully with role ${data.role}.`);
       
       // Refresh user list
-      const updatedUsers = await authService.getAllUsers();
-      setUsers(updatedUsers);
+      const response = await userService.getAllUsers();
+      setUsers(response.data || []);
       
       // Close dialog and reset form
       setIsDialogOpen(false);
       form.reset();
     } catch (error) {
       console.error('Error creating user:', error);
-      toast('Error', {
-        description: 'Failed to create user. Please try again.',
-      });
+      toast.error('Failed to create user. Please try again.');
     }
   };
 
@@ -204,15 +197,13 @@ const UserManagement = () => {
         updateData.password = data.password;
       }
 
-      await authService.updateUser(selectedUser.id, updateData);
+      await userService.updateUser(selectedUser.id, updateData);
       
-      toast('Success', {
-        description: `User ${data.name} updated successfully.`,
-      });
+      toast.success(`User ${data.name} updated successfully.`);
       
       // Refresh user list
-      const updatedUsers = await authService.getAllUsers();
-      setUsers(updatedUsers);
+      const response = await userService.getAllUsers();
+      setUsers(response.data || []);
       
       // Close dialog and reset form
       setIsEditDialogOpen(false);
@@ -220,9 +211,7 @@ const UserManagement = () => {
       editForm.reset();
     } catch (error) {
       console.error('Error updating user:', error);
-      toast('Error', {
-        description: 'Failed to update user. Please try again.',
-      });
+      toast.error('Failed to update user. Please try again.');
     }
   };
 
@@ -235,19 +224,15 @@ const UserManagement = () => {
     // This is a placeholder - you would need to implement the deleteUser functionality
     if (window.confirm(`Are you sure you want to delete user "${user.name}"?`)) {
       try {
-        // await authService.deleteUser(user.id);
-        toast('Success', {
-          description: `User ${user.name} deleted successfully.`,
-        });
+        await userService.deleteUser(user.id);
+        toast.success(`User ${user.name} deleted successfully.`);
         
         // Refresh user list
-        const updatedUsers = await authService.getAllUsers();
-        setUsers(updatedUsers);
+        const response = await userService.getAllUsers();
+        setUsers(response.data || []);
       } catch (error) {
         console.error('Error deleting user:', error);
-        toast('Error', {
-          description: 'Failed to delete user. Please try again.',
-        });
+        toast.error('Failed to delete user. Please try again.');
       }
     }
   };
@@ -314,11 +299,10 @@ const UserManagement = () => {
   }
 
   return (
-    <DashboardLayout>
-      <RoleBasedAccess allowedRoles={['admin', 'superadmin']}>
-        <div className="container mx-auto py-6">
-          <div className="flex justify-between items-center mb-6">
-            <h1 className="text-2xl font-bold">User Management</h1>
+    <RoleBasedAccess allowedRoles={['admin', 'superadmin']}>
+      <div className="container mx-auto py-6">
+        <div className="flex justify-between items-center mb-6">
+          <h1 className="text-2xl font-bold">User Management</h1>
             <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
               <DialogTrigger asChild>
                 <Button>
@@ -547,8 +531,7 @@ const UserManagement = () => {
             </DialogContent>
           </Dialog>
         </div>
-      </RoleBasedAccess>
-    </DashboardLayout>
+    </RoleBasedAccess>
   );
 };
 

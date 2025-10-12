@@ -25,6 +25,36 @@
       "key": "auth_token",
       "value": "",
       "type": "string"
+    },
+    {
+      "key": "business_id",
+      "value": "123e4567-e89b-12d3-a456-426614174001",
+      "type": "string"
+    },
+    {
+      "key": "client_id",
+      "value": "123e4567-e89b-12d3-a456-426614174000",
+      "type": "string"
+    },
+    {
+      "key": "invoice_id",
+      "value": "123e4567-e89b-12d3-a456-426614174002",
+      "type": "string"
+    },
+    {
+      "key": "item_id",
+      "value": "123e4567-e89b-12d3-a456-426614174003",
+      "type": "string"
+    },
+    {
+      "key": "payment_id",
+      "value": "123e4567-e89b-12d3-a456-426614174004",
+      "type": "string"
+    },
+    {
+      "key": "user_id",
+      "value": "123e4567-e89b-12d3-a456-426614174005",
+      "type": "string"
     }
   ],
   "item": [
@@ -593,6 +623,913 @@
               "path": ["clients", "stats"]
             },
             "description": "Get client statistics for the current business."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Invoice Management",
+      "description": "Complete invoice management operations with advanced filtering, bulk operations, and export capabilities",
+      "item": [
+        {
+          "name": "Invoice Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/invoices/health",
+              "host": ["{{base_url}}"],
+              "path": ["invoices", "health"]
+            },
+            "description": "Check invoice service health status."
+          },
+          "response": []
+        },
+        {
+          "name": "Debug Database State (Superadmin)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/invoices/debug/database-state",
+              "host": ["{{base_url}}"],
+              "path": ["invoices", "debug", "database-state"]
+            },
+            "description": "Get comprehensive database state information for debugging (superadmin only). Shows invoice counts by business, current user info, and sample invoices."
+          },
+          "response": []
+        },
+        {
+          "name": "Seed BizSecurePortal Data (Superadmin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/invoices/debug/seed-bizsecure-data",
+              "host": ["{{base_url}}"],
+              "path": ["invoices", "debug", "seed-bizsecure-data"]
+            },
+            "description": "Manually trigger seeding of BizSecurePortal invoice data (superadmin only). This will create 8 sample invoices for the BizSecurePortal business ID."
+          },
+          "response": []
+        },
+        {
+          "name": "Create Invoice",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": \"123e4567-e89b-12d3-a456-426614174000\",\n  \"invoiceNumber\": \"INV-2024-001\",\n  \"issueDate\": \"2024-01-15\",\n  \"dueDate\": \"2024-02-15\",\n  \"currency\": \"MAD\",\n  \"notes\": \"Payment terms: 30 days\",\n  \"items\": [\n    {\n      \"description\": \"Web Development Services\",\n      \"quantity\": 1,\n      \"unitPrice\": 5000.00,\n      \"taxRate\": 20.0\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/invoices",
+              "host": ["{{base_url}}"],
+              "path": ["invoices"]
+            },
+            "description": "Create a new invoice with items and client information."
+          },
+          "response": []
+        },
+        {
+          "name": "Get All Invoices",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/invoices",
+              "host": ["{{base_url}}"],
+              "path": ["invoices"]
+            },
+            "description": "Get all invoices for the current business."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Invoices by Enterprise (Superadmin)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/invoices/enterprise/default-enterprise",
+              "host": ["{{base_url}}"],
+              "path": ["invoices", "enterprise", "default-enterprise"]
+            },
+            "description": "Get all invoices for a specific enterprise (superadmin only). Use 'default-enterprise' for default business or specific enterprise ID."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Invoices by Status",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/invoices?status=draft",
+              "host": ["{{base_url}}"],
+              "path": ["invoices"],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "draft"
+                }
+              ]
+            },
+            "description": "Get invoices filtered by status (draft, sent, paid, overdue, archived, cancelled)."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Invoices by Client",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/invoices?clientId={{client_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["invoices"],
+              "query": [
+                {
+                  "key": "clientId",
+                  "value": "{{client_id}}"
+                }
+              ]
+            },
+            "description": "Get all invoices for a specific client."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Invoice by ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/invoices/{{invoice_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["invoices", "{{invoice_id}}"]
+            },
+            "description": "Get detailed invoice information by ID."
+          },
+          "response": []
+        },
+        {
+          "name": "Search Invoices (Advanced)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/invoices/search?page=1&limit=20&sortBy=createdAt&sortOrder=desc&globalSearch=web&status=draft,sent&priority=high&amountFrom=1000&amountTo=10000&issueDateFrom=2024-01-01&issueDateTo=2024-12-31",
+              "host": ["{{base_url}}"],
+              "path": ["invoices", "search"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                },
+                {
+                  "key": "sortBy",
+                  "value": "createdAt"
+                },
+                {
+                  "key": "sortOrder",
+                  "value": "desc"
+                },
+                {
+                  "key": "globalSearch",
+                  "value": "web"
+                },
+                {
+                  "key": "status",
+                  "value": "draft,sent"
+                },
+                {
+                  "key": "priority",
+                  "value": "high"
+                },
+                {
+                  "key": "amountFrom",
+                  "value": "1000"
+                },
+                {
+                  "key": "amountTo",
+                  "value": "10000"
+                },
+                {
+                  "key": "issueDateFrom",
+                  "value": "2024-01-01"
+                },
+                {
+                  "key": "issueDateTo",
+                  "value": "2024-12-31"
+                }
+              ]
+            },
+            "description": "Advanced search with comprehensive filtering, pagination, and sorting options."
+          },
+          "response": []
+        },
+        {
+          "name": "Search Invoices by Enterprise (Superadmin)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/invoices/enterprise/default-enterprise/search?page=1&limit=20&sortBy=createdAt&sortOrder=desc&globalSearch=web&status=draft,sent&priority=high&amountFrom=1000&amountTo=10000&issueDateFrom=2024-01-01&issueDateTo=2024-12-31",
+              "host": ["{{base_url}}"],
+              "path": ["invoices", "enterprise", "default-enterprise", "search"],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "20"
+                },
+                {
+                  "key": "sortBy",
+                  "value": "createdAt"
+                },
+                {
+                  "key": "sortOrder",
+                  "value": "desc"
+                },
+                {
+                  "key": "globalSearch",
+                  "value": "web"
+                },
+                {
+                  "key": "status",
+                  "value": "draft,sent"
+                },
+                {
+                  "key": "priority",
+                  "value": "high"
+                },
+                {
+                  "key": "amountFrom",
+                  "value": "1000"
+                },
+                {
+                  "key": "amountTo",
+                  "value": "10000"
+                },
+                {
+                  "key": "issueDateFrom",
+                  "value": "2024-01-01"
+                },
+                {
+                  "key": "issueDateTo",
+                  "value": "2024-12-31"
+                }
+              ]
+            },
+            "description": "Advanced search for a specific enterprise with comprehensive filtering, pagination, and sorting options (superadmin only)."
+          },
+          "response": []
+        },
+        {
+          "name": "Update Invoice",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": \"123e4567-e89b-12d3-a456-426614174000\",\n  \"invoiceNumber\": \"INV-2024-001-UPDATED\",\n  \"issueDate\": \"2024-01-15\",\n  \"dueDate\": \"2024-02-15\",\n  \"currency\": \"MAD\",\n  \"notes\": \"Updated payment terms: 45 days\",\n  \"priority\": \"high\",\n  \"items\": [\n    {\n      \"description\": \"Web Development Services - Updated\",\n      \"quantity\": 1,\n      \"unitPrice\": 5500.00,\n      \"taxRate\": 20.0\n    }\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/invoices/{{invoice_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["invoices", "{{invoice_id}}"]
+            },
+            "description": "Update invoice details including items and client information."
+          },
+          "response": []
+        },
+        {
+          "name": "Delete Invoice",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/invoices/{{invoice_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["invoices", "{{invoice_id}}"]
+            },
+            "description": "Delete an invoice by ID."
+          },
+          "response": []
+        },
+        {
+          "name": "Archive Invoice",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/invoices/{{invoice_id}}/archive",
+              "host": ["{{base_url}}"],
+              "path": ["invoices", "{{invoice_id}}", "archive"]
+            },
+            "description": "Archive an invoice (soft delete)."
+          },
+          "response": []
+        },
+        {
+          "name": "Mark Invoice as Sent",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/invoices/{{invoice_id}}/mark-sent",
+              "host": ["{{base_url}}"],
+              "path": ["invoices", "{{invoice_id}}", "mark-sent"]
+            },
+            "description": "Mark an invoice as sent to the client."
+          },
+          "response": []
+        },
+        {
+          "name": "Mark Invoice as Paid",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/invoices/{{invoice_id}}/mark-paid",
+              "host": ["{{base_url}}"],
+              "path": ["invoices", "{{invoice_id}}", "mark-paid"]
+            },
+            "description": "Mark an invoice as paid."
+          },
+          "response": []
+        },
+        {
+          "name": "Mark Invoice as Cancelled",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/invoices/{{invoice_id}}/mark-cancelled",
+              "host": ["{{base_url}}"],
+              "path": ["invoices", "{{invoice_id}}", "mark-cancelled"]
+            },
+            "description": "Mark an invoice as cancelled."
+          },
+          "response": []
+        },
+        {
+          "name": "Add Invoice Item",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"Additional Service\",\n  \"quantity\": 2,\n  \"unitPrice\": 1500.00,\n  \"taxRate\": 20.0,\n  \"notes\": \"Extra development hours\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/invoices/{{invoice_id}}/items",
+              "host": ["{{base_url}}"],
+              "path": ["invoices", "{{invoice_id}}", "items"]
+            },
+            "description": "Add a new item to an existing invoice."
+          },
+          "response": []
+        },
+        {
+          "name": "Update Invoice Item",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"Updated Service Description\",\n  \"quantity\": 3,\n  \"unitPrice\": 1200.00,\n  \"taxRate\": 20.0,\n  \"notes\": \"Updated quantity and price\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/invoices/{{invoice_id}}/items/{{item_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["invoices", "{{invoice_id}}", "items", "{{item_id}}"]
+            },
+            "description": "Update an existing invoice item."
+          },
+          "response": []
+        },
+        {
+          "name": "Remove Invoice Item",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/invoices/{{invoice_id}}/items/{{item_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["invoices", "{{invoice_id}}", "items", "{{item_id}}"]
+            },
+            "description": "Remove an item from an invoice."
+          },
+          "response": []
+        },
+        {
+          "name": "Add Payment",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 3000.00,\n  \"paymentDate\": \"2024-01-20\",\n  \"paymentMethod\": \"BANK_TRANSFER\",\n  \"reference\": \"TXN-123456\",\n  \"notes\": \"Partial payment received\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/invoices/{{invoice_id}}/payments",
+              "host": ["{{base_url}}"],
+              "path": ["invoices", "{{invoice_id}}", "payments"]
+            },
+            "description": "Add a payment to an invoice."
+          },
+          "response": []
+        },
+        {
+          "name": "Update Payment",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 3500.00,\n  \"paymentDate\": \"2024-01-22\",\n  \"paymentMethod\": \"BANK_TRANSFER\",\n  \"reference\": \"TXN-123456-UPDATED\",\n  \"notes\": \"Updated payment amount\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/invoices/{{invoice_id}}/payments/{{payment_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["invoices", "{{invoice_id}}", "payments", "{{payment_id}}"]
+            },
+            "description": "Update an existing payment."
+          },
+          "response": []
+        },
+        {
+          "name": "Remove Payment",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/invoices/{{invoice_id}}/payments/{{payment_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["invoices", "{{invoice_id}}", "payments", "{{payment_id}}"]
+            },
+            "description": "Remove a payment from an invoice."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Invoice Payments",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/invoices/{{invoice_id}}/payments",
+              "host": ["{{base_url}}"],
+              "path": ["invoices", "{{invoice_id}}", "payments"]
+            },
+            "description": "Get all payments for a specific invoice."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Invoice Statistics",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/invoices/stats",
+              "host": ["{{base_url}}"],
+              "path": ["invoices", "stats"]
+            },
+            "description": "Get comprehensive invoice statistics for the current business."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Invoice Statistics by Enterprise (Superadmin)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/invoices/enterprise/default-enterprise/stats",
+              "host": ["{{base_url}}"],
+              "path": ["invoices", "enterprise", "default-enterprise", "stats"]
+            },
+            "description": "Get comprehensive invoice statistics for a specific enterprise (superadmin only)."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Overdue Invoices",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/invoices/overdue",
+              "host": ["{{base_url}}"],
+              "path": ["invoices", "overdue"]
+            },
+            "description": "Get all overdue invoices for the current business."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Invoices Due Soon",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/invoices/due-soon?daysAhead=7",
+              "host": ["{{base_url}}"],
+              "path": ["invoices", "due-soon"],
+              "query": [
+                {
+                  "key": "daysAhead",
+                  "value": "7"
+                }
+              ]
+            },
+            "description": "Get invoices due within specified days (default: 7 days)."
+          },
+          "response": []
+        },
+        {
+          "name": "Export Invoices (CSV)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"format\": \"csv\",\n  \"filename\": \"invoices_export.csv\",\n  \"includeItems\": true,\n  \"includePayments\": true,\n  \"includeClientDetails\": true,\n  \"dateRange\": {\n    \"from\": \"2024-01-01\",\n    \"to\": \"2024-12-31\"\n  },\n  \"status\": [\"draft\", \"sent\", \"paid\"],\n  \"currency\": [\"MAD\"]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/invoices/export",
+              "host": ["{{base_url}}"],
+              "path": ["invoices", "export"]
+            },
+            "description": "Export invoices in CSV format with comprehensive filtering options."
+          },
+          "response": []
+        },
+        {
+          "name": "Export Invoices (Excel)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"format\": \"excel\",\n  \"filename\": \"invoices_export.xlsx\",\n  \"includeItems\": true,\n  \"includePayments\": true,\n  \"includeClientDetails\": true,\n  \"dateRange\": {\n    \"from\": \"2024-01-01\",\n    \"to\": \"2024-12-31\"\n  },\n  \"status\": [\"draft\", \"sent\", \"paid\"],\n  \"currency\": [\"MAD\"]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/invoices/export",
+              "host": ["{{base_url}}"],
+              "path": ["invoices", "export"]
+            },
+            "description": "Export invoices in Excel format with comprehensive filtering options."
+          },
+          "response": []
+        },
+        {
+          "name": "Export Invoices (PDF)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"format\": \"pdf\",\n  \"filename\": \"invoices_export.pdf\",\n  \"includeItems\": true,\n  \"includePayments\": true,\n  \"includeClientDetails\": true,\n  \"dateRange\": {\n    \"from\": \"2024-01-01\",\n    \"to\": \"2024-12-31\"\n  },\n  \"status\": [\"draft\", \"sent\", \"paid\"],\n  \"currency\": [\"MAD\"]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/invoices/export",
+              "host": ["{{base_url}}"],
+              "path": ["invoices", "export"]
+            },
+            "description": "Export invoices in PDF format with comprehensive filtering options."
+          },
+          "response": []
+        },
+        {
+          "name": "Bulk Operations (Generic)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"operation\": \"mark_as_paid\",\n  \"invoiceIds\": [\n    \"123e4567-e89b-12d3-a456-426614174000\",\n    \"123e4567-e89b-12d3-a456-426614174001\",\n    \"123e4567-e89b-12d3-a456-426614174002\"\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/invoices/bulk",
+              "host": ["{{base_url}}"],
+              "path": ["invoices", "bulk"]
+            },
+            "description": "Perform bulk operations on multiple invoices (mark_as_sent, mark_as_paid, archive, delete)."
+          },
+          "response": []
+        },
+        {
+          "name": "Bulk Mark as Sent",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "[\n  \"123e4567-e89b-12d3-a456-426614174000\",\n  \"123e4567-e89b-12d3-a456-426614174001\",\n  \"123e4567-e89b-12d3-a456-426614174002\"\n]"
+            },
+            "url": {
+              "raw": "{{base_url}}/invoices/bulk/mark-sent",
+              "host": ["{{base_url}}"],
+              "path": ["invoices", "bulk", "mark-sent"]
+            },
+            "description": "Mark multiple invoices as sent."
+          },
+          "response": []
+        },
+        {
+          "name": "Bulk Mark as Paid",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "[\n  \"123e4567-e89b-12d3-a456-426614174000\",\n  \"123e4567-e89b-12d3-a456-426614174001\",\n  \"123e4567-e89b-12d3-a456-426614174002\"\n]"
+            },
+            "url": {
+              "raw": "{{base_url}}/invoices/bulk/mark-paid",
+              "host": ["{{base_url}}"],
+              "path": ["invoices", "bulk", "mark-paid"]
+            },
+            "description": "Mark multiple invoices as paid."
+          },
+          "response": []
+        },
+        {
+          "name": "Bulk Archive",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "[\n  \"123e4567-e89b-12d3-a456-426614174000\",\n  \"123e4567-e89b-12d3-a456-426614174001\",\n  \"123e4567-e89b-12d3-a456-426614174002\"\n]"
+            },
+            "url": {
+              "raw": "{{base_url}}/invoices/bulk/archive",
+              "host": ["{{base_url}}"],
+              "path": ["invoices", "bulk", "archive"]
+            },
+            "description": "Archive multiple invoices."
+          },
+          "response": []
+        },
+        {
+          "name": "Bulk Delete",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{auth_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "[\n  \"123e4567-e89b-12d3-a456-426614174000\",\n  \"123e4567-e89b-12d3-a456-426614174001\",\n  \"123e4567-e89b-12d3-a456-426614174002\"\n]"
+            },
+            "url": {
+              "raw": "{{base_url}}/invoices/bulk/delete",
+              "host": ["{{base_url}}"],
+              "path": ["invoices", "bulk", "delete"]
+            },
+            "description": "Delete multiple invoices permanently."
           },
           "response": []
         }

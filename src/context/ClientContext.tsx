@@ -1,6 +1,8 @@
 
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { useToast } from "@/hooks/use-toast";
+import { clientDataService } from '@/services/dataService';
+import { useInvalidateData } from '@/hooks/useOptimizedData';
 
 // Define the Client type
 export type Client = {
@@ -20,90 +22,93 @@ interface ClientContextType {
   updateClient: (id: string, client: Partial<Omit<Client, 'id' | 'createdAt'>>) => Promise<Client>;
   getClient: (id: string) => Client | undefined;
   isLoading: boolean;
+  loadClients: () => void;
 }
 
 const ClientContext = createContext<ClientContextType | undefined>(undefined);
 
 export const ClientProvider = ({ children }: { children: React.ReactNode }) => {
   const [clients, setClients] = useState<Client[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(false);
+  const [isInitialized, setIsInitialized] = useState(false);
   const { toast } = useToast();
+  const { invalidateClients } = useInvalidateData();
 
-  // Initialize with sample clients or from localStorage
-  useEffect(() => {
-    const loadClients = () => {
-      setIsLoading(true);
-      const storedClients = localStorage.getItem('clients');
-      
-      if (storedClients) {
-        try {
-          // Parse dates back to Date objects
-          const parsed = JSON.parse(storedClients);
-          const clientsWithDates = parsed.map((client: any) => ({
-            ...client,
-            createdAt: new Date(client.createdAt)
-          }));
-          setClients(clientsWithDates);
-        } catch (error) {
-          console.error('Error parsing clients:', error);
-          // Initialize with sample data if parsing fails
-          initializeSampleClients();
-        }
-      } else {
-        // No stored clients, initialize with sample data
-        initializeSampleClients();
+  // Initialize sample clients if none exist
+  const initializeSampleClients = useCallback(() => {
+    const sampleClients: Client[] = [
+      {
+        id: '1',
+        name: 'ABC Corporation',
+        createdAt: new Date(2024, 0, 15),
+        ice: '001122334455',
+        rc: '12345',
+        address: '123 Business Ave, Casablanca',
+        email: 'contact@abc-corp.com',
+        phone: '+212 522 123 456'
+      },
+      {
+        id: '2',
+        name: 'Maroc Digital',
+        createdAt: new Date(2024, 1, 10),
+        ice: '998877665544',
+        rc: '54321',
+        address: '456 Tech Street, Rabat',
+        email: 'info@marocdigital.ma',
+        phone: '+212 537 987 654'
+      },
+      {
+        id: '3',
+        name: 'Atlas Services',
+        createdAt: new Date(2024, 2, 5),
+        ice: '123456789012',
+        rc: '67890',
+        address: '789 Mountain Road, Marrakech',
+        email: 'service@atlas-services.ma',
+        phone: '+212 524 567 890'
       }
-      
-      setIsLoading(false);
-    };
-
-    const initializeSampleClients = () => {
-      const sampleClients: Client[] = [
-        {
-          id: '1',
-          name: 'ABC Corporation',
-          createdAt: new Date(2024, 0, 15),
-          ice: '001122334455',
-          rc: '12345',
-          address: '123 Business Ave, Casablanca',
-          email: 'contact@abc-corp.com',
-          phone: '+212 522 123 456'
-        },
-        {
-          id: '2',
-          name: 'Maroc Digital',
-          createdAt: new Date(2024, 1, 10),
-          ice: '998877665544',
-          rc: '54321',
-          address: '456 Tech Street, Rabat',
-          email: 'info@marocdigital.ma',
-          phone: '+212 537 987 654'
-        },
-        {
-          id: '3',
-          name: 'Atlas Services',
-          createdAt: new Date(2024, 2, 5),
-          ice: '123456789012',
-          rc: '67890',
-          address: '789 Mountain Road, Marrakech',
-          email: 'service@atlas-services.ma',
-          phone: '+212 524 567 890'
-        }
-      ];
-      
-      setClients(sampleClients);
-      localStorage.setItem('clients', JSON.stringify(sampleClients));
-    };
-
-    loadClients();
+    ];
+    
+    clientDataService.save(sampleClients);
+    setClients(sampleClients);
   }, []);
 
-  // Save clients to localStorage whenever the state changes
-  useEffect(() => {
-    if (clients.length > 0) {
-      localStorage.setItem('clients', JSON.stringify(clients));
+  // Lazy load clients only when explicitly called
+  const loadClients = useCallback(() => {
+    if (isInitialized) {
+      // Already loaded, just return current data
+      return;
     }
-  }, [clients]);
+    
+    setIsLoading(true);
+    try {
+      const storedClients = clientDataService.getAll();
+      
+      if (storedClients.length === 0) {
+        // Initialize with sample data if no clients exist
+        initializeSampleClients();
+      } else {
+        setClients(storedClients);
+      }
+      
+      setIsInitialized(true);
+    } catch (error) {
+      console.error('Error loading clients:', error);
+      initializeSampleClients();
+    } finally {
+      setIsLoading(false);
+    }
+  }, [isInitialized, initializeSampleClients]);
+
+  // Light initialization - only check if data exists, don't load it
+  useEffect(() => {
+    const storedClients = clientDataService.getAll();
+    if (storedClients.length === 0) {
+      // Initialize with sample data only if none exists
+      initializeSampleClients();
+      setIsInitialized(true);
+    }
+  }, [initializeSampleClients]);
 
   const addClient = async (clientData: Omit<Client, 'id' | 'createdAt'>): Promise<Client> => {
     setIsLoading(true);
@@ -118,7 +123,15 @@ export const ClientProvider = ({ children }: { children: React.ReactNode }) => {
         createdAt: new Date()
       };
       
-      setClients(prev => [...prev, newClient]);
+      // Update local state
+      const updatedClients = [...clients, newClient];
+      setClients(updatedClients);
+      
+      // Persist to storage
+      clientDataService.save(updatedClients);
+      
+      // Invalidate React Query cache
+      invalidateClients();
       
       toast({
         title: "Client ajouté",
@@ -149,7 +162,9 @@ export const ClientProvider = ({ children }: { children: React.ReactNode }) => {
       // Simulate API delay
       await new Promise(resolve => setTimeout(resolve, 500));
       
-      const existingClient = clients.find(client => client.id === id);
+      // Load current clients if not initialized
+      const currentClients = isInitialized ? clients : clientDataService.getAll();
+      const existingClient = currentClients.find(client => client.id === id);
       
       if (!existingClient) {
         throw new Error('Client not found');
@@ -160,9 +175,18 @@ export const ClientProvider = ({ children }: { children: React.ReactNode }) => {
         ...clientData,
       };
       
-      setClients(prev => 
-        prev.map(client => client.id === id ? updatedClient : client)
+      const updatedClients = currentClients.map(client => 
+        client.id === id ? updatedClient : client
       );
+      
+      // Update local state
+      setClients(updatedClients);
+      
+      // Persist to storage
+      clientDataService.save(updatedClients);
+      
+      // Invalidate React Query cache
+      invalidateClients();
       
       toast({
         title: "Client mis à jour",
@@ -184,7 +208,11 @@ export const ClientProvider = ({ children }: { children: React.ReactNode }) => {
   };
 
   const getClient = (id: string): Client | undefined => {
-    return clients.find(client => client.id === id);
+    // Try memory first, then storage
+    const fromMemory = clients.find(client => client.id === id);
+    if (fromMemory) return fromMemory;
+    
+    return clientDataService.getById(id);
   };
 
   return (
@@ -194,7 +222,8 @@ export const ClientProvider = ({ children }: { children: React.ReactNode }) => {
         addClient,
         updateClient,
         getClient,
-        isLoading
+        isLoading,
+        loadClients
       }}
     >
       {children}

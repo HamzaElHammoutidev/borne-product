@@ -10,7 +10,6 @@ import syncService from '@/shared/services/syncService';
 import AppInitializer from './providers/AppInitializer';
 import AppLoading from '@/shared/components/AppLoading';
 import MockToggle from '@/shared/components/MockToggle';
-import DebugInfo from '@/shared/components/DebugInfo';
 
 // Providers
 import AuthProvider, { useAuth } from '@/context/AuthProvider';
@@ -21,6 +20,7 @@ import { EnterpriseProvider } from '@/context/EnterpriseContext';
 import { SuperAdminProvider } from '@/context/SuperAdminContext';
 import { QuoteProvider } from '@/context/QuoteProvider';
 import { NumberingProvider } from '@/context/NumberingContext';
+import { InvoicePrefetcher } from '@/shared/components/InvoicePrefetcher';
 
 // Auth Pages
 import Login from '@/features/authentication/Login';
@@ -48,6 +48,17 @@ import NewQuote from '@/features/quotes/NewQuote';
 import Invoices from '@/features/invoices/Invoices';
 import InvoiceDetails from '@/features/invoices/InvoiceDetails';
 import NewInvoice from '@/features/invoices/NewInvoice';
+
+// Product Pages
+import ProductsManagement from '@/features/products/ProductsManagement';
+
+// Inventory Pages
+import InventoryManagement from '@/features/inventory/pages/InventoryManagement';
+import InventoryItemDetails from '@/features/inventory/pages/InventoryItemDetails';
+import WarehouseManagement from '@/features/inventory/pages/WarehouseManagement';
+import StockMovements from '@/features/inventory/pages/StockMovements';
+import InventoryTransfers from '@/features/inventory/pages/InventoryTransfers';
+import ReorderAlertsDashboard from '@/features/inventory/pages/ReorderAlertsDashboard';
 
 // Admin Pages
 import UserManagement from '@/features/shared/Admin/UserManagement';
@@ -86,6 +97,7 @@ const AppWithAuth: React.FC = () => {
               <QuoteProvider>
                 <InvoiceProvider>
                 <ErrorBoundary>
+                  <InvoicePrefetcher />
                   <Routes>
                     {/* Auth Routes - No contexts needed at this level */}
                     <Route path="/login" element={<Login />} />
@@ -105,6 +117,17 @@ const AppWithAuth: React.FC = () => {
                       {/* Clients */}
                       <Route path="/clients" element={<ClientManagement />} />
                       <Route path="/clients/:id" element={<ClientDetails />} />
+
+                      {/* Products */}
+                      <Route path="/products" element={<ProductsManagement />} />
+
+                      {/* Inventory */}
+                      <Route path="/inventory" element={<InventoryManagement />} />
+                      <Route path="/inventory/items/:id" element={<InventoryItemDetails />} />
+                      <Route path="/inventory/warehouses" element={<WarehouseManagement />} />
+                      <Route path="/inventory/movements" element={<StockMovements />} />
+                      <Route path="/inventory/transfers" element={<InventoryTransfers />} />
+                      <Route path="/inventory/reorder-alerts" element={<ReorderAlertsDashboard />} />
 
                       {/* Quotes */}
                       <Route path="/quotes" element={<Quotes />} />
@@ -185,14 +208,18 @@ function App() {
     <ErrorBoundary onError={handleAppError}>
       <TooltipProvider>
         <TranslationProvider>
-          <Router>
+          <Router
+            future={{
+              v7_startTransition: true,
+              v7_relativeSplatPath: true
+            }}
+          >
             <AuthProvider>
               <AppWithAuth />
             </AuthProvider>
           </Router>
           <Toaster position="top-right" closeButton />
           <MockToggle />
-          <DebugInfo show={process.env.NODE_ENV === 'development'} />
         </TranslationProvider>
       </TooltipProvider>
     </ErrorBoundary>

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { toast } from 'sonner';
-import { User } from '@/types/shared';
-import authService from '@/services/authService';
+import { User } from '@/shared/types/shared';
+import userService from '@/shared/services/userService';
 import { useAuth } from '@/context/AuthProvider';
 import RoleBasedAccess from '@/components/RoleBasedAccess';
 import { Button } from '@/components/ui/button';
@@ -64,13 +64,11 @@ const EnterpriseUserManagement = () => {
       }
 
       try {
-        const data = await authService.getUsersByEnterprise(user.enterpriseId);
+        const data = await userService.getUsersByBusinessId(user.enterpriseId);
         setUsers(data);
       } catch (error) {
         console.error('Error fetching users:', error);
-        toast('Error', {
-          description: 'Failed to load users. Please try again.',
-        });
+        toast.error('Failed to load users. Please try again.');
       } finally {
         setIsLoading(false);
       }
@@ -88,19 +86,18 @@ const EnterpriseUserManagement = () => {
     }
 
     try {
-      await authService.createEnterpriseUser(user.enterpriseId, {
+      await userService.createUser({
         name: data.name,
         email: data.email,
         password: data.password,
         role: 'user',
+        businessId: user.enterpriseId,
       });
       
-      toast('Success', {
-        description: `User ${data.name} created successfully.`,
-      });
+      toast.success(`User ${data.name} created successfully.`);
       
       // Refresh user list
-      const updatedUsers = await authService.getUsersByEnterprise(user.enterpriseId);
+      const updatedUsers = await userService.getUsersByBusinessId(user.enterpriseId);
       setUsers(updatedUsers);
       
       // Close dialog and reset form
@@ -108,30 +105,24 @@ const EnterpriseUserManagement = () => {
       form.reset();
     } catch (error) {
       console.error('Error creating user:', error);
-      toast('Error', {
-        description: error instanceof Error ? error.message : 'Failed to create user. Please try again.',
-      });
+      toast.error(error instanceof Error ? error.message : 'Failed to create user. Please try again.');
     }
   };
 
   const handleDeleteUser = async (userId: string) => {
     try {
-      await authService.deleteUser(userId);
+      await userService.deleteUser(userId);
       
-      toast('Success', {
-        description: 'User deleted successfully.',
-      });
+      toast.success('User deleted successfully.');
       
       // Refresh user list
       if (user?.enterpriseId) {
-        const updatedUsers = await authService.getUsersByEnterprise(user.enterpriseId);
+        const updatedUsers = await userService.getUsersByBusinessId(user.enterpriseId);
         setUsers(updatedUsers);
       }
     } catch (error) {
       console.error('Error deleting user:', error);
-      toast('Error', {
-        description: error instanceof Error ? error.message : 'Failed to delete user. Please try again.',
-      });
+      toast.error(error instanceof Error ? error.message : 'Failed to delete user. Please try again.');
     }
   };
 
@@ -173,11 +164,10 @@ const EnterpriseUserManagement = () => {
   const canAddMoreUsers = regularUsers.length < 3;
 
   return (
-    <DashboardLayout>
-      <RoleBasedAccess allowedRoles={['admin']}>
-        <div className="container mx-auto py-6">
-          <div className="flex justify-between items-center mb-6">
-            <h1 className="text-3xl font-bold">User Management</h1>
+    <RoleBasedAccess allowedRoles={['admin']}>
+      <div className="container mx-auto py-6">
+        <div className="flex justify-between items-center mb-6">
+          <h1 className="text-3xl font-bold">User Management</h1>
             <div className="flex gap-2">
               <Button 
                 onClick={() => setIsDialogOpen(true)} 
@@ -280,8 +270,7 @@ const EnterpriseUserManagement = () => {
             </DialogContent>
           </Dialog>
         </div>
-      </RoleBasedAccess>
-    </DashboardLayout>
+    </RoleBasedAccess>
   );
 };
 

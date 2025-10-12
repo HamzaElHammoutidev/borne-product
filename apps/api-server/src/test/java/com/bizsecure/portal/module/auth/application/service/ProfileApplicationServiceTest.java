@@ -7,6 +7,7 @@ import com.bizsecure.portal.module.auth.domain.entity.User;
 import com.bizsecure.portal.module.auth.domain.valueobject.Email;
 import com.bizsecure.portal.module.auth.domain.valueobject.Password;
 import com.bizsecure.portal.module.auth.domain.valueobject.UserRole;
+import com.bizsecure.portal.common.validation.ValidationService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -20,13 +21,18 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.lenient;
 
 @ExtendWith(MockitoExtension.class)
 class ProfileApplicationServiceTest {
     
     @Mock
     private UserRepositoryPort userRepository;
+    
+    @Mock
+    private ValidationService validationService;
     
     @InjectMocks
     private ProfileApplicationService profileApplicationService;
@@ -46,6 +52,11 @@ class ProfileApplicationServiceTest {
         testUser.setId(testUserId);
         testUser.setCreatedAt(LocalDateTime.now());
         testUser.setUpdatedAt(LocalDateTime.now());
+        
+        // Setup default ValidationService mock behavior (lenient to avoid unnecessary stubbing)
+        ValidationService.ValidationResult validResult = new ValidationService.ValidationResult(true, null);
+        lenient().when(validationService.validateEmail(anyString(), anyString())).thenReturn(validResult);
+        lenient().when(validationService.validateName(anyString(), anyString())).thenReturn(validResult);
     }
     
     @Test

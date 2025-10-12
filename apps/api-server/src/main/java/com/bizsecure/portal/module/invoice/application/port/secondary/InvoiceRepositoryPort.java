@@ -2,6 +2,8 @@ package com.bizsecure.portal.module.invoice.application.port.secondary;
 
 import com.bizsecure.portal.module.invoice.domain.entity.Invoice;
 import com.bizsecure.portal.module.invoice.domain.valueobject.InvoiceStatus;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -46,6 +48,8 @@ public interface InvoiceRepositoryPort {
     List<Invoice> findPartiallyPaidInvoices(UUID businessId);
     
     // Statistics queries
+    long count();
+    
     long countByBusinessId(UUID businessId);
     
     long countByBusinessIdAndStatus(UUID businessId, InvoiceStatus status);
@@ -59,4 +63,7 @@ public interface InvoiceRepositoryPort {
     List<Invoice> findByBusinessIdWithPagination(UUID businessId, int page, int size);
     
     List<Invoice> findByBusinessIdAndStatusWithPagination(UUID businessId, InvoiceStatus status, int page, int size);
+    
+    // Advanced search with filters
+    Page<Invoice> findByBusinessIdWithFilters(Object searchQuery, Pageable pageable);
 }

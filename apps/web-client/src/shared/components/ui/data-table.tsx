@@ -16,6 +16,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Skeleton } from '@/components/ui/skeleton';
 import { MoreHorizontal, Search, ChevronLeft, ChevronRight } from 'lucide-react';
 
 export interface Column<T> {
@@ -212,11 +213,55 @@ export function DataTable<T>({
   };
 
 
-  // Render loading state
+  // Render loading state with skeleton
   if (isLoading) {
     return (
-      <div className="flex justify-center items-center h-64">
-        <p className="text-lg">Loading...</p>
+      <div className="space-y-4">
+        {searchable && (
+          <div className="relative flex-1 max-w-sm">
+            <Skeleton className="h-10 w-full" />
+          </div>
+        )}
+        <div className="rounded-md border">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                {selectable && <TableHead className="w-[40px]"><Skeleton className="h-5 w-5" /></TableHead>}
+                {columns.map((_, index) => (
+                  <TableHead key={index}>
+                    <Skeleton className="h-5 w-24" />
+                  </TableHead>
+                ))}
+                {actions && actions.length > 0 && (
+                  <TableHead className="w-[80px]">
+                    <Skeleton className="h-5 w-16" />
+                  </TableHead>
+                )}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {Array.from({ length: pageSize }).map((_, rowIndex) => (
+                <TableRow key={rowIndex}>
+                  {selectable && (
+                    <TableCell className="w-[40px]">
+                      <Skeleton className="h-5 w-5" />
+                    </TableCell>
+                  )}
+                  {columns.map((_, cellIndex) => (
+                    <TableCell key={cellIndex}>
+                      <Skeleton className="h-5 w-full" />
+                    </TableCell>
+                  ))}
+                  {actions && actions.length > 0 && (
+                    <TableCell>
+                      <Skeleton className="h-8 w-8 rounded-md" />
+                    </TableCell>
+                  )}
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
       </div>
     );
   }
@@ -268,7 +313,7 @@ export function DataTable<T>({
         )}
       </div>
 
-      <div className="rounded-md border">
+      <div className="rounded-md border" role="region" aria-label="Data table">
         <Table>
           <TableHeader>
             <TableRow>
@@ -277,7 +322,7 @@ export function DataTable<T>({
                   <Checkbox 
                     checked={areAllSelected && paginatedData.length > 0}
                     onCheckedChange={handleSelectAll}
-                    aria-label="Select all"
+                    aria-label="Select all rows"
                   />
                 </TableHead>
               )}
@@ -290,18 +335,28 @@ export function DataTable<T>({
                       handleSort(column.accessorKey as keyof T);
                     }
                   }}
+                  role={column.sortable ? 'button' : undefined}
+                  aria-sort={
+                    column.sortable && sortConfig.key === column.accessorKey 
+                      ? sortConfig.direction === 'asc' ? 'ascending' : 'descending'
+                      : undefined
+                  }
+                  tabIndex={column.sortable ? 0 : undefined}
                 >
                   <div className="flex items-center space-x-1">
                     <span>{column.header}</span>
                     {column.sortable && typeof column.accessorKey === 'string' && sortConfig.key === column.accessorKey && (
-                      <span className="ml-1">
+                      <span className="ml-1" aria-hidden="true">
                         {sortConfig.direction === 'asc' ? '↑' : sortConfig.direction === 'desc' ? '↓' : ''}
                       </span>
                     )}
                   </div>
                 </TableHead>
               ))}
-              {actions && actions.length > 0 && <TableHead className="w-[80px]">Actions</TableHead>}
+              {actions && actions.length > 0 && <TableHead className="w-[80px]">
+                <span className="sr-only">Actions</span>
+                <span aria-hidden="true">Actions</span>
+              </TableHead>}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -319,14 +374,21 @@ export function DataTable<T>({
                 </TableCell>
               </TableRow>
             ) : (
-              paginatedData.map((row) => {
+              paginatedData.map((row, rowIndex) => {
                 const rowId = keyExtractor(row);
                 const isSelected = !!selectedRowIds[rowId];
+                const isEven = rowIndex % 2 === 0;
                 
                 return (
                   <TableRow 
                     key={rowId} 
-                    className={`${onRowClick ? 'cursor-pointer hover:bg-muted/50' : ''} ${isSelected ? 'bg-muted/30' : ''}`}
+                    className={`transition-all duration-150 ${
+                      isSelected 
+                        ? 'bg-blue-50/70 dark:bg-blue-900/30 hover:bg-blue-100/80 dark:hover:bg-blue-900/40' 
+                        : isEven 
+                          ? 'bg-white dark:bg-gray-900 hover:bg-blue-50/40 hover:shadow-sm dark:hover:bg-gray-800/60' 
+                          : 'bg-gray-50/30 dark:bg-gray-900/50 hover:bg-blue-50/40 hover:shadow-sm dark:hover:bg-gray-800/60'
+                    } ${onRowClick ? 'cursor-pointer' : ''}`}
                     onClick={onRowClick && !selectable ? () => onRowClick(row) : undefined}
                   >
                     {selectable && (
@@ -354,20 +416,24 @@ export function DataTable<T>({
                     ))}
                     {actions && actions.length > 0 && (
                       <TableCell onClick={(e) => e.stopPropagation()}>
-                        <DropdownMenu>
+                        <DropdownMenu modal={false}>
                           <DropdownMenuTrigger asChild>
                             <Button variant="ghost" className="h-8 w-8 p-0">
                               <span className="sr-only">Open menu</span>
                               <MoreHorizontal className="h-4 w-4" />
                             </Button>
                           </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end">
+                          <DropdownMenuContent align="end" side="bottom" sideOffset={5}>
                             {actions
                               .filter(action => !action.isVisible || action.isVisible(row))
                               .map((action, actionIndex) => (
                                 <DropdownMenuItem
                                   key={actionIndex}
-                                  onClick={() => action.onClick(row)}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    action.onClick(row);
+                                  }}
+                                  className="cursor-pointer"
                                 >
                                   {action.icon && <span className="mr-2">{action.icon}</span>}
                                   {action.label}

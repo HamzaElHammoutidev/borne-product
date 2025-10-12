@@ -7,13 +7,15 @@ import com.bizsecure.portal.module.auth.application.port.secondary.UserRepositor
 import com.bizsecure.portal.module.auth.domain.entity.User;
 import com.bizsecure.portal.module.auth.domain.valueobject.Email;
 import com.bizsecure.portal.module.auth.domain.valueobject.Password;
+import com.bizsecure.portal.module.auth.infrastructure.persistence.entity.PasswordResetTokenEntity;
+import com.bizsecure.portal.module.auth.infrastructure.persistence.repository.PasswordResetTokenJpaRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.UUID;
+import java.time.LocalDateTime;
 
 @Service
 @Transactional
@@ -22,10 +24,16 @@ public class PasswordResetApplicationService implements PasswordResetUseCase {
     private static final Logger logger = LoggerFactory.getLogger(PasswordResetApplicationService.class);
     
     private final UserRepositoryPort userRepository;
+    private final PasswordResetTokenJpaRepository tokenRepository;
+    private final TokenGenerationService tokenGenerationService;
     
     @Autowired
-    public PasswordResetApplicationService(UserRepositoryPort userRepository) {
+    public PasswordResetApplicationService(UserRepositoryPort userRepository, 
+                                         PasswordResetTokenJpaRepository tokenRepository,
+                                         TokenGenerationService tokenGenerationService) {
         this.userRepository = userRepository;
+        this.tokenRepository = tokenRepository;
+        this.tokenGenerationService = tokenGenerationService;
     }
     
     @Override
@@ -36,43 +44,58 @@ public class PasswordResetApplicationService implements PasswordResetUseCase {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new IllegalArgumentException("User not found with this email"));
         
-        // In a real implementation, you would:
-        // 1. Generate a secure reset token
-        // 2. Store the token with expiration time
-        // 3. Send an email with the reset link
+        // Check if user is active
+        if (!user.canLogin()) {
+            logger.warn("Password reset requested for inactive/locked user: {}", request.getEmail());
+            throw new IllegalArgumentException("Account is inactive or locked");
+        }
         
-        // For now, we'll just log the request
-        logger.info("Password reset token would be generated and sent to: {}", request.getEmail());
+        // Invalidate any existing tokens for this user
+        tokenRepository.deleteTokensByUserId(user.getId());
         
-        // TODO: Implement actual token generation and email sending
-        // String resetToken = generateResetToken();
-        // storeResetToken(user.getId(), resetToken);
-        // emailService.sendPasswordResetEmail(user.getEmail().getValue(), resetToken);
+        // Generate new reset token
+        String resetToken = tokenGenerationService.generateResetToken();
+        LocalDateTime expiresAt = tokenGenerationService.calculateExpirationTime();
+        
+        // Store the token
+        PasswordResetTokenEntity tokenEntity = new PasswordResetTokenEntity(resetToken, user.getId(), expiresAt);
+        tokenRepository.save(tokenEntity);
+        
+        logger.info("Password reset token generated for user: {} (expires at: {})", 
+                   user.getId(), expiresAt);
+        
+        // TODO: In a real implementation, send email with reset link
+        // For V1, we'll just log the token (admin can use it directly)
+        logger.info("Reset token for user {}: {}", user.getEmail().getValue(), resetToken);
     }
     
     @Override
     public void resetPassword(ResetPasswordRequest request) {
         logger.info("Password reset attempt with token");
         
-        // In a real implementation, you would:
-        // 1. Validate the reset token
-        // 2. Check if the token is not expired
-        // 3. Find the user associated with the token
-        // 4. Update the password
-        // 5. Invalidate the token
+        // Validate the reset token
+        PasswordResetTokenEntity tokenEntity = tokenRepository.findValidTokenByToken(
+                request.getToken(), LocalDateTime.now())
+                .orElseThrow(() -> new IllegalArgumentException("Invalid or expired reset token"));
         
-        // For now, we'll throw an exception indicating this needs to be implemented
-        throw new IllegalArgumentException("Password reset functionality needs to be implemented with proper token validation");
+        // Find the user associated with the token
+        User user = userRepository.findById(tokenEntity.getUserId())
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
         
-        // TODO: Implement actual token validation and password reset
-        // ResetToken resetToken = validateResetToken(request.getToken());
-        // User user = userRepository.findById(resetToken.getUserId())
-        //         .orElseThrow(() -> new IllegalArgumentException("User not found"));
-        // 
-        // Password newPassword = new Password(request.getNewPassword());
-        // user.updatePassword(newPassword);
-        // userRepository.save(user);
-        // 
-        // invalidateResetToken(request.getToken());
+        // Check if user is still active
+        if (!user.canLogin()) {
+            logger.warn("Password reset attempted for inactive/locked user: {}", user.getEmail().getValue());
+            throw new IllegalArgumentException("Account is inactive or locked");
+        }
+        
+        // Update the password
+        Password newPassword = new Password(request.getNewPassword());
+        user.updatePassword(newPassword);
+        userRepository.save(user);
+        
+        // Mark token as used
+        tokenRepository.markTokenAsUsed(request.getToken());
+        
+        logger.info("Password reset successfully for user: {}", user.getId());
     }
 }

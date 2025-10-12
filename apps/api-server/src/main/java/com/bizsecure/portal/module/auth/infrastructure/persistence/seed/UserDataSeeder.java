@@ -121,54 +121,99 @@ public class UserDataSeeder {
                 "ADMIN",
                 "123e4567-e89b-12d3-a456-426614174005"
             ),
-            // Regular User - Green Energy Co
+            // Enterprise Admin - Cabinet Conseil Maghreb (Professional Services)
             createUser(
                 "123e4567-e89b-12d3-a456-426614174006",
-                "engineer@greenenergy.com",
+                "cabinet@conseil-maghreb.ma",
                 hashedPassword,
-                "Lisa Brown",
-                "USER",
-                "123e4567-e89b-12d3-a456-426614174005"
+                "Mohammed Alaoui",
+                "ADMIN",
+                "123e4567-e89b-12d3-a456-426614174006"
             ),
-            // Enterprise Admin - Local Bakery
+            // Enterprise Admin - Pharma Santé Maroc (Healthcare)
             createUser(
                 "123e4567-e89b-12d3-a456-426614174007",
-                "baker@localbakery.com",
+                "contact@pharmasante.ma",
                 hashedPassword,
-                "Emma Thompson",
+                "Samira Bennani",
                 "ADMIN",
                 "123e4567-e89b-12d3-a456-426614174007"
             ),
-            // Regular User - Local Bakery
+            // Enterprise Admin - École Supérieure de Commerce (Education)
             createUser(
                 "123e4567-e89b-12d3-a456-426614174008",
-                "staff@localbakery.com",
+                "info@escmaroc.ma",
                 hashedPassword,
-                "Michael Davis",
-                "USER",
-                "123e4567-e89b-12d3-a456-426614174007"
+                "Dr. Hassan Tazi",
+                "ADMIN",
+                "123e4567-e89b-12d3-a456-426614174008"
             ),
-            // Enterprise Admin - Consulting Firm
+            // Enterprise Admin - Riad & Hôtels du Maroc (Tourism & Hospitality)
             createUser(
                 "123e4567-e89b-12d3-a456-426614174009",
-                "partner@consultingfirm.com",
+                "reservation@riadmaroc.ma",
                 hashedPassword,
-                "Robert Anderson",
+                "Leila Berrada",
                 "ADMIN",
                 "123e4567-e89b-12d3-a456-426614174009"
             ),
-            // Regular User - Consulting Firm
+            // Enterprise Admin - Agri-Business Maghreb (Agriculture)
             createUser(
                 "123e4567-e89b-12d3-a456-426614174010",
-                "consultant@consultingfirm.com",
+                "contact@agribusiness.ma",
                 hashedPassword,
-                "Jennifer Lee",
-                "USER",
-                "123e4567-e89b-12d3-a456-426614174009"
+                "Khalid Mansouri",
+                "ADMIN",
+                "123e4567-e89b-12d3-a456-426614174010"
+            ),
+            // Enterprise Admin - Trans-Maroc Logistique (Transportation & Logistics)
+            createUser(
+                "123e4567-e89b-12d3-a456-426614174011",
+                "dispatch@transmaroc.ma",
+                hashedPassword,
+                "Youssef Bennani",
+                "ADMIN",
+                "123e4567-e89b-12d3-a456-426614174011"
+            ),
+            // Enterprise Admin - Énergies Renouvelables Maroc (Energy)
+            createUser(
+                "123e4567-e89b-12d3-a456-426614174012",
+                "info@energies-ma.com",
+                hashedPassword,
+                "Ahmed El Fassi",
+                "ADMIN",
+                "123e4567-e89b-12d3-a456-426614174012"
+            ),
+            // Enterprise Admin - Services Financiers Maghreb (Financial Services)
+            createUser(
+                "123e4567-e89b-12d3-a456-426614174013",
+                "contact@sfmaghreb.ma",
+                hashedPassword,
+                "Rachid Benjelloun",
+                "ADMIN",
+                "123e4567-e89b-12d3-a456-426614174013"
+            ),
+            // Enterprise Admin - Média & Communication Maroc (Media)
+            createUser(
+                "123e4567-e89b-12d3-a456-426614174014",
+                "redaction@mediamaroc.ma",
+                hashedPassword,
+                "Nadia Chaoui",
+                "ADMIN",
+                "123e4567-e89b-12d3-a456-426614174014"
+            ),
+            // Enterprise Admin - Textile & Mode Maroc
+            createUser(
+                "123e4567-e89b-12d3-a456-426614174015",
+                "owner@textilemaroc.ma",
+                hashedPassword,
+                "Fatima Zahra Benani",
+                "ADMIN",
+                "123e4567-e89b-12d3-a456-426614174015"
             ),
             // Test Users for Special Scenarios
             createUser(
-                "123e4567-e89b-12d3-a456-426614174011",
+                "123e4567-e89b-12d3-a456-426614174020",
                 "specialchars@bizsecure.com",
                 hashedPassword,
                 "José María O'Connor-Smith",
@@ -176,7 +221,7 @@ public class UserDataSeeder {
                 "123e4567-e89b-12d3-a456-426614174000"
             ),
             createUser(
-                "123e4567-e89b-12d3-a456-426614174012",
+                "123e4567-e89b-12d3-a456-426614174021",
                 "resetuser@bizsecure.com",
                 hashedPassword,
                 "Password Reset User",
@@ -184,7 +229,7 @@ public class UserDataSeeder {
                 "123e4567-e89b-12d3-a456-426614174000"
             ),
             createUser(
-                "123e4567-e89b-12d3-a456-426614174013",
+                "123e4567-e89b-12d3-a456-426614174022",
                 "verifyuser@bizsecure.com",
                 hashedPassword,
                 "Verification User",
@@ -192,7 +237,7 @@ public class UserDataSeeder {
                 "123e4567-e89b-12d3-a456-426614174000"
             ),
             createUser(
-                "123e4567-e89b-12d3-a456-426614174014",
+                "123e4567-e89b-12d3-a456-426614174023",
                 "sessionuser@bizsecure.com",
                 hashedPassword,
                 "Session Test User",

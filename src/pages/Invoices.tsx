@@ -39,19 +39,55 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import DocumentTable from '@/components/DocumentTable';
-import { useInvoice } from '@/context/InvoiceContext';
 
 const Invoices = () => {
-  const { invoices, deleteInvoice } = useInvoice();
   const navigate = useNavigate();
+  
+  // Static invoice data - no API calls
+  const staticInvoices = [
+    {
+      id: '1',
+      number: '2024-FACT-00001',
+      date: '2024-01-15',
+      dueDate: '2024-02-15',
+      clientId: 'client1',
+      items: [
+        { id: '1', description: 'Service de développement', quantity: 1, unitPrice: 1500 }
+      ],
+      notes: 'Facture pour services de développement',
+      description: 'Développement d\'application web',
+      status: 'draft' as const,
+      totalHT: 1500,
+      totalTTC: 1800,
+      createdAt: new Date('2024-01-15'),
+      vatRate: 20
+    },
+    {
+      id: '2',
+      number: '2024-FACT-00002',
+      date: '2024-01-20',
+      dueDate: '2024-02-20',
+      clientId: 'client2',
+      items: [
+        { id: '2', description: 'Consultation', quantity: 2, unitPrice: 500 }
+      ],
+      notes: 'Facture pour consultation',
+      description: 'Consultation technique',
+      status: 'sent' as const,
+      totalHT: 1000,
+      totalTTC: 1200,
+      createdAt: new Date('2024-01-20'),
+      vatRate: 20
+    }
+  ];
   
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<string | null>(null);
   const [sortOrder, setSortOrder] = useState<'newest' | 'oldest' | 'amount'>('newest');
   const [invoiceToDelete, setInvoiceToDelete] = useState<string | null>(null);
 
-  // Filter and sort invoices
-  const filteredInvoices = invoices.filter(invoice => {
+  // Filter and sort invoices using static data
+  const filteredInvoices = staticInvoices.filter(invoice => {
     // Filter by search query (invoice number)
     const matchesSearch = invoice.number.toLowerCase().includes(searchQuery.toLowerCase());
     
@@ -79,7 +115,9 @@ const Invoices = () => {
 
   const handleDeleteInvoice = async () => {
     if (invoiceToDelete) {
-      await deleteInvoice(invoiceToDelete);
+      // Static delete - just close the dialog
+      // In a real implementation, this would remove the invoice from the list
+      console.log('Delete invoice:', invoiceToDelete);
       setInvoiceToDelete(null);
     }
   };

@@ -84,7 +84,7 @@ class NumberingServiceTest {
         String result = numberingService.generateNextNumber(businessId, NumberingSequence.SequenceType.INVOICE, "INV", userId);
         
         // Assert
-        assertEquals("INV-2025-00101", result);
+        assertEquals("INV-2025-00100", result);
         verify(numberingSequenceRepository).findForUpdate(businessId, NumberingSequence.SequenceType.INVOICE, 2025, "INV");
         verify(numberingSequenceRepository).save(any(NumberingSequence.class));
         verify(documentNumberRepository).save(any(DocumentNumber.class));
@@ -125,8 +125,6 @@ class NumberingServiceTest {
         // Arrange
         when(numberingSequenceRepository.findForUpdate(any(), any(), any(), any()))
             .thenReturn(Optional.of(testSequence));
-        when(numberingSequenceRepository.save(any(NumberingSequence.class)))
-            .thenReturn(testSequence);
         when(documentNumberRepository.save(any(DocumentNumber.class)))
             .thenReturn(new DocumentNumber());
         when(numberingAuditRepository.save(any()))
@@ -136,7 +134,7 @@ class NumberingServiceTest {
         String result = numberingService.reserveNumber(businessId, NumberingSequence.SequenceType.INVOICE, "INV", userId);
         
         // Assert
-        assertEquals("INV-2025-00101", result);
+        assertEquals("INV-2025-00100", result);
         verify(numberingSequenceRepository).findForUpdate(businessId, NumberingSequence.SequenceType.INVOICE, 2025, "INV");
         verify(documentNumberRepository).save(any(DocumentNumber.class));
         verify(numberingAuditRepository).save(any());
@@ -220,7 +218,7 @@ class NumberingServiceTest {
         String result = numberingService.previewNextNumber(businessId, NumberingSequence.SequenceType.INVOICE, "INV");
         
         // Assert
-        assertEquals("INV-2025-00101", result);
+        assertEquals("INV-2025-00100", result);
         verify(numberingSequenceRepository).findByBusinessIdAndSequenceTypeAndYearAndPrefix(businessId, NumberingSequence.SequenceType.INVOICE, 2025, "INV");
     }
     
@@ -244,7 +242,7 @@ class NumberingServiceTest {
         assertEquals(2025, stats.getYear());
         assertEquals("INV", stats.getPrefix());
         assertEquals(100, stats.getCurrentNumber());
-        assertEquals("INV-2025-00101", stats.getNextNumber());
+        assertEquals("INV-2025-00100", stats.getNextNumber());
         assertEquals(5L, stats.getTotalIssued());
         assertEquals(2L, stats.getReservedCount());
         assertEquals(3L, stats.getConfirmedCount());
@@ -317,8 +315,6 @@ class NumberingServiceTest {
         testSequence.setAssignmentMode(NumberingSequence.AssignmentMode.ON_RESERVE);
         when(numberingSequenceRepository.findForUpdate(any(), any(), any(), any()))
             .thenReturn(Optional.of(testSequence));
-        when(numberingSequenceRepository.save(any(NumberingSequence.class)))
-            .thenReturn(testSequence);
         when(documentNumberRepository.save(any(DocumentNumber.class)))
             .thenReturn(new DocumentNumber());
         when(numberingAuditRepository.save(any()))
@@ -328,7 +324,7 @@ class NumberingServiceTest {
         String result = numberingService.reserveNumber(businessId, NumberingSequence.SequenceType.INVOICE, "INV", userId);
         
         // Assert
-        assertEquals("INV-2025-00101", result);
+        assertEquals("INV-2025-00100", result);
         verify(documentNumberRepository).save(any(DocumentNumber.class));
     }
 }

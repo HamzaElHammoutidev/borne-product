@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { PlusCircle, Filter, Search } from 'lucide-react';
 
@@ -42,8 +42,13 @@ import DocumentTable from '@/components/DocumentTable';
 import { useQuote } from '@/context/QuoteContext';
 
 const Quotes = () => {
-  const { quotes, deleteQuote } = useQuote();
+  const { quotes, deleteQuote, loadQuotes } = useQuote();
   const navigate = useNavigate();
+  
+  // Load quotes when component mounts
+  useEffect(() => {
+    loadQuotes();
+  }, [loadQuotes]);
   
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<string | null>(null);

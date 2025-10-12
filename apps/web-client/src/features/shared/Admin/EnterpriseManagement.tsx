@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { toast } from 'sonner';
-import { Enterprise, User } from '@/types/shared';
-import authService from '@/services/authService';
+import { Enterprise, User, CreateEnterpriseInput } from '@/shared/types/shared';
+import enterpriseService from '@/shared/services/enterpriseService';
+import userService from '@/shared/services/userService';
 import { useAuth } from '@/context/AuthProvider';
 import RoleBasedAccess from '@/components/RoleBasedAccess';
 import { Button } from '@/components/ui/button';
@@ -88,7 +89,7 @@ const EnterpriseManagement = () => {
     const fetchData = async () => {
       try {
         // Fetch enterprises
-        const enterprisesData = await authService.getAllEnterprises();
+        const enterprisesData = await enterpriseService.getAllEnterprises();
         console.log('Fetched enterprises:', enterprisesData);
         if (Array.isArray(enterprisesData)) {
           setEnterprises(enterprisesData);
@@ -98,14 +99,12 @@ const EnterpriseManagement = () => {
 
         // Fetch all users (for superadmin)
         if (user?.role === 'superadmin') {
-          const usersData = await authService.getAllUsers();
-          setAllUsers(usersData);
+          const usersResponse = await userService.getAllUsers();
+          setAllUsers(usersResponse.data || []);
         }
       } catch (error) {
         console.error('Error fetching data:', error);
-        toast('Error', {
-          description: 'Failed to load data. Please try again.',
-        });
+        toast.error('Failed to load data. Please try again.');
       } finally {
         setIsLoading(false);
       }
@@ -126,14 +125,12 @@ const EnterpriseManagement = () => {
         rc: data.rc,
       };
 
-      const createdEnterprise = await authService.createEnterprise(newEnterprise);
+      const createdEnterprise = await enterpriseService.createEnterprise(newEnterprise);
       
-      toast('Success', {
-        description: `Enterprise ${data.name} created successfully.`,
-      });
+      toast.success(`Enterprise ${data.name} created successfully.`);
       
       // Refresh enterprise list
-      const updatedEnterprises = await authService.getAllEnterprises();
+      const updatedEnterprises = await enterpriseService.getAllEnterprises();
       setEnterprises(updatedEnterprises);
       
       // Close dialog and reset form
@@ -141,32 +138,26 @@ const EnterpriseManagement = () => {
       form.reset();
     } catch (error) {
       console.error('Error creating enterprise:', error);
-      toast('Error', {
-        description: error instanceof Error ? error.message : 'Failed to create enterprise. Please try again.',
-      });
+      toast.error(error instanceof Error ? error.message : 'Failed to create enterprise. Please try again.');
     }
   };
 
   const handleAssignUser = async (data: AssignUserFormValues) => {
     try {
-      await authService.addUserToEnterprise(data.userId, data.enterpriseId);
+      await enterpriseService.assignUserToEnterprise(data.userId, data.enterpriseId);
       
-      toast('Success', {
-        description: 'User assigned to enterprise successfully.',
-      });
+      toast.success('User assigned to enterprise successfully.');
       
       // Refresh user list
-      const updatedUsers = await authService.getAllUsers();
-      setAllUsers(updatedUsers);
+      const usersResponse = await userService.getAllUsers();
+      setAllUsers(usersResponse.users || []);
       
       // Close dialog and reset form
       setIsAssignDialogOpen(false);
       assignForm.reset();
     } catch (error) {
       console.error('Error assigning user to enterprise:', error);
-      toast('Error', {
-        description: error instanceof Error ? error.message : 'Failed to assign user to enterprise. Please try again.',
-      });
+      toast.error(error instanceof Error ? error.message : 'Failed to assign user to enterprise. Please try again.');
     }
   };
 
@@ -178,6 +169,7 @@ const EnterpriseManagement = () => {
     {
       header: 'Name',
       accessorKey: 'name',
+      cell: (enterprise) => (enterprise as any).businessName || enterprise.name || '-',
     },
     {
       header: 'Email',
@@ -206,24 +198,23 @@ const EnterpriseManagement = () => {
   ];
 
   return (
-    <DashboardLayout>
-      <RoleBasedAccess allowedRoles={['superadmin']}>
-        <div className="container mx-auto py-6">
-          <div className="flex justify-between items-center mb-6">
-            <h1 className="text-3xl font-bold">Enterprise Management</h1>
-            <div className="flex gap-2">
-              <Button onClick={() => setIsDialogOpen(true)}>
-                <PlusCircle className="mr-2 h-4 w-4" />
-                Add Enterprise
-              </Button>
-              <Button onClick={() => setIsAssignDialogOpen(true)} variant="outline">
-                <UserPlus className="mr-2 h-4 w-4" />
-                Assign User
-              </Button>
-            </div>
+    <RoleBasedAccess allowedRoles={['superadmin']}>
+      <div className="container mx-auto py-6">
+        <div className="flex justify-between items-center mb-6">
+          <h1 className="text-3xl font-bold">Enterprise Management</h1>
+          <div className="flex gap-2">
+            <Button onClick={() => setIsDialogOpen(true)}>
+              <PlusCircle className="mr-2 h-4 w-4" />
+              Add Enterprise
+            </Button>
+            <Button onClick={() => setIsAssignDialogOpen(true)} variant="outline">
+              <UserPlus className="mr-2 h-4 w-4" />
+              Assign User
+            </Button>
           </div>
+        </div>
 
-          <div className="bg-white shadow rounded-lg p-6">
+        <div className="bg-white shadow rounded-lg p-6">
             <h2 className="text-xl font-semibold mb-4">All Enterprises</h2>
             <p className="mb-6">Manage all enterprises in the system. You can add new enterprises and view their users.</p>
             
@@ -422,8 +413,7 @@ const EnterpriseManagement = () => {
             </DialogContent>
           </Dialog>
         </div>
-      </RoleBasedAccess>
-    </DashboardLayout>
+    </RoleBasedAccess>
   );
 };
 

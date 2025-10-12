@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { format } from 'date-fns';
 import { fr } from 'date-fns/locale';
@@ -27,11 +27,16 @@ import { Client, useClient } from '@/context/ClientContext';
 import ClientForm from '@/components/ClientForm';
 
 const ClientManagement = () => {
-  const { clients, isLoading } = useClient();
+  const { clients, isLoading, loadClients } = useClient();
   const [searchTerm, setSearchTerm] = useState('');
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [selectedClient, setSelectedClient] = useState<Client | null>(null);
   const navigate = useNavigate();
+  
+  // Load clients when component mounts
+  useEffect(() => {
+    loadClients();
+  }, [loadClients]);
 
   // Filter clients based on search term
   const filteredClients = clients.filter(client => 

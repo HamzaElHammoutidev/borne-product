@@ -58,6 +58,51 @@ public class Quote extends BaseEntity {
     @Column(name = "total_amount", nullable = false, precision = 15, scale = 2)
     private BigDecimal totalAmount = BigDecimal.ZERO;
 
+    // Discount fields
+    @Column(name = "discount_amount", precision = 15, scale = 2)
+    private BigDecimal discountAmount = BigDecimal.ZERO;
+
+    @Column(name = "discount_percentage", precision = 5, scale = 2)
+    private BigDecimal discountPercentage = BigDecimal.ZERO;
+
+    // Currency
+    @Size(max = 3, message = "Currency code must be 3 characters")
+    @Column(name = "currency", length = 3)
+    private String currency = "MAD";
+
+    // Audit fields - Enterprise tracking
+    @Version
+    @Column(name = "version", nullable = false)
+    private Integer version = 1;
+
+    @Column(name = "status_changed_at")
+    private java.time.LocalDateTime statusChangedAt;
+
+    @Column(name = "status_changed_by")
+    private UUID statusChangedBy;
+
+    @Column(name = "sent_at")
+    private java.time.LocalDateTime sentAt;
+
+    @Column(name = "accepted_at")
+    private java.time.LocalDateTime acceptedAt;
+
+    @Column(name = "rejected_at")
+    private java.time.LocalDateTime rejectedAt;
+
+    @Column(name = "expires_at")
+    private java.time.LocalDateTime expiresAt;
+
+    // Conversion tracking
+    @Column(name = "converted_to_invoice")
+    private Boolean convertedToInvoice = false;
+
+    @Column(name = "invoice_id")
+    private UUID invoiceId;
+
+    @Column(name = "converted_at")
+    private java.time.LocalDateTime convertedAt;
+
     @Size(max = 2000, message = "Notes cannot exceed 2000 characters")
     @Column(name = "notes", length = 2000)
     private String notes;
@@ -72,6 +117,15 @@ public class Quote extends BaseEntity {
 
     @Column(name = "is_featured", nullable = false)
     private Boolean isFeatured = false;
+
+    @Column(name = "is_archived", nullable = false)
+    private Boolean archived = false;
+
+    @Column(name = "archived_at")
+    private java.time.LocalDateTime archivedAt;
+
+    @Column(name = "archived_by")
+    private UUID archivedBy;
 
     @Column(name = "weight", precision = 10, scale = 3)
     private BigDecimal weight;
@@ -182,7 +236,139 @@ public class Quote extends BaseEntity {
     }
 
     /**
-     * Quote status enumeration
+     * Update status with validation and audit tracking
+     * Enterprise-grade state transition with validation
+     */
+    public void updateStatus(QuoteStatus newStatus, UUID userId) {
+        if (!status.canTransitionTo(newStatus)) {
+            throw new IllegalStateException(
+                String.format("Cannot transition quote from %s to %s", status, newStatus));
+        }
+        
+        this.status = newStatus;
+        this.statusChangedAt = java.time.LocalDateTime.now();
+        this.statusChangedBy = userId;
+        
+        // Set specific timestamp fields based on new status
+        switch (newStatus) {
+            case SENT -> this.sentAt = java.time.LocalDateTime.now();
+            case ACCEPTED -> this.acceptedAt = java.time.LocalDateTime.now();
+            case REJECTED -> this.rejectedAt = java.time.LocalDateTime.now();
+            case EXPIRED -> this.expiresAt = java.time.LocalDateTime.now();
+            default -> {} // No specific timestamp for DRAFT, CANCELLED
+        }
+    }
+
+    /**
+     * Mark quote as sent
+     */
+    public void markAsSent(UUID userId) {
+        if (!canBeSent()) {
+            throw new IllegalStateException("Quote cannot be sent in current state");
+        }
+        updateStatus(QuoteStatus.SENT, userId);
+    }
+
+    /**
+     * Mark quote as accepted
+     */
+    public void markAsAccepted(UUID userId) {
+        if (!canBeAccepted()) {
+            throw new IllegalStateException("Quote cannot be accepted in current state");
+        }
+        updateStatus(QuoteStatus.ACCEPTED, userId);
+    }
+
+    /**
+     * Mark quote as rejected
+     */
+    public void markAsRejected(UUID userId) {
+        if (!canBeRejected()) {
+            throw new IllegalStateException("Quote cannot be rejected in current state");
+        }
+        updateStatus(QuoteStatus.REJECTED, userId);
+    }
+
+    /**
+     * Mark quote as expired
+     */
+    public void markAsExpired() {
+        if (status != QuoteStatus.SENT) {
+            throw new IllegalStateException("Only SENT quotes can be expired");
+        }
+        updateStatus(QuoteStatus.EXPIRED, null); // System action, no user
+    }
+
+    /**
+     * Mark quote as cancelled
+     */
+    public void markAsCancelled(UUID userId) {
+        updateStatus(QuoteStatus.CANCELLED, userId);
+    }
+
+    /**
+     * Mark quote as converted to invoice
+     */
+    public void markAsConvertedToInvoice(UUID invoiceId, UUID userId) {
+        if (!canBeConvertedToInvoice()) {
+            throw new IllegalStateException("Quote cannot be converted to invoice in current state");
+        }
+        this.convertedToInvoice = true;
+        this.invoiceId = invoiceId;
+        this.convertedAt = java.time.LocalDateTime.now();
+    }
+
+    /**
+     * Apply discount to quote
+     */
+    public void applyDiscount(BigDecimal percentage, BigDecimal amount) {
+        this.discountPercentage = percentage != null ? percentage : BigDecimal.ZERO;
+        this.discountAmount = amount != null ? amount : BigDecimal.ZERO;
+        recalculateTotals();
+    }
+
+    /**
+     * Check if quote is editable (only DRAFT quotes are editable)
+     */
+    public boolean isEditable() {
+        return status.isEditable();
+    }
+
+    /**
+     * Check if quote should be automatically expired
+     */
+    public boolean shouldAutoExpire() {
+        return status == QuoteStatus.SENT && isExpired();
+    }
+
+    /**
+     * Archive the quote (soft delete)
+     */
+    public void archive(UUID userId) {
+        this.archived = true;
+        this.archivedAt = java.time.LocalDateTime.now();
+        this.archivedBy = userId;
+    }
+
+    /**
+     * Unarchive the quote
+     */
+    public void unarchive() {
+        this.archived = false;
+        this.archivedAt = null;
+        this.archivedBy = null;
+    }
+
+    /**
+     * Check if quote is archived
+     */
+    public boolean isArchived() {
+        return archived != null && archived;
+    }
+
+    /**
+     * Quote status enumeration with state machine logic
+     * Enterprise-grade status transitions following business rules
      */
     public enum QuoteStatus {
         DRAFT("Draft", "Quote is being prepared"),
@@ -214,6 +400,38 @@ public class Quote extends BaseEntity {
 
         public boolean isFinal() {
             return this == ACCEPTED || this == REJECTED || this == EXPIRED || this == CANCELLED;
+        }
+
+        /**
+         * State machine validation - Can this status transition to the new status?
+         * Implements enterprise business rules for quote lifecycle
+         */
+        public boolean canTransitionTo(QuoteStatus newStatus) {
+            if (this == newStatus) {
+                return true; // Allow staying in same state
+            }
+
+            return switch (this) {
+                case DRAFT -> newStatus == SENT || newStatus == CANCELLED;
+                case SENT -> newStatus == ACCEPTED || newStatus == REJECTED || 
+                            newStatus == EXPIRED || newStatus == CANCELLED;
+                case ACCEPTED -> newStatus == CANCELLED; // Can still cancel after acceptance
+                case REJECTED, EXPIRED, CANCELLED -> false; // Final states
+            };
+        }
+
+        /**
+         * Check if this status is editable
+         */
+        public boolean isEditable() {
+            return this == DRAFT;
+        }
+
+        /**
+         * Check if this status allows conversion to invoice
+         */
+        public boolean canConvertToInvoice() {
+            return this == ACCEPTED;
         }
     }
 }

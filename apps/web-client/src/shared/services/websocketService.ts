@@ -28,6 +28,14 @@ interface WebSocketCallbacks {
   onPaymentAdded?: (invoice: any, payment: any) => void;
   onPaymentUpdated?: (invoice: any, payment: any) => void;
   onPaymentRemoved?: (invoice: any, paymentId: string) => void;
+  onQuoteCreated?: (quote: any) => void;
+  onQuoteUpdated?: (quote: any) => void;
+  onQuoteDeleted?: (quoteId: string) => void;
+  onQuoteStatusChanged?: (quote: any, oldStatus: string, newStatus: string) => void;
+  onQuoteItemAdded?: (quote: any, item: any) => void;
+  onQuoteItemUpdated?: (quote: any, item: any) => void;
+  onQuoteItemRemoved?: (quote: any, itemId: string) => void;
+  onQuoteConvertedToInvoice?: (quote: any, invoice: any) => void;
   onConnect?: () => void;
   onDisconnect?: () => void;
   onError?: (error: any) => void;
@@ -148,7 +156,18 @@ class WebSocketService {
       }
     }, { id: `${this.subscriptionId}-invoices` });
 
-    console.log(`📡 Subscribed to STOMP destinations: ${clientDestination}, ${invoiceDestination}`);
+    // Subscribe to quote updates (same topic as invoices for now)
+    const quoteDestination = `/topic/invoices/enterprise/${this.enterpriseId}`;
+    this.client.subscribe(quoteDestination, (message) => {
+      try {
+        const data: WebSocketMessage = JSON.parse(message.body);
+        this.handleMessage(data);
+      } catch (error) {
+        console.error('Error parsing WebSocket message:', error);
+      }
+    }, { id: `${this.subscriptionId}-quotes` });
+
+    console.log(`📡 Subscribed to STOMP destinations: ${clientDestination}, ${invoiceDestination}, ${quoteDestination}`);
   }
 
   private handleMessage(message: WebSocketMessage) {
@@ -199,6 +218,32 @@ class WebSocketService {
         break;
       case 'INVOICE_PAYMENT_REMOVED':
         this.callbacks.onPaymentRemoved?.(message.data.invoice, message.data.paymentId);
+        break;
+      
+      // Quote notifications
+      case 'QUOTE_CREATED':
+        this.callbacks.onQuoteCreated?.(message.data);
+        break;
+      case 'QUOTE_UPDATED':
+        this.callbacks.onQuoteUpdated?.(message.data);
+        break;
+      case 'QUOTE_DELETED':
+        this.callbacks.onQuoteDeleted?.(message.data);
+        break;
+      case 'QUOTE_STATUS_CHANGED':
+        this.callbacks.onQuoteStatusChanged?.(message.data.quote, message.data.oldStatus, message.data.newStatus);
+        break;
+      case 'QUOTE_ITEM_ADDED':
+        this.callbacks.onQuoteItemAdded?.(message.data.quote, message.data.item);
+        break;
+      case 'QUOTE_ITEM_UPDATED':
+        this.callbacks.onQuoteItemUpdated?.(message.data.quote, message.data.item);
+        break;
+      case 'QUOTE_ITEM_REMOVED':
+        this.callbacks.onQuoteItemRemoved?.(message.data.quote, message.data.itemId);
+        break;
+      case 'QUOTE_CONVERTED_TO_INVOICE':
+        this.callbacks.onQuoteConvertedToInvoice?.(message.data.quote, message.data.invoice);
         break;
       
       default:

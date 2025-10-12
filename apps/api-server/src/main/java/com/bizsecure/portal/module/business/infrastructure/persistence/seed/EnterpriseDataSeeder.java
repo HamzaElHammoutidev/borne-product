@@ -1,7 +1,8 @@
 package com.bizsecure.portal.module.business.infrastructure.persistence.seed;
 
-import com.bizsecure.portal.entity.BusinessSettings;
-import com.bizsecure.portal.entity.Business;
+// Imports commented out - this seeder is deprecated and disabled
+// import com.bizsecure.portal.entity.BusinessSettings;
+// import com.bizsecure.portal.entity.Business;
 import com.bizsecure.portal.entity.ProductCategory;
 import com.bizsecure.portal.entity.Product;
 import com.bizsecure.portal.repository.BusinessSettingsRepository;
@@ -21,8 +22,12 @@ import java.util.UUID;
 /**
  * Enterprise data seeder for comprehensive business setup
  * Seeds business settings, product categories, and sample products
+ * 
+ * @deprecated This seeder uses legacy entities and is disabled.
+ * Use the modular seeding approach in BusinessDataSeeder instead.
  */
-@Component
+@Deprecated
+// @Component - Disabled to prevent conflicts with legacy entities
 public class EnterpriseDataSeeder {
     
     private static final Logger logger = LoggerFactory.getLogger(EnterpriseDataSeeder.class);
@@ -57,7 +62,8 @@ public class EnterpriseDataSeeder {
     }
     
     private void seedBusinessSettings() {
-        List<BusinessSettings> settings = Arrays.asList(
+        // Commented out - BusinessSettings entity deleted
+        /* List<BusinessSettings> settings = Arrays.asList(
             createBusinessSettings(
                 "123e4567-e89b-12d3-a456-426614174000", // BizSecure Portal
                 "INV-",
@@ -120,8 +126,8 @@ public class EnterpriseDataSeeder {
             )
         );
         
-        businessSettingsRepository.saveAll(settings);
-        logger.info("Seeded {} business settings", settings.size());
+        businessSettingsRepository.saveAll(settings); */
+        logger.info("BusinessSettings seeding disabled - use modular BusinessDataSeeder instead");
     }
     
     private void seedProductCategories() {
@@ -275,6 +281,7 @@ public class EnterpriseDataSeeder {
         logger.info("Seeded {} sample products", products.size());
     }
     
+    /* Commented out - BusinessSettings entity deleted
     private BusinessSettings createBusinessSettings(String businessId, String invoicePrefix, String quotePrefix,
                                                    Integer defaultPaymentTerms, Integer defaultQuoteValidity,
                                                    Double defaultTaxRate, String currency, String footerMessage) {
@@ -291,7 +298,7 @@ public class EnterpriseDataSeeder {
         settings.setCreatedAt(LocalDateTime.now());
         settings.setUpdatedAt(LocalDateTime.now());
         return settings;
-    }
+    } */
     
     private ProductCategory createProductCategory(String name, String description) {
         ProductCategory category = new ProductCategory();

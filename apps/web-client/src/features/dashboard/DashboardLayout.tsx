@@ -11,7 +11,8 @@ import {
   Menu,
   X,
   UserCog,
-  Building
+  Building,
+  Package
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthProvider';
 import { Button } from '@/components/ui/button';
@@ -107,6 +108,20 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) => {
           label={t('common.clients')} 
           href="/clients" 
           active={path === '/clients'} 
+          onClick={closeMobileMenu}
+        />
+        <SidebarItem 
+          icon={<Package className="h-4 w-4" />} 
+          label={t('common.products')} 
+          href="/products" 
+          active={path === '/products'} 
+          onClick={closeMobileMenu}
+        />
+        <SidebarItem 
+          icon={<Package className="h-4 w-4" />} 
+          label="Inventory" 
+          href="/inventory" 
+          active={path.startsWith('/inventory')} 
           onClick={closeMobileMenu}
         />
         <SidebarItem 

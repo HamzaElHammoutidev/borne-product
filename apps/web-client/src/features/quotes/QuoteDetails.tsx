@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { pdf } from '@react-pdf/renderer';
 import { saveAs } from 'file-saver';
@@ -27,7 +27,7 @@ import {
 } from '@/components/ui/table';
 import DocumentStatusBadge from '@/components/DocumentStatusBadge';
 import QuotePDF from '@/components/pdf/QuotePDF';
-import { useQuotes } from '@/context/QuoteProvider';
+import { useQuotes as useQuotesHook } from '@/shared/hooks/useQuotes';
 import { useClients } from '@/context/ClientProvider';
 import { useInvoice } from '@/context/InvoiceProvider';
 import { toast } from 'sonner';
@@ -43,65 +43,53 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { useEnterprise } from '@/context/EnterpriseContext';
 import { useTranslation } from '@/context/TranslationContext';
-import quoteService from '@/services/quoteService';
 import EditQuoteDialog from '@/components/EditQuoteDialog';
 
 const QuoteDetails = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { getQuote, archiveQuote, isLoading: contextLoading } = useQuotes();
+  const { useQuote, deleteQuote, isDeleting } = useQuotesHook();
   const { createInvoiceFromQuote, addInvoice } = useInvoice();
   const { clients } = useClients();
   const { enterprise } = useEnterprise();
   const { t } = useTranslation();
-  const [quote, setQuote] = useState<any>(null);
-  const [client, setClient] = useState<any>(null);
+  
+  // Use React Query to fetch quote - it will auto-update when invalidated!
+  const quoteQuery = useQuote(id || '');
+  const quote = quoteQuery.data;
+  const isLoadingLocal = quoteQuery.isLoading;
+  
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
   const [showCreateInvoiceDialog, setShowCreateInvoiceDialog] = useState(false);
+  const [showArchiveDialog, setShowArchiveDialog] = useState(false);
   const [invoiceDueDate, setInvoiceDueDate] = useState('');
-  const [isLoadingLocal, setIsLoadingLocal] = useState(true);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
-  useEffect(() => {
-    if (!id) return;
-    
-    loadQuoteData();
-  }, [id, clients, t]);
+  // Ensure clients is always an array
+  const clientsArray = Array.isArray(clients) ? clients : [];
 
-  const loadQuoteData = async () => {
-    setIsLoadingLocal(true);
+  // Find the client for this quote
+  const client = useMemo(() => {
+    if (!quote?.clientId) return null;
     
-    try {
-      // First try from context
-      let quoteData = await getQuote(id);
-      
-      // If not found in context, try direct API call
-      if (!quoteData) {
-        try {
-          quoteData = await quoteService.getQuote(id);
-        } catch (error) {
-          console.error("Error fetching quote directly:", error);
-          toast.error(t('quotes.loadError'));
-          return;
-        }
-      }
-      
-      if (quoteData) {
-        setQuote(quoteData);
-        const clientData = clients.find(c => c.id === quoteData.clientId);
-        setClient(clientData);
-      } else {
-        toast.error(t('quotes.notFound'));
-        navigate('/quotes');
-      }
-    } catch (error) {
-      console.error("Error in loading quote:", error);
-      toast.error(t('quotes.loadError'));
-    } finally {
-      setIsLoadingLocal(false);
+    // Try to find client from clients array first
+    let clientData = clientsArray.find(c => c.id === quote.clientId);
+    
+    // If not found in clients array, create a client object from the quote data
+    if (!clientData && quote.clientName) {
+      clientData = {
+        id: quote.clientId,
+        name: quote.clientName,
+        email: quote.clientEmail,
+        // These fields might not be available from the quote
+        address: '',
+        phone: '',
+      };
     }
-  };
+    
+    return clientData;
+  }, [quote, clientsArray]);
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat('fr-MA', {
@@ -111,7 +99,13 @@ const QuoteDetails = () => {
   };
 
   const formatDate = (dateString: string) => {
-    return format(new Date(dateString), 'dd MMMM yyyy', { locale: fr });
+    if (!dateString) return '-';
+    try {
+      return format(new Date(dateString), 'dd MMMM yyyy', { locale: fr });
+    } catch (error) {
+      console.error('Error formatting date:', dateString, error);
+      return dateString;
+    }
   };
 
   const handleDownloadPdf = async () => {
@@ -122,7 +116,7 @@ const QuoteDetails = () => {
       const pdfBlob = await pdf(
         <QuotePDF quote={quote} client={client} enterprise={enterprise} />
       ).toBlob();
-      saveAs(pdfBlob, `Devis_${quote.number}.pdf`);
+      saveAs(pdfBlob, `Devis_${quote.quoteNumber || quote.number}.pdf`);
       toast(t("pdf.generated"), {
         description: t("pdf.generatedSuccess")
       });
@@ -166,7 +160,7 @@ const QuoteDetails = () => {
       }
       
       // Check if we have a client for this quote
-      const client = clients.find(c => c.id === quote.clientId);
+      const client = clientsArray.find(c => c.id === quote.clientId);
       if (!client) {
         console.warn(`Client with ID ${quote.clientId} not found for quote ${quote.id}`);
         toast.warning(t("client.notFound"), {
@@ -243,92 +237,106 @@ const QuoteDetails = () => {
     setIsEditDialogOpen(true);
   };
 
-  const handleEditComplete = () => {
-    if (id) {
-      loadQuoteData();
-    }
+  const handleEditComplete = async () => {
+    // Refetch the quote data using React Query
+    await quoteQuery.refetch();
   };
 
-  const handleArchiveQuote = async () => {
+  const handleArchiveQuote = () => {
+    setShowArchiveDialog(true);
+  };
+
+  const confirmArchiveQuote = async () => {
     if (!quote || !quote.id) {
       console.error("Cannot archive quote: missing quote data");
-      toast.error(t("quotes.archiveError"));
+      toast.error("Erreur: devis introuvable");
       return;
     }
     
+    setIsLoading(true);
+    
     try {
-      console.log("Archiving quote with ID:", quote.id);
-      await archiveQuote(quote.id);
-      toast.success(`${t("quotes.archived")} #${quote.number}`);
+      console.log("Archiving quote:", quote.id);
+      
+      // Import quoteService to call archive endpoint
+      const quoteService = (await import('@/services/quoteService')).default;
+      
+      // Call the archive endpoint
+      await quoteService.archiveQuote(quote.id);
+      
+      toast.success('Devis archivé', {
+        description: `Le devis #${quote.quoteNumber || quote.number} a été archivé avec succès.`
+      });
+      setShowArchiveDialog(false);
       navigate('/quotes');
     } catch (error) {
       console.error("Error archiving quote:", error);
-      toast.error(t("quotes.archiveError"));
+      toast.error('Erreur lors de l\'archivage', {
+        description: 'Impossible d\'archiver le devis.'
+      });
+    } finally {
+      setIsLoading(false);
     }
   };
 
-  if (isLoadingLocal || contextLoading) {
+  if (isLoadingLocal) {
     return (
-      <DashboardLayout>
-        <div className="container mx-auto py-6">
-          <div className="flex items-center mb-6">
-            <Button 
-              variant="ghost" 
-              onClick={() => navigate('/quotes')}
-              className="mr-4"
-            >
-              <ArrowLeft className="mr-2 h-4 w-4" />
-              {t('common.back')}
-            </Button>
-            <h1 className="text-2xl font-bold">{t('quotes.loading')}</h1>
-          </div>
-          
-          <div className="grid gap-6">
-            <Card className="animate-pulse">
-              <CardHeader>
-                <div className="h-8 bg-gray-200 rounded w-1/4 mb-2"></div>
-                <div className="h-4 bg-gray-200 rounded w-1/2"></div>
-              </CardHeader>
-              <CardContent>
-                <div className="h-24 bg-gray-200 rounded mb-4"></div>
-                <div className="h-64 bg-gray-200 rounded"></div>
-              </CardContent>
-            </Card>
-          </div>
+      <div className="container mx-auto py-6">
+        <div className="flex items-center mb-6">
+          <Button 
+            variant="ghost" 
+            onClick={() => navigate('/quotes')}
+            className="mr-4"
+          >
+            <ArrowLeft className="mr-2 h-4 w-4" />
+            {t('common.back')}
+          </Button>
+          <h1 className="text-2xl font-bold">{t('quotes.loading')}</h1>
         </div>
-      </DashboardLayout>
+        
+        <div className="grid gap-6">
+          <Card className="animate-pulse">
+            <CardHeader>
+              <div className="h-8 bg-gray-200 rounded w-1/4 mb-2"></div>
+              <div className="h-4 bg-gray-200 rounded w-1/2"></div>
+            </CardHeader>
+            <CardContent>
+              <div className="h-24 bg-gray-200 rounded mb-4"></div>
+              <div className="h-64 bg-gray-200 rounded"></div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
     );
   }
 
   if (!quote) {
     return (
-      <DashboardLayout>
-        <div className="container mx-auto py-6">
-          <div className="flex items-center mb-6">
-            <Button 
-              variant="ghost" 
-              onClick={() => navigate('/quotes')}
-              className="mr-4"
-            >
-              <ArrowLeft className="mr-2 h-4 w-4" />
-              {t('common.back')}
-            </Button>
-            <h1 className="text-2xl font-bold">{t('quotes.notFound')}</h1>
-          </div>
-          
-          <Card>
-            <CardContent className="pt-6">
-              <p>{t('quotes.notFoundDescription')}</p>
-              <Button 
-                onClick={() => navigate('/quotes')} 
-                className="mt-4"
-              >
-                {t('quotes.backToList')}
-              </Button>
-            </CardContent>
-          </Card>
+      <div className="container mx-auto py-6">
+        <div className="flex items-center mb-6">
+          <Button 
+            variant="ghost" 
+            onClick={() => navigate('/quotes')}
+            className="mr-4"
+          >
+            <ArrowLeft className="mr-2 h-4 w-4" />
+            {t('common.back')}
+          </Button>
+          <h1 className="text-2xl font-bold">{t('quotes.notFound')}</h1>
         </div>
-      </DashboardLayout>
+        
+        <Card>
+          <CardContent className="pt-6">
+            <p>{t('quotes.notFoundDescription')}</p>
+            <Button 
+              onClick={() => navigate('/quotes')} 
+              className="mt-4"
+            >
+              {t('quotes.backToList')}
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
     );
   }
 
@@ -339,45 +347,42 @@ const QuoteDetails = () => {
 
   if (!client) {
     return (
-      <DashboardLayout>
-        <div className="container mx-auto py-6">
-          <div className="flex items-center mb-6">
-            <Button 
-              variant="ghost" 
-              onClick={() => navigate('/quotes')}
-              className="mr-4"
-            >
-              <ArrowLeft className="mr-2 h-4 w-4" />
-              {t('common.back')}
-            </Button>
-            <h1 className="text-2xl font-bold">{t('quotes.details')}</h1>
-          </div>
-          
-          <Card>
-            <CardContent className="pt-6">
-              <p>{t('client.notFound')}</p>
-              <p className="text-sm text-muted-foreground">{t('client.notFoundDescription')}</p>
-            </CardContent>
-          </Card>
+      <div className="container mx-auto py-6">
+        <div className="flex items-center mb-6">
+          <Button 
+            variant="ghost" 
+            onClick={() => navigate('/quotes')}
+            className="mr-4"
+          >
+            <ArrowLeft className="mr-2 h-4 w-4" />
+            {t('common.back')}
+          </Button>
+          <h1 className="text-2xl font-bold">{t('quotes.details')}</h1>
         </div>
-      </DashboardLayout>
+        
+        <Card>
+          <CardContent className="pt-6">
+            <p>{t('client.notFound')}</p>
+            <p className="text-sm text-muted-foreground">{t('client.notFoundDescription')}</p>
+          </CardContent>
+        </Card>
+      </div>
     );
   }
 
   return (
-    <DashboardLayout>
-      <div className="container mx-auto py-6">
+    <div className="container mx-auto py-6">
         <div className="flex justify-between items-center mb-6">
           <div className="flex items-center gap-2">
             <Button variant="outline" size="icon" onClick={() => navigate('/quotes')}>
               <ArrowLeft className="h-4 w-4" />
             </Button>
-            <h1 className="text-3xl font-bold">{t('quotes.details')} #{quote.number}</h1>
+            <h1 className="text-3xl font-bold">{t('quote.details')} #{quote.quoteNumber || quote.number}</h1>
           </div>
           <div className="flex gap-2">
             <PDFDownloadLink 
               document={<QuotePDF quote={quote} client={client} enterprise={enterprise} />} 
-              fileName={`Devis_${quote.number}.pdf`}
+              fileName={`Devis_${quote.quoteNumber || quote.number}.pdf`}
               className="inline-flex"
             >
               {({ loading }) => (
@@ -393,7 +398,7 @@ const QuoteDetails = () => {
             </PDFDownloadLink>
             <Button variant="outline" onClick={handleEditQuote}>
               <Pencil className="mr-2 h-4 w-4" />
-              {t('edit')}
+              {t('common.edit')}
             </Button>
             <Button variant="outline" onClick={handleCreateInvoice}>
               <FileText className="mr-2 h-4 w-4" />
@@ -415,11 +420,11 @@ const QuoteDetails = () => {
               <div className="space-y-2">
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">{t('quote.number')}:</span>
-                  <span className="font-medium">{quote.number}</span>
+                  <span className="font-medium">{quote.quoteNumber || quote.number}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">{t('quote.date')}:</span>
-                  <span className="font-medium">{formatDate(quote.date)}</span>
+                  <span className="font-medium">{formatDate(quote.issueDate || quote.date)}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">{t('quote.validUntil')}:</span>
@@ -435,7 +440,7 @@ const QuoteDetails = () => {
 
           <Card>
             <CardHeader>
-              <CardTitle>{t('client')}</CardTitle>
+              <CardTitle>{t('quote.client')}</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="space-y-2">
@@ -450,21 +455,21 @@ const QuoteDetails = () => {
 
           <Card>
             <CardHeader>
-              <CardTitle>{t('amounts')}</CardTitle>
+              <CardTitle>{t('quote.amounts')}</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="space-y-2">
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">{t('totalHT')}:</span>
-                  <span className="font-medium">{formatCurrency(quote.totalHT)}</span>
+                  <span className="text-muted-foreground">{t('quote.totalHT')}:</span>
+                  <span className="font-medium">{formatCurrency(quote.subtotal || quote.totalHT || 0)}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">{t('taxRate')} (20%):</span>
-                  <span className="font-medium">{formatCurrency(quote.totalTTC - quote.totalHT)}</span>
+                  <span className="text-muted-foreground">{t('quote.taxRate')} (20%):</span>
+                  <span className="font-medium">{formatCurrency(quote.totalVat || (quote.totalTTC - quote.totalHT) || 0)}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground font-semibold">{t('totalTTC')}:</span>
-                  <span className="font-bold">{formatCurrency(quote.totalTTC)}</span>
+                  <span className="text-muted-foreground font-semibold">{t('quote.totalTTC')}:</span>
+                  <span className="font-bold">{formatCurrency(quote.totalAmount || quote.totalTTC || 0)}</span>
                 </div>
               </div>
             </CardContent>
@@ -473,31 +478,34 @@ const QuoteDetails = () => {
 
         <Card className="mb-6">
           <CardHeader>
-            <CardTitle>{t('items')}</CardTitle>
+            <CardTitle>{t('quote.items')}</CardTitle>
           </CardHeader>
           <CardContent>
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-[40%]">{t('description')}</TableHead>
-                  <TableHead>{t('quantity')}</TableHead>
-                  <TableHead>{t('unitPrice')}</TableHead>
-                  <TableHead>{t('taxRate')}</TableHead>
-                  <TableHead className="text-right">{t('totalHT')}</TableHead>
-                  <TableHead className="text-right">{t('totalTTC')}</TableHead>
+                  <TableHead className="w-[40%]">{t('quotes.description')}</TableHead>
+                  <TableHead>{t('quotes.quantity')}</TableHead>
+                  <TableHead>{t('quotes.unitPrice')}</TableHead>
+                  <TableHead>{t('quotes.taxRate')}</TableHead>
+                  <TableHead className="text-right">{t('quotes.totalHT')}</TableHead>
+                  <TableHead className="text-right">{t('quotes.totalTTC')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {quote.items && Array.isArray(quote.items) ? (
                   quote.items.map((item, index) => {
-                    const lineTotal = item.quantity * item.unitPrice;
-                    const lineTotalTTC = lineTotal * (1 + item.taxRate / 100);
+                    const itemVatRate = item.vatRate || item.taxRate || 0;
+                    const itemUnitPrice = item.unitPrice || 0;
+                    const itemQuantity = item.quantity || 0;
+                    const lineTotal = itemQuantity * itemUnitPrice;
+                    const lineTotalTTC = lineTotal * (1 + itemVatRate / 100);
                     return (
                       <TableRow key={index}>
                         <TableCell className="font-medium">{item.description}</TableCell>
-                        <TableCell className="text-center">{item.quantity}</TableCell>
-                        <TableCell className="text-right">{formatCurrency(item.unitPrice)}</TableCell>
-                        <TableCell className="text-right">{item.taxRate}%</TableCell>
+                        <TableCell className="text-center">{itemQuantity}</TableCell>
+                        <TableCell className="text-right">{formatCurrency(itemUnitPrice)}</TableCell>
+                        <TableCell className="text-right">{itemVatRate}%</TableCell>
                         <TableCell className="text-right">{formatCurrency(lineTotal)}</TableCell>
                         <TableCell className="text-right">{formatCurrency(lineTotalTTC)}</TableCell>
                       </TableRow>
@@ -515,57 +523,112 @@ const QuoteDetails = () => {
           </CardContent>
         </Card>
 
-        {quote.notes && (
-          <Card>
-            <CardHeader>
-              <CardTitle>{t('notes')}</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="whitespace-pre-wrap">{quote.notes}</p>
-            </CardContent>
-          </Card>
-        )}
-      </div>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+          {quote.notes && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Notes internes</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="whitespace-pre-wrap text-sm">{quote.notes}</p>
+              </CardContent>
+            </Card>
+          )}
 
-      <Dialog open={showCreateInvoiceDialog} onOpenChange={setShowCreateInvoiceDialog}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{t('invoice.createFromQuote')}</DialogTitle>
-            <DialogDescription>
-              {t('invoice.chooseDueDate')}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="py-4">
-            <div className="space-y-4">
-              <div className="grid w-full items-center gap-1.5">
-                <Label htmlFor="invoiceDueDate">{t('invoice.dueDate')}</Label>
-                <Input
-                  id="invoiceDueDate"
-                  type="date"
-                  value={invoiceDueDate}
-                  onChange={(e) => setInvoiceDueDate(e.target.value)}
-                />
+          {quote.termsConditions && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Conditions générales</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="whitespace-pre-wrap text-sm">{quote.termsConditions}</p>
+              </CardContent>
+            </Card>
+          )}
+        </div>
+
+        <Dialog open={showCreateInvoiceDialog} onOpenChange={setShowCreateInvoiceDialog}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>{t('invoice.createFromQuote')}</DialogTitle>
+              <DialogDescription>
+                {t('invoice.chooseDueDate')}
+              </DialogDescription>
+            </DialogHeader>
+            <div className="py-4">
+              <div className="space-y-4">
+                <div className="grid w-full items-center gap-1.5">
+                  <Label htmlFor="invoiceDueDate">{t('invoice.dueDate')}</Label>
+                  <Input
+                    id="invoiceDueDate"
+                    type="date"
+                    value={invoiceDueDate}
+                    onChange={(e) => setInvoiceDueDate(e.target.value)}
+                  />
+                </div>
               </div>
             </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setShowCreateInvoiceDialog(false)}>
-              {t('cancel')}
-            </Button>
-            <Button onClick={confirmCreateInvoice}>
-              {t('invoice.create')}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setShowCreateInvoiceDialog(false)}>
+                {t('cancel')}
+              </Button>
+              <Button onClick={confirmCreateInvoice}>
+                {t('invoice.create')}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
 
-      <EditQuoteDialog
-        quote={quote}
-        isOpen={isEditDialogOpen}
-        onClose={() => setIsEditDialogOpen(false)}
-        onSave={handleEditComplete}
-      />
-    </DashboardLayout>
+        <Dialog open={showArchiveDialog} onOpenChange={setShowArchiveDialog}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Archiver le devis</DialogTitle>
+              <DialogDescription>
+                Êtes-vous sûr de vouloir archiver ce devis ?
+              </DialogDescription>
+            </DialogHeader>
+            <div className="py-4">
+              <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
+                <div className="flex items-start gap-3">
+                  <div className="text-amber-600 text-xl">⚠️</div>
+                  <div>
+                    <p className="text-sm text-amber-900 font-medium mb-2">
+                      Devis: {quote?.quoteNumber || quote?.number}
+                    </p>
+                    <p className="text-sm text-amber-800">
+                      L'archivage déplacera ce devis dans les archives. Il ne sera plus visible dans la liste principale, 
+                      mais vous pourrez le consulter en affichant les devis archivés.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <DialogFooter>
+              <Button 
+                variant="outline" 
+                onClick={() => setShowArchiveDialog(false)}
+                disabled={isLoading}
+              >
+                Annuler
+              </Button>
+              <Button 
+                variant="destructive" 
+                onClick={confirmArchiveQuote}
+                disabled={isLoading}
+              >
+                {isLoading ? 'Archivage...' : 'Archiver le devis'}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        <EditQuoteDialog
+          quote={quote}
+          isOpen={isEditDialogOpen}
+          onClose={() => setIsEditDialogOpen(false)}
+          onSave={handleEditComplete}
+        />
+      </div>
   );
 };
 

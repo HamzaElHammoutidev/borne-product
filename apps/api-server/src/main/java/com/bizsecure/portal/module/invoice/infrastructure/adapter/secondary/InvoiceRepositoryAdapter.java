@@ -11,6 +11,7 @@ import com.bizsecure.portal.module.invoice.infrastructure.persistence.entity.Inv
 import com.bizsecure.portal.module.invoice.infrastructure.persistence.entity.InvoiceItemEntity;
 import com.bizsecure.portal.module.invoice.infrastructure.persistence.entity.PaymentEntity;
 import com.bizsecure.portal.module.invoice.infrastructure.persistence.repository.InvoiceJpaRepository;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Component;
@@ -137,6 +138,11 @@ public class InvoiceRepositoryAdapter implements InvoiceRepositoryPort {
     }
     
     @Override
+    public long count() {
+        return invoiceJpaRepository.count();
+    }
+    
+    @Override
     public long countByBusinessId(UUID businessId) {
         return invoiceJpaRepository.countByBusinessId(businessId);
     }
@@ -172,6 +178,19 @@ public class InvoiceRepositoryAdapter implements InvoiceRepositoryPort {
         return invoiceJpaRepository.findByBusinessIdAndStatus(businessId, entityStatus, pageable).stream()
             .map(entity -> mapToDomain(entity))
             .collect(Collectors.toList());
+    }
+    
+    @Override
+    public Page<Invoice> findByBusinessIdWithFilters(Object searchQuery, Pageable pageable) {
+        // TODO: Implement actual filtered search
+        // For now, return a basic implementation that gets all invoices for the business
+        // In a real implementation, this would use the searchQuery object to build dynamic queries
+        
+        // This is a placeholder implementation
+        // The actual implementation would parse the searchQuery and build appropriate JPA queries
+        Page<InvoiceEntity> entityPage = invoiceJpaRepository.findAll(pageable);
+        
+        return entityPage.map(this::mapToDomain);
     }
     
     // Mapping methods

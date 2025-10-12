@@ -21,6 +21,8 @@ public interface InvoiceUseCase {
     
     List<InvoiceResponse> getInvoicesByClient(UUID businessId, UUID clientId);
     
+    PaginatedInvoiceResponse searchInvoices(UUID businessId, InvoiceSearchFilters filters);
+    
     InvoiceResponse updateInvoice(UUID invoiceId, UUID businessId, UpdateInvoiceRequest request);
     
     void deleteInvoice(UUID invoiceId, UUID businessId);
@@ -59,4 +61,9 @@ public interface InvoiceUseCase {
     List<InvoiceResponse> getOverdueInvoices(UUID businessId);
     
     List<InvoiceResponse> getInvoicesDueSoon(UUID businessId, int daysAhead);
+    
+    // Debug methods
+    long getTotalInvoiceCount();
+    
+    long getInvoiceCountByBusinessId(UUID businessId);
 }

@@ -16,7 +16,6 @@ import com.bizsecure.portal.websocket.service.WebSocketService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -113,6 +112,86 @@ public class InvoiceApplicationService implements InvoiceUseCase {
         return invoices.stream()
             .map(this::mapToInvoiceResponse)
             .collect(Collectors.toList());
+    }
+    
+    @Override
+    @Transactional(readOnly = true)
+    public PaginatedInvoiceResponse searchInvoices(UUID businessId, InvoiceSearchFilters filters) {
+        // For now, implement a basic search that delegates to the repository
+        // In a full implementation, this would use a more sophisticated search service
+        
+        // Set default pagination if not provided
+        int page = filters.getPage() != null ? filters.getPage() : 1;
+        int limit = filters.getLimit() != null ? filters.getLimit() : 20;
+        // TODO: Implement sorting logic using sortBy and sortOrder
+        // String sortBy = filters.getSortBy() != null ? filters.getSortBy() : "createdAt";
+        // String sortOrder = filters.getSortOrder() != null ? filters.getSortOrder() : "desc";
+        
+        // TODO: Implement comprehensive search logic
+        // This would involve:
+        // 1. Building dynamic queries based on filters
+        // 2. Applying pagination
+        // 3. Sorting
+        // 4. Calculating statistics
+        
+        // For now, return a basic implementation
+        List<Invoice> allInvoices = invoiceRepository.findByBusinessId(businessId);
+        
+        // Apply basic filtering (simplified implementation)
+        List<Invoice> filteredInvoices = allInvoices.stream()
+            .filter(invoice -> {
+                // Apply status filter
+                if (filters.getStatus() != null && !filters.getStatus().isEmpty()) {
+                    return filters.getStatus().contains(invoice.getStatus().getCode());
+                }
+                return true;
+            })
+            .filter(invoice -> {
+                // Apply client filter
+                if (filters.getClientId() != null && !filters.getClientId().isEmpty()) {
+                    return filters.getClientId().contains(invoice.getClientId());
+                }
+                return true;
+            })
+            .filter(invoice -> {
+                // Apply global search
+                if (filters.getGlobalSearch() != null && !filters.getGlobalSearch().trim().isEmpty()) {
+                    String searchTerm = filters.getGlobalSearch().toLowerCase();
+                    return invoice.getInvoiceNumber().getValue().toLowerCase().contains(searchTerm) ||
+                           invoice.getNotes() != null && invoice.getNotes().toLowerCase().contains(searchTerm);
+                }
+                return true;
+            })
+            .collect(Collectors.toList());
+        
+        // Apply pagination
+        int total = filteredInvoices.size();
+        // int totalPages = (int) Math.ceil((double) total / limit); // TODO: Use in pagination info
+        int startIndex = (page - 1) * limit;
+        int endIndex = Math.min(startIndex + limit, total);
+        
+        List<Invoice> paginatedInvoices = filteredInvoices.subList(startIndex, endIndex);
+        
+        // Convert to response DTOs
+        List<EnhancedInvoiceResponse> invoiceResponses = paginatedInvoices.stream()
+            .map(this::mapToEnhancedInvoiceResponse)
+            .collect(Collectors.toList());
+        
+        // Create pagination info
+        PaginatedInvoiceResponse.PaginationInfo paginationInfo = 
+            new PaginatedInvoiceResponse.PaginationInfo(page, limit, (long) total);
+        
+        // Create statistics (simplified)
+        PaginatedInvoiceResponse.InvoiceStats stats = new PaginatedInvoiceResponse.InvoiceStats();
+        stats.setTotal((long) total);
+        stats.setDraft((long) filteredInvoices.stream().filter(i -> i.getStatus() == InvoiceStatus.DRAFT).count());
+        stats.setSent((long) filteredInvoices.stream().filter(i -> i.getStatus() == InvoiceStatus.SENT).count());
+        stats.setPaid((long) filteredInvoices.stream().filter(i -> i.getStatus() == InvoiceStatus.PAID).count());
+        stats.setOverdue((long) filteredInvoices.stream().filter(i -> i.getStatus() == InvoiceStatus.OVERDUE).count());
+        stats.setCancelled((long) filteredInvoices.stream().filter(i -> i.getStatus() == InvoiceStatus.CANCELLED).count());
+        stats.setArchived((long) filteredInvoices.stream().filter(i -> i.getStatus() == InvoiceStatus.ARCHIVED).count());
+        
+        return new PaginatedInvoiceResponse(invoiceResponses, paginationInfo, stats);
     }
     
     @Override
@@ -570,5 +649,56 @@ public class InvoiceApplicationService implements InvoiceUseCase {
         response.setRecent(payment.isRecent());
         response.setOverdue(payment.isOverdue());
         return response;
+    }
+    
+    private EnhancedInvoiceResponse mapToEnhancedInvoiceResponse(Invoice invoice) {
+        EnhancedInvoiceResponse response = new EnhancedInvoiceResponse();
+        response.setId(invoice.getId());
+        response.setInvoiceNumber(invoice.getInvoiceNumber().getValue());
+        response.setClientId(invoice.getClientId());
+        response.setIssueDate(invoice.getIssueDate());
+        response.setDueDate(invoice.getDueDate());
+        response.setCreatedAt(invoice.getCreatedAt());
+        response.setUpdatedAt(invoice.getUpdatedAt());
+        response.setStatus(invoice.getStatus().getCode());
+        response.setSubtotal(invoice.getSubtotal().getAmount());
+        response.setTotalVat(invoice.getTotalVat().getAmount());
+        response.setTotalAmount(invoice.getTotalAmount().getAmount());
+        response.setPaidAmount(invoice.getPaidAmount().getAmount());
+        response.setRemainingAmount(invoice.getRemainingAmount().getAmount());
+        response.setPaymentTerms(invoice.getPaymentTerms());
+        response.setNotes(invoice.getNotes());
+        response.setQuoteId(invoice.getQuoteId());
+        response.setBusinessId(invoice.getBusinessId());
+        response.setItemCount(invoice.getItems().size());
+        
+        // Map items
+        response.setItems(invoice.getItems().stream()
+            .map(this::mapToInvoiceItemResponse)
+            .collect(Collectors.toList()));
+        
+        // Map payments
+        response.setPayments(invoice.getPayments().stream()
+            .map(this::mapToPaymentResponse)
+            .collect(Collectors.toList()));
+        
+        // Set default values for new fields (these would be populated from the enhanced entity)
+        response.setPriority("medium"); // Default priority
+        response.setCurrency("EUR"); // Default currency
+        response.setVersion(1); // Default version
+        
+        return response;
+    }
+    
+    @Override
+    @Transactional(readOnly = true)
+    public long getTotalInvoiceCount() {
+        return invoiceRepository.count();
+    }
+    
+    @Override
+    @Transactional(readOnly = true)
+    public long getInvoiceCountByBusinessId(UUID businessId) {
+        return invoiceRepository.countByBusinessId(businessId);
     }
 }

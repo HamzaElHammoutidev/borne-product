@@ -2,6 +2,7 @@ package com.bizsecure.portal.module.auth.application.service;
 
 import com.bizsecure.portal.module.auth.application.dto.ChangePasswordRequest;
 import com.bizsecure.portal.module.auth.application.dto.UpdateProfileRequest;
+import com.bizsecure.portal.module.auth.application.dto.AdminPasswordResetRequest;
 import com.bizsecure.portal.module.auth.application.port.primary.ProfileUseCase;
 import com.bizsecure.portal.module.auth.application.port.secondary.UserRepositoryPort;
 import com.bizsecure.portal.module.auth.domain.entity.User;
@@ -109,7 +110,7 @@ public class ProfileApplicationService implements ProfileUseCase {
     public void deleteProfile(UUID userId) {
         logger.info("Deleting profile for user: {}", userId);
         
-        User user = userRepository.findById(userId)
+        userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
         
         userRepository.deleteById(userId);
@@ -147,10 +148,78 @@ public class ProfileApplicationService implements ProfileUseCase {
     public void deleteUserById(UUID userId) {
         logger.info("Deleting user by ID: {}", userId);
         
-        User user = userRepository.findById(userId)
+        userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
         
         userRepository.deleteById(userId);
         logger.info("User deleted successfully: {}", userId);
+    }
+    
+    @Override
+    public void activateUser(UUID userId) {
+        logger.info("Activating user: {}", userId);
+        
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+        
+        user.activate();
+        userRepository.save(user);
+        logger.info("User activated successfully: {}", userId);
+    }
+    
+    @Override
+    public void deactivateUser(UUID userId) {
+        logger.info("Deactivating user: {}", userId);
+        
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+        
+        user.deactivate();
+        userRepository.save(user);
+        logger.info("User deactivated successfully: {}", userId);
+    }
+    
+    @Override
+    public void lockUser(UUID userId) {
+        logger.info("Locking user: {}", userId);
+        
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+        
+        user.lock();
+        userRepository.save(user);
+        logger.info("User locked successfully: {}", userId);
+    }
+    
+    @Override
+    public void unlockUser(UUID userId) {
+        logger.info("Unlocking user: {}", userId);
+        
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+        
+        user.unlock();
+        userRepository.save(user);
+        logger.info("User unlocked successfully: {}", userId);
+    }
+    
+    @Override
+    public void adminResetPassword(UUID userId, AdminPasswordResetRequest request) {
+        logger.info("Admin password reset for user: {}", userId);
+        
+        // Validate password confirmation
+        if (!request.getNewPassword().equals(request.getConfirmPassword())) {
+            throw new IllegalArgumentException("New password and confirmation do not match");
+        }
+        
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+        
+        // Update password
+        Password newPassword = new Password(request.getNewPassword());
+        user.updatePassword(newPassword);
+        
+        userRepository.save(user);
+        logger.info("Admin password reset successfully for user: {}", userId);
     }
 }

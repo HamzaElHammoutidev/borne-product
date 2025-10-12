@@ -13,7 +13,8 @@ import {
   Building2,
   UserCog,
   Hash,
-  User
+  User,
+  Package
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useTranslation } from '@/context/TranslationContext';
@@ -43,6 +44,8 @@ const DashboardLayout: React.FC<DashboardLayoutProps> = ({ children }) => {
   const navigation = [
     { name: t('common.dashboard'), href: '/dashboard', icon: LayoutDashboard },
     { name: t('common.clients'), href: '/clients', icon: Users },
+    { name: t('common.products'), href: '/products', icon: Package },
+    { name: 'Inventory', href: '/inventory', icon: Package },
     { name: t('common.quotes'), href: '/quotes', icon: FileText },
     { name: t('common.invoices'), href: '/invoices', icon: Receipt },
     { name: t('common.numbering'), href: '/sequential-numbering', icon: Hash },

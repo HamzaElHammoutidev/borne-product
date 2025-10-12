@@ -505,7 +505,7 @@ export const useClient = (id: string) => {
 /**
  * Enhanced hook for client statistics with better caching
  */
-export const useClientStats = (enterpriseId?: string) => {
+export const useClientStats = (enterpriseId?: string, options: { enabled?: boolean } = {}) => {
   return useQuery({
     queryKey: QUERY_KEYS.stats(enterpriseId),
     queryFn: async () => {
@@ -537,6 +537,7 @@ export const useClientStats = (enterpriseId?: string) => {
     staleTime: CACHE_TIMES.STALE_TIMES.CLIENT_STATS,
     gcTime: CACHE_TIMES.GC_TIMES.CLIENT_STATS,
     ...RETRY_CONFIG,
+    enabled: options.enabled !== false, // Allow explicit disable
     // Refetch on window focus for fresh data
     refetchOnWindowFocus: true,
   });
@@ -625,8 +626,9 @@ export const useBulkClientOperations = () => {
       return { previousClients, optimisticClients };
     },
     onSuccess: (result, variables, context) => {
+      const successCount = Array.isArray(result) ? result.length : (result as any).success || 0;
       toast.success('Bulk create completed', {
-        description: `Successfully created ${result.success} clients.`
+        description: `Successfully created ${successCount} clients.`
       });
       
       queryClient.invalidateQueries({ queryKey: QUERY_KEYS.lists() });
@@ -673,8 +675,9 @@ export const useBulkClientOperations = () => {
       return { previousClients };
     },
     onSuccess: (result, variables, context) => {
+      const successCount = Array.isArray(result) ? result.length : (result as any).success || 0;
       toast.success('Bulk update completed', {
-        description: `Successfully updated ${result.success} clients.`
+        description: `Successfully updated ${successCount} clients.`
       });
       
       queryClient.invalidateQueries({ queryKey: QUERY_KEYS.lists() });
@@ -801,6 +804,165 @@ export const useClientExport = () => {
 };
 
 /**
+ * Enhanced hook for enterprise-specific client management (superadmin only)
+ */
+export const useEnterpriseClients = (
+  enterpriseId: string,
+  options: ClientQueryParams & { enabled?: boolean } = {}
+) => {
+  const queryClient = useQueryClient();
+  
+  // Extract enabled flag and params
+  const { enabled, ...params } = options;
+  
+  // Enterprise clients query with enhanced caching
+  const enterpriseClientsQuery = useQuery({
+    queryKey: [...QUERY_KEYS.lists(), 'enterprise', enterpriseId, params],
+    queryFn: async (): Promise<PaginatedResponse<Client>> => {
+      try {
+        if (!enterpriseId || enterpriseId.trim().length === 0) {
+          throw new Error('Enterprise ID is required for enterprise client queries');
+        }
+
+        const response = await encryptedClientService.getClientsByEnterprise(enterpriseId, params);
+        
+        // Enhanced caching strategy for enterprise-specific data
+        const cacheKey = `enterprise_clients_${enterpriseId}_${JSON.stringify(params)}`;
+        storage.setItem(cacheKey, response.data, { 
+          encrypt: true, 
+          expiry: CACHE_TIMES.STORAGE_EXPIRY.CLIENT_DATA
+        });
+        
+        // Cache individual clients for faster detail access
+        response.data.forEach(client => {
+          storage.setItem(STORAGE_KEYS.clientDetail(client.id), client, { 
+            encrypt: true,
+            expiry: CACHE_TIMES.STORAGE_EXPIRY.CLIENT_DATA
+          });
+        });
+        
+        // Track cache performance
+        CACHE_METRICS.trackCacheHit(cacheKey, 'network');
+        
+        return response;
+      } catch (error) {
+        console.error(`Error fetching enterprise clients for ${enterpriseId}:`, error);
+        
+        // Enhanced fallback strategy for enterprise data
+        const cacheKey = `enterprise_clients_${enterpriseId}_${JSON.stringify(params)}`;
+        const cachedClients = storage.getItem<Client[]>(cacheKey, { encrypt: true });
+        
+        if (cachedClients) {
+          console.log(`Using cached enterprise clients for ${enterpriseId} due to fetch error`);
+          CACHE_METRICS.trackCacheHit(cacheKey, 'storage');
+          return {
+            data: cachedClients,
+            pagination: {
+              page: params.page || 1,
+              limit: params.limit || 20,
+              total: cachedClients.length,
+              totalPages: 1,
+              hasNext: false,
+              hasPrevious: false,
+            },
+          };
+        }
+        
+        // Return empty response as fallback
+        return {
+          data: [],
+          pagination: {
+            page: params.page || 1,
+            limit: params.limit || 20,
+            total: 0,
+            totalPages: 0,
+            hasNext: false,
+            hasPrevious: false,
+          },
+        };
+      }
+    },
+    staleTime: CACHE_TIMES.STALE_TIMES.CLIENT_LIST,
+    gcTime: CACHE_TIMES.GC_TIMES.CLIENT_LIST,
+    ...RETRY_CONFIG,
+    // Enable query only if we have a valid enterprise ID and explicit enabled flag
+    enabled: enabled !== false && !!enterpriseId && enterpriseId.trim().length > 0,
+    // Refetch on window focus for fresh data
+    refetchOnWindowFocus: true,
+    // Refetch on reconnect
+    refetchOnReconnect: true,
+  });
+
+  // Enterprise-specific client statistics
+  const enterpriseStatsQuery = useQuery({
+    queryKey: [...QUERY_KEYS.stats(), 'enterprise', enterpriseId],
+    queryFn: async () => {
+      try {
+        const stats = await encryptedClientService.getClientStats();
+        
+        // Cache stats for offline access
+        const cacheKey = `enterprise_client_stats_${enterpriseId}`;
+        storage.setItem(cacheKey, stats, { 
+          encrypt: true,
+          expiry: 1000 * 60 * 60 * 24 // 24 hours
+        });
+        
+        return stats;
+      } catch (error) {
+        console.error(`Error fetching enterprise client stats for ${enterpriseId}:`, error);
+        
+        // Try to get from cache in case of error
+        const cacheKey = `enterprise_client_stats_${enterpriseId}`;
+        const cachedStats = storage.getItem<ClientStats>(cacheKey, { encrypt: true });
+        if (cachedStats) {
+          console.log(`Using cached enterprise client stats for ${enterpriseId} due to fetch error`);
+          return cachedStats;
+        }
+        
+        throw error;
+      }
+    },
+    staleTime: CACHE_TIMES.STALE_TIMES.CLIENT_STATS,
+    gcTime: CACHE_TIMES.GC_TIMES.CLIENT_STATS,
+    ...RETRY_CONFIG,
+    enabled: enabled !== false && !!enterpriseId && enterpriseId.trim().length > 0,
+    refetchOnWindowFocus: true,
+  });
+
+  // Invalidate enterprise-specific queries
+  const invalidateEnterpriseQueries = useCallback(() => {
+    queryClient.invalidateQueries({ 
+      queryKey: [...QUERY_KEYS.lists(), 'enterprise', enterpriseId] 
+    });
+    queryClient.invalidateQueries({ 
+      queryKey: [...QUERY_KEYS.stats(), 'enterprise', enterpriseId] 
+    });
+  }, [queryClient, enterpriseId]);
+
+  return {
+    // Queries
+    enterpriseClientsQuery,
+    enterpriseStatsQuery,
+    
+    // Data accessors
+    clients: enterpriseClientsQuery.data?.data || [],
+    pagination: enterpriseClientsQuery.data?.pagination,
+    stats: enterpriseStatsQuery.data,
+    
+    // Loading states
+    isLoading: enterpriseClientsQuery.isLoading,
+    isStatsLoading: enterpriseStatsQuery.isLoading,
+    isError: enterpriseClientsQuery.isError || enterpriseStatsQuery.isError,
+    error: enterpriseClientsQuery.error || enterpriseStatsQuery.error,
+    
+    // Actions
+    refetch: enterpriseClientsQuery.refetch,
+    refetchStats: enterpriseStatsQuery.refetch,
+    invalidateEnterpriseQueries,
+  };
+};
+
+/**
  * Cache management utilities
  */
 export const useClientCacheManagement = () => {
@@ -908,5 +1070,56 @@ export const useClientCacheManagement = () => {
     clearAllCache,
     clearExpiredCache,
     getCacheStats,
+  };
+};
+
+/**
+ * Hook for advanced client filtering with pagination (NEW - Phase 6)
+ * Uses the POST /filter endpoint for complex queries
+ */
+export const useClientFilter = (filterRequest: {
+  page?: number;
+  size?: number;
+  sortBy?: string;
+  sortDirection?: 'asc' | 'desc';
+  clientType?: string;
+  industry?: string;
+  tags?: string[];
+  minBalance?: number;
+  maxBalance?: number;
+  searchQuery?: string;
+  includeInactive?: boolean;
+} = {}, options: { enabled?: boolean } = {}) => {
+  const queryClient = useQueryClient();
+  
+  const filterQuery = useQuery({
+    queryKey: [...QUERY_KEYS.lists(), 'filter', filterRequest],
+    queryFn: () => clientService.filterClients(filterRequest),
+    staleTime: CACHE_TIMES.STALE_TIMES.CLIENT_LIST,
+    gcTime: CACHE_TIMES.GC_TIMES.CLIENT_LIST,
+    ...RETRY_CONFIG,
+    enabled: options.enabled !== false,
+    refetchOnWindowFocus: false, // Don't refetch on focus for filtered results
+  });
+  
+  return {
+    // Data
+    clients: filterQuery.data?.content || [],
+    pageNumber: filterQuery.data?.pageNumber || 0,
+    pageSize: filterQuery.data?.pageSize || 20,
+    totalElements: filterQuery.data?.totalElements || 0,
+    totalPages: filterQuery.data?.totalPages || 0,
+    first: filterQuery.data?.first || true,
+    last: filterQuery.data?.last || false,
+    hasNext: filterQuery.data?.hasNext || false,
+    hasPrevious: filterQuery.data?.hasPrevious || false,
+    
+    // States
+    isLoading: filterQuery.isLoading,
+    isError: filterQuery.isError,
+    error: filterQuery.error,
+    
+    // Actions
+    refetch: filterQuery.refetch,
   };
 }; 

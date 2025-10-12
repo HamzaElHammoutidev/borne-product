@@ -51,8 +51,8 @@ export const useClients = () => {
   return {
     ...context,
     // Provide properties expected by components using the old API
-    clients: context.clientsQuery.data || [],
-    isLoading: context.clientsQuery.isLoading,
+    clients: context.clientsQuery?.data || [],
+    isLoading: context.clientsQuery?.isLoading || false,
     // Map functions to match old API expectations
     addClient: async (client: CreateClientInput): Promise<Client> => {
       const result = await context.createClient(client);
@@ -75,7 +75,7 @@ export const useClients = () => {
       }
     },
     refreshClients: async (): Promise<void> => {
-      await context.clientsQuery.refetch();
+      await context.clientsQuery?.refetch();
     }
   };
 };

@@ -217,10 +217,13 @@ public class Invoice {
     }
 
     public int getDaysOverdue() {
-        if (!isOverdue()) {
+        if (!isOverdue() && status != InvoiceStatus.OVERDUE) {
             return 0;
         }
-        return (int) (LocalDate.now().toEpochDay() - dueDate.toEpochDay());
+        if (dueDate != null && dueDate.isBefore(LocalDate.now())) {
+            return (int) (LocalDate.now().toEpochDay() - dueDate.toEpochDay());
+        }
+        return 0;
     }
 
     private void recalculateTotals() {
@@ -249,7 +252,7 @@ public class Invoice {
         if (status == InvoiceStatus.SENT || status == InvoiceStatus.OVERDUE) {
             if (isFullyPaid()) {
                 status = InvoiceStatus.PAID;
-            } else if (isOverdue()) {
+            } else if (dueDate != null && dueDate.isBefore(LocalDate.now())) {
                 status = InvoiceStatus.OVERDUE;
             }
         }

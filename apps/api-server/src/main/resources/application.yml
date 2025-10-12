@@ -6,7 +6,7 @@ spring:
     active: dev
   
   datasource:
-    url: jdbc:h2:mem:testdb
+    url: jdbc:h2:file:./data/bizsecure-db;DB_CLOSE_ON_EXIT=FALSE;DB_CLOSE_DELAY=-1
     username: sa
     password: 
     driver-class-name: org.h2.Driver
@@ -15,16 +15,28 @@ spring:
     
   jpa:
     hibernate:
-      ddl-auto: create-drop
+      ddl-auto: update
     show-sql: true
     properties:
       hibernate:
         dialect: org.hibernate.dialect.H2Dialect
         format_sql: true
     open-in-view: false
+    defer-datasource-initialization: true
     
   flyway:
-    enabled: false
+    enabled: true
+    baseline-on-migrate: true
+    locations: classpath:db/migration
+    validate-on-migrate: false
+    
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:schema.sql,classpath:db-init-idempotency.sql
+      data-locations: classpath:data.sql
+      # Schema will be executed, then data.sql after schema creation
+      continue-on-error: true
     
   servlet:
     multipart:

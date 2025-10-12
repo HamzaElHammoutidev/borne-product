@@ -4,7 +4,7 @@
 
 -- First, add new columns to existing numbering_sequences table
 ALTER TABLE numbering_sequences 
-ADD COLUMN IF NOT EXISTS year INTEGER NOT NULL DEFAULT EXTRACT(YEAR FROM CURRENT_DATE),
+ADD COLUMN IF NOT EXISTS sequence_year INTEGER NOT NULL DEFAULT EXTRACT(YEAR FROM CURRENT_DATE),
 ADD COLUMN IF NOT EXISTS seq_length INTEGER NOT NULL DEFAULT 5,
 ADD COLUMN IF NOT EXISTS assignment_mode VARCHAR(20) NOT NULL DEFAULT 'ON_ISSUE' CHECK (assignment_mode IN ('ON_ISSUE', 'ON_RESERVE')),
 ADD COLUMN IF NOT EXISTS annual_reset BOOLEAN NOT NULL DEFAULT true,
@@ -25,7 +25,7 @@ DROP CONSTRAINT IF EXISTS uk_numbering_sequences_business_type;
 
 ALTER TABLE numbering_sequences 
 ADD CONSTRAINT uk_numbering_sequences_business_type_year_prefix 
-UNIQUE (business_id, sequence_type, year, prefix);
+UNIQUE (business_id, sequence_type, sequence_year, prefix);
 
 -- Add foreign key for updated_by
 ALTER TABLE numbering_sequences 
@@ -37,7 +37,7 @@ CREATE TABLE IF NOT EXISTS document_numbers (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     business_id UUID NOT NULL,
     doc_type VARCHAR(20) NOT NULL CHECK (doc_type IN ('quote', 'invoice', 'credit_note')),
-    year INTEGER NOT NULL,
+    doc_year INTEGER NOT NULL,
     prefix VARCHAR(10) NOT NULL,
     seq INTEGER NOT NULL,
     number VARCHAR(50) NOT NULL,
@@ -146,7 +146,7 @@ COMMENT ON TABLE numbering_sequences IS 'Enhanced numbering sequences with year-
 COMMENT ON TABLE document_numbers IS 'Tracks all issued document numbers with full audit trail';
 COMMENT ON TABLE numbering_audit IS 'Complete audit trail for all numbering system activities';
 
-COMMENT ON COLUMN numbering_sequences.year IS 'Year for year-based numbering (e.g., 2025)';
+COMMENT ON COLUMN numbering_sequences.sequence_year IS 'Year for year-based numbering (e.g., 2025)';
 COMMENT ON COLUMN numbering_sequences.seq_length IS 'Length of sequence number (e.g., 5 for 00001)';
 COMMENT ON COLUMN numbering_sequences.assignment_mode IS 'When to assign numbers: ON_ISSUE or ON_RESERVE';
 COMMENT ON COLUMN numbering_sequences.annual_reset IS 'Whether to reset sequence annually';

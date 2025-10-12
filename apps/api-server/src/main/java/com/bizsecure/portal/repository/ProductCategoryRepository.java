@@ -49,4 +49,28 @@ public interface ProductCategoryRepository extends JpaRepository<ProductCategory
      */
     @Query("DELETE FROM ProductCategory pc WHERE pc.businessId = :businessId")
     void deleteByBusinessId(@Param("businessId") UUID businessId);
+    
+    /**
+     * Find category by ID and business ID
+     */
+    @Query("SELECT pc FROM ProductCategory pc WHERE pc.id = :id AND pc.businessId = :businessId")
+    Optional<ProductCategory> findByIdAndBusinessId(@Param("id") UUID id, @Param("businessId") UUID businessId);
+    
+    /**
+     * Find category by business ID and code
+     */
+    @Query("SELECT pc FROM ProductCategory pc WHERE pc.businessId = :businessId AND pc.code = :code")
+    Optional<ProductCategory> findByBusinessIdAndCode(@Param("businessId") UUID businessId, @Param("code") String code);
+    
+    /**
+     * Find categories by business ID and parent ID
+     */
+    @Query("SELECT pc FROM ProductCategory pc WHERE pc.businessId = :businessId AND pc.parentId = :parentId ORDER BY pc.sortOrder, pc.name")
+    List<ProductCategory> findByBusinessIdAndParentId(@Param("businessId") UUID businessId, @Param("parentId") UUID parentId);
+    
+    /**
+     * Find categories by business ID ordered by sort order and name (with pagination)
+     */
+    @Query("SELECT pc FROM ProductCategory pc WHERE pc.businessId = :businessId ORDER BY pc.sortOrder ASC, pc.name ASC")
+    org.springframework.data.domain.Page<ProductCategory> findByBusinessIdOrderBySortOrderAscNameAsc(@Param("businessId") UUID businessId, org.springframework.data.domain.Pageable pageable);
 }

@@ -25,6 +25,7 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
@@ -45,6 +46,12 @@ public class AuthApplicationServiceTest {
     @BeforeEach
     void setUp() {
         authService = new AuthApplicationService(userRepository, jwtService, validationService);
+        
+        // Setup default ValidationService mock behavior
+        ValidationService.ValidationResult validResult = new ValidationService.ValidationResult(true, null);
+        when(validationService.validateEmail(anyString(), anyString())).thenReturn(validResult);
+        when(validationService.validatePassword(anyString(), anyString())).thenReturn(validResult);
+        when(validationService.validateName(anyString(), anyString())).thenReturn(validResult);
     }
 
     @Test

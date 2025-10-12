@@ -1,7 +1,7 @@
 package com.bizsecure.portal.security;
 
 import com.bizsecure.portal.entity.NumberingSequence;
-import com.bizsecure.portal.entity.User;
+import com.bizsecure.portal.module.auth.infrastructure.persistence.entity.UserEntity;
 import com.bizsecure.portal.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -97,7 +97,7 @@ public class NumberingSecurityService {
             }
             
             String username = authentication.getName();
-            User user = userRepository.findByEmail(username)
+            UserEntity user = userRepository.findByEmail(username)
                 .orElseThrow(() -> new SecurityException("User not found: " + username));
             
             return hasPermission(user, permission);
@@ -111,7 +111,7 @@ public class NumberingSecurityService {
     /**
      * Check if a user has a specific permission
      */
-    public boolean hasPermission(User user, NumberingPermission permission) {
+    public boolean hasPermission(UserEntity user, NumberingPermission permission) {
         if (user == null) {
             return false;
         }
@@ -131,7 +131,7 @@ public class NumberingSecurityService {
             }
             
             String username = authentication.getName();
-            User user = userRepository.findByEmail(username)
+            UserEntity user = userRepository.findByEmail(username)
                 .orElseThrow(() -> new SecurityException("User not found: " + username));
             
             return canAccessBusiness(user, businessId);
@@ -145,7 +145,7 @@ public class NumberingSecurityService {
     /**
      * Check if a user can access a specific business
      */
-    public boolean canAccessBusiness(User user, UUID businessId) {
+    public boolean canAccessBusiness(UserEntity user, UUID businessId) {
         if (user == null || businessId == null) {
             return false;
         }
@@ -170,7 +170,7 @@ public class NumberingSecurityService {
             }
             
             String username = authentication.getName();
-            User user = userRepository.findByEmail(username)
+            UserEntity user = userRepository.findByEmail(username)
                 .orElseThrow(() -> new SecurityException("User not found: " + username));
             
             return canAccessSequence(user, sequence);
@@ -184,7 +184,7 @@ public class NumberingSecurityService {
     /**
      * Check if a user can access a sequence
      */
-    public boolean canAccessSequence(User user, NumberingSequence sequence) {
+    public boolean canAccessSequence(UserEntity user, NumberingSequence sequence) {
         if (user == null || sequence == null) {
             return false;
         }
@@ -203,7 +203,7 @@ public class NumberingSecurityService {
             }
             
             String username = authentication.getName();
-            User user = userRepository.findByEmail(username)
+            UserEntity user = userRepository.findByEmail(username)
                 .orElseThrow(() -> new SecurityException("User not found: " + username));
             
             return getUserNumberingRole(user);
@@ -217,7 +217,7 @@ public class NumberingSecurityService {
     /**
      * Get a user's numbering role based on their system role
      */
-    public NumberingRole getUserNumberingRole(User user) {
+    public NumberingRole getUserNumberingRole(UserEntity user) {
         if (user == null) {
             return NumberingRole.VIEWER;
         }
@@ -296,7 +296,7 @@ public class NumberingSecurityService {
     /**
      * Check if user is super admin
      */
-    public boolean isSuperAdmin(User user) {
+    public boolean isSuperAdmin(UserEntity user) {
         return user != null && "superadmin".equalsIgnoreCase(user.getRole());
     }
     
@@ -311,7 +311,7 @@ public class NumberingSecurityService {
             }
             
             String username = authentication.getName();
-            User user = userRepository.findByEmail(username)
+            UserEntity user = userRepository.findByEmail(username)
                 .orElseThrow(() -> new SecurityException("User not found: " + username));
             
             return isSuperAdmin(user);
@@ -333,7 +333,7 @@ public class NumberingSecurityService {
             }
             
             String username = authentication.getName();
-            User user = userRepository.findByEmail(username)
+            UserEntity user = userRepository.findByEmail(username)
                 .orElseThrow(() -> new SecurityException("User not found: " + username));
             
             // Super admin can operate without business context
@@ -376,3 +376,4 @@ public class NumberingSecurityService {
         }
     }
 }
+

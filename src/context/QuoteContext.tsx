@@ -1,7 +1,9 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { useClient } from './ClientContext';
 import { useNumbering } from './NumberingContext';
+import { quoteDataService } from '@/services/dataService';
+import { useInvalidateData } from '@/hooks/useOptimizedData';
 
 export interface QuoteItem {
   id: string;
@@ -32,6 +34,7 @@ interface QuoteContextType {
   updateQuote: (id: string, quote: Partial<Omit<Quote, 'id' | 'number' | 'createdAt'>>) => Promise<Quote>;
   deleteQuote: (id: string) => Promise<void>;
   getQuoteById: (id: string) => Quote | undefined;
+  loadQuotes: () => void;
 }
 
 const QuoteContext = createContext<QuoteContextType | undefined>(undefined);
@@ -40,26 +43,24 @@ export const QuoteProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const { toast } = useToast();
   const { generateNumber } = useNumbering();
   const [quotes, setQuotes] = useState<Quote[]>([]);
+  const [isInitialized, setIsInitialized] = useState(false);
+  const { invalidateQuotes } = useInvalidateData();
   
-  useEffect(() => {
-    const storedQuotes = localStorage.getItem('quotes');
-    if (storedQuotes) {
-      try {
-        const parsedQuotes = JSON.parse(storedQuotes, (key, value) => {
-          if (key === 'createdAt') return new Date(value);
-          return value;
-        });
-        setQuotes(parsedQuotes);
-      } catch (error) {
-        console.error('Error parsing quotes from localStorage:', error);
-        setQuotes([]);
-      }
+  // Lazy load quotes only when explicitly called
+  const loadQuotes = useCallback(() => {
+    if (isInitialized) {
+      return;
     }
-  }, []);
-  
-  useEffect(() => {
-    localStorage.setItem('quotes', JSON.stringify(quotes));
-  }, [quotes]);
+    
+    try {
+      const storedQuotes = quoteDataService.getAll();
+      setQuotes(storedQuotes);
+      setIsInitialized(true);
+    } catch (error) {
+      console.error('Error loading quotes:', error);
+      setQuotes([]);
+    }
+  }, [isInitialized]);
 
   const addQuote = async (quoteData: Omit<Quote, 'id' | 'number' | 'createdAt'>): Promise<Quote> => {
     try {
@@ -73,7 +74,14 @@ export const QuoteProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         description: quoteData.description || "",
       };
       
-      setQuotes(prev => [...prev, newQuote]);
+      const updatedQuotes = [...quotes, newQuote];
+      setQuotes(updatedQuotes);
+      
+      // Persist to storage
+      quoteDataService.save(updatedQuotes);
+      
+      // Invalidate React Query cache
+      invalidateQuotes();
       
       toast({
         title: "Devis créé",
@@ -97,21 +105,25 @@ export const QuoteProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     quoteData: Partial<Omit<Quote, 'id' | 'number' | 'createdAt'>>
   ): Promise<Quote> => {
     try {
-      let updatedQuote: Quote | undefined;
+      const currentQuotes = isInitialized ? quotes : quoteDataService.getAll();
+      const existingQuote = currentQuotes.find(q => q.id === id);
       
-      setQuotes(prev => 
-        prev.map(quote => {
-          if (quote.id === id) {
-            updatedQuote = { ...quote, ...quoteData };
-            return updatedQuote;
-          }
-          return quote;
-        })
-      );
-      
-      if (!updatedQuote) {
+      if (!existingQuote) {
         throw new Error('Quote not found');
       }
+      
+      const updatedQuote = { ...existingQuote, ...quoteData };
+      const updatedQuotes = currentQuotes.map(quote => 
+        quote.id === id ? updatedQuote : quote
+      );
+      
+      setQuotes(updatedQuotes);
+      
+      // Persist to storage
+      quoteDataService.save(updatedQuotes);
+      
+      // Invalidate React Query cache
+      invalidateQuotes();
       
       toast({
         title: "Devis mis à jour",
@@ -132,13 +144,21 @@ export const QuoteProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const deleteQuote = async (id: string): Promise<void> => {
     try {
-      const quoteToDelete = quotes.find(quote => quote.id === id);
+      const currentQuotes = isInitialized ? quotes : quoteDataService.getAll();
+      const quoteToDelete = currentQuotes.find(quote => quote.id === id);
       
       if (!quoteToDelete) {
         throw new Error('Quote not found');
       }
       
-      setQuotes(prev => prev.filter(quote => quote.id !== id));
+      const updatedQuotes = currentQuotes.filter(quote => quote.id !== id);
+      setQuotes(updatedQuotes);
+      
+      // Persist to storage
+      quoteDataService.save(updatedQuotes);
+      
+      // Invalidate React Query cache
+      invalidateQuotes();
       
       toast({
         title: "Devis supprimé",
@@ -156,7 +176,11 @@ export const QuoteProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   };
 
   const getQuoteById = (id: string): Quote | undefined => {
-    return quotes.find(quote => quote.id === id);
+    // Try memory first, then storage
+    const fromMemory = quotes.find(quote => quote.id === id);
+    if (fromMemory) return fromMemory;
+    
+    return quoteDataService.getById(id);
   };
 
   return (
@@ -166,7 +190,8 @@ export const QuoteProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         addQuote, 
         updateQuote, 
         deleteQuote,
-        getQuoteById
+        getQuoteById,
+        loadQuotes
       }}
     >
       {children}

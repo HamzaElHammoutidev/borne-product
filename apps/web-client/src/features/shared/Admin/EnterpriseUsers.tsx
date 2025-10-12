@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
-import { User, Enterprise } from '@/types/shared';
-import authService from '@/services/authService';
+import { User, Enterprise } from '@/shared/types/shared';
+import userService from '@/shared/services/userService';
+import enterpriseService from '@/shared/services/enterpriseService';
 import { useAuth } from '@/context/AuthProvider';
 import RoleBasedAccess from '@/components/RoleBasedAccess';
 import { Button } from '@/components/ui/button';
@@ -104,17 +105,15 @@ const EnterpriseUsers = () => {
 
       try {
         // Fetch enterprise details
-        const enterpriseData = await authService.getEnterprise(enterpriseId);
+        const enterpriseData = await enterpriseService.getEnterprise(enterpriseId);
         setEnterprise(enterpriseData);
 
         // Fetch users for this enterprise
-        const usersData = await authService.getUsersByEnterprise(enterpriseId);
+        const usersData = await userService.getUsersByBusinessId(enterpriseId);
         setUsers(usersData);
       } catch (error) {
         console.error('Error fetching data:', error);
-        toast('Error', {
-          description: 'Failed to load enterprise data. Please try again.',
-        });
+        toast.error('Failed to load enterprise data. Please try again.');
       } finally {
         setIsLoading(false);
       }
@@ -131,27 +130,23 @@ const EnterpriseUsers = () => {
 
   const onSubmit = async (data: CreateUserFormValues) => {
     if (!enterpriseId) {
-      toast('Error', {
-        description: 'Enterprise ID not found.',
-      });
+      toast.error('Enterprise ID not found.');
       return;
     }
 
     try {
-      await authService.createEnterpriseUser(enterpriseId, {
+      await userService.createUser({
         name: data.name,
         email: data.email,
         password: data.password,
         role: data.role,
-        enterpriseId,
+        businessId: enterpriseId,
       });
       
-      toast('Success', {
-        description: `User ${data.name} created successfully with role ${data.role}.`,
-      });
+      toast.success(`User ${data.name} created successfully with role ${data.role}.`);
       
       // Refresh user list
-      const updatedUsers = await authService.getUsersByEnterprise(enterpriseId);
+      const updatedUsers = await userService.getUsersByBusinessId(enterpriseId);
       setUsers(updatedUsers);
       
       // Close dialog and reset form
@@ -159,27 +154,21 @@ const EnterpriseUsers = () => {
       form.reset();
     } catch (error) {
       console.error('Error creating user:', error);
-      toast('Error', {
-        description: error instanceof Error ? error.message : 'Failed to create user. Please try again.',
-      });
+      toast.error(error instanceof Error ? error.message : 'Failed to create user. Please try again.');
     }
   };
 
   const handleDeleteUser = async (userId: string) => {
     try {
-      await authService.deleteUser(userId);
+      await userService.deleteUser(userId);
       
-      toast('Success', {
-        description: 'User deleted successfully.',
-      });
+      toast.success('User deleted successfully.');
       
       // Update the local state directly instead of fetching again
       setUsers(prevUsers => prevUsers.filter(user => user.id !== userId));
     } catch (error) {
       console.error('Error deleting user:', error);
-      toast('Error', {
-        description: error instanceof Error ? error.message : 'Failed to delete user. Please try again.',
-      });
+      toast.error(error instanceof Error ? error.message : 'Failed to delete user. Please try again.');
     }
   };
 
@@ -194,13 +183,11 @@ const EnterpriseUsers = () => {
     try {
       await transferAdminRights(enterpriseId, adminUser.id, selectedUserId);
       
-      toast('Success', {
-        description: 'Admin rights transferred successfully.',
-      });
+      toast.success('Admin rights transferred successfully.');
       
       // Refresh user list
       if (enterpriseId) {
-        const updatedUsers = await authService.getUsersByEnterprise(enterpriseId);
+        const updatedUsers = await userService.getUsersByBusinessId(enterpriseId);
         setUsers(updatedUsers);
       }
       
@@ -209,9 +196,7 @@ const EnterpriseUsers = () => {
       setSelectedUserId(null);
     } catch (error) {
       console.error('Error transferring admin rights:', error);
-      toast('Error', {
-        description: error instanceof Error ? error.message : 'Failed to transfer admin rights. Please try again.',
-      });
+      toast.error(error instanceof Error ? error.message : 'Failed to transfer admin rights. Please try again.');
     }
   };
 
@@ -251,41 +236,36 @@ const EnterpriseUsers = () => {
 
   if (isLoading) {
     return (
-      <DashboardLayout>
-        <div className="container mx-auto py-6">
-          <div className="flex items-center mb-6">
-            <Button variant="outline" className="mr-2" onClick={() => navigate('/admin/enterprises')}>
-              <ArrowLeft className="mr-2 h-4 w-4" />
-              Back to Enterprises
-            </Button>
-            <h1 className="text-3xl font-bold">Loading...</h1>
-          </div>
+      <div className="container mx-auto py-6">
+        <div className="flex items-center mb-6">
+          <Button variant="outline" className="mr-2" onClick={() => navigate('/admin/enterprises')}>
+            <ArrowLeft className="mr-2 h-4 w-4" />
+            Back to Enterprises
+          </Button>
+          <h1 className="text-3xl font-bold">Loading...</h1>
         </div>
-      </DashboardLayout>
+      </div>
     );
   }
 
   if (!enterprise) {
     return (
-      <DashboardLayout>
-        <div className="container mx-auto py-6">
-          <div className="flex items-center mb-6">
-            <Button variant="outline" className="mr-2" onClick={() => navigate('/admin/enterprises')}>
-              <ArrowLeft className="mr-2 h-4 w-4" />
-              Back to Enterprises
-            </Button>
-            <h1 className="text-3xl font-bold">Enterprise Not Found</h1>
-          </div>
-          <p>The enterprise you are looking for does not exist or you don't have permission to view it.</p>
+      <div className="container mx-auto py-6">
+        <div className="flex items-center mb-6">
+          <Button variant="outline" className="mr-2" onClick={() => navigate('/admin/enterprises')}>
+            <ArrowLeft className="mr-2 h-4 w-4" />
+            Back to Enterprises
+          </Button>
+          <h1 className="text-3xl font-bold">Enterprise Not Found</h1>
         </div>
-      </DashboardLayout>
+        <p>The enterprise you are looking for does not exist or you don't have permission to view it.</p>
+      </div>
     );
   }
 
   return (
-    <DashboardLayout>
-      <RoleBasedAccess allowedRoles={['superadmin']}>
-        <div className="container mx-auto py-6">
+    <RoleBasedAccess allowedRoles={['superadmin']}>
+      <div className="container mx-auto py-6">
           
 
 
@@ -555,8 +535,7 @@ const EnterpriseUsers = () => {
             </DialogContent>
           </Dialog>
         </div>
-      </RoleBasedAccess>
-    </DashboardLayout>
+    </RoleBasedAccess>
   );
 };
 

@@ -9,28 +9,26 @@ public interface BusinessRepositoryPort {
     
     /**
      * Save a business entity
-     * @param business the business to save
-     * @return the saved business
      */
     Business save(Business business);
     
     /**
      * Find business by ID
-     * @param id the business ID
-     * @return the business if found
      */
     Optional<Business> findById(UUID id);
     
     /**
      * Find business by owner ID
-     * @param ownerId the owner user ID
-     * @return the business if found
      */
     Optional<Business> findByOwnerId(UUID ownerId);
     
     /**
+     * Check if business exists by ID
+     */
+    boolean existsById(UUID id);
+    
+    /**
      * Delete business by ID
-     * @param id the business ID
      */
     void deleteById(UUID id);
     

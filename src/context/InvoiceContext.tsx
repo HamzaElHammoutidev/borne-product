@@ -1,7 +1,9 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { useNumbering } from './NumberingContext';
 import { Quote, useQuote } from './QuoteContext';
+import { invoiceDataService } from '@/services/dataService';
+// Removed useInvalidateData import - no API integrations
 
 export interface InvoiceItem {
   id: string;
@@ -40,6 +42,7 @@ interface InvoiceContextType {
   getInvoiceById: (id: string) => Invoice | undefined;
   createInvoiceFromQuote: (quoteId: string, dueDate: string) => Promise<Invoice>;
   addAdvancePayment: (id: string, data: {amount?: number, percent?: number}) => Promise<Invoice>;
+  loadInvoices: () => void;
 }
 
 const InvoiceContext = createContext<InvoiceContextType | undefined>(undefined);
@@ -49,29 +52,23 @@ export const InvoiceProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const { generateNumber } = useNumbering();
   const { getQuoteById, updateQuote } = useQuote();
   const [invoices, setInvoices] = useState<Invoice[]>([]);
+  const [isInitialized, setIsInitialized] = useState(false);
   
-  // Load invoices from localStorage on initial render
-  useEffect(() => {
-    const storedInvoices = localStorage.getItem('invoices');
-    if (storedInvoices) {
-      try {
-        // Parse dates properly
-        const parsedInvoices = JSON.parse(storedInvoices, (key, value) => {
-          if (key === 'createdAt') return new Date(value);
-          return value;
-        });
-        setInvoices(parsedInvoices);
-      } catch (error) {
-        console.error('Error parsing invoices from localStorage:', error);
-        setInvoices([]);
-      }
+  // Lazy load invoices only when explicitly called
+  const loadInvoices = useCallback(() => {
+    if (isInitialized) {
+      return;
     }
-  }, []);
-  
-  // Save invoices to localStorage whenever they change
-  useEffect(() => {
-    localStorage.setItem('invoices', JSON.stringify(invoices));
-  }, [invoices]);
+    
+    try {
+      const storedInvoices = invoiceDataService.getAll();
+      setInvoices(storedInvoices);
+      setIsInitialized(true);
+    } catch (error) {
+      console.error('Error loading invoices:', error);
+      setInvoices([]);
+    }
+  }, [isInitialized]);
 
   const addInvoice = async (invoiceData: Omit<Invoice, 'id' | 'number' | 'createdAt'>): Promise<Invoice> => {
     try {
@@ -86,7 +83,13 @@ export const InvoiceProvider: React.FC<{ children: React.ReactNode }> = ({ child
         description: invoiceData.description || "",
       };
       
-      setInvoices(prev => [...prev, newInvoice]);
+      const updatedInvoices = [...invoices, newInvoice];
+      setInvoices(updatedInvoices);
+      
+      // Persist to storage
+      invoiceDataService.save(updatedInvoices);
+      
+      // No API cache invalidation needed
       
       toast({
         title: "Facture créée",
@@ -110,21 +113,24 @@ export const InvoiceProvider: React.FC<{ children: React.ReactNode }> = ({ child
     invoiceData: Partial<Omit<Invoice, 'id' | 'number' | 'createdAt'>>
   ): Promise<Invoice> => {
     try {
-      let updatedInvoice: Invoice | undefined;
+      const currentInvoices = isInitialized ? invoices : invoiceDataService.getAll();
+      const existingInvoice = currentInvoices.find(inv => inv.id === id);
       
-      setInvoices(prev => 
-        prev.map(invoice => {
-          if (invoice.id === id) {
-            updatedInvoice = { ...invoice, ...invoiceData };
-            return updatedInvoice;
-          }
-          return invoice;
-        })
-      );
-      
-      if (!updatedInvoice) {
+      if (!existingInvoice) {
         throw new Error('Invoice not found');
       }
+      
+      const updatedInvoice = { ...existingInvoice, ...invoiceData };
+      const updatedInvoices = currentInvoices.map(invoice => 
+        invoice.id === id ? updatedInvoice : invoice
+      );
+      
+      setInvoices(updatedInvoices);
+      
+      // Persist to storage
+      invoiceDataService.save(updatedInvoices);
+      
+      // No API cache invalidation needed
       
       toast({
         title: "Facture mise à jour",
@@ -186,13 +192,20 @@ export const InvoiceProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   const deleteInvoice = async (id: string): Promise<void> => {
     try {
-      const invoiceToDelete = invoices.find(invoice => invoice.id === id);
+      const currentInvoices = isInitialized ? invoices : invoiceDataService.getAll();
+      const invoiceToDelete = currentInvoices.find(invoice => invoice.id === id);
       
       if (!invoiceToDelete) {
         throw new Error('Invoice not found');
       }
       
-      setInvoices(prev => prev.filter(invoice => invoice.id !== id));
+      const updatedInvoices = currentInvoices.filter(invoice => invoice.id !== id);
+      setInvoices(updatedInvoices);
+      
+      // Persist to storage
+      invoiceDataService.save(updatedInvoices);
+      
+      // No API cache invalidation needed
       
       toast({
         title: "Facture supprimée",
@@ -210,7 +223,11 @@ export const InvoiceProvider: React.FC<{ children: React.ReactNode }> = ({ child
   };
 
   const getInvoiceById = (id: string): Invoice | undefined => {
-    return invoices.find(invoice => invoice.id === id);
+    // Try memory first, then storage
+    const fromMemory = invoices.find(invoice => invoice.id === id);
+    if (fromMemory) return fromMemory;
+    
+    return invoiceDataService.getById(id);
   };
 
   const createInvoiceFromQuote = async (quoteId: string, dueDate: string): Promise<Invoice> => {
@@ -265,7 +282,8 @@ export const InvoiceProvider: React.FC<{ children: React.ReactNode }> = ({ child
         deleteInvoice,
         getInvoiceById,
         createInvoiceFromQuote,
-        addAdvancePayment
+        addAdvancePayment,
+        loadInvoices
       }}
     >
       {children}

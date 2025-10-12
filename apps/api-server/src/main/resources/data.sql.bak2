@@ -1,0 +1,229 @@
+-- ============================================================================
+-- Product Seed Data for BizSecure Portal (H2 Compatible)
+-- ============================================================================
+-- This file seeds product data for the default enterprise
+-- Enterprise ID: 123e4567-e89b-12d3-a456-426614174000 (BizSecurePortal)
+-- Note: Using MERGE instead of INSERT...ON CONFLICT for H2 compatibility
+-- ============================================================================
+
+-- First, create a default owner user (required by businesses table)
+MERGE INTO users (id, email, password, name, role, business_id, created_at, updated_at) 
+KEY(id) VALUES (CAST('00000001-0001-0001-0001-000000000000' AS UUID), 'owner@bizsecure.com', '$2a$10$CwTycUXWue0Thq9StjUM0u.test', 'System Owner', 'SUPERADMIN', NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+
+-- Now create the business with the owner
+MERGE INTO businesses (id, business_name, address, tax_id, phone, email, owner_id, created_at, updated_at) 
+KEY(id) VALUES (CAST('123e4567-e89b-12d3-a456-426614174000' AS UUID), 'BizSecurePortal', '123 Main St', 'TAX123456', '+1-555-0000', 'admin@bizsecure.com', CAST('00000001-0001-0001-0001-000000000000' AS UUID), CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+
+-- Update the owner user with the business_id
+UPDATE users SET business_id = CAST('123e4567-e89b-12d3-a456-426614174000' AS UUID) WHERE id = CAST('00000001-0001-0001-0001-000000000000' AS UUID);
+
+-- ============================================================================
+-- 1. PRODUCT CATEGORIES
+-- ============================================================================
+
+MERGE INTO product_categories (id, business_id, name, description, created_at, updated_at) 
+KEY(id) VALUES (CAST('cat-0001-0001-0001-0001-000000000001' AS UUID), '123e4567-e89b-12d3-a456-426614174000', 'Electronics', 'Electronic devices and components', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+
+MERGE INTO product_categories (id, business_id, name, description, created_at, updated_at) 
+KEY(id) VALUES (CAST('cat-0001-0001-0001-0001-000000000002' AS UUID), '123e4567-e89b-12d3-a456-426614174000', 'Computers & Laptops', 'Desktop computers, laptops, and accessories', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+
+MERGE INTO product_categories (id, business_id, name, description, created_at, updated_at) 
+KEY(id) VALUES (CAST('cat-0001-0001-0001-0001-000000000003' AS UUID), '123e4567-e89b-12d3-a456-426614174000', 'Mobile Devices', 'Smartphones, tablets, and mobile accessories', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+
+MERGE INTO product_categories (id, business_id, name, description, created_at, updated_at) 
+KEY(id) VALUES (CAST('cat-0001-0001-0001-0001-000000000004' AS UUID), '123e4567-e89b-12d3-a456-426614174000', 'Office Supplies', 'Stationery, paper, and office essentials', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+
+MERGE INTO product_categories (id, business_id, name, description, created_at, updated_at) 
+KEY(id) VALUES (CAST('cat-0001-0001-0001-0001-000000000005' AS UUID), '123e4567-e89b-12d3-a456-426614174000', 'Office Furniture', 'Desks, chairs, and office furniture', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+
+MERGE INTO product_categories (id, business_id, name, description, created_at, updated_at) 
+KEY(id) VALUES (CAST('cat-0001-0001-0001-0001-000000000006' AS UUID), '123e4567-e89b-12d3-a456-426614174000', 'Software Licenses', 'Software licenses and subscriptions', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+
+MERGE INTO product_categories (id, business_id, name, description, created_at, updated_at) 
+KEY(id) VALUES (CAST('cat-0001-0001-0001-0001-000000000007' AS UUID), '123e4567-e89b-12d3-a456-426614174000', 'Professional Services', 'Consulting and professional services', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+
+MERGE INTO product_categories (id, business_id, name, description, created_at, updated_at) 
+KEY(id) VALUES (CAST('cat-0001-0001-0001-0001-000000000008' AS UUID), '123e4567-e89b-12d3-a456-426614174000', 'Training & Education', 'Training courses and educational services', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+
+MERGE INTO product_categories (id, business_id, name, description, created_at, updated_at) 
+KEY(id) VALUES (CAST('cat-0001-0001-0001-0001-000000000009' AS UUID), '123e4567-e89b-12d3-a456-426614174000', 'Network Equipment', 'Routers, switches, and network devices', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+
+MERGE INTO product_categories (id, business_id, name, description, created_at, updated_at) 
+KEY(id) VALUES (CAST('cat-0001-0001-0001-0001-000000000010' AS UUID), '123e4567-e89b-12d3-a456-426614174000', 'Server Equipment', 'Servers and data center equipment', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+
+
+-- ============================================================================
+-- 2. PRODUCTS - Laptops
+-- ============================================================================
+
+MERGE INTO products (id, business_id, category_id, name, code, description, type, unit_price, vat_rate, cost_price, unit, stock_quantity, stock_alert_threshold, is_active, created_at, updated_at) 
+KEY(id) VALUES ('prod-0001-0001-0001-0001-000000000001', '123e4567-e89b-12d3-a456-426614174000', CAST('cat-0001-0001-0001-0001-000000000002' AS UUID), 
+ 'Dell Latitude 5420', 'DELL-LAT-5420', 'Dell Latitude 5420 - Intel Core i7, 16GB RAM, 512GB SSD, 14" Full HD Display', 
+ 'PRODUCT', 1299.99, 20, 1050.00, 'piece', 15, 5, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+
+MERGE INTO products (id, business_id, category_id, name, code, description, type, unit_price, vat_rate, cost_price, unit, stock_quantity, stock_alert_threshold, is_active, created_at, updated_at) 
+KEY(id) VALUES ('prod-0001-0001-0001-0001-000000000002', '123e4567-e89b-12d3-a456-426614174000', CAST('cat-0001-0001-0001-0001-000000000002' AS UUID), 
+ 'HP EliteBook 840', 'HP-ELITE-840', 'HP EliteBook 840 G8 - Intel Core i5, 8GB RAM, 256GB SSD, 14" Display', 
+ 'PRODUCT', 999.99, 20, 820.00, 'piece', 12, 5, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+
+MERGE INTO products (id, business_id, category_id, name, code, description, type, unit_price, vat_rate, cost_price, unit, stock_quantity, stock_alert_threshold, is_active, created_at, updated_at) 
+KEY(id) VALUES ('prod-0001-0001-0001-0001-000000000003', '123e4567-e89b-12d3-a456-426614174000', CAST('cat-0001-0001-0001-0001-000000000002' AS UUID), 
+ 'Apple MacBook Pro 14"', 'APPLE-MBP-14', 'MacBook Pro 14" - Apple M2 Pro Chip, 16GB RAM, 512GB SSD, Liquid Retina XDR Display', 
+ 'PRODUCT', 2499.99, 20, 2100.00, 'piece', 8, 3, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+
+MERGE INTO products (id, business_id, category_id, name, code, description, type, unit_price, vat_rate, cost_price, unit, stock_quantity, stock_alert_threshold, is_active, created_at, updated_at) 
+KEY(id) VALUES ('prod-0001-0001-0001-0001-000000000004', '123e4567-e89b-12d3-a456-426614174000', CAST('cat-0001-0001-0001-0001-000000000002' AS UUID), 
+ 'Lenovo ThinkPad X1 Carbon', 'LENOVO-X1-CARBON', 'ThinkPad X1 Carbon Gen 10 - Intel Core i7, 16GB RAM, 1TB SSD, 14" 2.8K Display', 
+ 'PRODUCT', 1799.99, 20, 1500.00, 'piece', 6, 3, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+
+-- Desktop Computers
+MERGE INTO products (id, business_id, category_id, name, code, description, type, unit_price, vat_rate, cost_price, unit, stock_quantity, stock_alert_threshold, is_active, created_at, updated_at) 
+KEY(id) VALUES ('prod-0001-0001-0001-0001-000000000005', '123e4567-e89b-12d3-a456-426614174000', CAST('cat-0001-0001-0001-0001-000000000002' AS UUID), 
+ 'Dell OptiPlex 7090', 'DELL-OPTI-7090', 'Dell OptiPlex 7090 Tower - Intel Core i7, 32GB RAM, 1TB SSD, Windows 11 Pro', 
+ 'PRODUCT', 1499.99, 20, 1250.00, 'piece', 10, 5, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+
+MERGE INTO products (id, business_id, category_id, name, code, description, type, unit_price, vat_rate, cost_price, unit, stock_quantity, stock_alert_threshold, is_active, created_at, updated_at) 
+KEY(id) VALUES ('prod-0001-0001-0001-0001-000000000006', '123e4567-e89b-12d3-a456-426614174000', CAST('cat-0001-0001-0001-0001-000000000002' AS UUID), 
+ 'HP Z2 Tower Workstation', 'HP-Z2-TOWER', 'HP Z2 Tower G9 Workstation - Intel Xeon, 64GB RAM, 2TB NVMe SSD, NVIDIA Quadro', 
+ 'PRODUCT', 3299.99, 20, 2800.00, 'piece', 4, 2, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+
+-- Mobile Devices
+MERGE INTO products (id, business_id, category_id, name, code, description, type, unit_price, vat_rate, cost_price, unit, stock_quantity, stock_alert_threshold, is_active, created_at, updated_at) 
+KEY(id) VALUES ('prod-0001-0001-0001-0001-000000000007', '123e4567-e89b-12d3-a456-426614174000', CAST('cat-0001-0001-0001-0001-000000000003' AS UUID), 
+ 'Samsung Galaxy S23 Ultra', 'SAMSUNG-S23-ULTRA', 'Samsung Galaxy S23 Ultra - 256GB Storage, 12GB RAM, 200MP Camera, 5G', 
+ 'PRODUCT', 1199.99, 20, 980.00, 'piece', 20, 5, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+
+MERGE INTO products (id, business_id, category_id, name, code, description, type, unit_price, vat_rate, cost_price, unit, stock_quantity, stock_alert_threshold, is_active, created_at, updated_at) 
+KEY(id) VALUES ('prod-0001-0001-0001-0001-000000000008', '123e4567-e89b-12d3-a456-426614174000', CAST('cat-0001-0001-0001-0001-000000000003' AS UUID), 
+ 'iPhone 14 Pro', 'APPLE-IPHONE-14PRO', 'Apple iPhone 14 Pro - 256GB, ProRAW Camera System, A16 Bionic Chip', 
+ 'PRODUCT', 1299.99, 20, 1080.00, 'piece', 18, 5, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+
+MERGE INTO products (id, business_id, category_id, name, code, description, type, unit_price, vat_rate, cost_price, unit, stock_quantity, stock_alert_threshold, is_active, created_at, updated_at) 
+KEY(id) VALUES ('prod-0001-0001-0001-0001-000000000009', '123e4567-e89b-12d3-a456-426614174000', CAST('cat-0001-0001-0001-0001-000000000003' AS UUID), 
+ 'iPad Air 5th Generation', 'APPLE-IPAD-AIR-5', 'iPad Air 5th Gen - 256GB, Apple M1 Chip, 10.9" Liquid Retina Display', 
+ 'PRODUCT', 749.99, 20, 630.00, 'piece', 15, 5, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+
+-- Office Supplies
+MERGE INTO products (id, business_id, category_id, name, code, description, type, unit_price, vat_rate, cost_price, unit, stock_quantity, stock_alert_threshold, is_active, created_at, updated_at) 
+KEY(id) VALUES ('prod-0001-0001-0001-0001-000000000010', '123e4567-e89b-12d3-a456-426614174000', CAST('cat-0001-0001-0001-0001-000000000004' AS UUID), 
+ 'HP LaserJet Pro Printer', 'HP-LASERJET-PRO', 'HP LaserJet Pro MFP M428fdw - Print, Scan, Copy, Fax, Wireless', 
+ 'PRODUCT', 449.99, 20, 360.00, 'piece', 8, 3, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+
+MERGE INTO products (id, business_id, category_id, name, code, description, type, unit_price, vat_rate, cost_price, unit, stock_quantity, stock_alert_threshold, is_active, created_at, updated_at) 
+KEY(id) VALUES ('prod-0001-0001-0001-0001-000000000011', '123e4567-e89b-12d3-a456-426614174000', CAST('cat-0001-0001-0001-0001-000000000004' AS UUID), 
+ 'A4 Copy Paper Box', 'PAPER-A4-BOX', 'Premium A4 Copy Paper - 80gsm, 500 sheets per ream, Box of 5 reams', 
+ 'PRODUCT', 29.99, 20, 22.00, 'box', 50, 10, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+
+MERGE INTO products (id, business_id, category_id, name, code, description, type, unit_price, vat_rate, cost_price, unit, stock_quantity, stock_alert_threshold, is_active, created_at, updated_at) 
+KEY(id) VALUES ('prod-0001-0001-0001-0001-000000000012', '123e4567-e89b-12d3-a456-426614174000', CAST('cat-0001-0001-0001-0001-000000000004' AS UUID), 
+ 'Office Supplies Starter Kit', 'OFFICE-STARTER-KIT', 'Complete Office Supplies Kit - Pens, Staplers, Folders, Clips, etc.', 
+ 'PRODUCT', 79.99, 20, 55.00, 'kit', 25, 5, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+
+-- Office Furniture
+MERGE INTO products (id, business_id, category_id, name, code, description, type, unit_price, vat_rate, cost_price, unit, stock_quantity, stock_alert_threshold, is_active, created_at, updated_at) 
+KEY(id) VALUES ('prod-0001-0001-0001-0001-000000000013', '123e4567-e89b-12d3-a456-426614174000', CAST('cat-0001-0001-0001-0001-000000000005' AS UUID), 
+ 'Ergonomic Office Chair', 'CHAIR-ERGO-001', 'Ergonomic Office Chair - Adjustable height, lumbar support, breathable mesh', 
+ 'PRODUCT', 299.99, 20, 220.00, 'piece', 12, 5, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+
+MERGE INTO products (id, business_id, category_id, name, code, description, type, unit_price, vat_rate, cost_price, unit, stock_quantity, stock_alert_threshold, is_active, created_at, updated_at) 
+KEY(id) VALUES ('prod-0001-0001-0001-0001-000000000014', '123e4567-e89b-12d3-a456-426614174000', CAST('cat-0001-0001-0001-0001-000000000005' AS UUID), 
+ 'Standing Desk Electric', 'DESK-STAND-ELEC', 'Electric Standing Desk - Height adjustable, 160x80cm, memory presets', 
+ 'PRODUCT', 599.99, 20, 450.00, 'piece', 8, 3, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+
+MERGE INTO products (id, business_id, category_id, name, code, description, type, unit_price, vat_rate, cost_price, unit, stock_quantity, stock_alert_threshold, is_active, created_at, updated_at) 
+KEY(id) VALUES ('prod-0001-0001-0001-0001-000000000015', '123e4567-e89b-12d3-a456-426614174000', CAST('cat-0001-0001-0001-0001-000000000005' AS UUID), 
+ 'Conference Table 8-person', 'TABLE-CONF-8P', 'Conference Table - Solid wood, seats 8, with cable management', 
+ 'PRODUCT', 1299.99, 20, 980.00, 'piece', 5, 2, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+
+-- Software Licenses
+MERGE INTO products (id, business_id, category_id, name, code, description, type, unit_price, vat_rate, cost_price, unit, stock_quantity, stock_alert_threshold, is_active, created_at, updated_at) 
+KEY(id) VALUES ('prod-0001-0001-0001-0001-000000000016', '123e4567-e89b-12d3-a456-426614174000', CAST('cat-0001-0001-0001-0001-000000000006' AS UUID), 
+ 'Microsoft 365 Business Standard', 'MS365-BIZ-STD', 'Microsoft 365 Business Standard - Annual subscription per user', 
+ 'PRODUCT', 149.99, 20, 120.00, 'license/year', 100, 20, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+
+MERGE INTO products (id, business_id, category_id, name, code, description, type, unit_price, vat_rate, cost_price, unit, stock_quantity, stock_alert_threshold, is_active, created_at, updated_at) 
+KEY(id) VALUES ('prod-0001-0001-0001-0001-000000000017', '123e4567-e89b-12d3-a456-426614174000', CAST('cat-0001-0001-0001-0001-000000000006' AS UUID), 
+ 'Adobe Creative Cloud All Apps', 'ADOBE-CC-ALL', 'Adobe Creative Cloud All Apps - Annual subscription', 
+ 'PRODUCT', 599.99, 20, 500.00, 'license/year', 50, 10, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+
+MERGE INTO products (id, business_id, category_id, name, code, description, type, unit_price, vat_rate, cost_price, unit, stock_quantity, stock_alert_threshold, is_active, created_at, updated_at) 
+KEY(id) VALUES ('prod-0001-0001-0001-0001-000000000018', '123e4567-e89b-12d3-a456-426614174000', CAST('cat-0001-0001-0001-0001-000000000006' AS UUID), 
+ 'Antivirus Enterprise License', 'ANTIVIRUS-ENT', 'Enterprise Antivirus Protection - 1 year license per device', 
+ 'PRODUCT', 49.99, 20, 35.00, 'license/year', 200, 30, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+
+-- Professional Services
+MERGE INTO products (id, business_id, category_id, name, code, description, type, unit_price, vat_rate, cost_price, unit, stock_quantity, stock_alert_threshold, is_active, created_at, updated_at) 
+KEY(id) VALUES ('prod-0001-0001-0001-0001-000000000019', '123e4567-e89b-12d3-a456-426614174000', CAST('cat-0001-0001-0001-0001-000000000007' AS UUID), 
+ 'IT Consultation Services', 'SVC-IT-CONSULT', 'Professional IT consultation and advisory services', 
+ 'SERVICE', 150.00, 20, 0.00, 'hour', 0, 0, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+
+MERGE INTO products (id, business_id, category_id, name, code, description, type, unit_price, vat_rate, cost_price, unit, stock_quantity, stock_alert_threshold, is_active, created_at, updated_at) 
+KEY(id) VALUES ('prod-0001-0001-0001-0001-000000000020', '123e4567-e89b-12d3-a456-426614174000', CAST('cat-0001-0001-0001-0001-000000000007' AS UUID), 
+ 'Software Development', 'SVC-DEV-SOFT', 'Custom software development and programming services', 
+ 'SERVICE', 200.00, 20, 0.00, 'hour', 0, 0, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+
+-- Network Equipment
+MERGE INTO products (id, business_id, category_id, name, code, description, type, unit_price, vat_rate, cost_price, unit, stock_quantity, stock_alert_threshold, is_active, created_at, updated_at) 
+KEY(id) VALUES ('prod-0001-0001-0001-0001-000000000021', '123e4567-e89b-12d3-a456-426614174000', CAST('cat-0001-0001-0001-0001-000000000009' AS UUID), 
+ 'Cisco Catalyst 9200 Switch', 'CISCO-CAT-9200', 'Cisco Catalyst 9200 - 48 Port Gigabit Switch, Layer 3, PoE+', 
+ 'PRODUCT', 3499.99, 20, 2900.00, 'piece', 6, 2, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+
+MERGE INTO products (id, business_id, category_id, name, code, description, type, unit_price, vat_rate, cost_price, unit, stock_quantity, stock_alert_threshold, is_active, created_at, updated_at) 
+KEY(id) VALUES ('prod-0001-0001-0001-0001-000000000022', '123e4567-e89b-12d3-a456-426614174000', CAST('cat-0001-0001-0001-0001-000000000009' AS UUID), 
+ 'Enterprise WiFi Access Point', 'AP-ENT-001', 'Enterprise WiFi 6 Access Point - Dual-band, PoE powered, 2.4Gbps', 
+ 'PRODUCT', 299.99, 20, 240.00, 'piece', 20, 5, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+
+-- Server Equipment
+MERGE INTO products (id, business_id, category_id, name, code, description, type, unit_price, vat_rate, cost_price, unit, stock_quantity, stock_alert_threshold, is_active, created_at, updated_at) 
+KEY(id) VALUES ('prod-0001-0001-0001-0001-000000000023', '123e4567-e89b-12d3-a456-426614174000', CAST('cat-0001-0001-0001-0001-000000000010' AS UUID), 
+ 'Dell PowerEdge R750 Server', 'DELL-PE-R750', 'Dell PowerEdge R750 - Dual Xeon, 128GB RAM, 4x2TB SSD RAID', 
+ 'PRODUCT', 8999.99, 20, 7500.00, 'piece', 3, 1, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+
+MERGE INTO products (id, business_id, category_id, name, code, description, type, unit_price, vat_rate, cost_price, unit, stock_quantity, stock_alert_threshold, is_active, created_at, updated_at) 
+KEY(id) VALUES ('prod-0001-0001-0001-0001-000000000024', '123e4567-e89b-12d3-a456-426614174000', CAST('cat-0001-0001-0001-0001-000000000010' AS UUID), 
+ 'Network Storage NAS 24TB', 'NAS-24TB-ENT', 'Enterprise Network Storage - 24TB, RAID 6, 10GbE', 
+ 'PRODUCT', 4999.99, 20, 4100.00, 'piece', 4, 2, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+
+-- Low Stock Items (for testing alerts)
+MERGE INTO products (id, business_id, category_id, name, code, description, type, unit_price, vat_rate, cost_price, unit, stock_quantity, stock_alert_threshold, is_active, created_at, updated_at) 
+KEY(id) VALUES ('prod-0001-0001-0001-0001-000000000025', '123e4567-e89b-12d3-a456-426614174000', CAST('cat-0001-0001-0001-0001-000000000001' AS UUID), 
+ 'USB-C Docking Station', 'DOCK-USBC-001', 'Universal USB-C Docking Station - Dual 4K Display Support', 
+ 'PRODUCT', 189.99, 20, 145.00, 'piece', 3, 10, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+
+MERGE INTO products (id, business_id, category_id, name, code, description, type, unit_price, vat_rate, cost_price, unit, stock_quantity, stock_alert_threshold, is_active, created_at, updated_at) 
+KEY(id) VALUES ('prod-0001-0001-0001-0001-000000000026', '123e4567-e89b-12d3-a456-426614174000', CAST('cat-0001-0001-0001-0001-000000000001' AS UUID), 
+ 'Wireless Mouse Keyboard Combo', 'COMBO-WIRELESS-001', 'Logitech Wireless Combo - Ergonomic keyboard and mouse', 
+ 'PRODUCT', 89.99, 20, 65.00, 'piece', 4, 15, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+
+-- Out of Stock Items (for testing)
+MERGE INTO products (id, business_id, category_id, name, code, description, type, unit_price, vat_rate, cost_price, unit, stock_quantity, stock_alert_threshold, is_active, created_at, updated_at) 
+KEY(id) VALUES ('prod-0001-0001-0001-0001-000000000027', '123e4567-e89b-12d3-a456-426614174000', CAST('cat-0001-0001-0001-0001-000000000003' AS UUID), 
+ 'AirPods Pro 2nd Generation', 'APPLE-AIRPODS-PRO2', 'Apple AirPods Pro 2nd Gen - Active Noise Cancellation, MagSafe Charging', 
+ 'PRODUCT', 249.99, 20, 205.00, 'piece', 0, 10, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+
+MERGE INTO products (id, business_id, category_id, name, code, description, type, unit_price, vat_rate, cost_price, unit, stock_quantity, stock_alert_threshold, is_active, created_at, updated_at) 
+KEY(id) VALUES ('prod-0001-0001-0001-0001-000000000028', '123e4567-e89b-12d3-a456-426614174000', CAST('cat-0001-0001-0001-0001-000000000002' AS UUID), 
+ '4K Webcam Pro', 'WEBCAM-4K-PRO', 'Professional 4K Webcam - Auto-focus, HDR, Built-in Microphone', 
+ 'PRODUCT', 179.99, 20, 135.00, 'piece', 0, 5, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+
+-- Budget Item
+MERGE INTO products (id, business_id, category_id, name, code, description, type, unit_price, vat_rate, cost_price, unit, stock_quantity, stock_alert_threshold, is_active, created_at, updated_at) 
+KEY(id) VALUES ('prod-0001-0001-0001-0001-000000000029', '123e4567-e89b-12d3-a456-426614174000', CAST('cat-0001-0001-0001-0001-000000000001' AS UUID), 
+ 'HDMI Cable 2m', 'CABLE-HDMI-2M', 'Premium HDMI 2.1 Cable - 2 meters, 8K support', 
+ 'PRODUCT', 19.99, 20, 12.00, 'piece', 100, 20, true, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+
+-- Inactive Product (for testing filters)
+MERGE INTO products (id, business_id, category_id, name, code, description, type, unit_price, vat_rate, cost_price, unit, stock_quantity, stock_alert_threshold, is_active, created_at, updated_at) 
+KEY(id) VALUES ('prod-0001-0001-0001-0001-000000000030', '123e4567-e89b-12d3-a456-426614174000', CAST('cat-0001-0001-0001-0001-000000000002' AS UUID), 
+ 'Old Laptop Model - Discontinued', 'LAPTOP-OLD-DISC', 'Discontinued laptop model - No longer available', 
+ 'PRODUCT', 599.99, 20, 480.00, 'piece', 0, 0, false, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+
+-- ============================================================================
+-- SUMMARY
+-- ============================================================================
+-- Categories: 10
+-- Products: 30 (29 active, 1 inactive)
+-- Product Types: 28 PRODUCT, 2 SERVICE
+-- Stock Status: In Stock, Low Stock, Out of Stock
+-- Price Range: €19.99 to €8,999.99
+-- ============================================================================

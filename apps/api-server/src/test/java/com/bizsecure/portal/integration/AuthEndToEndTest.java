@@ -2,11 +2,13 @@ package com.bizsecure.portal.integration;
 
 import com.bizsecure.portal.module.auth.application.dto.LoginRequest;
 import com.bizsecure.portal.module.auth.application.dto.RegisterRequest;
+import com.bizsecure.portal.TestSecurityConfig;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
@@ -23,6 +25,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
+@Import({TestSecurityConfig.class})
 @Transactional
 public class AuthEndToEndTest {
 
@@ -35,7 +38,7 @@ public class AuthEndToEndTest {
     @Test
     public void testCompleteAuthenticationFlow() throws Exception {
         String testEmail = "integration@test.com";
-        String testPassword = "TestPassword123";
+        String testPassword = "TestPassword123!";
         String testName = "Integration Test User";
 
         // Step 1: Health check
@@ -108,7 +111,7 @@ public class AuthEndToEndTest {
     @Test
     public void testRegisterDuplicateEmail() throws Exception {
         String email = "duplicate@test.com";
-        String password = "TestPassword123";
+        String password = "TestPassword123!";
         String name = "Test User";
 
         RegisterRequest firstRegister = new RegisterRequest(email, password, name, null);

@@ -52,6 +52,13 @@ public class QuoteItem extends BaseEntity {
     @Column(name = "line_total", nullable = false, precision = 15, scale = 2)
     private BigDecimal lineTotal = BigDecimal.ZERO;
 
+    // Discount fields
+    @Column(name = "discount_amount", precision = 10, scale = 2)
+    private BigDecimal discountAmount = BigDecimal.ZERO;
+
+    @Column(name = "discount_percentage", precision = 5, scale = 2)
+    private BigDecimal discountPercentage = BigDecimal.ZERO;
+
     @Min(value = 0, message = "Sort order must be at least 0")
     @Column(name = "sort_order", nullable = false)
     private Integer sortOrder = 0;
@@ -92,12 +99,64 @@ public class QuoteItem extends BaseEntity {
 
     // Business methods
     /**
-     * Calculate line total based on quantity and unit price
+     * Calculate line total based on quantity, unit price, and discounts
+     * Enterprise pricing calculation with discount support
      */
     public void calculateLineTotal() {
         if (quantity != null && unitPrice != null) {
-            lineTotal = quantity.multiply(unitPrice);
+            BigDecimal gross = quantity.multiply(unitPrice);
+            
+            // Apply discounts
+            BigDecimal totalDiscount = BigDecimal.ZERO;
+            
+            // Apply percentage discount
+            if (discountPercentage != null && discountPercentage.compareTo(BigDecimal.ZERO) > 0) {
+                totalDiscount = totalDiscount.add(
+                    gross.multiply(discountPercentage).divide(BigDecimal.valueOf(100), 2, java.math.RoundingMode.HALF_UP)
+                );
+            }
+            
+            // Apply fixed amount discount
+            if (discountAmount != null && discountAmount.compareTo(BigDecimal.ZERO) > 0) {
+                totalDiscount = totalDiscount.add(discountAmount);
+            }
+            
+            // Calculate final line total
+            lineTotal = gross.subtract(totalDiscount).max(BigDecimal.ZERO);
         }
+    }
+
+    /**
+     * Apply discount to line item
+     */
+    public void applyDiscount(BigDecimal percentage, BigDecimal amount) {
+        this.discountPercentage = percentage != null ? percentage : BigDecimal.ZERO;
+        this.discountAmount = amount != null ? amount : BigDecimal.ZERO;
+        calculateLineTotal();
+    }
+
+    /**
+     * Get total discount amount
+     */
+    public BigDecimal getTotalDiscountAmount() {
+        if (quantity == null || unitPrice == null) {
+            return BigDecimal.ZERO;
+        }
+        
+        BigDecimal gross = quantity.multiply(unitPrice);
+        BigDecimal totalDiscount = BigDecimal.ZERO;
+        
+        if (discountPercentage != null && discountPercentage.compareTo(BigDecimal.ZERO) > 0) {
+            totalDiscount = totalDiscount.add(
+                gross.multiply(discountPercentage).divide(BigDecimal.valueOf(100), 2, java.math.RoundingMode.HALF_UP)
+            );
+        }
+        
+        if (discountAmount != null && discountAmount.compareTo(BigDecimal.ZERO) > 0) {
+            totalDiscount = totalDiscount.add(discountAmount);
+        }
+        
+        return totalDiscount;
     }
 
     /**

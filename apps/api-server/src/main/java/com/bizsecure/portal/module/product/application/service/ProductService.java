@@ -1,12 +1,11 @@
 package com.bizsecure.portal.module.product.application.service;
 
+import com.bizsecure.portal.common.encryption.ProductDataEncryptionService;
 import com.bizsecure.portal.common.validation.ValidationService;
 import com.bizsecure.portal.entity.Product;
 import com.bizsecure.portal.entity.ProductType;
-import com.bizsecure.portal.entity.StockMovement;
 import com.bizsecure.portal.module.product.application.dto.*;
 import com.bizsecure.portal.repository.ProductRepository;
-import com.bizsecure.portal.repository.StockMovementRepository;
 import com.bizsecure.portal.security.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -26,6 +25,7 @@ import java.util.stream.Collectors;
 /**
  * Service for Product Management
  * Handles business logic for products and services
+ * Includes encryption/decryption for sensitive product data
  */
 @Service
 @RequiredArgsConstructor
@@ -34,54 +34,63 @@ import java.util.stream.Collectors;
 public class ProductService {
 
     private final ProductRepository productRepository;
-    private final StockMovementRepository stockMovementRepository;
     private final ValidationService validationService;
     private final SecurityUtils securityUtils;
+    private final ProductDataEncryptionService encryptionService;
 
     /**
      * Create a new product
+     * Decrypts incoming request and encrypts outgoing response
      */
     public ProductResponse createProduct(CreateProductRequest request) {
-        log.info("Creating product: {}", request.getName());
+        log.info("Creating product with encrypted data");
+        
+        // Decrypt incoming request
+        CreateProductRequest decryptedRequest = encryptionService.decryptCreateProductRequest(request);
+        log.info("Creating product: {}", decryptedRequest.getName());
         
         // Validate business rules
-        validateProductCreation(request);
+        validateProductCreation(decryptedRequest);
         
         // Get current business ID
         UUID businessId = securityUtils.getCurrentUserBusinessId();
         
         // Check for duplicate product code
-        if (request.getCode() != null && !request.getCode().trim().isEmpty()) {
-            if (productRepository.existsByCodeAndBusinessIdAndIdNot(request.getCode(), businessId, null)) {
-                throw new IllegalArgumentException("Product code already exists: " + request.getCode());
+        if (decryptedRequest.getCode() != null && !decryptedRequest.getCode().trim().isEmpty()) {
+            if (productRepository.existsByCodeAndBusinessIdAndIdNot(decryptedRequest.getCode(), businessId, null)) {
+                throw new IllegalArgumentException("Product code already exists: " + decryptedRequest.getCode());
             }
         }
         
-        // Create product entity
+        // Create product entity from decrypted data
         Product product = new Product();
         product.setBusinessId(businessId);
-        product.setName(request.getName());
-        product.setCode(request.getCode());
-        product.setType(request.getType());
-        product.setDescription(request.getDescription());
-        product.setUnitPrice(request.getUnitPrice());
-        product.setVatRate(request.getVatRate());
-        product.setCostPrice(request.getCostPrice());
-        product.setUnit(request.getUnit());
-        product.setStockQuantity(request.getStockQuantity());
-        product.setStockAlertThreshold(request.getStockAlertThreshold());
-        product.setCategoryId(request.getCategoryId());
-        product.setIsActive(request.getIsActive());
+        product.setName(decryptedRequest.getName());
+        product.setCode(decryptedRequest.getCode());
+        product.setType(decryptedRequest.getType());
+        product.setDescription(decryptedRequest.getDescription());
+        product.setUnitPrice(decryptedRequest.getUnitPrice());
+        product.setVatRate(decryptedRequest.getVatRate());
+        product.setCostPrice(decryptedRequest.getCostPrice());
+        product.setUnit(decryptedRequest.getUnit());
+        product.setStockQuantity(decryptedRequest.getStockQuantity());
+        product.setStockAlertThreshold(decryptedRequest.getStockAlertThreshold());
+        product.setCategoryId(decryptedRequest.getCategoryId());
+        product.setIsActive(decryptedRequest.getIsActive());
         
         // Save product
         Product savedProduct = productRepository.save(product);
         log.info("Product created successfully with ID: {}", savedProduct.getId());
         
-        return mapToResponse(savedProduct);
+        ProductResponse response = mapToResponse(savedProduct);
+        
+        // Encrypt response before returning
+        return encryptionService.encryptProductResponse(response);
     }
 
     /**
      * Get product by ID
+     * Encrypts response before returning
      */
     @Transactional(readOnly = true)
     public ProductResponse getProductById(UUID id) {
@@ -91,47 +100,57 @@ public class ProductService {
         Product product = productRepository.findByIdAndBusinessId(id, businessId)
                 .orElseThrow(() -> new IllegalArgumentException("Product not found: " + id));
         
-        return mapToResponse(product);
+        ProductResponse response = mapToResponse(product);
+        
+        // Encrypt response before returning
+        return encryptionService.encryptProductResponse(response);
     }
 
     /**
      * Update product
+     * Decrypts incoming request and encrypts outgoing response
      */
     public ProductResponse updateProduct(UUID id, UpdateProductRequest request) {
-        log.info("Updating product with ID: {}", id);
+        log.info("Updating product with ID: {} with encrypted data", id);
+        
+        // Decrypt incoming request
+        UpdateProductRequest decryptedRequest = encryptionService.decryptUpdateProductRequest(request);
         
         UUID businessId = securityUtils.getCurrentUserBusinessId();
         Product product = productRepository.findByIdAndBusinessId(id, businessId)
                 .orElseThrow(() -> new IllegalArgumentException("Product not found: " + id));
         
         // Validate business rules
-        validateProductUpdate(product, request);
+        validateProductUpdate(product, decryptedRequest);
         
         // Check for duplicate product code
-        if (request.getCode() != null && !request.getCode().trim().isEmpty()) {
-            if (productRepository.existsByCodeAndBusinessIdAndIdNot(request.getCode(), businessId, id)) {
-                throw new IllegalArgumentException("Product code already exists: " + request.getCode());
+        if (decryptedRequest.getCode() != null && !decryptedRequest.getCode().trim().isEmpty()) {
+            if (productRepository.existsByCodeAndBusinessIdAndIdNot(decryptedRequest.getCode(), businessId, id)) {
+                throw new IllegalArgumentException("Product code already exists: " + decryptedRequest.getCode());
             }
         }
         
-        // Update fields
-        if (request.getName() != null) product.setName(request.getName());
-        if (request.getCode() != null) product.setCode(request.getCode());
-        if (request.getType() != null) product.setType(request.getType());
-        if (request.getDescription() != null) product.setDescription(request.getDescription());
-        if (request.getUnitPrice() != null) product.setUnitPrice(request.getUnitPrice());
-        if (request.getVatRate() != null) product.setVatRate(request.getVatRate());
-        if (request.getCostPrice() != null) product.setCostPrice(request.getCostPrice());
-        if (request.getUnit() != null) product.setUnit(request.getUnit());
-        if (request.getStockQuantity() != null) product.setStockQuantity(request.getStockQuantity());
-        if (request.getStockAlertThreshold() != null) product.setStockAlertThreshold(request.getStockAlertThreshold());
-        if (request.getCategoryId() != null) product.setCategoryId(request.getCategoryId());
-        if (request.getIsActive() != null) product.setIsActive(request.getIsActive());
+        // Update fields from decrypted data
+        if (decryptedRequest.getName() != null) product.setName(decryptedRequest.getName());
+        if (decryptedRequest.getCode() != null) product.setCode(decryptedRequest.getCode());
+        if (decryptedRequest.getType() != null) product.setType(decryptedRequest.getType());
+        if (decryptedRequest.getDescription() != null) product.setDescription(decryptedRequest.getDescription());
+        if (decryptedRequest.getUnitPrice() != null) product.setUnitPrice(decryptedRequest.getUnitPrice());
+        if (decryptedRequest.getVatRate() != null) product.setVatRate(decryptedRequest.getVatRate());
+        if (decryptedRequest.getCostPrice() != null) product.setCostPrice(decryptedRequest.getCostPrice());
+        if (decryptedRequest.getUnit() != null) product.setUnit(decryptedRequest.getUnit());
+        if (decryptedRequest.getStockQuantity() != null) product.setStockQuantity(decryptedRequest.getStockQuantity());
+        if (decryptedRequest.getStockAlertThreshold() != null) product.setStockAlertThreshold(decryptedRequest.getStockAlertThreshold());
+        if (decryptedRequest.getCategoryId() != null) product.setCategoryId(decryptedRequest.getCategoryId());
+        if (decryptedRequest.getIsActive() != null) product.setIsActive(decryptedRequest.getIsActive());
         
         Product updatedProduct = productRepository.save(product);
         log.info("Product updated successfully");
         
-        return mapToResponse(updatedProduct);
+        ProductResponse response = mapToResponse(updatedProduct);
+        
+        // Encrypt response before returning
+        return encryptionService.encryptProductResponse(response);
     }
 
     /**
@@ -153,6 +172,7 @@ public class ProductService {
 
     /**
      * List products with pagination
+     * Encrypts product responses before returning
      */
     @Transactional(readOnly = true)
     public ProductListResponse listProducts(Pageable pageable) {
@@ -165,8 +185,11 @@ public class ProductService {
                 .map(this::mapToResponse)
                 .collect(Collectors.toList());
         
+        // Encrypt all products before returning
+        List<ProductResponse> encryptedProducts = encryptionService.encryptProductResponseList(productResponses);
+        
         return new ProductListResponse(
-                productResponses,
+                encryptedProducts,
                 products.getTotalElements(),
                 products.getTotalPages(),
                 products.getNumber(),
@@ -176,6 +199,7 @@ public class ProductService {
 
     /**
      * Search products with filters
+     * Encrypts product responses before returning
      */
     @Transactional(readOnly = true)
     public ProductListResponse searchProducts(ProductSearchRequest searchRequest) {
@@ -206,8 +230,11 @@ public class ProductService {
                 .map(this::mapToResponse)
                 .collect(Collectors.toList());
         
+        // Encrypt all products before returning
+        List<ProductResponse> encryptedProducts = encryptionService.encryptProductResponseList(productResponses);
+        
         return new ProductListResponse(
-                productResponses,
+                encryptedProducts,
                 products.getTotalElements(),
                 products.getTotalPages(),
                 products.getNumber(),
@@ -217,6 +244,7 @@ public class ProductService {
 
     /**
      * Get products by type
+     * Encrypts product responses before returning
      */
     @Transactional(readOnly = true)
     public ProductListResponse getProductsByType(ProductType type, Pageable pageable) {
@@ -229,8 +257,11 @@ public class ProductService {
                 .map(this::mapToResponse)
                 .collect(Collectors.toList());
         
+        // Encrypt all products before returning
+        List<ProductResponse> encryptedProducts = encryptionService.encryptProductResponseList(productResponses);
+        
         return new ProductListResponse(
-                productResponses,
+                encryptedProducts,
                 products.getTotalElements(),
                 products.getTotalPages(),
                 products.getNumber(),
@@ -270,9 +301,15 @@ public class ProductService {
 
     /**
      * Adjust product stock
+     * 
+     * @deprecated Use the inventory module's StockMovementApplicationService.recordMovement() instead
+     * This method no longer adjusts stock and only updates the product's stock quantity field.
+     * For proper stock management with audit trails, use the inventory module.
      */
+    @Deprecated
     public ProductResponse adjustStock(UUID productId, StockAdjustmentRequest request) {
-        log.info("Adjusting stock for product {}: {} {}", productId, request.getMovementType(), request.getQuantity());
+        log.warn("adjustStock() is deprecated. Use inventory module's StockMovementApplicationService instead.");
+        log.info("Updating product stock quantity for product {}", productId);
         
         UUID businessId = securityUtils.getCurrentUserBusinessId();
         Product product = productRepository.findByIdAndBusinessId(productId, businessId)
@@ -283,26 +320,24 @@ public class ProductService {
             throw new IllegalArgumentException("Cannot adjust stock for services");
         }
         
-        // Record previous quantity
+        // Note: This only updates the product record, not the inventory system
+        // For proper stock management, use the inventory module
         Integer previousQuantity = product.getStockQuantity();
+        Integer newQuantity = request.getQuantity().intValue();
         
-        // Calculate new quantity based on movement type
-        Integer newQuantity = calculateNewStockQuantity(previousQuantity, request.getMovementType(), request.getQuantity());
-        
-        // Update product stock
         product.setStockQuantity(newQuantity);
         Product updatedProduct = productRepository.save(product);
         
-        // Record stock movement
-        recordStockMovement(product, request, previousQuantity, newQuantity);
+        log.info("Product stock quantity updated. Previous: {}, New: {}", previousQuantity, newQuantity);
+        log.warn("No stock movement was recorded. Use inventory module for proper stock management.");
         
-        log.info("Stock adjusted successfully. Previous: {}, New: {}", previousQuantity, newQuantity);
-        
-        return mapToResponse(updatedProduct);
+        ProductResponse response = mapToResponse(updatedProduct);
+        return encryptionService.encryptProductResponse(response);
     }
 
     /**
      * Get low stock products
+     * Encrypts product responses before returning
      */
     @Transactional(readOnly = true)
     public ProductListResponse getLowStockProducts(Pageable pageable) {
@@ -315,8 +350,97 @@ public class ProductService {
                 .map(this::mapToResponse)
                 .collect(Collectors.toList());
         
+        // Encrypt all products before returning
+        List<ProductResponse> encryptedProducts = encryptionService.encryptProductResponseList(productResponses);
+        
         return new ProductListResponse(
-                productResponses,
+                encryptedProducts,
+                products.getTotalElements(),
+                products.getTotalPages(),
+                products.getNumber(),
+                products.getSize()
+        );
+    }
+
+    // Context-based methods (for SuperAdmin with enterprise context)
+
+    /**
+     * List products for a specific business
+     * Used when SuperAdmin views products from a specific enterprise
+     * Encrypts product responses before returning
+     */
+    @Transactional(readOnly = true)
+    public ProductListResponse listProductsByBusiness(UUID businessId, Pageable pageable) {
+        log.info("Listing products for business: {}", businessId);
+        
+        Page<Product> products = productRepository.findByBusinessId(businessId, pageable);
+        
+        List<ProductResponse> productResponses = products.getContent().stream()
+                .map(this::mapToResponse)
+                .collect(Collectors.toList());
+        
+        // Encrypt all products before returning
+        List<ProductResponse> encryptedProducts = encryptionService.encryptProductResponseList(productResponses);
+        
+        return new ProductListResponse(
+                encryptedProducts,
+                products.getTotalElements(),
+                products.getTotalPages(),
+                products.getNumber(),
+                products.getSize()
+        );
+    }
+
+    /**
+     * Get product statistics for a specific business
+     * Used when SuperAdmin views stats from a specific enterprise
+     */
+    @Transactional(readOnly = true)
+    public ProductStatsResponse getProductStatsByBusiness(UUID businessId) {
+        log.info("Retrieving product statistics for business: {}", businessId);
+        
+        long totalProducts = productRepository.countByBusinessIdAndType(businessId, ProductType.PRODUCT);
+        long totalServices = productRepository.countByBusinessIdAndType(businessId, ProductType.SERVICE);
+        long totalActive = productRepository.countByBusinessIdAndIsActive(businessId, true);
+        long lowStockCount = productRepository.countLowStockProducts(businessId);
+        long outOfStockCount = productRepository.countOutOfStockProducts(businessId);
+        
+        BigDecimal totalInventoryValue = productRepository.calculateTotalInventoryValue(businessId);
+        BigDecimal totalCostValue = productRepository.calculateTotalCostValue(businessId);
+        
+        // Note: ProductStatsResponse contains only numeric data, no encryption needed
+        return new ProductStatsResponse(
+                totalProducts,
+                totalServices,
+                totalActive,
+                lowStockCount,
+                outOfStockCount,
+                totalInventoryValue,
+                totalCostValue,
+                null // topSellingProducts - would need additional implementation
+        );
+    }
+
+    /**
+     * Get low stock products for a specific business
+     * Used when SuperAdmin views low stock products from a specific enterprise
+     * Encrypts product responses before returning
+     */
+    @Transactional(readOnly = true)
+    public ProductListResponse getLowStockProductsByBusiness(UUID businessId, Pageable pageable) {
+        log.info("Retrieving low stock products for business: {}", businessId);
+        
+        Page<Product> products = productRepository.findLowStockProducts(businessId, pageable);
+        
+        List<ProductResponse> productResponses = products.getContent().stream()
+                .map(this::mapToResponse)
+                .collect(Collectors.toList());
+        
+        // Encrypt all products before returning
+        List<ProductResponse> encryptedProducts = encryptionService.encryptProductResponseList(productResponses);
+        
+        return new ProductListResponse(
+                encryptedProducts,
                 products.getTotalElements(),
                 products.getTotalPages(),
                 products.getNumber(),
@@ -359,42 +483,6 @@ public class ProductService {
                 throw new IllegalArgumentException("Services cannot have stock alert threshold");
             }
         }
-    }
-
-    private Integer calculateNewStockQuantity(Integer currentQuantity, StockMovement.MovementType movementType, BigDecimal quantity) {
-        int quantityInt = quantity.intValue();
-        
-        switch (movementType) {
-            case PURCHASE:
-            case RETURN_CUSTOMER:
-            case ADJUSTMENT_IN:
-                return currentQuantity + quantityInt;
-            case SALE:
-            case RETURN_SUPPLIER:
-            case ADJUSTMENT_OUT:
-            case LOSS:
-                return Math.max(0, currentQuantity - quantityInt);
-            case ADJUSTMENT:
-                return quantityInt; // Direct adjustment
-            default:
-                throw new IllegalArgumentException("Invalid movement type: " + movementType);
-        }
-    }
-
-    private void recordStockMovement(Product product, StockAdjustmentRequest request, Integer previousQuantity, Integer newQuantity) {
-        StockMovement movement = new StockMovement();
-        movement.setBusinessId(product.getBusinessId());
-        movement.setProductId(product.getId());
-        movement.setMovementType(request.getMovementType());
-        movement.setQuantity(request.getQuantity());
-        movement.setPreviousQuantity(BigDecimal.valueOf(previousQuantity));
-        movement.setNewQuantity(BigDecimal.valueOf(newQuantity));
-        movement.setReference(request.getReference());
-        movement.setNotes(request.getNotes());
-        movement.setMovementDate(LocalDateTime.now());
-        movement.setUserId(securityUtils.getCurrentUserId());
-        
-        stockMovementRepository.save(movement);
     }
 
     private ProductResponse mapToResponse(Product product) {

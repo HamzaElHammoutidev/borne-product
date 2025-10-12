@@ -31,10 +31,10 @@ public class NumberingAudit {
     @Column(name = "document_number_id")
     private UUID documentNumberId;
     
-    @Column(name = "payload_before", columnDefinition = "JSONB")
+    @Column(name = "payload_before", columnDefinition = "TEXT")
     private String payloadBefore; // JSON string for state before action
     
-    @Column(name = "payload_after", columnDefinition = "JSONB")
+    @Column(name = "payload_after", columnDefinition = "TEXT")
     private String payloadAfter; // JSON string for state after action
     
     @Column(name = "actor_id", nullable = false)

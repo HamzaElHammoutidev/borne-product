@@ -34,7 +34,7 @@ public class NumberingSequence {
     @Column(name = "format_pattern", length = 50)
     private String formatPattern = "{prefix}{number:05d}{suffix}";
     
-    @Column(name = "year", nullable = false)
+    @Column(name = "sequence_year", nullable = false)
     private Integer year = LocalDateTime.now().getYear();
     
     @Column(name = "seq_length", nullable = false)
@@ -52,6 +52,15 @@ public class NumberingSequence {
     
     @Column(name = "is_active", nullable = false)
     private Boolean isActive = true;
+    
+    /**
+     * Version field for optimistic locking
+     * Prevents concurrent modification conflicts
+     * JPA automatically increments this on each update
+     */
+    @Version
+    @Column(name = "version", nullable = false)
+    private Long version = 0L;
     
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
@@ -237,6 +246,14 @@ public class NumberingSequence {
     
     public void setIsActive(Boolean isActive) {
         this.isActive = isActive;
+    }
+    
+    public Long getVersion() {
+        return version;
+    }
+    
+    public void setVersion(Long version) {
+        this.version = version;
     }
     
     // Business methods

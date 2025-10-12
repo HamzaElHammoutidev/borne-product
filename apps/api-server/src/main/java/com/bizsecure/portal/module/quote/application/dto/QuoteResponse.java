@@ -71,6 +71,15 @@ public class QuoteResponse {
     @Schema(description = "Whether this quote is featured", example = "false")
     private Boolean isFeatured;
 
+    @Schema(description = "Whether this quote is archived", example = "false")
+    private Boolean archived;
+
+    @Schema(description = "Timestamp when the quote was archived", example = "2024-01-20T15:30:00")
+    private LocalDateTime archivedAt;
+
+    @Schema(description = "ID of the user who archived the quote", example = "u1d2e3f4-a5b6-7890-1234-567890abcdef")
+    private UUID archivedBy;
+
     @Schema(description = "Weight of the items (if applicable)", example = "10.5")
     private BigDecimal weight;
 

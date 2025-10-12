@@ -5,6 +5,7 @@ import quoteService from '@/services/quoteService';
 import { useNumbering } from '@/context/NumberingContext';
 import clientService from '@/services/clientService';
 import userDataService from '@/services/userDataService';
+import webSocketService from '@/services/websocketService';
 import { Quote, QuoteItem, CreateQuoteInput, UpdateQuoteInput } from '@bizsecure/shared';
 
 export type { Quote, QuoteItem, CreateQuoteInput, UpdateQuoteInput };
@@ -32,6 +33,48 @@ export const QuoteProvider = ({ children }: { children: React.ReactNode }) => {
 
   useEffect(() => {
     fetchQuotes();
+    
+    // Setup WebSocket connection for real-time quote updates
+    const enterpriseId = userDataService.getCurrentUser()?.enterpriseId;
+    if (enterpriseId) {
+      webSocketService.connect(enterpriseId, {
+        onQuoteCreated: (quote: any) => {
+          console.log('Quote created via WebSocket:', quote);
+          setQuotes(prev => [...prev, quote]);
+          // Skip toast - main creation handler already shows a toast to avoid duplicates
+        },
+        onQuoteUpdated: (quote: any) => {
+          console.log('Quote updated via WebSocket:', quote);
+          setQuotes(prev => prev.map(q => q.id === quote.id ? quote : q));
+          // Skip toast - update handlers already show toasts to avoid duplicates
+        },
+        onQuoteDeleted: (quoteId: string) => {
+          console.log('Quote deleted via WebSocket:', quoteId);
+          setQuotes(prev => prev.filter(q => q.id !== quoteId));
+          toast("Devis supprimé", {
+            description: "Le devis a été supprimé."
+          });
+        },
+        onQuoteStatusChanged: (quote: any, oldStatus: string, newStatus: string) => {
+          console.log('Quote status changed via WebSocket:', quote, oldStatus, newStatus);
+          setQuotes(prev => prev.map(q => q.id === quote.id ? quote : q));
+          // Skip toast - status change handlers already show toasts
+        },
+        onQuoteConvertedToInvoice: (quote: any, invoice: any) => {
+          console.log('Quote converted to invoice via WebSocket:', quote, invoice);
+          setQuotes(prev => prev.map(q => q.id === quote.id ? quote : q));
+          const quoteNum = quote.quoteNumber || quote.number || quote.id?.substring(0,8);
+          const invoiceNum = invoice.invoiceNumber || invoice.number || invoice.id?.substring(0,8);
+          toast("Devis converti", {
+            description: `Le devis ${quoteNum} a été converti en facture ${invoiceNum}.`
+          });
+        }
+      });
+    }
+
+    return () => {
+      webSocketService.disconnect();
+    };
   }, []);
 
   const fetchQuotes = async () => {
@@ -90,7 +133,7 @@ export const QuoteProvider = ({ children }: { children: React.ReactNode }) => {
       setQuotes(prev => [...prev, newQuote]);
       
       toast("Devis créé", {
-        description: `Le devis ${newQuote.number} a été créé avec succès.`
+        description: `Le devis ${newQuote.number || newQuote.quoteNumber || documentNumber} a été créé avec succès.`
       });
       
       return newQuote.id;

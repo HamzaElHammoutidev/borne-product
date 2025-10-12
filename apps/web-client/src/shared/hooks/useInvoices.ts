@@ -1,582 +1,682 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { toast } from 'sonner';
-import invoiceService from '@/services/invoiceService';
-import storage from '@/lib/storage';
-import { Invoice, InvoiceItem, CreateInvoiceInput, UpdateInvoiceInput } from '@/shared/types/shared';
-import { useCallback, useEffect } from 'react';
-import userDataService from '@/services/userDataService';
-
-// Keys for React Query cache
-const QUERY_KEYS = {
-  all: ['invoices'] as const,
-  lists: () => [...QUERY_KEYS.all, 'list'] as const,
-  list: (filters: any) => [...QUERY_KEYS.lists(), { filters }] as const,
-  details: () => [...QUERY_KEYS.all, 'detail'] as const,
-  detail: (id: string) => [...QUERY_KEYS.details(), id] as const,
-};
-
-// Keys for persistent storage
-const STORAGE_KEYS = {
-  draftInvoice: 'draft_invoice',
-  editInvoice: (id: string) => `edit_invoice_${id}`,
-  lastViewedInvoice: 'last_viewed_invoice',
-};
+import { toast } from '@/hooks/use-toast';
+import { 
+  Invoice, 
+  CreateInvoiceInput, 
+  UpdateInvoiceInput, 
+  InvoiceStats, 
+  PaginatedResponse 
+} from '../types/invoice';
+import { 
+  InvoiceQueryParams, 
+  InvoiceItemInput, 
+  PaymentInput, 
+  BulkInvoiceOperation, 
+  InvoiceExportParams 
+} from '../services/invoiceService';
+import encryptedInvoiceService from '../services/encryptedInvoiceService';
+import { CACHE_KEYS } from '../config/cacheConfig';
 
 /**
- * Options interface for useInvoices hook
+ * Enterprise-grade Invoice Hooks
+ * 
+ * Features:
+ * - Comprehensive caching with React Query
+ * - Optimistic updates for better UX
+ * - Automatic cache invalidation
+ * - Enterprise-specific queries for superadmin
+ * - Bulk operations support
+ * - Export functionality
  */
-interface UseInvoicesOptions {
-  staleTime?: number;
-  enterpriseId?: string;
-}
 
 /**
- * Custom hook for retrieving and managing invoices using React Query
+ * Main hook for invoice list management
  */
-export const useInvoices = (options: UseInvoicesOptions = { staleTime: 1000 * 60 * 5 }) => {
+export const useInvoices = (params: InvoiceQueryParams = {}) => {
   const queryClient = useQueryClient();
   
-  // Get all invoices - only loads when component using this query mounts
   const invoicesQuery = useQuery({
-    queryKey: QUERY_KEYS.lists(),
-    queryFn: async () => {
-      try {
-        const invoices = await invoiceService.getAllInvoices();
-        
-        // Cache the result in localStorage for offline access
-        storage.setItem('cached_invoices', invoices, { 
-          encrypt: true, 
-          expiry: 1000 * 60 * 60 * 24 // 24 hours
-        });
-        
-        return invoices;
-      } catch (error) {
-        console.error('Error fetching invoices:', error);
-        
-        // Try to get from cache in case of error
-        const cachedInvoices = storage.getItem<Invoice[]>('cached_invoices', { encrypt: true });
-        if (cachedInvoices) {
-          console.log('Using cached invoices due to fetch error');
-          return cachedInvoices;
-        }
-        
-        // Return empty array as fallback
-        return [];
-      }
-    },
-    staleTime: options.staleTime
+    queryKey: CACHE_KEYS.QUERY_KEYS.invoices.list(params),
+    queryFn: () => encryptedInvoiceService.getInvoices(params),
+    staleTime: CACHE_KEYS.STALE_TIMES.INVOICE_LIST,
+    gcTime: CACHE_KEYS.GC_TIMES.INVOICE_LIST,
   });
 
-  // Get a single invoice by ID
-  const useInvoice = (id: string) => {
-    return useQuery({
-      queryKey: QUERY_KEYS.detail(id),
-      queryFn: async () => {
-        try {
-          const invoice = await invoiceService.getInvoice(id);
-          
-          // Cache this individual invoice for offline access
-          if (invoice) {
-            storage.setItem(`invoice_${id}`, invoice, { 
-              encrypt: true,
-              expiry: 1000 * 60 * 60 * 24 // 24 hours
-            });
-          }
-          
-          return invoice;
-        } catch (error) {
-          console.error(`Error fetching invoice ${id}:`, error);
-          
-          // Try to get from cache in case of error
-          const cachedInvoice = storage.getItem<Invoice>(`invoice_${id}`, { encrypt: true });
-          if (cachedInvoice) {
-            console.log(`Using cached invoice ${id} due to fetch error`);
-            return cachedInvoice;
-          }
-          
-          throw error;
-        }
-      },
-      // Don't refetch this invoice too often
-      staleTime: 1000 * 60 * 5 // 5 minutes
-    });
-  };
-
-  // Create invoice mutation
-  const createInvoiceMutation = useMutation({
-    mutationFn: (invoice: CreateInvoiceInput) => {
-      return invoiceService.createInvoice(invoice);
-    },
+  const createInvoice = useMutation({
+    mutationFn: encryptedInvoiceService.createInvoice,
     onSuccess: (newInvoice) => {
-      // Update the invoices cache with the new invoice
-      queryClient.setQueryData<Invoice[]>(QUERY_KEYS.lists(), (old = []) => {
-        return [...old, newInvoice];
-      });
+      // Invalidate and refetch invoice lists
+      queryClient.invalidateQueries({ queryKey: CACHE_KEYS.QUERY_KEYS.invoices.all });
+      queryClient.invalidateQueries({ queryKey: CACHE_KEYS.QUERY_KEYS.invoices.stats });
       
-      // Remove draft from storage
-      storage.removeItem(STORAGE_KEYS.draftInvoice);
-      
-      toast.success('Facture créée', {
-        description: `La facture ${newInvoice.number} a été créée avec succès.`
-      });
-      
-      // Invalidate the invoices list query to refetch in the background
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.lists() });
-    },
-    onError: (error) => {
-      console.error('Error creating invoice:', error);
-      toast.error('Erreur', {
-        description: error instanceof Error ? error.message : 'Impossible de créer la facture.'
-      });
-    }
-  });
-
-  // Update invoice mutation
-  const updateInvoiceMutation = useMutation({
-    mutationFn: ({ id, invoice }: { id: string; invoice: UpdateInvoiceInput }) => {
-      return invoiceService.updateInvoice(id, invoice);
-    },
-    onSuccess: (_, { id, invoice }) => {
-      // Update the invoice in the query cache
-      queryClient.setQueryData<Invoice>(QUERY_KEYS.detail(id), (old) => {
-        if (!old) return undefined;
-        // Only update the fields that are provided in the update request
-        const updatedInvoice = { ...old };
-        if (invoice.clientId !== undefined) updatedInvoice.clientId = invoice.clientId;
-        if (invoice.quoteId !== undefined) updatedInvoice.quoteId = invoice.quoteId;
-        if (invoice.invoiceNumber !== undefined) updatedInvoice.invoiceNumber = invoice.invoiceNumber;
-        if (invoice.issueDate !== undefined) updatedInvoice.issueDate = invoice.issueDate;
-        if (invoice.dueDate !== undefined) updatedInvoice.dueDate = invoice.dueDate;
-        if (invoice.paymentTerms !== undefined) updatedInvoice.paymentTerms = invoice.paymentTerms;
-        if (invoice.notes !== undefined) updatedInvoice.notes = invoice.notes;
-        if (invoice.items !== undefined) {
-          // For now, we'll keep the existing items since updating them requires more complex logic
-          // In a real implementation, you'd merge the items properly
+      // Optimistically add to current list if it exists
+      queryClient.setQueryData(
+        CACHE_KEYS.QUERY_KEYS.invoices.list(params),
+        (oldData: PaginatedResponse<Invoice> | undefined) => {
+          if (!oldData) return oldData;
+          return {
+            ...oldData,
+            data: [newInvoice, ...oldData.data],
+            pagination: {
+              ...oldData.pagination,
+              total: oldData.pagination.total + 1,
+            },
+          };
         }
-        return updatedInvoice;
+      );
+
+      toast({
+        title: 'Success',
+        description: 'Invoice created successfully',
       });
-      
-      // Update the invoice in the list cache
-      queryClient.setQueryData<Invoice[]>(QUERY_KEYS.lists(), (old = []) => {
-        return old.map(item => {
-          if (item.id === id) {
-            const updatedItem = { ...item };
-            if (invoice.clientId !== undefined) updatedItem.clientId = invoice.clientId;
-            if (invoice.quoteId !== undefined) updatedItem.quoteId = invoice.quoteId;
-            if (invoice.invoiceNumber !== undefined) updatedItem.invoiceNumber = invoice.invoiceNumber;
-            if (invoice.issueDate !== undefined) updatedItem.issueDate = invoice.issueDate;
-            if (invoice.dueDate !== undefined) updatedItem.dueDate = invoice.dueDate;
-            if (invoice.paymentTerms !== undefined) updatedItem.paymentTerms = invoice.paymentTerms;
-            if (invoice.notes !== undefined) updatedItem.notes = invoice.notes;
-            return updatedItem;
-          }
-          return item;
-        });
-      });
-      
-      // Remove draft edit from storage
-      storage.removeItem(STORAGE_KEYS.editInvoice(id));
-      
-      toast.success('Facture mise à jour', {
-        description: 'La facture a été mise à jour avec succès.'
-      });
-      
-      // Invalidate the invoice and invoices queries to refetch in the background
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.detail(id) });
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.lists() });
     },
-    onError: (error) => {
-      console.error('Error updating invoice:', error);
-      toast.error('Erreur', {
-        description: error instanceof Error ? error.message : 'Impossible de mettre à jour la facture.'
+    onError: (error: Error) => {
+      toast({
+        title: 'Error',
+        description: error.message || 'Failed to create invoice',
+        variant: 'destructive',
       });
-    }
+    },
   });
 
-  // Delete invoice mutation
-  const deleteInvoiceMutation = useMutation({
-    mutationFn: (id: string) => {
-      return invoiceService.deleteInvoice(id);
+  const updateInvoice = useMutation({
+    mutationFn: ({ id, data }: { id: string; data: UpdateInvoiceInput }) =>
+      encryptedInvoiceService.updateInvoice(id, data),
+    onSuccess: (updatedInvoice) => {
+      // Update the specific invoice in cache
+      queryClient.setQueryData(
+        CACHE_KEYS.QUERY_KEYS.invoices.detail(updatedInvoice.id),
+        updatedInvoice
+      );
+
+      // Invalidate lists to ensure consistency
+      queryClient.invalidateQueries({ queryKey: CACHE_KEYS.QUERY_KEYS.invoices.all });
+      queryClient.invalidateQueries({ queryKey: CACHE_KEYS.QUERY_KEYS.invoices.stats });
+
+      toast({
+        title: 'Success',
+        description: 'Invoice updated successfully',
+      });
     },
-    onSuccess: (_, id) => {
-      // Remove the invoice from the query cache
-      queryClient.setQueryData<Invoice[]>(QUERY_KEYS.lists(), (old = []) => {
-        return old.filter(item => item.id !== id);
+    onError: (error: Error) => {
+      toast({
+        title: 'Error',
+        description: error.message || 'Failed to update invoice',
+        variant: 'destructive',
       });
-      
-      // Remove related data from storage
-      storage.removeItem(`invoice_${id}`);
-      storage.removeItem(STORAGE_KEYS.editInvoice(id));
-      
-      toast.success('Facture supprimée', {
-        description: 'La facture a été supprimée avec succès.'
-      });
-      
-      // Invalidate the invoices list query to refetch in the background
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.lists() });
     },
-    onError: (error) => {
-      console.error('Error deleting invoice:', error);
-      toast.error('Erreur', {
-        description: error instanceof Error ? error.message : 'Impossible de supprimer la facture.'
-      });
-    }
   });
 
-  // Mark as sent mutation
-  const markAsSentMutation = useMutation({
-    mutationFn: (id: string) => {
-      return invoiceService.markAsSent(id);
-    },
-    onSuccess: (updatedInvoice, id) => {
-      // Update the invoice in the query cache
-      queryClient.setQueryData<Invoice>(QUERY_KEYS.detail(id), updatedInvoice);
-      queryClient.setQueryData<Invoice[]>(QUERY_KEYS.lists(), (old = []) => {
-        return old.map(item => item.id === id ? updatedInvoice : item);
-      });
+  const deleteInvoice = useMutation({
+    mutationFn: encryptedInvoiceService.deleteInvoice,
+    onSuccess: (_, invoiceId) => {
+      // Remove from cache
+      queryClient.removeQueries({ queryKey: CACHE_KEYS.QUERY_KEYS.invoices.detail(invoiceId) });
       
-      toast.success('Facture envoyée', {
-        description: 'La facture a été marquée comme envoyée.'
-      });
-      
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.detail(id) });
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.lists() });
-    },
-    onError: (error) => {
-      console.error('Error marking invoice as sent:', error);
-      toast.error('Erreur', {
-        description: error instanceof Error ? error.message : 'Impossible de marquer la facture comme envoyée.'
-      });
-    }
-  });
+      // Invalidate lists
+      queryClient.invalidateQueries({ queryKey: CACHE_KEYS.QUERY_KEYS.invoices.all });
+      queryClient.invalidateQueries({ queryKey: CACHE_KEYS.QUERY_KEYS.invoices.stats });
 
-  // Mark as paid mutation
-  const markAsPaidMutation = useMutation({
-    mutationFn: (id: string) => {
-      return invoiceService.markAsPaid(id);
+      toast({
+        title: 'Success',
+        description: 'Invoice deleted successfully',
+      });
     },
-    onSuccess: (updatedInvoice, id) => {
-      // Update the invoice in the query cache
-      queryClient.setQueryData<Invoice>(QUERY_KEYS.detail(id), updatedInvoice);
-      queryClient.setQueryData<Invoice[]>(QUERY_KEYS.lists(), (old = []) => {
-        return old.map(item => item.id === id ? updatedInvoice : item);
+    onError: (error: Error) => {
+      toast({
+        title: 'Error',
+        description: error.message || 'Failed to delete invoice',
+        variant: 'destructive',
       });
-      
-      toast.success('Facture payée', {
-        description: 'La facture a été marquée comme payée.'
-      });
-      
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.detail(id) });
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.lists() });
     },
-    onError: (error) => {
-      console.error('Error marking invoice as paid:', error);
-      toast.error('Erreur', {
-        description: error instanceof Error ? error.message : 'Impossible de marquer la facture comme payée.'
-      });
-    }
-  });
-
-  // Mark as cancelled mutation
-  const markAsCancelledMutation = useMutation({
-    mutationFn: (id: string) => {
-      return invoiceService.markAsCancelled(id);
-    },
-    onSuccess: (updatedInvoice, id) => {
-      // Update the invoice in the query cache
-      queryClient.setQueryData<Invoice>(QUERY_KEYS.detail(id), updatedInvoice);
-      queryClient.setQueryData<Invoice[]>(QUERY_KEYS.lists(), (old = []) => {
-        return old.map(item => item.id === id ? updatedInvoice : item);
-      });
-      
-      toast.success('Facture annulée', {
-        description: 'La facture a été marquée comme annulée.'
-      });
-      
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.detail(id) });
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.lists() });
-    },
-    onError: (error) => {
-      console.error('Error marking invoice as cancelled:', error);
-      toast.error('Erreur', {
-        description: error instanceof Error ? error.message : 'Impossible d\'annuler la facture.'
-      });
-    }
-  });
-
-  // Archive invoice mutation
-  const archiveInvoiceMutation = useMutation({
-    mutationFn: (id: string) => {
-      return invoiceService.archiveInvoice(id);
-    },
-    onSuccess: (_, id) => {
-      // Update the invoices cache with archived status
-      queryClient.setQueryData<Invoice[]>(QUERY_KEYS.lists(), (old = []) => {
-        return old.map(item => {
-          if (item.id === id) {
-            return { 
-              ...item, 
-              status: 'ARCHIVED' as const 
-            };
-          }
-          return item;
-        });
-      });
-      
-      // Update the individual invoice cache
-      queryClient.setQueryData<Invoice>(QUERY_KEYS.detail(id), (old) => {
-        if (!old) return undefined;
-        return { 
-          ...old, 
-          status: 'ARCHIVED' as const 
-        };
-      });
-      
-      toast.success('Facture archivée', {
-        description: 'La facture a été archivée avec succès.'
-      });
-      
-      // Invalidate queries to refetch in the background
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.detail(id) });
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.lists() });
-    },
-    onError: (error) => {
-      console.error('Error archiving invoice:', error);
-      toast.error('Erreur', {
-        description: error instanceof Error ? error.message : 'Impossible d\'archiver la facture.'
-      });
-    }
-  });
-
-  // For saving draft invoices (won't be sent to server)
-  const saveDraftInvoice = useCallback((invoice: Partial<CreateInvoiceInput>) => {
-    storage.setItem(STORAGE_KEYS.draftInvoice, invoice, { 
-      storageType: 'local',
-      expiry: 1000 * 60 * 60 * 24 * 7 // 7 days
-    });
-  }, []);
-
-  // For retrieving draft invoices
-  const getDraftInvoice = useCallback(() => {
-    return storage.getItem<Partial<CreateInvoiceInput>>(STORAGE_KEYS.draftInvoice);
-  }, []);
-
-  // For clearing draft invoices
-  const clearDraftInvoice = useCallback(() => {
-    storage.removeItem(STORAGE_KEYS.draftInvoice);
-  }, []);
-
-  // For saving in-progress edits
-  const saveInvoiceEdit = useCallback((id: string, invoice: Partial<UpdateInvoiceInput>) => {
-    storage.setItem(STORAGE_KEYS.editInvoice(id), invoice, { 
-      storageType: 'local',
-      expiry: 1000 * 60 * 60 * 24 * 7 // 7 days
-    });
-  }, []);
-
-  // For retrieving in-progress edits
-  const getInvoiceEdit = useCallback((id: string) => {
-    return storage.getItem<Partial<UpdateInvoiceInput>>(STORAGE_KEYS.editInvoice(id));
-  }, []);
-
-  // For clearing in-progress edits
-  const clearInvoiceEdit = useCallback((id: string) => {
-    storage.removeItem(STORAGE_KEYS.editInvoice(id));
-  }, []);
-
-  // Invoice Items mutations
-  const addInvoiceItemMutation = useMutation({
-    mutationFn: ({ invoiceId, item }: { invoiceId: string; item: any }) => {
-      return invoiceService.addInvoiceItem(invoiceId, item);
-    },
-    onSuccess: (updatedInvoice, { invoiceId }) => {
-      queryClient.setQueryData<Invoice>(QUERY_KEYS.detail(invoiceId), updatedInvoice);
-      queryClient.setQueryData<Invoice[]>(QUERY_KEYS.lists(), (old = []) => {
-        return old.map(item => item.id === invoiceId ? updatedInvoice : item);
-      });
-      
-      toast.success('Article ajouté', {
-        description: 'L\'article a été ajouté à la facture.'
-      });
-      
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.detail(invoiceId) });
-    },
-    onError: (error) => {
-      console.error('Error adding invoice item:', error);
-      toast.error('Erreur', {
-        description: error instanceof Error ? error.message : 'Impossible d\'ajouter l\'article.'
-      });
-    }
-  });
-
-  const updateInvoiceItemMutation = useMutation({
-    mutationFn: ({ invoiceId, itemId, item }: { invoiceId: string; itemId: string; item: any }) => {
-      return invoiceService.updateInvoiceItem(invoiceId, itemId, item);
-    },
-    onSuccess: (updatedInvoice, { invoiceId }) => {
-      queryClient.setQueryData<Invoice>(QUERY_KEYS.detail(invoiceId), updatedInvoice);
-      queryClient.setQueryData<Invoice[]>(QUERY_KEYS.lists(), (old = []) => {
-        return old.map(item => item.id === invoiceId ? updatedInvoice : item);
-      });
-      
-      toast.success('Article mis à jour', {
-        description: 'L\'article a été mis à jour.'
-      });
-      
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.detail(invoiceId) });
-    },
-    onError: (error) => {
-      console.error('Error updating invoice item:', error);
-      toast.error('Erreur', {
-        description: error instanceof Error ? error.message : 'Impossible de mettre à jour l\'article.'
-      });
-    }
-  });
-
-  const removeInvoiceItemMutation = useMutation({
-    mutationFn: ({ invoiceId, itemId }: { invoiceId: string; itemId: string }) => {
-      return invoiceService.removeInvoiceItem(invoiceId, itemId);
-    },
-    onSuccess: (updatedInvoice, { invoiceId }) => {
-      queryClient.setQueryData<Invoice>(QUERY_KEYS.detail(invoiceId), updatedInvoice);
-      queryClient.setQueryData<Invoice[]>(QUERY_KEYS.lists(), (old = []) => {
-        return old.map(item => item.id === invoiceId ? updatedInvoice : item);
-      });
-      
-      toast.success('Article supprimé', {
-        description: 'L\'article a été supprimé de la facture.'
-      });
-      
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.detail(invoiceId) });
-    },
-    onError: (error) => {
-      console.error('Error removing invoice item:', error);
-      toast.error('Erreur', {
-        description: error instanceof Error ? error.message : 'Impossible de supprimer l\'article.'
-      });
-    }
-  });
-
-  // Payments mutations
-  const addPaymentMutation = useMutation({
-    mutationFn: ({ invoiceId, payment }: { invoiceId: string; payment: any }) => {
-      return invoiceService.addPayment(invoiceId, payment);
-    },
-    onSuccess: (updatedInvoice, { invoiceId }) => {
-      queryClient.setQueryData<Invoice>(QUERY_KEYS.detail(invoiceId), updatedInvoice);
-      queryClient.setQueryData<Invoice[]>(QUERY_KEYS.lists(), (old = []) => {
-        return old.map(item => item.id === invoiceId ? updatedInvoice : item);
-      });
-      
-      toast.success('Paiement ajouté', {
-        description: 'Le paiement a été ajouté à la facture.'
-      });
-      
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.detail(invoiceId) });
-    },
-    onError: (error) => {
-      console.error('Error adding payment:', error);
-      toast.error('Erreur', {
-        description: error instanceof Error ? error.message : 'Impossible d\'ajouter le paiement.'
-      });
-    }
-  });
-
-  const updatePaymentMutation = useMutation({
-    mutationFn: ({ invoiceId, paymentId, payment }: { invoiceId: string; paymentId: string; payment: any }) => {
-      return invoiceService.updatePayment(invoiceId, paymentId, payment);
-    },
-    onSuccess: (updatedInvoice, { invoiceId }) => {
-      queryClient.setQueryData<Invoice>(QUERY_KEYS.detail(invoiceId), updatedInvoice);
-      queryClient.setQueryData<Invoice[]>(QUERY_KEYS.lists(), (old = []) => {
-        return old.map(item => item.id === invoiceId ? updatedInvoice : item);
-      });
-      
-      toast.success('Paiement mis à jour', {
-        description: 'Le paiement a été mis à jour.'
-      });
-      
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.detail(invoiceId) });
-    },
-    onError: (error) => {
-      console.error('Error updating payment:', error);
-      toast.error('Erreur', {
-        description: error instanceof Error ? error.message : 'Impossible de mettre à jour le paiement.'
-      });
-    }
-  });
-
-  const removePaymentMutation = useMutation({
-    mutationFn: ({ invoiceId, paymentId }: { invoiceId: string; paymentId: string }) => {
-      return invoiceService.removePayment(invoiceId, paymentId);
-    },
-    onSuccess: (updatedInvoice, { invoiceId }) => {
-      queryClient.setQueryData<Invoice>(QUERY_KEYS.detail(invoiceId), updatedInvoice);
-      queryClient.setQueryData<Invoice[]>(QUERY_KEYS.lists(), (old = []) => {
-        return old.map(item => item.id === invoiceId ? updatedInvoice : item);
-      });
-      
-      toast.success('Paiement supprimé', {
-        description: 'Le paiement a été supprimé de la facture.'
-      });
-      
-      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.detail(invoiceId) });
-    },
-    onError: (error) => {
-      console.error('Error removing payment:', error);
-      toast.error('Erreur', {
-        description: error instanceof Error ? error.message : 'Impossible de supprimer le paiement.'
-      });
-    }
   });
 
   return {
-    // Queries
     invoicesQuery,
-    useInvoice,
-    
-    // Mutations
-    createInvoice: createInvoiceMutation.mutate,
-    updateInvoice: updateInvoiceMutation.mutate,
-    deleteInvoice: deleteInvoiceMutation.mutate,
-    markAsSent: markAsSentMutation.mutate,
-    markAsPaid: markAsPaidMutation.mutate,
-    markAsCancelled: markAsCancelledMutation.mutate,
-    archiveInvoice: archiveInvoiceMutation.mutate,
-    
-    // Invoice Items mutations
-    addInvoiceItem: addInvoiceItemMutation.mutate,
-    updateInvoiceItem: updateInvoiceItemMutation.mutate,
-    removeInvoiceItem: removeInvoiceItemMutation.mutate,
-    
-    // Payments mutations
-    addPayment: addPaymentMutation.mutate,
-    updatePayment: updatePaymentMutation.mutate,
-    removePayment: removePaymentMutation.mutate,
-    
-    // Additional mutation states for UI feedback
-    isCreating: createInvoiceMutation.isPending,
-    isUpdating: updateInvoiceMutation.isPending,
-    isDeleting: deleteInvoiceMutation.isPending,
-    isMarkingAsSent: markAsSentMutation.isPending,
-    isMarkingAsPaid: markAsPaidMutation.isPending,
-    isMarkingAsCancelled: markAsCancelledMutation.isPending,
-    isArchiving: archiveInvoiceMutation.isPending,
-    isAddingItem: addInvoiceItemMutation.isPending,
-    isUpdatingItem: updateInvoiceItemMutation.isPending,
-    isRemovingItem: removeInvoiceItemMutation.isPending,
-    isAddingPayment: addPaymentMutation.isPending,
-    isUpdatingPayment: updatePaymentMutation.isPending,
-    isRemovingPayment: removePaymentMutation.isPending,
-    
-    // Draft management
-    saveDraftInvoice,
-    getDraftInvoice,
-    clearDraftInvoice,
-    
-    // Edit management
-    saveInvoiceEdit,
-    getInvoiceEdit,
-    clearInvoiceEdit,
+    createInvoice: createInvoice.mutate,
+    updateInvoice: updateInvoice.mutate,
+    deleteInvoice: deleteInvoice.mutate,
+    isCreating: createInvoice.isPending,
+    isUpdating: updateInvoice.isPending,
+    isDeleting: deleteInvoice.isPending,
   };
 }; 
+
+/**
+ * Hook for single invoice management
+ */
+export const useInvoice = (id: string) => {
+  const queryClient = useQueryClient();
+
+  const invoiceQuery = useQuery({
+    queryKey: CACHE_KEYS.QUERY_KEYS.invoices.detail(id),
+    queryFn: () => encryptedInvoiceService.getInvoice(id),
+    enabled: !!id,
+    staleTime: CACHE_KEYS.STALE_TIMES.INVOICE_DETAIL,
+    gcTime: CACHE_KEYS.GC_TIMES.INVOICE_DETAIL,
+  });
+
+  const updateInvoice = useMutation({
+    mutationFn: ({ id, data }: { id: string; data: UpdateInvoiceInput }) =>
+      encryptedInvoiceService.updateInvoice(id, data),
+    onSuccess: (updatedInvoice) => {
+      queryClient.setQueryData(
+        CACHE_KEYS.QUERY_KEYS.invoices.detail(id),
+        updatedInvoice
+      );
+      queryClient.invalidateQueries({ queryKey: CACHE_KEYS.QUERY_KEYS.invoices.all });
+      queryClient.invalidateQueries({ queryKey: CACHE_KEYS.QUERY_KEYS.invoices.stats });
+
+      toast({
+        title: 'Success',
+        description: 'Invoice updated successfully',
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: 'Error',
+        description: error.message || 'Failed to update invoice',
+        variant: 'destructive',
+      });
+    },
+  });
+
+  return {
+    invoiceQuery,
+    updateInvoice: updateInvoice.mutate,
+    isUpdating: updateInvoice.isPending,
+  };
+};
+
+/**
+ * Hook for invoice statistics
+ */
+export const useInvoiceStats = (enterpriseId?: string) => {
+  return useQuery({
+    queryKey: CACHE_KEYS.QUERY_KEYS.invoices.stats(enterpriseId),
+    queryFn: () => encryptedInvoiceService.getInvoiceStats(enterpriseId),
+    staleTime: CACHE_KEYS.STALE_TIMES.INVOICE_STATS,
+    gcTime: CACHE_KEYS.GC_TIMES.INVOICE_STATS,
+  });
+};
+
+/**
+ * Hook for enterprise-specific invoices (superadmin only)
+ */
+export const useEnterpriseInvoices = (enterpriseId: string, params: InvoiceQueryParams = {}) => {
+  const queryClient = useQueryClient();
+
+  const enterpriseInvoicesQuery = useQuery({
+    queryKey: CACHE_KEYS.QUERY_KEYS.invoices.enterprise(enterpriseId, params),
+    queryFn: () => encryptedInvoiceService.getInvoicesByEnterprise(enterpriseId, params),
+    enabled: !!enterpriseId,
+    staleTime: CACHE_KEYS.STALE_TIMES.INVOICE_LIST,
+    gcTime: CACHE_KEYS.GC_TIMES.INVOICE_LIST,
+  });
+
+  const enterpriseStatsQuery = useQuery({
+    queryKey: CACHE_KEYS.QUERY_KEYS.invoices.stats(enterpriseId),
+    queryFn: () => encryptedInvoiceService.getInvoiceStats(enterpriseId),
+    enabled: !!enterpriseId,
+    staleTime: CACHE_KEYS.STALE_TIMES.INVOICE_STATS,
+    gcTime: CACHE_KEYS.GC_TIMES.INVOICE_STATS,
+  });
+
+  const invalidateEnterpriseQueries = () => {
+    queryClient.invalidateQueries({ 
+      queryKey: CACHE_KEYS.QUERY_KEYS.invoices.enterprise(enterpriseId, {}) 
+    });
+    queryClient.invalidateQueries({ 
+      queryKey: CACHE_KEYS.QUERY_KEYS.invoices.stats(enterpriseId) 
+    });
+  };
+
+        return {
+    enterpriseInvoicesQuery,
+    enterpriseStatsQuery,
+    invalidateEnterpriseQueries,
+    invoices: enterpriseInvoicesQuery.data?.data || [],
+    stats: enterpriseStatsQuery.data,
+    isLoading: enterpriseInvoicesQuery.isLoading,
+    isStatsLoading: enterpriseStatsQuery.isLoading,
+    error: enterpriseInvoicesQuery.error || enterpriseStatsQuery.error,
+  };
+};
+
+/**
+ * Hook for invoice item management
+ */
+export const useInvoiceItems = (invoiceId: string) => {
+  const queryClient = useQueryClient();
+  
+  const addItem = useMutation({
+    mutationFn: (item: InvoiceItemInput) => 
+      encryptedInvoiceService.addInvoiceItem(invoiceId, item),
+    onSuccess: () => {
+      // Invalidate invoice detail to refetch with new items
+      queryClient.invalidateQueries({ 
+        queryKey: CACHE_KEYS.QUERY_KEYS.invoices.detail(invoiceId) 
+      });
+      
+      toast({
+        title: 'Success',
+        description: 'Item added successfully',
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: 'Error',
+        description: error.message || 'Failed to add item',
+        variant: 'destructive',
+      });
+    },
+  });
+
+  const updateItem = useMutation({
+    mutationFn: ({ itemId, item }: { itemId: string; item: InvoiceItemInput }) =>
+      encryptedInvoiceService.updateInvoiceItem(invoiceId, itemId, item),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ 
+        queryKey: CACHE_KEYS.QUERY_KEYS.invoices.detail(invoiceId) 
+      });
+      
+      toast({
+        title: 'Success',
+        description: 'Item updated successfully',
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: 'Error',
+        description: error.message || 'Failed to update item',
+        variant: 'destructive',
+      });
+    },
+  });
+  
+  const deleteItem = useMutation({
+    mutationFn: (itemId: string) => 
+      encryptedInvoiceService.deleteInvoiceItem(invoiceId, itemId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ 
+        queryKey: CACHE_KEYS.QUERY_KEYS.invoices.detail(invoiceId) 
+      });
+      
+      toast({
+        title: 'Success',
+        description: 'Item deleted successfully',
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: 'Error',
+        description: error.message || 'Failed to delete item',
+        variant: 'destructive',
+      });
+    },
+  });
+
+          return {
+    addItem: addItem.mutate,
+    updateItem: updateItem.mutate,
+    deleteItem: deleteItem.mutate,
+    isAdding: addItem.isPending,
+    isUpdating: updateItem.isPending,
+    isDeleting: deleteItem.isPending,
+  };
+};
+
+/**
+ * Hook for payment management
+ */
+export const usePayments = (invoiceId: string) => {
+  const queryClient = useQueryClient();
+
+  const paymentsQuery = useQuery({
+    queryKey: CACHE_KEYS.QUERY_KEYS.invoices.payments(invoiceId),
+    queryFn: () => encryptedInvoiceService.getPayments(invoiceId),
+    enabled: !!invoiceId,
+    staleTime: CACHE_KEYS.STALE_TIMES.INVOICE_DETAIL,
+    gcTime: CACHE_KEYS.GC_TIMES.INVOICE_DETAIL,
+  });
+
+  const addPayment = useMutation({
+    mutationFn: (payment: PaymentInput) => 
+      encryptedInvoiceService.addPayment(invoiceId, payment),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ 
+        queryKey: CACHE_KEYS.QUERY_KEYS.invoices.payments(invoiceId) 
+      });
+      queryClient.invalidateQueries({ 
+        queryKey: CACHE_KEYS.QUERY_KEYS.invoices.detail(invoiceId) 
+      });
+      queryClient.invalidateQueries({ 
+        queryKey: CACHE_KEYS.QUERY_KEYS.invoices.stats() 
+      });
+      
+      toast({
+        title: 'Success',
+        description: 'Payment added successfully',
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: 'Error',
+        description: error.message || 'Failed to add payment',
+        variant: 'destructive',
+      });
+    },
+  });
+
+  const updatePayment = useMutation({
+    mutationFn: ({ paymentId, payment }: { paymentId: string; payment: PaymentInput }) =>
+      encryptedInvoiceService.updatePayment(invoiceId, paymentId, payment),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ 
+        queryKey: CACHE_KEYS.QUERY_KEYS.invoices.payments(invoiceId) 
+      });
+      queryClient.invalidateQueries({ 
+        queryKey: CACHE_KEYS.QUERY_KEYS.invoices.detail(invoiceId) 
+      });
+      
+      toast({
+        title: 'Success',
+        description: 'Payment updated successfully',
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: 'Error',
+        description: error.message || 'Failed to update payment',
+        variant: 'destructive',
+      });
+    },
+  });
+
+  const deletePayment = useMutation({
+    mutationFn: (paymentId: string) => 
+      encryptedInvoiceService.deletePayment(invoiceId, paymentId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ 
+        queryKey: CACHE_KEYS.QUERY_KEYS.invoices.payments(invoiceId) 
+      });
+      queryClient.invalidateQueries({ 
+        queryKey: CACHE_KEYS.QUERY_KEYS.invoices.detail(invoiceId) 
+      });
+      queryClient.invalidateQueries({ 
+        queryKey: CACHE_KEYS.QUERY_KEYS.invoices.stats() 
+      });
+      
+      toast({
+        title: 'Success',
+        description: 'Payment deleted successfully',
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: 'Error',
+        description: error.message || 'Failed to delete payment',
+        variant: 'destructive',
+      });
+    },
+  });
+  
+  return {
+    paymentsQuery,
+    addPayment: addPayment.mutate,
+    updatePayment: updatePayment.mutate,
+    deletePayment: deletePayment.mutate,
+    isAdding: addPayment.isPending,
+    isUpdating: updatePayment.isPending,
+    isDeleting: deletePayment.isPending,
+  };
+};
+
+/**
+ * Hook for bulk invoice operations
+ */
+export const useBulkInvoiceOperations = () => {
+  const queryClient = useQueryClient();
+
+  const bulkMarkSent = useMutation({
+    mutationFn: (invoiceIds: string[]) => 
+      encryptedInvoiceService.bulkOperation({ operation: 'mark-sent', invoiceIds }),
+    onSuccess: (_, invoiceIds) => {
+      queryClient.invalidateQueries({ queryKey: CACHE_KEYS.QUERY_KEYS.invoices.all });
+      queryClient.invalidateQueries({ queryKey: CACHE_KEYS.QUERY_KEYS.invoices.stats });
+      
+      toast({
+        title: 'Success',
+        description: `${invoiceIds.length} invoice(s) marked as sent`,
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: 'Error',
+        description: error.message || 'Failed to mark invoices as sent',
+        variant: 'destructive',
+      });
+    },
+  });
+
+  const bulkMarkPaid = useMutation({
+    mutationFn: (invoiceIds: string[]) => 
+      encryptedInvoiceService.bulkOperation({ operation: 'mark-paid', invoiceIds }),
+    onSuccess: (_, invoiceIds) => {
+      queryClient.invalidateQueries({ queryKey: CACHE_KEYS.QUERY_KEYS.invoices.all });
+      queryClient.invalidateQueries({ queryKey: CACHE_KEYS.QUERY_KEYS.invoices.stats });
+      
+      toast({
+        title: 'Success',
+        description: `${invoiceIds.length} invoice(s) marked as paid`,
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: 'Error',
+        description: error.message || 'Failed to mark invoices as paid',
+        variant: 'destructive',
+      });
+    },
+  });
+
+  const bulkArchive = useMutation({
+    mutationFn: (invoiceIds: string[]) => 
+      encryptedInvoiceService.bulkOperation({ operation: 'archive', invoiceIds }),
+    onSuccess: (_, invoiceIds) => {
+      queryClient.invalidateQueries({ queryKey: CACHE_KEYS.QUERY_KEYS.invoices.all });
+      queryClient.invalidateQueries({ queryKey: CACHE_KEYS.QUERY_KEYS.invoices.stats });
+      
+      toast({
+        title: 'Success',
+        description: `${invoiceIds.length} invoice(s) archived`,
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: 'Error',
+        description: error.message || 'Failed to archive invoices',
+        variant: 'destructive',
+      });
+    },
+  });
+
+  const bulkDelete = useMutation({
+    mutationFn: (invoiceIds: string[]) => 
+      encryptedInvoiceService.bulkOperation({ operation: 'delete', invoiceIds }),
+    onSuccess: (_, invoiceIds) => {
+      queryClient.invalidateQueries({ queryKey: CACHE_KEYS.QUERY_KEYS.invoices.all });
+      queryClient.invalidateQueries({ queryKey: CACHE_KEYS.QUERY_KEYS.invoices.stats });
+      
+      toast({
+        title: 'Success',
+        description: `${invoiceIds.length} invoice(s) deleted`,
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: 'Error',
+        description: error.message || 'Failed to delete invoices',
+        variant: 'destructive',
+      });
+    },
+  });
+  
+  return {
+    bulkMarkSent: bulkMarkSent.mutate,
+    bulkMarkPaid: bulkMarkPaid.mutate,
+    bulkArchive: bulkArchive.mutate,
+    bulkDelete: bulkDelete.mutate,
+    isBulkOperating: bulkMarkSent.isPending || bulkMarkPaid.isPending || 
+                     bulkArchive.isPending || bulkDelete.isPending,
+  };
+};
+
+/**
+ * Hook for invoice export
+ */
+export const useInvoiceExport = () => {
+  const exportMutation = useMutation({
+    mutationFn: (params: InvoiceExportParams) => encryptedInvoiceService.exportInvoices(params),
+    onSuccess: (blob, params) => {
+      // Create download link
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `invoices-${Date.now()}.${params.format}`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+
+      toast({
+        title: 'Success',
+        description: 'Invoices exported successfully',
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: 'Error',
+        description: error.message || 'Failed to export invoices',
+        variant: 'destructive',
+      });
+    },
+  });
+  
+  return {
+    exportInvoices: exportMutation.mutate,
+    isExporting: exportMutation.isPending,
+  };
+};
+
+/**
+ * Hook for invoice status updates
+ */
+export const useInvoiceStatusUpdates = () => {
+  const queryClient = useQueryClient();
+  
+  const markAsSent = useMutation({
+    mutationFn: encryptedInvoiceService.markAsSent,
+    onSuccess: (updatedInvoice) => {
+      queryClient.setQueryData(
+        CACHE_KEYS.QUERY_KEYS.invoices.detail(updatedInvoice.id),
+        updatedInvoice
+      );
+      queryClient.invalidateQueries({ queryKey: CACHE_KEYS.QUERY_KEYS.invoices.all });
+      queryClient.invalidateQueries({ queryKey: CACHE_KEYS.QUERY_KEYS.invoices.stats });
+      
+      toast({
+        title: 'Success',
+        description: 'Invoice marked as sent',
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: 'Error',
+        description: error.message || 'Failed to mark invoice as sent',
+        variant: 'destructive',
+      });
+    },
+  });
+
+  const markAsPaid = useMutation({
+    mutationFn: encryptedInvoiceService.markAsPaid,
+    onSuccess: (updatedInvoice) => {
+      queryClient.setQueryData(
+        CACHE_KEYS.QUERY_KEYS.invoices.detail(updatedInvoice.id),
+        updatedInvoice
+      );
+      queryClient.invalidateQueries({ queryKey: CACHE_KEYS.QUERY_KEYS.invoices.all });
+      queryClient.invalidateQueries({ queryKey: CACHE_KEYS.QUERY_KEYS.invoices.stats });
+      
+      toast({
+        title: 'Success',
+        description: 'Invoice marked as paid',
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: 'Error',
+        description: error.message || 'Failed to mark invoice as paid',
+        variant: 'destructive',
+      });
+    },
+  });
+
+  const markAsCancelled = useMutation({
+    mutationFn: encryptedInvoiceService.markAsCancelled,
+    onSuccess: (updatedInvoice) => {
+      queryClient.setQueryData(
+        CACHE_KEYS.QUERY_KEYS.invoices.detail(updatedInvoice.id),
+        updatedInvoice
+      );
+      queryClient.invalidateQueries({ queryKey: CACHE_KEYS.QUERY_KEYS.invoices.all });
+      queryClient.invalidateQueries({ queryKey: CACHE_KEYS.QUERY_KEYS.invoices.stats });
+      
+      toast({
+        title: 'Success',
+        description: 'Invoice marked as cancelled',
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: 'Error',
+        description: error.message || 'Failed to mark invoice as cancelled',
+        variant: 'destructive',
+      });
+    },
+  });
+
+  const archiveInvoice = useMutation({
+    mutationFn: encryptedInvoiceService.archiveInvoice,
+    onSuccess: (updatedInvoice) => {
+      queryClient.setQueryData(
+        CACHE_KEYS.QUERY_KEYS.invoices.detail(updatedInvoice.id),
+        updatedInvoice
+      );
+      queryClient.invalidateQueries({ queryKey: CACHE_KEYS.QUERY_KEYS.invoices.all });
+      queryClient.invalidateQueries({ queryKey: CACHE_KEYS.QUERY_KEYS.invoices.stats });
+      
+      toast({
+        title: 'Success',
+        description: 'Invoice archived',
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: 'Error',
+        description: error.message || 'Failed to archive invoice',
+        variant: 'destructive',
+      });
+    },
+  });
+  
+  return {
+    markAsSent: markAsSent.mutate,
+    markAsPaid: markAsPaid.mutate,
+    markAsCancelled: markAsCancelled.mutate,
+    archiveInvoice: archiveInvoice.mutate,
+    isUpdatingStatus: markAsSent.isPending || markAsPaid.isPending || 
+                      markAsCancelled.isPending || archiveInvoice.isPending,
+  };
+};

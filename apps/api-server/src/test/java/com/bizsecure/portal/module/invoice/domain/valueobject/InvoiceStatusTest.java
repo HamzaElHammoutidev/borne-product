@@ -49,10 +49,11 @@ class InvoiceStatusTest {
     void shouldGetActiveStatuses() {
         List<InvoiceStatus> activeStatuses = InvoiceStatus.getActiveStatuses();
         
-        assertEquals(4, activeStatuses.size());
+        assertEquals(5, activeStatuses.size());
         assertTrue(activeStatuses.contains(InvoiceStatus.DRAFT));
         assertTrue(activeStatuses.contains(InvoiceStatus.SENT));
         assertTrue(activeStatuses.contains(InvoiceStatus.PAID));
+        assertTrue(activeStatuses.contains(InvoiceStatus.PARTIALLY_PAID));
         assertTrue(activeStatuses.contains(InvoiceStatus.OVERDUE));
     }
 
@@ -60,9 +61,10 @@ class InvoiceStatusTest {
     void shouldGetFinalStatuses() {
         List<InvoiceStatus> finalStatuses = InvoiceStatus.getFinalStatuses();
         
-        assertEquals(3, finalStatuses.size());
+        assertEquals(4, finalStatuses.size());
         assertTrue(finalStatuses.contains(InvoiceStatus.PAID));
         assertTrue(finalStatuses.contains(InvoiceStatus.CANCELLED));
+        assertTrue(finalStatuses.contains(InvoiceStatus.CREDIT_NOTE));
         assertTrue(finalStatuses.contains(InvoiceStatus.ARCHIVED));
     }
 

@@ -57,8 +57,8 @@ export const useInvoice = () => {
   
   return {
     ...context,
-    invoices: context.invoicesQuery.data || [],
-    isLoading: context.invoicesQuery.isLoading,
+    invoices: context.invoicesQuery?.data || [],
+    isLoading: context.invoicesQuery?.isLoading || false,
     createInvoice: async (invoice: CreateInvoiceInput): Promise<string> => {
       try {
         const result = await context.createInvoice(invoice);
@@ -75,7 +75,7 @@ export const useInvoice = () => {
       await context.deleteInvoice(id);
     },
     archiveInvoice: async (id: string): Promise<void> => {
-      const invoice = context.invoicesQuery.data?.find(i => i.id === id);
+      const invoice = context.invoicesQuery?.data?.find(i => i.id === id);
       if (invoice) {
         await context.updateInvoice({ 
           id, 
@@ -92,10 +92,10 @@ export const useInvoice = () => {
       return invoice.data;
     },
     getInvoiceById: (id: string): Invoice | undefined => {
-      return context.invoicesQuery.data?.find(i => i.id === id);
+      return context.invoicesQuery?.data?.find(i => i.id === id);
     },
     fetchInvoices: async (): Promise<void> => {
-      await context.invoicesQuery.refetch();
+      await context.invoicesQuery?.refetch();
     },
     createInvoiceFromQuote: async (quoteId: string, dueDate: string): Promise<CreateInvoiceInput> => {
       console.log("InvoiceProvider: Creating invoice from quote", quoteId, dueDate);

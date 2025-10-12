@@ -2,11 +2,13 @@ package com.bizsecure.portal.integration;
 
 import com.bizsecure.portal.module.auth.application.dto.LoginRequest;
 import com.bizsecure.portal.module.auth.application.dto.RegisterRequest;
+import com.bizsecure.portal.TestSecurityConfig;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
@@ -22,6 +24,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
+@Import({TestSecurityConfig.class})
 @Transactional
 public class SimpleAuthTest {
 
@@ -43,7 +46,7 @@ public class SimpleAuthTest {
     public void testUserRegistration() throws Exception {
         RegisterRequest registerRequest = new RegisterRequest(
                 "simple@test.com", 
-                "TestPassword123", 
+                "TestPassword123!", 
                 "Simple User", 
                 null
         );
@@ -66,7 +69,7 @@ public class SimpleAuthTest {
         // First register a user
         RegisterRequest registerRequest = new RegisterRequest(
                 "login@test.com",
-                "TestPassword123",
+                "TestPassword123!",
                 "Login User",
                 null
         );
@@ -77,7 +80,7 @@ public class SimpleAuthTest {
                 .andExpect(status().isCreated());
 
         // Then login with same credentials
-        LoginRequest loginRequest = new LoginRequest("login@test.com", "TestPassword123");
+        LoginRequest loginRequest = new LoginRequest("login@test.com", "TestPassword123!");
         
         MvcResult result = mockMvc.perform(post("/auth/login")
                 .contentType(MediaType.APPLICATION_JSON)
@@ -108,7 +111,7 @@ public class SimpleAuthTest {
     @Test
     public void testDuplicateRegistration() throws Exception {
         String email = "duplicate@test.com";
-        RegisterRequest registerRequest = new RegisterRequest(email, "TestPassword123", "Test User", null);
+        RegisterRequest registerRequest = new RegisterRequest(email, "TestPassword123!", "Test User", null);
         
         // First registration should succeed
         mockMvc.perform(post("/auth/register")

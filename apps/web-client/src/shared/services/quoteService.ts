@@ -1,106 +1,271 @@
 import fetchApi from './api';
 import userDataService from './userDataService';
-import { Quote, QuoteItem, CreateQuoteInput, UpdateQuoteInput } from '@/shared/types/shared';
+import { Quote, CreateQuoteInput, UpdateQuoteInput } from '@/shared/types/shared';
 
-// Quote service functions
+/**
+ * Quote Service - Real API Integration
+ * 
+ * This service provides complete integration with the backend API
+ * for all quote operations.
+ */
+
+// Get all quotes (for current user/enterprise)
 const getAllQuotes = async (): Promise<Quote[]> => {
-  // Get the user role and enterprise ID
-  const userRole = userDataService.getUserRole();
-  const enterpriseId = userDataService.getEnterpriseId();
-  
-  console.log("Getting quotes - Role:", userRole, "Enterprise:", enterpriseId);
-  
-  // Superadmin can see all quotes without filtering by enterprise
-  if (userRole === 'superadmin') {
-    console.log("Superadmin fetching all quotes");
-    return fetchApi('/quotes');
-  }
-  
-  // Make sure regular users and admins have an enterpriseId
-  if (!enterpriseId) {
-    console.error("CRITICAL: No enterpriseId available when fetching quotes!");
-    userDataService.reloadFromStorage();
-    const reloadedEnterpriseId = userDataService.getEnterpriseId();
+  try {
+    const userRole = userDataService.getUserRole();
+    const enterpriseId = userDataService.getEnterpriseId();
     
-    if (reloadedEnterpriseId) {
-      console.log("Successfully recovered enterpriseId:", reloadedEnterpriseId);
-      return fetchApi(`/quotes?enterpriseId=${reloadedEnterpriseId}`);
-    } else {
-      console.error("Failed to recover enterpriseId, returning empty quotes array");
-      return []; // Return empty array instead of all quotes for security
+    console.log("API getAllQuotes - Role:", userRole, "Enterprise:", enterpriseId);
+    
+    // Make API call
+    const response = await fetchApi('/quotes');
+    
+    // Handle array or object response
+    if (Array.isArray(response)) {
+      return response;
     }
+    
+    // Handle paginated response
+    if (response && response.data && Array.isArray(response.data)) {
+      return response.data;
+    }
+    
+    // Handle wrapper response
+    if (response && response.quotes && Array.isArray(response.quotes)) {
+      return response.quotes;
+    }
+    
+    console.warn("Unexpected response format:", response);
+    return [];
+  } catch (error) {
+    console.error("Error fetching quotes:", error);
+    throw error;
   }
-  
-  // If we have an enterprise ID, filter quotes by it
-  return fetchApi(`/quotes?enterpriseId=${enterpriseId}`);
 };
 
+// Get quotes by enterprise (for superadmin)
 const getQuotesByEnterprise = async (enterpriseId: string): Promise<Quote[]> => {
-  console.log("Getting quotes for enterprise:", enterpriseId);
-  return fetchApi(`/quotes?enterpriseId=${enterpriseId}`);
+  try {
+    console.log("API getQuotesByEnterprise for:", enterpriseId);
+    
+    const response = await fetchApi(`/quotes?enterpriseId=${enterpriseId}`);
+    
+    // Handle array or object response
+    if (Array.isArray(response)) {
+      return response;
+    }
+    
+    if (response && response.data && Array.isArray(response.data)) {
+      return response.data;
+    }
+    
+    if (response && response.quotes && Array.isArray(response.quotes)) {
+      return response.quotes;
+    }
+    
+    return [];
+  } catch (error) {
+    console.error("Error fetching quotes by enterprise:", error);
+    throw error;
+  }
 };
 
+// Get single quote by ID
 const getQuote = async (id: string): Promise<Quote> => {
-  // Add enterpriseId to request for security
-  const enterpriseId = userDataService.getEnterpriseId();
-  
-  if (enterpriseId) {
-    console.log(`Getting quote ${id} with enterpriseId filter:`, enterpriseId);
-    return fetchApi(`/quotes/${id}?enterpriseId=${enterpriseId}`);
+  try {
+    console.log(`API getQuote ${id}`);
+    
+    const response = await fetchApi(`/quotes/${id}`);
+    
+    // Handle direct quote response
+    if (response && response.id) {
+      return response;
+    }
+    
+    // Handle wrapped response
+    if (response && response.data && response.data.id) {
+      return response.data;
+    }
+    
+    if (response && response.quote && response.quote.id) {
+      return response.quote;
+    }
+    
+    throw new Error(`Quote ${id} not found`);
+  } catch (error) {
+    console.error(`Error fetching quote ${id}:`, error);
+    throw error;
   }
-  
-  console.log(`Getting quote ${id} without enterpriseId filter`);
-  return fetchApi(`/quotes/${id}`);
 };
 
+// Create a new quote
 const createQuote = async (quote: CreateQuoteInput): Promise<Quote> => {
-  // Get the user's enterprise ID from userDataService
-  const enterpriseId = userDataService.getEnterpriseId();
-  
-  if (!enterpriseId) {
-    throw new Error("No enterprise ID available for the current user");
+  try {
+    console.log("API createQuote:", quote);
+    
+    const enterpriseId = userDataService.getEnterpriseId();
+    
+    if (!enterpriseId) {
+      throw new Error("No enterprise ID available for the current user");
+    }
+    
+    // Prepare the payload
+    const payload = {
+      ...quote,
+      enterpriseId,
+    };
+    
+    const response = await fetchApi('/quotes', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    
+    console.log("API createQuote response:", response);
+    
+    // Handle direct quote response
+    if (response && response.id) {
+      return response;
+    }
+    
+    // Handle wrapped response
+    if (response && response.data && response.data.id) {
+      return response.data;
+    }
+    
+    if (response && response.quote && response.quote.id) {
+      return response.quote;
+    }
+    
+    throw new Error("Failed to create quote - invalid response format");
+  } catch (error) {
+    console.error("Error creating quote:", error);
+    throw error;
   }
-  
-  // Ensure the quote is associated with the user's enterprise
-  const quoteWithEnterprise = {
-    ...quote,
-    enterpriseId
-  };
-  
-  console.log("Creating quote with number:", quote.number, "for enterprise:", enterpriseId);
-  return fetchApi('/quotes', {
-    method: 'POST',
-    body: JSON.stringify(quoteWithEnterprise),
-  });
 };
 
-const updateQuote = async (id: string, quote: UpdateQuoteInput): Promise<void> => {
-  console.log(`Updating quote ${id} with data:`, quote);
-  return fetchApi(`/quotes/${id}`, {
-    method: 'PUT',
-    body: JSON.stringify(quote),
-  });
+// Update an existing quote
+const updateQuote = async (id: string, quote: UpdateQuoteInput): Promise<Quote> => {
+  try {
+    console.log(`API updateQuote ${id}:`, quote);
+    
+    const response = await fetchApi(`/quotes/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(quote),
+    });
+    
+    // Handle direct quote response
+    if (response && response.id) {
+      return response;
+    }
+    
+    // Handle wrapped response
+    if (response && response.data && response.data.id) {
+      return response.data;
+    }
+    
+    if (response && response.quote && response.quote.id) {
+      return response.quote;
+    }
+    
+    throw new Error("Failed to update quote - invalid response format");
+  } catch (error) {
+    console.error(`Error updating quote ${id}:`, error);
+    throw error;
+  }
 };
 
-const archiveQuote = async (id: string): Promise<void> => {
-  console.log(`Archiving quote ${id}`);
-  // Call the dedicated archive endpoint
-  return fetchApi(`/quotes/${id}/archive`, {
-    method: 'PUT'
-  });
+// Archive a quote
+const archiveQuote = async (id: string): Promise<Quote> => {
+  try {
+    console.log(`API archiveQuote ${id}`);
+    
+    const response = await fetchApi(`/quotes/${id}/archive`, {
+      method: 'PUT',
+    });
+    
+    // Handle response
+    if (response && response.id) {
+      return response;
+    }
+    
+    if (response && response.data && response.data.id) {
+      return response.data;
+    }
+    
+    throw new Error("Failed to archive quote - invalid response format");
+  } catch (error) {
+    console.error(`Error archiving quote ${id}:`, error);
+    throw error;
+  }
 };
 
+// Unarchive a quote
+const unarchiveQuote = async (id: string): Promise<Quote> => {
+  try {
+    console.log(`API unarchiveQuote ${id}`);
+    
+    const response = await fetchApi(`/quotes/${id}/unarchive`, {
+      method: 'PUT',
+    });
+    
+    // Handle response
+    if (response && response.id) {
+      return response;
+    }
+    
+    if (response && response.data && response.data.id) {
+      return response.data;
+    }
+    
+    throw new Error("Failed to unarchive quote - invalid response format");
+  } catch (error) {
+    console.error(`Error unarchiving quote ${id}:`, error);
+    throw error;
+  }
+};
+
+// Delete a quote
 const deleteQuote = async (id: string): Promise<void> => {
-  return fetchApi(`/quotes/${id}`, {
-    method: 'DELETE',
-  });
+  try {
+    console.log(`API deleteQuote ${id}`);
+    
+    await fetchApi(`/quotes/${id}`, {
+      method: 'DELETE',
+    });
+  } catch (error) {
+    console.error(`Error deleting quote ${id}:`, error);
+    throw error;
+  }
 };
 
+// Convert quote to invoice
 const convertToInvoice = async (quoteId: string): Promise<any> => {
-  console.log(`Converting quote ${quoteId} to invoice`);
-  return fetchApi(`/quotes/${quoteId}/convert-to-invoice`, {
-    method: 'POST',
-  });
+  try {
+    console.log(`API convertToInvoice for quote ${quoteId}`);
+    
+    const response = await fetchApi(`/quotes/${quoteId}/convert`, {
+      method: 'POST',
+    });
+    
+    // Handle direct invoice response
+    if (response && response.id) {
+      return response;
+    }
+    
+    // Handle wrapped response
+    if (response && response.data) {
+      return response.data;
+    }
+    
+    if (response && response.invoice) {
+      return response.invoice;
+    }
+    
+    return response;
+  } catch (error) {
+    console.error(`Error converting quote ${quoteId} to invoice:`, error);
+    throw error;
+  }
 };
 
 export default {
@@ -110,6 +275,7 @@ export default {
   createQuote,
   updateQuote,
   archiveQuote,
+  unarchiveQuote,
   deleteQuote,
   convertToInvoice,
 };

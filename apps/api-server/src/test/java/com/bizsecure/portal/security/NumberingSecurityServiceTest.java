@@ -1,7 +1,7 @@
 package com.bizsecure.portal.security;
 
 import com.bizsecure.portal.entity.NumberingSequence;
-import com.bizsecure.portal.entity.User;
+import com.bizsecure.portal.module.auth.infrastructure.persistence.entity.UserEntity;
 import com.bizsecure.portal.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -39,7 +39,7 @@ class NumberingSecurityServiceTest {
     @InjectMocks
     private NumberingSecurityService securityService;
     
-    private User testUser;
+    private UserEntity testUser;
     private UUID testBusinessId;
     private NumberingSequence testSequence;
     
@@ -48,7 +48,7 @@ class NumberingSecurityServiceTest {
         testBusinessId = UUID.randomUUID();
         
         // Create test user
-        testUser = new User();
+        testUser = new UserEntity();
         testUser.setId(UUID.randomUUID());
         testUser.setEmail("test@example.com");
         testUser.setBusinessId(testBusinessId);
@@ -443,3 +443,4 @@ class NumberingSecurityServiceTest {
         assertFalse(securityService.hasPermission(NumberingSecurityService.NumberingPermission.VIEW_SEQUENCES));
     }
 }
+

@@ -96,6 +96,7 @@ public class NumberingSystemTest {
     @Test
     void testResetForNewYear() {
         testSequence.setCurrentNumber(100);
+        testSequence.setYear(2024); // Set to previous year to trigger reset
         testSequence.resetForNewYear();
         assertEquals(1, testSequence.getCurrentNumber());
         assertEquals(2025, testSequence.getYear());

@@ -61,9 +61,10 @@ public class Product extends BaseEntity {
     private Integer stockAlertThreshold;
 
     // Relationships
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "business_id", insertable = false, updatable = false)
-    private Business business;
+    // Business relationship removed - use businessId field directly
+    // @ManyToOne(fetch = FetchType.LAZY)
+    // @JoinColumn(name = "business_id", insertable = false, updatable = false)
+    // private Business business;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "category_id", insertable = false, updatable = false)
@@ -163,13 +164,14 @@ public class Product extends BaseEntity {
         this.isActive = isActive;
     }
 
-    public Business getBusiness() {
-        return business;
-    }
+    // Business relationship removed - use businessId field directly
+    // public Business getBusiness() {
+    //     return business;
+    // }
 
-    public void setBusiness(Business business) {
-        this.business = business;
-    }
+    // public void setBusiness(Business business) {
+    //     this.business = business;
+    // }
 
     public ProductCategory getCategory() {
         return category;

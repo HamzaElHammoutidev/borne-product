@@ -1,21 +1,40 @@
 spring:
+  main:
+    allow-bean-definition-overriding: true
   datasource:
-    url: jdbc:h2:mem:devdb
+    url: jdbc:h2:mem:devdb;DB_CLOSE_ON_EXIT=FALSE;DB_CLOSE_DELAY=-1
     username: sa
     password: 
     driver-class-name: org.h2.Driver
     hikari:
       driver-class-name: org.h2.Driver
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+      leak-detection-threshold: 60000
     
   jpa:
     show-sql: true
     hibernate:
-      ddl-auto: create-drop
+      ddl-auto: create-drop  # Force clean schema generation on every startup
     properties:
       hibernate:
         dialect: org.hibernate.dialect.H2Dialect
         format_sql: true
+        jdbc:
+          use_get_generated_keys: false
+        hbm2ddl:
+          auto: create-drop  # Extra confirmation for clean schema
     open-in-view: false
+    defer-datasource-initialization: false  # Don't load schema.sql after Hibernate
+    
+  sql:
+    init:
+      mode: never
+      # data-locations: classpath:data.sql  # Disabled - using Java seeders instead
+      continue-on-error: true
     
   h2:
     console:
@@ -31,3 +50,14 @@ logging:
     org.springframework.web: DEBUG
     org.hibernate.SQL: DEBUG
     org.hibernate.type.descriptor.sql.BasicBinder: TRACE
+    org.springframework.boot.autoconfigure.h2: ERROR
+    org.springframework.boot.context.embedded.tomcat.TomcatEmbeddedServletContainer: ERROR
+    org.springframework.boot.context.support.DisposableBeanAdapter: OFF
+
+# Seeding configuration (controllable via environment variables)
+seeding:
+  auth-business:
+    enabled: true    # Seed FOUNDATIONAL data: users, businesses, catalog (categories & products)
+  transactional:
+    enabled: false   # Do NOT seed TRANSACTIONAL data: clients, invoices, quotes
+                     # Set to 'true' only if you want full transactional demo data

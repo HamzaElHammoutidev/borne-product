@@ -700,26 +700,12 @@ const InvoiceManagement = () => {
               Refresh
             </Button>
             
-            <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
-              <DialogTrigger asChild>
-                <Button onClick={() => setSelectedInvoice(null)}>
-                  <PlusCircle className="mr-2 h-4 w-4" />
-                  {t('invoices.newInvoice') || 'New Invoice'}
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="sm:max-w-[800px] max-h-[90vh] overflow-y-auto">
-                <DialogHeader>
-                  <DialogTitle>
-                    {selectedInvoice ? t('invoices.editInvoice') || 'Edit Invoice' : t('invoices.newInvoice') || 'New Invoice'}
-                  </DialogTitle>
-                </DialogHeader>
-                <InvoiceForm 
-                  isEditing={!!selectedInvoice}
-                  isDialogMode={true}
-                  onComplete={handleCloseForm}
-                />
-              </DialogContent>
-            </Dialog>
+            <Link to="/invoices/new">
+              <Button>
+                <PlusCircle className="mr-2 h-4 w-4" />
+                {t('invoices.newInvoice') || 'New Invoice'}
+              </Button>
+            </Link>
           </div>
         </div>
 
